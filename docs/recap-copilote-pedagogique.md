@@ -1,0 +1,1167 @@
+# Tandem — Copilote pédagogique pour formateurs
+
+> Projet personnel — Formation « Développer avec l'IA »
+> Statut : phase d'analyse et de brainstorming (avant découpage)
+> Nom provisoire : voir [Nom du projet](#nom-du-projet)
+
+---
+
+# Idée métier (besoin métier du projet)
+
+## Contexte
+
+Technobel propose des formations dans le digital (développement, réseaux, IA, business analysis, sécurité…) à des publics aux parcours très variés : reconversions, jeunes diplômés, autodidactes.
+
+Le recrutement suit un parcours établi : publication de l'offre, inscription, premier appel, entretien (obligatoire) et éventuellement test de compétences, puis démarrage de la formation à une date donnée. L'outil de test n'appartient pas à Technobel, qui peut au mieux en obtenir le résultat.
+
+Les formateurs sont des experts de leur matière, mais ils ne sont pas forcément pédagogues de formation. Beaucoup sont **externes** : ils combinent la formation avec une autre activité (consultant chez un client, par exemple), et leurs supports de cours appartiennent souvent à **leur société**, pas à Technobel.
+
+## Problème
+
+- Un même contenu doit être transmis à des groupes dont le bagage et le niveau diffèrent fortement.
+- Les formateurs manquent de temps et d'outils pour adapter leur méthode et structurer leurs séances selon le public.
+- Le public est majoritairement passif : moins de 10 % des apprenants participent spontanément.
+- Les supports de cours sont confidentiels : ils ne peuvent pas être soumis à une IA grand public. Faute d'alternative, le risque d'un usage non encadré (« shadow AI ») existe.
+
+## Public concerné
+
+| Public | Rôle |
+|---|---|
+| **Formateurs** (internes et externes) | Utilisateurs principaux : ils préparent leurs séances avec l'outil |
+| **Responsables pédagogiques** | Gestion des supports et, à terme, des paramètres par défaut |
+| **Apprenants** | Bénéficiaires indirects : ils reçoivent des cours mieux adaptés |
+| **Technobel** | Commanditaire : qualité, cohérence, confidentialité |
+| **Sociétés des formateurs externes** | Propriétaires de leurs supports ; clientes potentielles du produit (version ultérieure) |
+| **Autres profils Technobel** (coachs, responsables de groupe) | Utilisateurs des suggestions d'activités de groupe : teambuilding, ateliers de soft skills (V2) |
+
+## Situation actuelle
+
+- Chaque formateur prépare ses séances seul, selon sa propre expérience.
+- La qualité pédagogique varie d'un formateur à l'autre.
+- Le test d'entrée n'est pas systématique et son outil est externe. Quand il existe, son résultat sert à la sélection, pas à la préparation pédagogique.
+- Les CV des candidats contiennent des informations sur leur bagage, mais ne sont pas exploités pédagogiquement.
+- Les supports sont dispersés entre Technobel et les sociétés des formateurs externes.
+- Le savoir-faire (ce qui fonctionne avec quel public) n'est pas capitalisé.
+- Aucun outil d'IA validé n'existe pour travailler sur les supports internes.
+
+## Valeur attendue
+
+- **Gain de temps** sur la préparation des séances.
+- **Montée en compétence pédagogique** des formateurs, par la pratique.
+- **Qualité plus homogène** entre formateurs et entre sessions.
+- **Engagement accru** des apprenants grâce aux méthodes actives.
+- **Confidentialité maîtrisée** : une alternative encadrée aux IA grand public.
+
+---
+
+# Existant et positionnement
+
+> Premier tour d'horizon (recherche web d'octobre 2026), pas une étude de marché exhaustive.
+
+## Solutions existantes
+
+| Catégorie | Exemples | Ce qu'elles font | Limite par rapport au besoin |
+|---|---|---|---|
+| Générateurs de plans de cours | [Taskade](https://www.taskade.com/generate/lesson-plan/corporate-training-lesson-plan), [Hellotars](https://hellotars.com/ai-apps/ai-lesson-plan-generator), outils pour enseignants (MagicSchool, Eduaide, Brisk) | Plan, objectifs, activités et quiz à partir d'un sujet et d'un niveau | Pensés surtout pour l'école ; ne tiennent pas compte du profil réel du groupe ; pas de garantie sur la confidentialité des supports |
+| Création de cours à partir de documents | [Exode](https://corp.exode.biz/en/changelog/ai-course-generation), [WalkMe](https://support.walkme.com/knowledge-base/create-a-course-with-ai/), [Coassemble](https://coassemble.com/resources/new-builder/how-do-i-build-a-course-using-the-ai-agent) | Génèrent un cours en ligne à partir de PDF, DOCX, PPTX | Produisent du e-learning pour l'apprenant, pas une préparation de séance en présentiel pour le formateur |
+| Assistants institutionnels | [MonAssistant IA (académie de Bordeaux)](https://ent2d.ac-bordeaux.fr/disciplines/sti-college/2026/09/24/monassistant-ia/) | Aide à la préparation de supports, l'enseignant reste responsable | Limité au collège (technologie) |
+| Outils grand public | Gemini, ChatGPT…, recommandés par exemple par [Bruxelles Formation](https://www.bruxellesformation.brussels/wp-content/uploads/2024/06/LIA-dans-la-formation.pdf) | Polyvalents | Aucun cadre pour les supports confidentiels (risque de « shadow AI ») |
+| Formations « construire son assistant » | [Elephorm](https://www.elephorm.com/formation/apprendre-former-avec-lia), [Hub France IA](https://hub-franceia.fr/wp-content/uploads/2024/11/LIA-pour-les-formateurs.pdf) | Apprennent aux formateurs à créer leur propre assistant | Confirment le besoin, mais ne fournissent pas d'outil prêt à l'emploi |
+
+Un [guide sur l'apprentissage numérique (OTAN)](https://otan.us/Resources/DigitalLearningGuidance/Chapter/8) souligne que de nombreux générateurs reprennent les habitudes de l'école (cours magistral, déroulé rigide), mal adaptées aux adultes.
+
+## Positionnement
+
+Éléments différenciants (non trouvés dans les solutions repérées) :
+
+1. **Le profil de groupe comme point de départ** : secteur, durée d'expérience, hard skills, soft skills, participation habituelle.
+2. **L'adaptation au formateur** : son aisance avec chaque méthode et ses préférences sont prises en compte.
+3. **La confidentialité des supports**, avec une feuille de route vers le LLM local, le routage selon la confidentialité et le cloisonnement entre organisations.
+4. **Des plans de cours validés de façon déterministe** (durées, alternance, blocs de théorie).
+5. **Un public précis** : adultes en reconversion vers le digital, formateurs experts mais non pédagogues, souvent externes.
+6. **Des supports réutilisables par plusieurs clients** via MCP (application, Claude Desktop).
+
+> **En une phrase :** les générateurs existent, mais ils sont pensés pour l'école ou le e-learning. Ce projet est pensé pour un formateur expert, face à un groupe d'adultes hétérogène, avec des supports qui ne doivent pas sortir.
+
+## Nom du projet
+
+- **Proposition :** Tandem — Copilote pédagogique pour formateurs. Le formateur et l'IA avancent ensemble, et le formateur garde le guidon.
+- **Risque :** le nom est déjà très utilisé, notamment par [Tandem Teach](https://classroomsecrets.co.uk/blogs/write-better-school-reports-with-ai) (outil IA pour enseignants, Royaume-Uni) et par [Tandem](https://thepienews.com/news/tandem-language-app-moves-to-second-phase/) (application d'échange linguistique).
+- **Décision :** acceptable pour le projet de formation ; à remplacer ou composer si le projet continue ensuite (pistes non vérifiées : Boussole, Passeur).
+
+---
+
+# Présentation vulgarisée
+
+## Le problème
+
+Un formateur peut être excellent dans sa matière sans savoir comment l'enseigner à un groupe d'ex-comptables, puis à un groupe de jeunes diplômés. Préparer une séance adaptée prend du temps, et les outils d'IA publics ne peuvent pas être utilisés avec les supports internes.
+
+## La solution
+
+Un **assistant pédagogique** qui connaît les supports de cours et des méthodes pédagogiques reconnues. Le formateur décrit sa séance et son groupe. L'assistant propose :
+- une **méthode adaptée** (jeu de rôle, quiz, travail en binôme…) pour une notion précise ;
+- un **plan de cours** complet, qui respecte les contraintes de temps ;
+- une **réponse à une question libre** (« mon groupe a décroché hier, que faire demain ? »).
+
+Il tient compte à la fois du **groupe** et du **formateur** (ses préférences, son aisance avec chaque méthode).
+
+## Usage
+
+1. Le formateur se connecte (simulé en V1) : ses préférences et ses formations sont chargées.
+2. Il choisit la formation, la notion à enseigner et son groupe.
+3. Il précise s'il le souhaite ses contraintes (durée, nombre de jours, activités souhaitées).
+4. L'assistant propose une méthode ou un plan de cours, avec les sources utilisées.
+5. Le formateur relit l'aperçu, puis l'exporte en PDF.
+
+Il peut aussi poser une question libre sur sa situation, à laquelle l'assistant répond en s'appuyant sur les supports et les fiches méthode.
+
+## Bénéfice
+
+> « Aider chaque formateur à enseigner comme un pédagogue, à partir de ce que ses apprenants savent déjà, sans que les supports ne quittent la maison. »
+
+## Livrable (ce qui sera disponible à la fin du projet)
+
+- Une **application web** (Angular + API NestJS) permettant de :
+  - sélectionner un formateur (connexion simulée) et gérer ses préférences ;
+  - décrire un profil de groupe ;
+  - obtenir une proposition de méthodologie ;
+  - générer un plan de cours paramétrable et validé ;
+  - prévisualiser le plan et l'exporter en PDF ;
+  - ajouter et mettre à jour des supports au format du canevas ;
+  - poser une question libre (mode agent, selon le temps disponible).
+- Un **serveur MCP** exposant les supports de cours, utilisable par l'application et par Claude Desktop.
+- Un **jeu de données fictif** : supports Développement et Réseaux, référentiel de compétences, profils de groupe, profils formateurs, fiches méthode.
+- Le **canevas** (schéma des supports, profils et fiches méthode).
+- Un **jeu d'évaluation du RAG** (questions et passages attendus).
+- La **feuille de route** vers les données réelles (V2, V3).
+
+---
+
+# Présentation technique
+
+## Principe de fonctionnement
+
+**Solution hybride : un workflow là où le chemin est connu, un agent là où il ne l'est pas.**
+
+1. **Indexation** : les supports de cours et les fiches méthode, au format du canevas, sont découpés en morceaux, transformés en vecteurs (embeddings calculés localement) et indexés dans **ChromaDB** avec leurs métadonnées (formation, module, compétences, version).
+2. **Routage** : selon le type de demande du formateur, le code oriente vers le bon traitement :
+   - **méthodologie** ou **plan de cours** → **workflow** ;
+   - **question libre** → **agent**.
+3. **Workflow** (le code décide des étapes, le LLM intervient à des étapes précises) :
+   - lecture du profil du formateur et du profil de groupe, détection des écarts de prérequis (**code**) ;
+   - recherche des passages pertinents des supports (**RAG**, via le serveur **MCP**) et des méthodes adaptées (**RAG**) ;
+   - génération de la proposition en **sortie structurée** JSON (**LLM**) ;
+   - pour un plan de cours : boucle **évaluateur-optimiseur**. Une **fonction de validation déterministe** vérifie les contraintes (durées, alternance, blocs de théorie). En cas d'erreur, le LLM reçoit les règles violées et corrige le plan, au maximum 3 fois.
+4. **Agent** (le LLM décide) : pour une question libre, le LLM choisit lui-même les outils à appeler (**function calling**), dans l'ordre qu'il juge utile, jusqu'à pouvoir répondre. Le nombre d'étapes est limité.
+5. **Résultat** : affiché (aperçu) puis exportable en PDF. Il conserve les références et versions des supports utilisés.
+
+### Pourquoi un hybride
+
+| Critère | Workflow | Agent |
+|---|---|---|
+| Prévisibilité | Toujours les mêmes étapes | Le LLM peut oublier une étape ou en ajouter |
+| Appels au LLM | 1 génération + corrections éventuelles | 1 appel par décision (souvent 5 à 10) |
+| Coût de l'API (au token) et temps de réponse | Économe, rapide | Plus coûteux, plus lent |
+| Tests et débogage | Chaque étape se teste séparément | Comportement plus difficile à tester |
+| Flexibilité | Ne gère que les cas prévus | Gère des demandes inattendues |
+
+La préparation d'une méthode ou d'un plan suit toujours le même chemin : un workflow est plus fiable, plus économe et plus facile à tester. Une question libre ne se prête pas à un chemin fixé d'avance : l'agent y apporte une vraie valeur. C'est la démarche recommandée par Anthropic dans *Building effective agents* : la solution la plus simple d'abord, l'agent pour les problèmes ouverts.
+
+**Les étapes du workflow et les outils de l'agent sont les mêmes fonctions**, appelées soit par le code (workflow), soit par le LLM (agent). Elles sont écrites une seule fois.
+
+## Composants
+
+| Composant | Rôle |
+|---|---|
+| Front Angular | Interface du formateur : profil, profil de groupe, demandes, aperçu, export, gestion des supports |
+| API NestJS | Routage des demandes, workflows, agent, validation du plan, export PDF, gestion des données structurées |
+| Workflows (SDK Anthropic) | Enchaînements fixes : méthodologie, plan de cours (avec boucle évaluateur-optimiseur) |
+| Agent (SDK Anthropic, tool runner) | Boucle LLM + appels d'outils pour les questions libres ; le fournisseur reste remplaçable via le port `LlmProvider` |
+| Serveur MCP `course-materials` | Accès aux supports et au référentiel, partagé entre l'app et Claude Desktop |
+| ChromaDB | Base vectorielle : collections `course_materials` et `teaching_methods` |
+| Base relationnelle (SQLite) | Référentiel, formateurs, groupes, paramètres, plans générés, versions des supports |
+| Générateur de données | Script de génération des données fictives selon le canevas |
+
+## Appels d'outils
+
+Fonctions partagées entre le workflow (appelées par le code) et l'agent (appelées par le LLM via le **function calling**) :
+
+| Outil | Paramètres | Retour | Source | Workflow | Agent |
+|---|---|---|---|---|---|
+| `get_trainer_profile` | `trainerId` | Préférences de plan, aisance par méthode, méthodes exclues | SQLite | ✓ | ✓ |
+| `get_group_profile` | `groupId` | Bagage dominant, minorités, dispersion par compétence, participation | SQLite | ✓ | ✓ |
+| `get_competencies` | `training`, `codes?` | Compétences et leurs prérequis | MCP | ✓ | ✓ |
+| `detect_prerequisite_gaps` | `groupId`, `competencies` | Prérequis non maîtrisés et nombre d'apprenants concernés | SQLite | ✓ | ✓ |
+| `search_course_materials` | `query`, `training`, `module?`, `competencies?` | Passages pertinents + référence et version du support | MCP → ChromaDB | ✓ | ✓ |
+| `search_teaching_methods` | `goal`, `audience`, `constraints` | Fiches méthode pertinentes + source | ChromaDB | ✓ | ✓ |
+| `get_default_settings` | — | Valeurs par défaut du plan (durée max. de théorie, pauses…) | SQLite | ✓ | — |
+| `validate_lesson_plan` | `plan`, `settings` | Liste des règles violées (vide si valide) | Code (déterministe) | ✓ | — |
+
+**Règle de répartition :** MCP pour ce qui est partagé avec d'autres clients (supports, référentiel) ; fonctions internes pour ce qui est propre à l'application (profils, validation).
+
+## Serveur MCP
+
+**Nom :** `course-materials`
+**SDK :** SDK MCP officiel TypeScript
+
+**Outils exposés :**
+
+| Outil | Description |
+|---|---|
+| `search_course_materials` | Recherche sémantique dans les supports, avec filtres (formation, module, compétences) |
+| `list_course_materials` | Liste des supports disponibles, avec leur version |
+| `get_course_material` | Contenu complet d'un support (version courante) |
+| `get_competencies` | Compétences d'une formation et leurs prérequis |
+
+**Ressources exposées :**
+
+| URI | Contenu |
+|---|---|
+| `material://{id}` | Support au format du canevas |
+| `competencies://{training}` | Référentiel de compétences d'une formation |
+| `template://course-material` | Schéma du canevas de support |
+
+**Transport :**
+- **stdio** pour Claude Desktop (démonstration de réutilisation, avec l'abonnement Claude) ;
+- **Streamable HTTP** pour l'API NestJS (le serveur tourne comme un service séparé).
+
+Le même code sert les deux transports.
+
+**Point de vigilance :** quand Claude Desktop utilise le serveur, les extraits de supports trouvés sont envoyés à Claude (serveurs d'Anthropic). Acceptable avec les données fictives de la V1 ; pour des supports confidentiels (V3), il faudra un client MCP couvert par un contrat adapté ou relié à un LLM local.
+
+**Évolution possible :** l'outil de test n'appartient pas à Technobel. Si le prestataire fournit un export ou une API, un second serveur MCP `assessments` (`get_group_results`) pourra l'exposer. En V2, les résultats sont importés en CSV.
+
+## Données
+
+| Donnée | Contenu | Stockage | Volume démo |
+|---|---|---|---|
+| Référentiel de compétences | Code, intitulé, formation, prérequis, niveaux 0-3 | SQLite (exposé par MCP) | ~25 compétences |
+| Supports de cours | Sections du canevas + métadonnées (formation, module, compétences visées et prérequises, objectifs, **propriétaire**, niveau de confidentialité, version, version du canevas) | ChromaDB `course_materials` + SQLite (versions) | 6 à 8 supports (Dev + Réseaux) |
+| Profils de groupe | Bagage dominant, minorités, dispersion par compétence, participation habituelle (données agrégées, pas de profils nominatifs). Sources : saisie du formateur, et plus tard résultats de test et CV | SQLite | 2 à 4 groupes contrastés |
+| Profils formateurs | Formations enseignées, préférences de plan (durée max. d'un bloc de théorie, durée de journée, pauses), aisance par méthode (à l'aise / à découvrir), méthodes exclues, organisation (V3). Pas de CV ni d'ancienneté | SQLite | 2 à 3 formateurs contrastés |
+| CV (source optionnelle, V2) | Seules les **données minimales** sont extraites localement (voir ci-dessous). Le CV lui-même n'est pas conservé | Non stocké (seul l'agrégat alimente le profil de groupe) | Quelques CV fictifs |
+| Fiches méthode | Méthode, principe, quand l'utiliser, public adapté, mise en œuvre, source | ChromaDB `teaching_methods` | 10 à 15 fiches |
+| Paramètres par défaut | Règles du plan de cours | Fichier de configuration | 1 jeu |
+| Plans générés | Plan JSON, paramètres, supports et versions utilisés | SQLite (colonne JSON) | — |
+| Jeu d'évaluation | Questions + passage attendu | JSON | ~15 questions |
+
+**Données minimales collectées par apprenant**, quelle que soit la source (saisie, test, CV) :
+
+| Donnée | Exemple | Usage |
+|---|---|---|
+| Secteur d'origine | Comptabilité | Bagage dominant du groupe, analogies |
+| Durée d'expérience | 8 ans | Maturité professionnelle du groupe |
+| Hard skills | Excel avancé, SQL débutant | Dispersion par compétence, écarts de prérequis |
+| Soft skills (auto-déclarées) | Aisance à l'oral, travail en équipe | Choix des méthodes (indicatif) |
+
+Ces données ne sont jamais stockées individuellement : elles sont agrégées dans le profil de groupe.
+
+**Priorité des sources** en cas de contradiction : **saisie du formateur** > résultat de test > CV. Le formateur a toujours le dernier mot.
+
+**Hiérarchie des paramètres d'un plan** (le plus précis l'emporte) : défauts Technobel < préférences du formateur < paramètres de la demande.
+
+**Données exclues (minimisation RGPD) :** tout ce qui n'est pas dans la liste ci-dessus, notamment nom, coordonnées, âge, genre, nationalité, photo, santé, situation familiale, employeurs et dates exactes.
+
+**Principe du canevas :** les supports fictifs contiennent des éléments qu'un LLM ne peut pas deviner (conventions internes, exercices numérotés, pièges observés). Cela permet de prouver l'apport du RAG (comparaison avec / sans RAG).
+
+## Modèle de données et RGPD
+
+> Analyse de travail, à valider avec le DPO de Technobel. Ce n'est pas un avis juridique.
+
+**Principes appliqués à toutes les données :**
+- **Valeurs fermées plutôt que texte libre** (listes de choix, codes du référentiel) : le texte libre laisse fuir des données personnelles (« Julie, ex-comptable, dyslexique ») et rend les données incomparables.
+- **Une donnée agrégée reste personnelle si elle permet de reconnaître quelqu'un** (« 1 personne ex-militaire » dans un groupe de 12). D'où un **seuil** : une minorité de moins de 2 personnes est regroupée dans « autres ».
+- **Tranches plutôt que valeurs exactes** (expérience « 6-10 ans » plutôt que « 8 ans »).
+- **Références plutôt que copies** entre données (un plan pointe vers un groupe, il ne recopie pas son profil).
+
+### Profil de groupe
+
+```ts
+GroupProfile {
+  groupId: string
+  trainingCode: "DEV" | "NET"
+  size: number
+  backgrounds: { sector: SectorCode; count: number }[]   // seuil : count >= 2, sinon "OTHER"
+  experience: { range: "0-2" | "3-5" | "6-10" | "10+"; count: number }[]
+  competencies: { code: CompetencyCode; levels: { 0: n; 1: n; 2: n; 3: n; unknown: n } }[]
+  softSkills: { code: SoftSkillCode; count: number }[]   // auto-déclarées, indicatives
+  participation: "LOW" | "MEDIUM" | "HIGH"
+  sources: ("TRAINER" | "TEST" | "CV")[]
+  updatedAt: Date
+}
+```
+
+| Question RGPD | Réponse |
+|---|---|
+| 1. À quoi sert-elle ? | Adapter méthodes et plans au groupe, détecter les écarts de prérequis |
+| 2. En ai-je vraiment besoin ? | Oui pour secteur, compétences, participation (cœur de l'outil). Soft skills utiles mais non indispensables. Minorités seulement au-dessus du seuil |
+| 3. Combien de temps la garder ? | Durée de la session + 3 mois pour le bilan, puis suppression ou anonymisation complète (non rattachée au groupe) |
+| 4. Puis-je l'effacer sur demande ? | Aucune donnée individuelle stockée, donc pas de ligne à effacer. Retirer la contribution d'un CV supposerait de tracer les contributeurs, ce qui contredit la minimisation : arbitrage à valider avec le DPO |
+| 5. À qui est-elle envoyée ? | Au LLM, dans les prompts (Claude via l'API Anthropic en V1, données fictives ; fournisseur autorisé en V3). **Non exposée par le serveur MCP**, donc jamais envoyée à Claude Desktop |
+| 6. Qui peut y accéder ? | Le formateur du groupe et le responsable pédagogique. Cloisonnement par la base en V3 (Row-Level Security) |
+
+### CV (V2) — donnée la plus sensible
+
+```ts
+// Le CV n'est jamais stocké. Seul l'extrait est produit, puis agrégé dans le profil de groupe :
+CvExtract { sector: SectorCode; experienceRange: ExperienceRange; hardSkills: CompetencyCode[]; softSkills: SoftSkillCode[] }
+```
+
+**Point d'attention :** l'extraction doit être **locale**, alors que la V2 utilise encore une API externe. Il faut donc, dès la V2, un petit modèle local dédié à l'extraction, ou une saisie manuelle par le responsable à partir du CV. Le CV brut n'est jamais envoyé à une IA externe.
+
+| Question RGPD | Réponse |
+|---|---|
+| 1. À quoi sert-elle ? | Constituer ou enrichir le profil de groupe |
+| 2. En ai-je vraiment besoin ? | Seulement les 4 champs minimaux, et seulement sans test ni saisie suffisante. Le CV entier : non |
+| 3. Combien de temps la garder ? | Zéro : le temps de l'extraction. L'extrait individuel est supprimé dès qu'il est agrégé |
+| 4. Puis-je l'effacer sur demande ? | Rien n'est conservé. Le CV d'origine reste dans le système de recrutement, avec sa propre politique |
+| 5. À qui est-elle envoyée ? | À personne (extraction locale) |
+| 6. Qui peut y accéder ? | Le responsable qui importe, pendant l'import. Changement de finalité (recrutement → pédagogie) : information des candidats au minimum |
+
+### Résultats de test (V2)
+
+```ts
+// Idéalement fournis déjà agrégés par Technobel :
+TestResultImport { groupId: string; competencyCode: CompetencyCode; levels: { 0: n; 1: n; 2: n; 3: n } }
+```
+
+| Question RGPD | Réponse |
+|---|---|
+| 1. À quoi sert-elle ? | Alimenter la répartition des niveaux par compétence |
+| 2. En ai-je vraiment besoin ? | Optionnel (test non obligatoire), utile quand il existe |
+| 3. Combien de temps la garder ? | Fichier importé supprimé après l'import ; l'agrégat suit le profil de groupe |
+| 4. Puis-je l'effacer sur demande ? | Import agrégé : pas de donnée individuelle. Sinon, même arbitrage que pour le CV |
+| 5. À qui est-elle envoyée ? | L'agrégat va au LLM via le profil de groupe ; jamais les résultats individuels |
+| 6. Qui peut y accéder ? | Le responsable qui importe ; ensuite, mêmes accès que le profil de groupe |
+
+### Profil formateur
+
+```ts
+TrainerProfile {
+  trainerId: string
+  displayName: string               // V1 fictif ; V3 issu du SSO
+  email?: string                    // V3 uniquement, via SSO
+  organizationId: string            // V3
+  trainings: TrainingCode[]
+  planPreferences: { maxTheoryBlockMin: number; dayLengthMin: number; breakEveryMin: number }
+  methodComfort: { methodCode: MethodCode; level: "COMFORTABLE" | "TO_DISCOVER" }[]
+  excludedMethods: { methodCode: MethodCode; reason?: ExclusionReason }[]   // raison fermée
+}
+```
+
+**Point d'attention :** l'aisance par méthode est une auto-évaluation. Visible par un responsable, elle pourrait servir à évaluer les formateurs, ce qui n'est pas sa finalité. **Elle est visible uniquement par le formateur.**
+
+| Question RGPD | Réponse |
+|---|---|
+| 1. À quoi sert-elle ? | Préférences par défaut et adaptation des suggestions à l'aisance du formateur |
+| 2. En ai-je vraiment besoin ? | Préférences et aisance : oui. Nom et e-mail : seulement pour la connexion (V3). Pas de CV, d'ancienneté ni de statut |
+| 3. Combien de temps la garder ? | Tant que le formateur utilise l'outil ; suppression après 12 mois d'inactivité ou à la fin de la collaboration |
+| 4. Puis-je l'effacer sur demande ? | Oui : bouton « supprimer mon profil », qui supprime ou anonymise aussi ses plans |
+| 5. À qui est-elle envoyée ? | Préférences et aisance au LLM, **sans nom ni e-mail** |
+| 6. Qui peut y accéder ? | Le formateur. Le responsable voit le profil et les formations données, pas l'aisance par méthode |
+
+### Plan de cours généré
+
+```ts
+LessonPlan {
+  planId: string
+  trainerId: string
+  groupId: string                    // référence, pas de copie du profil
+  settings: LessonPlanSettings
+  content: LessonDay[]               // JSON
+  sources: { materialId: string; version: number }[]
+  validation: { valid: boolean; attempts: number; remainingErrors: string[] }
+  createdAt: Date
+}
+```
+
+| Question RGPD | Réponse |
+|---|---|
+| 1. À quoi sert-elle ? | Aperçu, PDF, historique, signalement d'un support modifié |
+| 2. En ai-je vraiment besoin ? | Oui. Le lien vers le groupe seulement pendant la session |
+| 3. Combien de temps la garder ? | Le plan peut rester comme ressource pédagogique ; le lien au groupe est supprimé avec le profil de groupe |
+| 4. Puis-je l'effacer sur demande ? | Oui, par le formateur ; supprimé ou anonymisé avec son profil |
+| 5. À qui est-elle envoyée ? | Au LLM uniquement lors d'une correction |
+| 6. Qui peut y accéder ? | Le formateur auteur, éventuellement le responsable pédagogique |
+
+### Retour d'expérience et notation (bonus)
+
+```ts
+Feedback { planId: string; rating: "UP" | "DOWN"; methodCode?: MethodCode; comment?: string }
+```
+
+**Point d'attention :** un commentaire libre peut contenir un nom d'apprenant. Protections : avertissement dans l'interface (« ne citez pas d'apprenant »), filtre de détection des prénoms avant enregistrement, ou choix fermés uniquement.
+
+| Question RGPD | Réponse |
+|---|---|
+| 1. À quoi sert-elle ? | Mesurer la qualité des suggestions, capitaliser ce qui fonctionne |
+| 2. En ai-je vraiment besoin ? | La note : oui. Le commentaire : utile mais risqué |
+| 3. Combien de temps la garder ? | Durable, mais détaché du formateur et du groupe après la session |
+| 4. Puis-je l'effacer sur demande ? | Oui, par son auteur |
+| 5. À qui est-elle envoyée ? | Indexée dans ChromaDB (`feedback`), puis envoyée au LLM quand le RAG la retrouve : elle ne doit contenir aucun nom |
+| 6. Qui peut y accéder ? | L'auteur ; le RAG de façon anonyme ; en V3, uniquement au sein de son organisation |
+
+### Données non personnelles
+
+| Donnée | Format | RGPD |
+|---|---|---|
+| Référentiel de compétences | `{ code, label, trainingCode, prerequisites: code[], levelDescriptions }` | Non concerné |
+| Supports de cours | Canevas + métadonnées | Pas de donnée personnelle (l'auteur est remplacé par l'organisation). L'enjeu est la confidentialité et la propriété intellectuelle |
+| Fiches méthode | `{ code, name, principle, whenToUse, audience, steps, source }` | Non concerné |
+| Paramètres par défaut | `{ maxTheoryBlockMin, dayLengthMin, ... }` | Non concerné |
+| Jeu d'évaluation | `{ question, expectedMaterialId, expectedSection }` | Non concerné |
+
+### Points souvent oubliés
+
+- **Journaux de l'application** : des prompts enregistrés pour déboguer contiennent les profils de groupe. Ne pas les enregistrer, ou les masquer, avec une durée de conservation courte.
+- **Conservation chez le fournisseur du LLM** : avec l'API payante d'Anthropic, les conditions commerciales prévoient en principe l'absence d'entraînement sur les données et un accord de sous-traitance. La durée de conservation, le lieu de traitement et l'accord lui-même sont à vérifier avant tout usage de données réelles ; sinon, LLM local.
+
+### Synthèse
+
+| Donnée | Personnelle ? | Risque | Principale mesure |
+|---|---|---|---|
+| Profil de groupe | Oui, si le groupe est petit | Moyen | Valeurs fermées, seuil sur les minorités, agrégats |
+| CV | Oui | Élevé | Jamais stocké, extraction locale, information des candidats |
+| Résultats de test | Oui | Élevé | Import déjà agrégé si possible |
+| Profil formateur | Oui | Moyen (usage RH) | Aisance visible par le seul formateur, effacement possible |
+| Plan de cours | Indirectement | Faible | Référence au groupe, pas de copie |
+| Retour d'expérience | Possible (texte libre) | Moyen | Avertissement, filtre ou choix fermés |
+| Supports, référentiel, méthodes | Non | — | Confidentialité, pas RGPD |
+
+## Schéma de la base relationnelle (V1)
+
+14 tables SQLite. Le texte des supports, des fiches méthode et des retours est dans ChromaDB : chaque morceau indexé porte le `material_version_id` du support, chaque fiche méthode le `code` de `TEACHING_METHODS`. Les paramètres par défaut du plan sont dans un fichier de configuration, pas en base.
+
+```mermaid
+erDiagram
+  TRAININGS ||--o{ COMPETENCIES : contient
+  COMPETENCIES ||--o{ COMPETENCY_PREREQUISITES : requiert
+  TRAININGS ||--o{ COURSE_MATERIALS : couvre
+  COURSE_MATERIALS ||--|{ MATERIAL_VERSIONS : versionne
+  MATERIAL_VERSIONS ||--o{ MATERIAL_COMPETENCIES : "vise ou suppose"
+  COMPETENCIES ||--o{ MATERIAL_COMPETENCIES : reference
+  TRAINERS ||--o{ TRAINER_TRAININGS : enseigne
+  TRAININGS ||--o{ TRAINER_TRAININGS : "enseignee par"
+  TRAINERS ||--o{ TRAINER_METHODS : "aisance ou exclusion"
+  TEACHING_METHODS ||--o{ TRAINER_METHODS : concerne
+  TRAINERS ||--o{ LEARNER_GROUPS : anime
+  TRAININGS ||--o{ LEARNER_GROUPS : suit
+  LEARNER_GROUPS ||--o{ GROUP_COMPETENCY_LEVELS : "niveaux agreges"
+  COMPETENCIES ||--o{ GROUP_COMPETENCY_LEVELS : mesure
+  TRAINERS ||--o{ LESSON_PLANS : genere
+  LEARNER_GROUPS |o--o{ LESSON_PLANS : concerne
+  LESSON_PLANS ||--o{ LESSON_PLAN_SOURCES : cite
+  MATERIAL_VERSIONS ||--o{ LESSON_PLAN_SOURCES : "est citee"
+  TRAININGS {
+    string code PK
+    string label
+  }
+  COMPETENCIES {
+    string code PK
+    string training_code FK "index"
+    string label
+    json level_descriptions
+  }
+  COMPETENCY_PREREQUISITES {
+    string competency_code PK, FK
+    string prerequisite_code PK, FK
+  }
+  COURSE_MATERIALS {
+    int id PK
+    string training_code FK
+    string title
+    string module
+    int current_version
+  }
+  MATERIAL_VERSIONS {
+    int id PK
+    int material_id FK
+    int version
+    string template_version
+    datetime created_at
+  }
+  MATERIAL_COMPETENCIES {
+    int material_version_id PK, FK
+    string competency_code PK, FK
+    string kind PK "TARGET, PREREQUISITE"
+  }
+  TRAINERS {
+    int id PK
+    string display_name
+    int max_theory_block_min
+    int day_length_min
+    int break_every_min
+  }
+  TRAINER_TRAININGS {
+    int trainer_id PK, FK
+    string training_code PK, FK
+  }
+  TEACHING_METHODS {
+    string code PK
+    string name
+  }
+  TRAINER_METHODS {
+    int trainer_id PK, FK
+    string method_code PK, FK
+    string comfort "COMFORTABLE, TO_DISCOVER"
+    boolean excluded
+    string exclusion_reason
+  }
+  LEARNER_GROUPS {
+    string id PK
+    string training_code FK
+    int trainer_id FK "index"
+    int size
+    string participation "LOW, MEDIUM, HIGH"
+    json backgrounds "secteur, count >= 2"
+    json experience "tranches"
+    json soft_skills
+    date end_date
+    datetime updated_at
+  }
+  GROUP_COMPETENCY_LEVELS {
+    string group_id PK, FK
+    string competency_code PK, FK
+    int level_0
+    int level_1
+    int level_2
+    int level_3
+    int unknown
+  }
+  LESSON_PLANS {
+    int id PK
+    int trainer_id FK "index"
+    string group_id FK "nullable"
+    string kind "METHOD, LESSON_PLAN"
+    string cache_key "index, unique"
+    json settings
+    json content
+    boolean valid
+    int attempts
+    datetime created_at
+  }
+  LESSON_PLAN_SOURCES {
+    int plan_id PK, FK
+    int material_version_id PK, FK "index"
+  }
+```
+
+**Choix de modélisation :**
+- **En JSON ce qu'on lit d'un bloc, en tables ce qu'on relie ou filtre.** Secteurs, tranches d'expérience et soft skills sont toujours lus ensemble par `get_group_profile` : colonnes JSON de `LEARNER_GROUPS` (1 requête au lieu de 4). Les niveaux par compétence restent en table, car ils servent à la jointure de détection des écarts de prérequis.
+- **Index sur les clés étrangères** (SQLite ne les crée pas automatiquement) : `COMPETENCIES(training_code)`, `LEARNER_GROUPS(trainer_id)`, `LESSON_PLANS(trainer_id)`, `LESSON_PLANS(cache_key)`, `LESSON_PLAN_SOURCES(material_version_id)`.
+- **Réglages SQLite** : `PRAGMA foreign_keys = ON` (désactivé par défaut, indispensable à l'intégrité référentielle) et `PRAGMA journal_mode = WAL` (lectures pendant les écritures).
+- **Prérequis** : directs en V1 ; prérequis indirects possibles plus tard par une requête récursive (`WITH RECURSIVE`).
+- **Hors V1** : `ORGANIZATIONS`, `organization_id` et `email` (V3), source du profil de groupe (V2), retours d'expérience (bonus).
+
+## Performance et optimisation
+
+En V1, les requêtes SQLite prennent moins d'une milliseconde. **Le LLM représente plus de 95 % du temps de réponse et la quasi-totalité du coût** (facturation au token) : c'est là que se jouent les gains.
+
+| Étape | Temps typique (ordre de grandeur) |
+|---|---|
+| Requêtes SQLite | < 1 ms |
+| Recherche ChromaDB (embedding de la question + recherche) | quelques dizaines de ms |
+| Appel au serveur MCP | quelques ms |
+| Génération par le LLM | plusieurs secondes, × le nombre de corrections |
+| Export PDF (Puppeteer) | 1 à 2 s si le navigateur est relancé à chaque fois |
+
+| Optimisation | Gain | Effort |
+|---|---|---|
+| **Cache des résultats** : même groupe, notion, paramètres et versions de supports → plan déjà généré renvoyé (`cache_key`) | Très fort en démo, réduit le coût | Faible |
+| **Lectures en parallèle** (profils, recherche supports, recherche méthodes) avec `Promise.all` | Quelques centaines de ms | Très faible |
+| **Contexte limité** : 4 à 5 extraits les plus pertinents, filtrés par métadonnées | Prompt plus court, réponse plus rapide et souvent meilleure | Faible |
+| **Erreurs de validation précises** pour une correction du premier coup | Moins d'appels de correction | Prévu |
+| **Streaming** de la réponse vers l'interface | Temps perçu fortement réduit | Moyen (géré par le SDK Anthropic) |
+| **Choix du modèle après tests** (Haiku 5.5, Sonnet 5.5 ou Opus 5.5, Opus au maximum) | Coût et temps de réponse ajustés à la qualité mesurée | Faible (une ligne de configuration) |
+| **Cache de prompt** sur le prompt système et les définitions d'outils | Moins de tokens facturés à chaque appel | Faible |
+| **Modèle d'embeddings chargé une fois** au démarrage | Évite plusieurs secondes par requête | Très faible |
+| **Réindexation des seules sections modifiées** (hachage par section) | Mises à jour de supports plus rapides | Moyen |
+| **Navigateur Puppeteer réutilisé** pour chaque PDF | De 1-2 s à quelques centaines de ms | Faible |
+
+---
+
+# Cas d'application
+
+| # | Utilisateur | Déclencheur | Traitement | Résultat attendu | Priorité |
+|---|---|---|---|---|---|
+| CA1 | Formateur | Prépare une notion pour un groupe | **Workflow** : profils formateur et groupe → recherche dans le support → recherche de méthodes → proposition structurée | Méthode adaptée avec déroulé minuté, consignes, matériel, variante et justification sourcée | P1 |
+| CA2 | Formateur | Doit planifier X heures sur Y jours avec des activités imposées | **Workflow** : génération du plan → validation déterministe → correction si besoin (max. 3 fois) | Plan valide respectant toutes les contraintes, avec les supports cités ; erreurs restantes affichées si échec | P1 |
+| CA3 | Formateur | Demande un plan sans préciser de paramètres | Application des préférences du formateur, puis des valeurs par défaut, affichées comme telles | Plan valide, paramètres appliqués visibles et modifiables | P1 |
+| CA4 | Formateur | Souhaite décrire son groupe | Formulaire : bagage dominant, minorités, niveau estimé, participation | Profil de groupe enregistré et réutilisable | P1 |
+| CA5 | Formateur | Plan ou méthode générés | Rendu HTML de la sortie JSON, puis export | Aperçu dans l'app + PDF identique | P1 |
+| CA6 | Formateur / responsable | Nouveau support au format du canevas | Validation du schéma → découpage → embeddings → indexation | Support consultable et utilisé par l'assistant | P1 |
+| CA7 | Formateur / responsable | Support modifié | Nouvelle version → suppression des anciens morceaux → réindexation | Seule la version courante est utilisée par le RAG | P1 |
+| CA8 | Formateur | Prépare une séance dont certains prérequis ne sont pas acquis | `detect_prerequisite_gaps` | Alerte : « X apprenants n'ont pas le prérequis Y » + proposition de mise à niveau | P1 |
+| CA9 | Formateur | Rouvre un plan dont le support a changé | Comparaison des versions | Signalement « plan construit sur la v2, support en v3 » | P2 |
+| CA10 | Formateur | Interroge les supports depuis Claude Desktop | Claude Desktop (agent) → serveur MCP (stdio) | Réponses sourcées depuis les supports, sans développement supplémentaire | P2 (démo MCP) |
+| CA11 | Formateur | Pose une question libre (« mon groupe a décroché sur les VLAN hier, j'ai 1h30 demain, que faire ? ») | **Agent** : le LLM choisit ses outils (profils, supports, méthodes, écarts de prérequis) jusqu'à pouvoir répondre ; nombre d'étapes limité | Réponse argumentée et sourcée, adaptée au groupe et au formateur | P2 (bonus si le temps manque) |
+| CA12 | Formateur | Arrive dans l'app | Sélection du formateur (connexion simulée en V1) → chargement de son profil | Préférences, formations et groupes du formateur disponibles | P1 |
+| CA13 | Formateur | Veut changer ses habitudes de travail | Modification de ses préférences de plan, de son aisance par méthode et des méthodes exclues | Préférences appliquées par défaut aux demandes suivantes | P1 |
+| CA14 | Formateur peu expérimenté en pédagogie | Demande une méthode qu'il n'a jamais pratiquée | Prise en compte de son aisance par méthode | Version simplifiée et très guidée de la méthode (ex. premier jeu de rôle) | P1 |
+| CA15 | Formateur | Juge une suggestion | Notation 👍/👎 | Indicateur de qualité des suggestions | Bonus |
+| CA16 | Formateur | Après la séance | Saisie d'un retour d'expérience → collection ChromaDB `feedback` | Retours réutilisés dans les suggestions suivantes | Bonus |
+| CA17 | Formateur | Veut constituer des binômes | Analyse des complémentarités de niveaux | Suggestion de binômes, décision du formateur | Bonus |
+| CA18 | Formateur | Dispose de résultats de test d'entrée | Import CSV → calcul de la dispersion par compétence | Profil de groupe enrichi | V2 |
+| CA19 | Responsable | Support existant au format libre (PDF, PPTX, DOCX) | Extraction → structuration selon le canevas (texte original conservé) → métadonnées proposées → validation humaine | Support normalisé, champs manquants marqués « à compléter » | V2 |
+| CA20 | Responsable | CV des apprenants disponibles (avec ou sans résultat de test) | Extraction **locale** des seules données minimales (secteur, durée, hard skills, soft skills) ; tout le reste est ignoré → agrégation dans le profil de groupe → CV non conservé | Profil de groupe enrichi ou constitué, aucune donnée identifiante envoyée à une IA externe | V2 |
+| CA21 | Formateur | Rouvre un plan déjà généré | Consultation de l'historique rattaché au formateur | Liste de ses plans, avec leurs paramètres et versions de supports | V2 |
+| CA22 | Système | Support confidentiel à traiter | Routage vers le fournisseur LLM autorisé selon le niveau de confidentialité | Aucune donnée confidentielle envoyée vers une API non autorisée | V3 |
+| CA23 | Formateur externe | Utilise ses propres supports (propriété de sa société) | Supports rattachés à une organisation propriétaire ; recherche filtrée sur les supports accessibles à l'utilisateur | Les supports d'une organisation ne sont jamais proposés à une autre | V3 |
+| CA24 | Formateur interne ou externe | Connexion réelle | SSO (OpenID Connect) via un fournisseur d'identité ; rattachement à une organisation | Accès limité à ses données et aux supports de son organisation | V3 |
+| CA25 | Coach / responsable de groupe | Veut renforcer la cohésion d'un groupe | **Workflow** : profil de groupe (dont soft skills agrégées) + corpus d'activités de groupe (RAG) → proposition | Activité de teambuilding ou atelier de soft skills adapté au groupe (durée, format, objectif), sans évaluation individuelle | V2 |
+
+---
+
+# Flux métier
+
+```mermaid
+flowchart LR
+    A[Recrutement<br/>offre, inscription,<br/>entretien, test éventuel] --> B[Démarrage<br/>de la formation]
+
+    subgraph T [Tandem]
+        C[Profil<br/>de groupe] --> D[Préparation<br/>de la séance] --> E[Aperçu<br/>et export PDF]
+    end
+
+    B --> C
+    A -. V2 : test et CV .-> C
+    E --> F[Séance<br/>donnée]
+    F -. séance suivante .-> D
+```
+
+**Point important :** l'application n'intervient **pas** dans la sélection des candidats (étape de recrutement). Elle aide la préparation pédagogique uniquement (voir Hypothèses, AI Act).
+
+---
+
+# Flux produit
+
+## Vue d'ensemble : routage
+
+```mermaid
+flowchart TD
+    R[Demande du formateur] --> T{Type de demande}
+    T -- Méthodologie --> W1[Workflow méthodologie]
+    T -- Plan de cours --> W2[Workflow plan de cours]
+    T -- Question libre --> AG[Agent]
+
+    W1 --> C1[Profils formateur + groupe<br/>écarts de prérequis]
+    W2 --> C1
+    C1 --> C2[RAG : supports via MCP<br/>+ fiches méthode]
+    C2 --> G[LLM : génération JSON]
+    G --> V{Plan de cours ?}
+    V -- Non --> OUT[Aperçu + export PDF]
+    V -- Oui --> VAL[validate_lesson_plan<br/>déterministe]
+    VAL -- Valide --> OUT
+    VAL -- Erreurs, moins de 3 tentatives --> FIX[LLM : correction<br/>à partir des erreurs]
+    FIX --> VAL
+    VAL -- Erreurs, 3 tentatives --> OUTE[Aperçu avec erreurs restantes<br/>correction par le formateur]
+
+    AG --> LOOP[LLM choisit un outil<br/>function calling]
+    LOOP --> TOOLS[Outils : profils, supports,<br/>méthodes, écarts]
+    TOOLS --> LOOP
+    LOOP --> ANS[Réponse sourcée]
+```
+
+## Workflow plan de cours (détail)
+
+```mermaid
+sequenceDiagram
+    actor F as Formateur
+    participant UI as Front Angular
+    participant WF as API NestJS (workflow)
+    participant DB as SQLite
+    participant MCP as Serveur MCP course-materials
+    participant VDB as ChromaDB
+    participant LLM as LLM (Claude via SDK Anthropic)
+
+    F->>UI: Demande (notion, groupe, paramètres optionnels)
+    UI->>WF: POST /lesson-plans
+    WF->>DB: get_trainer_profile, get_group_profile, get_default_settings
+    DB-->>WF: profils + paramètres
+    WF->>DB: detect_prerequisite_gaps
+    DB-->>WF: écarts de prérequis
+    WF->>MCP: search_course_materials
+    MCP->>VDB: recherche filtrée
+    VDB-->>MCP: passages + versions
+    MCP-->>WF: passages
+    WF->>VDB: search_teaching_methods
+    VDB-->>WF: fiches méthode
+    WF->>LLM: contexte complet + schéma JSON du plan
+    LLM-->>WF: plan (JSON structuré)
+    WF->>WF: validate_lesson_plan (déterministe)
+    loop Tant que des règles sont violées (max. 3 tentatives)
+        WF->>LLM: règles violées
+        LLM-->>WF: plan corrigé
+        WF->>WF: validate_lesson_plan
+    end
+    WF->>DB: enregistrement du plan + versions des supports
+    WF-->>UI: plan (validé, ou avec erreurs restantes)
+    UI-->>F: aperçu
+    F->>UI: Export PDF
+    UI->>WF: GET /lesson-plans/{id}/pdf
+    WF-->>F: PDF
+```
+
+## Agent question libre (détail)
+
+```mermaid
+sequenceDiagram
+    actor F as Formateur
+    participant UI as Front Angular
+    participant AG as API NestJS (agent)
+    participant LLM as LLM (Claude via SDK Anthropic)
+    participant T as Outils (SQLite, MCP, ChromaDB)
+
+    F->>UI: Question libre
+    UI->>AG: POST /questions
+    AG->>LLM: question + définition des outils
+    loop Jusqu'à la réponse (nombre d'étapes limité)
+        LLM->>AG: appel d'outil choisi par le LLM
+        AG->>T: exécution
+        T-->>AG: résultat
+        AG->>LLM: résultat de l'outil
+    end
+    LLM-->>AG: réponse finale + sources
+    AG-->>UI: réponse
+    UI-->>F: réponse sourcée
+```
+
+---
+
+# Architecture
+
+## Style d'architecture
+
+**Monolithe modulaire, en architecture hexagonale (ports et adaptateurs), avec un DDD léger. Pas de CQRS ni de microservices. Seul le serveur MCP est un processus séparé.**
+
+| Approche | Retenue ? | Raison |
+|---|---|---|
+| **Monolithe modulaire** | Oui | Un seul déploiement, adapté à un projet solo de 2 semaines. Chaque module NestJS correspond à un contexte métier aux frontières nettes, ce qui permet d'en extraire un plus tard si besoin |
+| **Hexagonale (ports / adaptateurs)** | Oui, limitée aux remplacements prévus | La feuille de route prévoit de remplacer plusieurs dépendances (LLM, sources de profil, ingestion, identité). Le métier dépend d'interfaces, pas des fournisseurs. **Règle : un port = un remplacement prévu dans la feuille de route** |
+| **DDD** | Léger | *Stratégique* : contextes délimités et langage commun (glossaire ci-dessous). *Tactique* : seulement là où il y a de vraies règles métier, notamment l'agrégat `LessonPlan` et ses invariants (durées, alternance, blocs de théorie). Le reste est du CRUD simple |
+| **CQRS** | Non | Pas de besoin de modèles de lecture et d'écriture séparés, ni d'event sourcing. La séparation naturelle entre ingestion (écriture) et recherche RAG (lecture) existe déjà sans le formaliser |
+| **Microservices** | Non | Surcoût d'infrastructure injustifié. Le serveur MCP est séparé parce que le protocole l'impose (clients multiples), pas par principe |
+
+### Orchestration IA : workflow et agent
+
+| Pattern | Où | Rôle |
+|---|---|---|
+| **Routage** | Entrée de `teaching-assistant` | Oriente la demande vers le bon workflow ou vers l'agent |
+| **Chaînage** | Workflows méthodologie et plan de cours | Étapes fixes, chacune préparant la suivante |
+| **Évaluateur-optimiseur** | Workflow plan de cours | Le LLM génère, le code valide, le LLM corrige (max. 3 tentatives) |
+| **Agent** | Questions libres ; Claude Desktop via MCP | Le LLM choisit ses outils ; nombre d'étapes limité |
+
+### Contextes délimités (modules)
+
+| Module | Responsabilité | Version |
+|---|---|---|
+| `course-materials` | Supports, versions, indexation, ingestion ; exposé par le serveur MCP | V1 (ingestion libre en V2) |
+| `competencies` | Référentiel de compétences et prérequis | V1 |
+| `learner-groups` | Profils de groupe et leurs sources (saisie, résultats de test, CV) | V1 (sources en V2) |
+| `trainers` | Profil et préférences du formateur, historique de ses plans ; identité (simulée en V1) | V1 (SSO en V3) |
+| `teaching-assistant` | Routage, workflows, agent, fiches méthode, plans de cours et leur validation | V1 |
+| `export` | Rendu PDF (technique, pas un contexte métier) | V1 |
+| `organizations` | Propriété des supports, cloisonnement, rôles | V3 |
+| `group-activities` | Activités de groupe (teambuilding, ateliers de soft skills), corpus d'activités | V2 |
+
+### Ports prévus
+
+| Port | Adaptateur V1 | Adaptateur futur |
+|---|---|---|
+| `LlmProvider` | Claude (API Anthropic, SDK officiel) | LLM local (Ollama), autre fournisseur sous contrat, routage selon la confidentialité |
+| `VectorStore` | ChromaDB | — (isolé pour les tests) |
+| `GroupProfileSource` | Saisie manuelle | Import CSV de résultats, extraction de CV |
+| `DocumentExtractor` | Canevas JSON | PDF, PPTX, DOCX |
+| `PersonalDataFilter` | — | Extraction locale des données minimales d'un CV |
+| `PdfRenderer` | Puppeteer | — |
+| `IdentityProvider` | Sélection d'un formateur fictif | SSO OpenID Connect (ex. Keycloak, ou Microsoft Entra ID si Technobel l'utilise) |
+
+### Dépendances
+
+```mermaid
+flowchart LR
+    UI[Front Angular] --> CTRL[Contrôleurs REST]
+    CTRL --> APP[Cas d'usage<br/>routage, workflows, agent]
+    APP --> DOM[Domaine<br/>LessonPlan, règles,<br/>GroupProfile, Trainer...]
+    APP --> PORTS[Ports<br/>interfaces]
+    ADP[Adaptateurs<br/>Anthropic, ChromaDB,<br/>SQLite, Puppeteer, MCP] -. implémentent .-> PORTS
+```
+
+Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni NestJS.
+
+### Glossaire (langage commun FR → code)
+
+| Métier (FR) | Code (EN) |
+|---|---|
+| Support de cours | `CourseMaterial` |
+| Canevas | `Template` |
+| Formation | `Training` |
+| Compétence / référentiel | `Competency` / `CompetencyFramework` |
+| Profil de groupe | `GroupProfile` |
+| Bagage dominant | `dominantBackground` |
+| Fiche méthode | `TeachingMethod` |
+| Plan de cours | `LessonPlan` |
+| Bloc (de plan) | `LessonBlock` |
+| Paramètres du plan | `LessonPlanSettings` |
+| Écart de prérequis | `PrerequisiteGap` |
+| Organisation propriétaire | `Organization` |
+| Formateur / préférences | `Trainer` / `TrainerPreferences` |
+| Aisance par méthode | `MethodComfort` |
+| Question libre | `OpenQuestion` |
+
+## Composants
+
+Briques du produit, selon les rôles MCP : l'**hôte** est l'application qui pilote le modèle et contient un **client MCP** ; le client se connecte au **serveur MCP**, qui donne accès aux **données**.
+
+| Catégorie | Composant | Rôle |
+|---|---|---|
+| **Interface** | Front Angular | Interface du formateur : connexion simulée, profil et préférences, profil de groupe, demandes (méthode, plan, question libre), aperçu, export PDF, gestion des supports |
+| **Interface** (démo) | Claude Desktop | Interface conversationnelle existante, utilisée pour montrer la réutilisation du serveur MCP |
+| **Hôte** | API NestJS | Cœur de l'application : routage des demandes, workflows (méthodologie, plan de cours), agent (questions libres), outils internes (profils, écarts de prérequis, validation du plan), export PDF, API REST |
+| **Hôte** (démo) | Claude Desktop | Pilote Claude et décide lui-même des outils MCP à appeler (comportement d'agent) |
+| **Client MCP** | Client MCP de l'API NestJS | Connecte l'hôte au serveur `course-materials` (SDK MCP TypeScript, Streamable HTTP) |
+| **Client MCP** (démo) | Client MCP intégré à Claude Desktop | Lance et interroge le serveur `course-materials` en local (stdio) |
+| **Modèle** | Claude (API Anthropic, SDK officiel), modèle choisi après tests, au plus Opus 5.5 | Génération des méthodes et des plans (sorties JSON), correction des plans, raisonnement de l'agent. Interchangeable via le port `LlmProvider` |
+| **Modèle** (démo) | Claude | Modèle utilisé par Claude Desktop |
+| **Modèle** (embeddings) | Modèle multilingue (multilingual-e5-small), exécuté localement | Transforme les textes en vecteurs pour l'indexation et la recherche |
+| **Serveur MCP** | `course-materials` | Expose les outils `search_course_materials`, `list_course_materials`, `get_course_material`, `get_competencies` et les ressources `material://`, `competencies://`, `template://` |
+| **Données** | ChromaDB | Base vectorielle : collections `course_materials` (supports) et `teaching_methods` (fiches méthode) |
+| **Données** | SQLite | Référentiel de compétences, formateurs, profils de groupe, paramètres par défaut, plans générés, versions des supports |
+| **Données** (source) | Fichiers JSON au format du canevas | Données fictives : supports, fiches méthode, profils, jeu d'évaluation |
+| **Outils annexes** | Générateur de données, pipeline d'indexation, export PDF | Production des données fictives, indexation des supports, rendu PDF des plans |
+
+## Échanges
+
+| De | Vers | Protocole | Contenu |
+|---|---|---|---|
+| Front Angular | API NestJS | HTTP REST (JSON) | Demandes, profils, préférences, supports, plans, questions libres, PDF |
+| API NestJS | Claude (Anthropic) | HTTPS (API Anthropic, via le SDK officiel) | Prompts, schémas JSON attendus, définitions d'outils (agent), extraits de supports et de fiches méthode |
+| API NestJS (client MCP) | Serveur MCP `course-materials` | MCP — JSON-RPC sur Streamable HTTP | Appels d'outils (recherche, liste, contenu des supports, référentiel), lecture de ressources |
+| Claude Desktop (client MCP) | Serveur MCP `course-materials` | MCP — JSON-RPC sur stdio | Appels d'outils, lecture de ressources |
+| Claude Desktop | Claude (Anthropic) | HTTPS | Question du formateur + extraits de supports renvoyés par le serveur MCP |
+| Serveur MCP et API NestJS | ChromaDB | HTTP (client JS ChromaDB) | Indexation des morceaux, recherche vectorielle avec filtres |
+| Serveur MCP et API NestJS | SQLite | Accès fichier (Prisma) | Lecture et écriture des données structurées |
+| Serveur MCP et API NestJS | Modèle d'embeddings | Appel local en processus (Transformers.js) | Texte → vecteur |
+| Pipeline d'indexation | Fichiers JSON du canevas → ChromaDB et SQLite | Lecture de fichiers, client ChromaDB, Prisma | Validation (Zod), découpage, vecteurs, métadonnées, versions |
+| Générateur de données | Claude (Anthropic) | HTTPS (via le SDK officiel) | Génération de données fictives en sortie structurée, selon le canevas |
+| API NestJS | Puppeteer | Appel local en processus | Rendu HTML du plan → PDF |
+
+**Ce qui sort de l'infrastructure :** uniquement les extraits de supports nécessaires à la demande, envoyés au modèle (Claude via l'API Anthropic pour l'app, et via Claude Desktop pour la démo). Les embeddings sont calculés localement et la base complète n'est jamais transmise.
+
+## Éléments développés
+
+| Élément | Contenu |
+|---|---|
+| Interface Angular | Écrans : sélection du formateur, profil et préférences, profil de groupe, demande de méthode, demande de plan, question libre, aperçu et export, gestion des supports |
+| API NestJS | Modules `course-materials`, `competencies`, `learner-groups`, `trainers`, `teaching-assistant`, `export` ; API REST |
+| Routage et workflows | Workflow méthodologie, workflow plan de cours avec boucle évaluateur-optimiseur |
+| Agent | Boucle d'outils pour les questions libres, avec nombre d'étapes limité |
+| Outils internes | `get_trainer_profile`, `get_group_profile`, `detect_prerequisite_gaps`, `search_teaching_methods`, `get_default_settings`, `validate_lesson_plan` |
+| Validation du plan | Règles déterministes (durées, blocs de théorie, alternance, pauses, position du récap) et tests unitaires |
+| Serveur MCP `course-materials` | Outils et ressources, transports stdio et Streamable HTTP |
+| Pipeline d'indexation | Découpage, embeddings, métadonnées, gestion des versions (remplacement des anciens morceaux) |
+| Canevas | Schémas Zod : support, fiche méthode, profil de groupe, profil formateur, plan de cours |
+| Données fictives | Générateur et jeu de données : supports Dev et Réseaux, référentiel, profils, fiches méthode |
+| Jeu d'évaluation du RAG | Questions, passages attendus, script de mesure (avec / sans RAG) |
+| Ports et adaptateurs | `LlmProvider`, `VectorStore`, `GroupProfileSource`, `DocumentExtractor`, `PdfRenderer`, `IdentityProvider` |
+
+## Éléments réutilisés
+
+| Élément | Type | Usage |
+|---|---|---|
+| API Anthropic (Claude) | Service | Modèle de langage de l'application (clé API payante) |
+| Claude Desktop (et Claude) | Outil | Hôte, client MCP et modèle pour la démonstration |
+| Modèle multilingual-e5-small | Modèle open source | Embeddings locaux |
+| ChromaDB | Service (conteneur Docker) | Base vectorielle |
+| SQLite | Bibliothèque / moteur | Base relationnelle |
+| Angular | Framework | Interface |
+| NestJS | Framework | API |
+| SDK officiel Anthropic (`@anthropic-ai/sdk`) | Bibliothèque | Appels au modèle, sorties structurées, tool runner (outils définis avec Zod), streaming, cache de prompt |
+| SDK MCP officiel TypeScript | Bibliothèque | Serveur et client MCP |
+| Transformers.js | Bibliothèque | Exécution locale du modèle d'embeddings |
+| Prisma | Bibliothèque (ORM) | Accès à SQLite, migrations |
+| Zod | Bibliothèque | Schémas du canevas, validation |
+| Puppeteer | Bibliothèque | Génération PDF |
+| Docker / Docker Compose | Outil | Lancement de ChromaDB et des services |
+| Claude Code | Outil | Développement assisté (hors produit) |
+
+## Schéma de la V1
+
+```mermaid
+flowchart LR
+    subgraph IF [Interfaces]
+        UI[Front Angular]
+        CDUI[Claude Desktop<br/>démo]
+    end
+
+    subgraph HOST [Hôte : API NestJS]
+        ROUTE[Routage]
+        WF[Workflows<br/>méthode, plan]
+        AG[Agent<br/>question libre]
+        TOOLS[Outils internes<br/>profils, écarts,<br/>validation du plan]
+        PDF[Export PDF<br/>Puppeteer]
+        MCPC[Client MCP]
+        ROUTE --> WF
+        ROUTE --> AG
+        WF --> TOOLS
+        AG --> TOOLS
+        WF --> MCPC
+        AG --> MCPC
+        WF --> PDF
+    end
+
+    subgraph MCPS [Serveur MCP]
+        SRV[course-materials<br/>outils + ressources]
+    end
+
+    subgraph DATA [Données - locales]
+        EMB[Embeddings<br/>locaux]
+        CHROMA[(ChromaDB<br/>course_materials<br/>teaching_methods)]
+        SQL[(SQLite<br/>référentiel, formateurs,<br/>groupes, plans, versions)]
+        JSON[/Fichiers JSON<br/>canevas fictif/]
+        IDX[Pipeline<br/>d'indexation]
+    end
+
+    subgraph MODEL [Modèles - externes]
+        GEM[API Anthropic<br/>Claude, SDK officiel]
+        CLA[Claude<br/>Anthropic]
+    end
+
+    UI -- REST --> ROUTE
+    WF -- HTTPS --> GEM
+    AG -- HTTPS --> GEM
+    MCPC -- MCP Streamable HTTP --> SRV
+    CDUI -- MCP stdio --> SRV
+    CDUI -. HTTPS .-> CLA
+    SRV --> CHROMA
+    SRV --> SQL
+    SRV --> EMB
+    TOOLS --> SQL
+    TOOLS --> CHROMA
+    JSON --> IDX
+    IDX --> EMB
+    IDX --> CHROMA
+    IDX --> SQL
+```
+
+---
+
+# Règles
+
+**Principe de placement :**
+- Les **règles métier** vivent dans le domaine : testables sans base, sans LLM et sans NestJS.
+- Les **règles de sécurité** vivent aux frontières : là où les données entrent (front, API, MCP, import) et là où elles sortent (prompts, journaux, PDF).
+- Les **règles de préservation des données** sont à la fois dans le domaine (minimisation) et dans des tâches automatiques (purge), pour ne pas dépendre de la vigilance de quelqu'un.
+
+## Règles de sécurité
+
+### OWASP Top 10 (applications web, édition 2021)
+
+> Une édition 2025 existe, avec des catégories proches, réorganisées.
+
+| Catégorie OWASP | Règle | Où la placer | Version |
+|---|---|---|---|
+| **A01 Contrôle d'accès défaillant** | Un formateur n'accède qu'à ses groupes et ses plans. L'aisance par méthode n'est visible que par son propriétaire | API : *guard* NestJS + filtre par `trainerId` dans chaque requête. V3 : Row-Level Security PostgreSQL | V1 (filtre), V3 (base) |
+| **A02 Défaillances cryptographiques** | HTTPS partout ; clés d'API jamais dans le code ni dans le front | Config : variables d'environnement (`ConfigModule`), `.env` hors Git | V1 |
+| **A03 Injection** | Requêtes paramétrées uniquement ; validation de toutes les entrées | API : Prisma (requêtes paramétrées), *pipes* de validation Zod sur chaque route | V1 |
+| **A04 Conception non sécurisée** | Moindre privilège : l'agent et le serveur MCP n'ont que des outils de lecture | Domaine et serveur MCP : aucun outil d'écriture exposé | V1 |
+| **A05 Mauvaise configuration** | En-têtes de sécurité, CORS restreint au front, pas de messages d'erreur détaillés en production | API : Helmet, CORS NestJS, *exception filter* global | V1 |
+| **A06 Composants vulnérables** | Dépendances à jour et auditées | CI / projet : `npm audit`, Dependabot, versions figées (lockfile) | V1 |
+| **A07 Authentification défaillante** | Pas de mots de passe maison : SSO OIDC | API : `IdentityProvider` (simulé en V1), fournisseur OIDC en V3 | V3 |
+| **A08 Intégrité des données et du logiciel** | Les supports importés sont validés contre le canevas avant indexation | Pipeline d'indexation : validation Zod, versionnage | V1 |
+| **A09 Journalisation et surveillance** | Journaliser les actions sensibles (import, suppression), sans prompts ni données de profil | API : *interceptor* de journalisation avec masquage | V1 |
+| **A10 SSRF** | Puppeteer ne rend que du HTML généré par l'app, sans accès réseau ni JavaScript externe | Module `export` : rendu à partir d'un modèle interne, requêtes externes bloquées | V1 |
+
+### OWASP Top 10 pour les applications LLM (édition 2025)
+
+| Risque | Règle | Où la placer | Version |
+|---|---|---|---|
+| **LLM01 Injection de prompt** | Le contenu des supports est une donnée, jamais une instruction (un support pourrait contenir « ignore tes consignes… » : injection indirecte) | Prompts du workflow et de l'agent : extraits délimités et étiquetés « contenu à analyser » | V1 |
+| **LLM02 Divulgation d'informations sensibles** | Seuls les extraits nécessaires et le profil agrégé sont envoyés, sans nom ni e-mail | Workflow : construction du prompt ; données minimales | V1 |
+| **LLM04 Empoisonnement des données** | Seuls des supports validés par un humain sont indexés | Pipeline d'indexation : étape de validation (import libre en V2) | V1 / V2 |
+| **LLM05 Mauvaise gestion des sorties** | Sortie du LLM validée par un schéma, affichée comme du texte, jamais comme du HTML | API : Zod sur la sortie. Front : interpolation Angular (échappement automatique), jamais `bypassSecurityTrust` | V1 |
+| **LLM06 Autonomie excessive** | L'agent n'a que des outils de lecture, un nombre d'étapes limité, et ne déclenche aucune action | Module `teaching-assistant` : liste d'outils fermée, `maxSteps` | V1 |
+| **LLM07 Fuite du prompt système** | Aucun secret ni règle sensible dans le prompt système | Prompts : revue de leur contenu | V1 |
+| **LLM08 Faiblesses des vecteurs et embeddings** | Recherche filtrée par formation, puis par organisation en V3 | ChromaDB : filtres de métadonnées appliqués côté serveur, jamais fournis par le client | V1 / V3 |
+| **LLM09 Désinformation** | Sources toujours citées, validation par le formateur | Sortie du plan : champ `sources` obligatoire ; interface : validation humaine | V1 |
+| **LLM10 Consommation non bornée** | Limite de requêtes par utilisateur, nombre maximal de tokens, 3 corrections au maximum, cache | API : `ThrottlerModule` NestJS, `max_tokens`, plafond de dépense dans la console Anthropic, `cache_key` | V1 |
+
+**Serveur MCP :** en V1, le transport HTTP n'écoute que sur `localhost` ou exige un jeton ; les paramètres des outils sont validés par Zod ; tous les outils sont en lecture seule.
+
+## Règles métier
+
+| Règle | Où la placer | Version |
+|---|---|---|
+| La théorie totale d'un plan est égale à la durée demandée | Domaine : `LessonPlan` (validation) | V1 |
+| Aucun bloc de théorie ne dépasse la durée maximale | Domaine : `LessonPlan` | V1 |
+| Théorie et pratique alternent ; une pause toutes les X minutes | Domaine : `LessonPlan` | V1 |
+| Le récap est placé après toutes les notions qu'il couvre | Domaine : `LessonPlan` | V1 |
+| Les activités imposées sont toutes présentes | Domaine : `LessonPlan` | V1 |
+| Une journée ne dépasse pas la durée configurée | Domaine : `LessonPlan` | V1 |
+| Hiérarchie des paramètres : défauts < préférences du formateur < demande | Application : construction de `LessonPlanSettings` | V1 |
+| 3 tentatives de correction au maximum ; au-delà, plan affiché avec ses erreurs | Application : workflow plan de cours | V1 |
+| Une méthode exclue par le formateur n'est jamais proposée | Application : filtre avant génération + vérification après | V1 |
+| Une méthode « à découvrir » est proposée en version guidée | Application : construction du prompt | V1 |
+| Un écart de prérequis est signalé dès qu'au moins un apprenant n'a pas le niveau requis | Domaine : `PrerequisiteGap` | V1 |
+| Un plan cite au moins un support, avec sa version | Domaine : `LessonPlan` (sources obligatoires) | V1 |
+| Un plan construit sur une ancienne version de support est signalé | Application : comparaison de versions | V1 |
+| Le RAG n'utilise que la version courante d'un support | Pipeline d'indexation : remplacement des anciens morceaux | V1 |
+| Priorité des sources du profil : formateur > test > CV | Domaine : `GroupProfile` (fusion) | V2 |
+| Une activité de groupe ne porte jamais sur une personne | Application : module `group-activities` | V2 |
+
+## Règles de préservation des données
+
+| Règle | Où la placer | Version |
+|---|---|---|
+| Valeurs fermées, pas de texte libre dans les profils | Domaine + API : schémas Zod (énumérations) ; front : listes de choix | V1 |
+| Une minorité de moins de 2 personnes est regroupée dans « autres » | Domaine : `GroupProfile` (à l'enregistrement) | V1 |
+| Expérience exprimée en tranches | Domaine : `GroupProfile` | V1 |
+| Aucun nom ni e-mail dans les prompts | Application : construction du prompt | V1 |
+| Prompts non conservés dans les journaux | API : *interceptor* de journalisation | V1 |
+| Profil de groupe conservé jusqu'à la fin de la session + 3 mois | Tâche planifiée de purge (`@nestjs/schedule`) basée sur `end_date` | V1 |
+| À la purge d'un groupe, le lien `group_id` des plans est mis à vide | Même tâche de purge, dans une transaction | V1 |
+| Profil formateur supprimé sur demande, avec ses plans supprimés ou anonymisés | API : route « supprimer mon profil » ; transaction | V1 |
+| Profil formateur purgé après 12 mois d'inactivité | Tâche planifiée | V3 |
+| Intégrité référentielle activée | Base : `PRAGMA foreign_keys = ON` | V1 |
+| Supports versionnés, jamais écrasés | Base : `MATERIAL_VERSIONS` ; pipeline d'indexation | V1 |
+| CV et fichiers d'import supprimés dès l'agrégation | Module `learner-groups` : traitement en mémoire, rien d'écrit sur disque | V2 |
+| Extraction des CV locale, jamais envoyée à une IA externe | Port `PersonalDataFilter` (modèle local ou saisie manuelle) | V2 |
+| Filtre des prénoms dans les retours d'expérience | API : validation avant enregistrement | Bonus |
+| Sauvegardes chiffrées de la base | Infrastructure : sauvegarde de PostgreSQL | V3 |
+| Données chiffrées sur disque, et cloisonnement par organisation | Infrastructure + PostgreSQL (Row-Level Security) | V3 |
+
+## Placement dans l'architecture
+
+```
+Front Angular         → échappement des sorties, listes de choix fermées
+API NestJS            → guards (accès), pipes Zod (entrées), Helmet/CORS,
+                        ThrottlerModule (quotas), interceptor (journaux masqués),
+                        exception filter (erreurs), tâches de purge
+Application           → workflows, agent (outils en lecture, maxSteps),
+                        construction des prompts (données minimales, extraits délimités)
+Domaine               → règles métier : LessonPlan, GroupProfile, PrerequisiteGap
+Serveur MCP           → lecture seule, Zod sur les paramètres, localhost ou jeton
+Pipeline d'indexation → validation du canevas, versionnage, remplacement des morceaux
+Base SQLite           → clés étrangères, contraintes, index
+Config / CI           → secrets en variables d'environnement, npm audit, lockfile
+```
+
+---
+
+# Technologie
+
+> Les versions indiquées sont des versions de référence (majeures). Elles seront figées via le lockfile au démarrage du développement.
+
+| Composant | Technologie | Justification | Version |
+|---|---|---|---|
+| Front | Angular + TypeScript | Compétence existante, framework structuré, typage partagé avec le back | Angular 20+ |
+| Back | NestJS (Node.js) | Architecture modulaire proche d'Angular, TypeScript de bout en bout | NestJS 11, Node.js 24 LTS |
+| Langage | TypeScript | Un seul langage pour front, back et serveur MCP ; SDK MCP de référence en TS | 5.x |
+| Workflows, agent / SDK LLM | SDK officiel Anthropic (`@anthropic-ai/sdk`) | SDK de référence pour Claude : sorties structurées pour les workflows, tool runner avec outils Zod pour l'agent, streaming, cache de prompt. Le fournisseur reste remplaçable grâce au port `LlmProvider` (adaptateur Ollama en V3) | À figer |
+| LLM | Claude, via l'API Anthropic (clé API payante) | Raisonnement fiable pour les plans sous contraintes, function calling et sorties structurées. Modèle choisi après tests, Opus 5.5 au maximum ; données fictives en V1 | `claude-haiku-5-5`, `claude-sonnet-5-5` ou `claude-opus-5-5` |
+| Embeddings | Modèle multilingue (ex. multilingual-e5-small) via Transformers.js | Calcul local (aucun support envoyé pour l'indexation), adapté au français | Transformers.js 3.x |
+| Base vectorielle | ChromaDB | Recherche sémantique avec filtres sur métadonnées, simple à déployer (Docker), vue en formation | 1.x |
+| Données structurées (V1) | SQLite + ORM (Prisma) | Données fortement reliées (voir ci-dessous) ; requêtes exactes impossibles de façon fiable en recherche vectorielle ; un simple fichier, aucun serveur à gérer | SQLite 3 |
+| Données structurées (V3) | PostgreSQL + Prisma | Écritures concurrentes (multi-utilisateur) ; Row-Level Security pour le cloisonnement par organisation ; migration depuis SQLite facilitée par l'ORM | À définir |
+| Protocole d'outils partagés | MCP — SDK officiel TypeScript | Supports réutilisables par plusieurs clients (app, Claude Desktop) ; branchement futur à d'autres sources sans modifier l'application | SDK 1.x |
+| Canevas / validation | Zod | Un seul schéma pour valider les données, guider les sorties structurées du LLM et typer les outils MCP | 4.x |
+| Export PDF | Puppeteer (rendu HTML) | Même rendu que l'aperçu dans l'app | 24.x |
+| Conteneurs | Docker / Docker Compose | Lancement reproductible de ChromaDB et des services | — |
+| Authentification (V3) | OpenID Connect via un fournisseur d'identité (Keycloak ou Microsoft Entra ID) | Ne pas développer soi-même la gestion des mots de passe ; gère les formateurs externes et plusieurs organisations | À définir |
+| Client MCP de démo | Claude Desktop | Démontre la réutilisation du serveur MCP (et un comportement d'agent), couvert par l'abonnement Claude | — |
+| Outil de développement | Claude Code | Développement assisté par IA, cohérent avec la formation | — |
+
+### Pourquoi une base relationnelle (et pas MongoDB)
+
+**Principe : chaque type de donnée va dans l'outil fait pour lui.** Les relations vont en base relationnelle, le texte à rechercher par le sens dans ChromaDB, les structures imbriquées (plan de cours) dans une colonne JSON.
+
+Les données de l'application sont fortement reliées :
+
+```
+Formation ──< Compétence ──< Prérequis (compétence → compétence)
+Support (version) ── vise / suppose ──> Compétences
+Profil de groupe ── niveau par ──> Compétence
+Plan de cours ── utilise ──> Support (version précise)
+Formateur ── appartient à ──> Organisation
+```
+
+| Critère | Base relationnelle | MongoDB |
+|---|---|---|
+| Requêtes croisées (ex. écarts de prérequis : support × compétences × profil de groupe) | Jointures naturelles et fiables | Duplication des données ou enchaînement de `$lookup` |
+| Intégrité référentielle | Garantie par la base (clés étrangères) | À gérer dans le code |
+| Plan de cours (JSON imbriqué) | Colonne JSON | Natif |
+| Évolution du canevas | Contenu dans ChromaDB, métadonnées stables, structure validée par Zod | Schéma souple |
+| Supports de structures variées (V2) | Normalisés selon le canevas à l'ingestion | Schéma souple |
+| Cloisonnement par organisation (V3) | Row-Level Security (PostgreSQL) | À gérer dans le code |
+
+MongoDB serait pertinent pour des documents indépendants, peu reliés et de structure très variable, ce qui n'est pas le cas ici.
+
+> **En une phrase :** les données sont structurées et fortement reliées, une base relationnelle garantit leur cohérence ; SQLite en V1 pour la simplicité, PostgreSQL en V3 pour le multi-utilisateur et le cloisonnement.
+
+---
+
+# Hypothèses
+
+**Public et usage**
+
+1. **Groupe à bagage dominant** : on considère qu'un groupe partage un bagage principal (ex. tous issus du développement, ou tous de la comptabilité). Les minorités sont signalées, mais un seul cours est produit.
+2. **Pas d'adaptation individuelle** : un formateur ne peut pas produire plusieurs versions d'un même cours. L'aide individuelle (réponse dans le langage d'un apprenant) est hors périmètre, d'autant que le public est peu actif (< 10 %).
+3. **Public passif** : la participation habituelle est une donnée d'entrée. Les méthodes proposées doivent provoquer l'engagement.
+4. **Adaptation au formateur** : les suggestions tiennent compte de l'aisance du formateur avec chaque méthode (version guidée pour une première pratique), pas seulement du profil du groupe. Cette aisance est visible uniquement par le formateur, pour qu'elle ne serve pas à l'évaluer.
+5. **Validation humaine systématique** : le formateur reste responsable de tout contenu utilisé en classe.
+6. **Hors sélection des candidats** : l'outil n'intervient ni dans l'admission ni dans l'évaluation des apprenants (catégorie « haut risque » de l'AI Act). Les activités de groupe (V2) s'appuient sur des soft skills agrégées et proposent des activités pour le groupe, jamais une évaluation des personnes.
+
+**Données**
+
+7. **Données fictives en V1** : tous les supports, profils et résultats sont générés selon un canevas fixe et défini par le porteur du projet.
+8. **Test d'entrée non garanti** : le test n'est pas obligatoire et son outil n'appartient pas à Technobel, qui peut au mieux en obtenir le résultat. Le formateur décrit son groupe lui-même ; résultats de test et CV sont des enrichissements optionnels.
+9. **Données minimales** : seuls le secteur, la durée d'expérience, les hard skills et les soft skills auto-déclarées sont collectés, quelle que soit la source. Les soft skills, auto-déclarées, restent indicatives.
+10. **CV : minimisation plutôt qu'anonymisation** : anonymiser complètement un CV est difficile (employeurs, écoles et dates permettent de réidentifier une personne). On extrait donc **localement** les seules données minimales, avant tout traitement par une IA externe, et on ne conserve pas le CV. Le CV peut compléter le résultat du test ou être la seule source. L'extraction locale suppose, dès la V2, un petit modèle local dédié ou une saisie manuelle à partir du CV.
+11. **Données agrégées** : seuls des profils de groupe sont stockés, aucun profil nominatif d'apprenant. Les valeurs sont fermées (pas de texte libre), l'expérience est exprimée en tranches, et une minorité de moins de 2 personnes est regroupée dans « autres » pour éviter de reconnaître quelqu'un.
+11 bis. **Durées de conservation** : profil de groupe le temps de la session + 3 mois ; CV et fichiers d'import supprimés dès l'agrégation ; profil formateur supprimé après 12 mois d'inactivité ou sur demande. Les prompts ne sont pas conservés dans les journaux.
+12. **Priorité des sources du profil de groupe** : saisie du formateur > résultat de test > CV. Le formateur a toujours le dernier mot.
+13. **Propriété des supports** : les supports des formateurs externes appartiennent à leur société. Chaque support a un propriétaire et l'accès est cloisonné par organisation (V3). L'indexation suppose l'accord du propriétaire.
+14. **Supports textuels** : les schémas et images ne sont pas exploités en V1 (limite notable pour la formation Réseaux).
+
+**Technique**
+
+15. **LLM externe en V1** : Claude via l'API payante d'Anthropic. Les données étant fictives, un fournisseur externe est acceptable ; pour les données réelles, ses conditions (conservation, lieu de traitement, accord de sous-traitance) sont à vérifier. Le modèle est choisi après tests, Opus 5.5 au maximum.
+16. **Workflow par défaut, agent pour les questions ouvertes** : les fonctionnalités principales suivent un chemin fixe ; l'agent est réservé aux questions libres. La boucle de correction du plan est limitée à 3 tentatives, le nombre d'étapes de l'agent est limité.
+17. **Paramètres optionnels** : en l'absence de paramètres dans la demande, les préférences du formateur s'appliquent, puis les valeurs par défaut de Technobel. Les valeurs appliquées sont affichées.
+18. **Connexion simulée en V1** : le formateur est sélectionné dans une liste de formateurs fictifs, sans mot de passe ni gestion des rôles. Le modèle de données (`Trainer`) est prêt pour une vraie authentification (SSO) en V3.
+19. **Coût de l'API** : facturation au token, de l'ordre de 10 centimes par plan avec Opus 5.5 (estimation à mesurer). Plafond de dépense dans la console Anthropic, cache des résultats et cache de prompt. Pour la démo en direct, prévoir un repli (plans en cache ou vidéo) en cas de limite de débit.
+20. **Langue** : le code (noms, commentaires, API) est en anglais ; l'interface et les contenus pédagogiques sont en français.
+
+---
+
+# Versions
+
+| Version | Données / confidentialité | Cas couverts | Fonctionnalités | Composants |
+|---|---|---|---|---|
+| **V1 — Projet de formation** | Fictives, au format du canevas. API Anthropic | CA1 à CA14 | Workflow méthodologie ; workflow plan de cours paramétrable avec validation et correction ; profil formateur et préférences (connexion simulée) ; adaptation à l'aisance du formateur ; profil de groupe saisi ; détection des écarts de prérequis ; aperçu + export PDF ; ajout et mise à jour de supports au format du canevas ; serveur MCP utilisable depuis Claude Desktop ; agent pour les questions libres (P2) | Angular, NestJS, SDK Anthropic + Claude, ChromaDB, SQLite, serveur MCP `course-materials`, embeddings locaux, générateur de données |
+| **Bonus V1** (selon le temps) | Fictives | CA15 à CA17 (et CA11 si non réalisé) | Notation des suggestions ; retours d'expérience ; suggestion de binômes ; démo d'ingestion d'un support libre | Collection ChromaDB `feedback` |
+| **V2** | Supports non confidentiels, formats libres. API | CA18 à CA21, CA25 | Activités de groupe (teambuilding, ateliers de soft skills) pour les coachs et responsables de groupe ; import CSV des résultats de test ; ingestion PDF / PPTX / DOCX avec normalisation par structuration (texte original conservé), validation humaine et champs « à compléter » ; extraction locale des CV ; historique des plans du formateur ; retouche de l'aperçu avec revalidation | Extracteurs de documents, extraction locale des CV (petit modèle local dédié ou saisie manuelle), source `assessments` (CSV, idéalement déjà agrégé), module `group-activities`, collection ChromaDB `group_activities`, profil fictif « coach » (connexion simulée) |
+| **V3** | Supports confidentiels réels. LLM local ou API sous contrat | CA22 à CA24 | Routage du LLM selon le niveau de confidentialité ; multi-organisation (Technobel + sociétés des formateurs externes) avec cloisonnement des supports ; authentification réelle (SSO OpenID Connect) et rôles ; récupération des résultats de test si le prestataire le permet ; canevas co-construit avec Technobel (versionné) ; exploitation des schémas (LLM multimodal) | Ollama (ou API pro hébergée dans l'UE), PostgreSQL (migration depuis SQLite, Row-Level Security), fournisseur d'identité OIDC, module `organizations`, serveur MCP `assessments` si une source exploitable existe |
+| **Versions ultérieures** | Selon le niveau de confidentialité | — | Offre du produit aux sociétés des formateurs externes | — |
+
+### Niveaux de confidentialité (V3)
+
+| Niveau | Solution LLM | Conditions et limites |
+|---|---|---|
+| Public | API standard | Aucune garantie de confidentialité |
+| Interne | API professionnelle sous contrat (hébergement UE, pas d'entraînement sur les données, accord de sous-traitance RGPD) | Les données sortent, dans un cadre juridique maîtrisé ; coût au token |
+| Confidentiel | LLM local (Ollama + Mistral / Llama) | Aucune donnée ne sort ; GPU nécessaire ; qualité et function calling moindres ; maintenance interne |
+
+Le même niveau s'applique aux clients MCP : un client relié à un LLM externe (comme Claude Desktop) n'est utilisable que pour les niveaux que son fournisseur est autorisé à traiter.
+
+### Points à valider avec Technobel
+
+- Forme du résultat de test que Technobel peut obtenir du prestataire (score par compétence ou global, format).
+- Réutilisation des résultats de test et des CV à des fins pédagogiques (changement de finalité RGPD, information des candidats).
+- Accord des sociétés des formateurs externes pour l'indexation de leurs supports.
+- Règles pédagogiques par défaut du plan de cours.
+- Rôles : qui peut ajouter ou mettre à jour un support.
+- Fournisseur d'identité existant (Microsoft 365 / Entra ID ?) et accès des formateurs externes, qui n'ont pas de compte Technobel.
+- Co-construction du canevas.
+- Possibilité d'obtenir les résultats de test déjà agrégés par groupe.
+- Validation par le DPO : finalités, durées de conservation, droit à l'effacement sur des données agrégées, inscription au registre des traitements, besoin éventuel d'une analyse d'impact (AIPD) pour la V3.

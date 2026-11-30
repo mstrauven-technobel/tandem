@@ -41,6 +41,7 @@ Ne pas commencer d'autre incrément. Ne pas commiter. Rendre au dev :
 - **Points à relire en priorité** : choix non évidents, et pourquoi ils ont été faits (ce que le dev devra savoir expliquer au jury).
 - **Comment tester à la main** si pertinent (commande ou requête).
 - **Résultat des vérifications** (tests, lint, build), honnêtement.
+- **Relecture indépendante** : proposer l'agent `code-reviewer`, et `security-auditor` si l'incrément touche une route, un prompt, l'agent, le serveur MCP, l'indexation, l'export ou des données de profil.
 - **Notion livrée ?** Si l'incrément termine une notion (RAG, MCP, agent…), proposer `/notion-doc`.
 - **Message de commit proposé** (Conventional Commits, en anglais).
 - **Incrément suivant suggéré**, en une ligne.

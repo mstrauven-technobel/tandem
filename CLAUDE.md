@@ -71,4 +71,6 @@ Les fichiers de `.claude/rules/` se chargent automatiquement selon les fichiers 
 
 Commandes de la méthode (lancées par le dev) : `/adr <sujet>` (challenge puis ADR), `/increment <objectif>` (un incrément puis relecture), `/notion-doc <notion>` (document pour le jury). Claude les **propose** au bon moment mais ne les lance pas lui-même.
 
+Agents de relecture (`.claude/agents/`, lecture seule, regard indépendant) : `code-reviewer` (architecture, ADR, tests), `security-auditor` (OWASP web et LLM, données personnelles), `jury-examiner` (questions de soutenance). Les lancer à la demande du dev, ou les proposer en fin d'incrément.
+
 Skills du projet : `angular-developer`, `mcp-builder`, `docker-*`, `ponytail`. Chacun a une section « Tandem » qui prime sur le texte d'origine.

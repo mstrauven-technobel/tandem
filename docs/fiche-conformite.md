@@ -20,7 +20,7 @@ Une donnée est personnelle dès qu'elle concerne une personne identifiée ou **
 | Niveaux par compétence du groupe | Apprenants | **Potentiellement** (petits groupes) | V1 |
 | Prompts envoyés au LLM (profil de groupe, préférences) | Formateur, apprenants | **Potentiellement** | V1 |
 | Journaux techniques (adresses IP, connexions) | Utilisateurs | **Oui** | V1 |
-| CV (extraction locale, non conservé) | Apprenants | **Oui** (la plus sensible) | V2 |
+| Réponses au questionnaire apprenant (avant agrégation, non conservées) | Apprenants | **Oui** | Bonus / V2 |
 | Résultats de test individuels (avant agrégation) | Apprenants | **Oui** | V2 |
 | Retours d'expérience (auteur, texte libre) | Formateur, apprenants cités | **Oui** | Bonus |
 | Identité SSO, e-mail, organisation | Formateur | **Oui** | V3 |
@@ -38,8 +38,8 @@ Une donnée est personnelle dès qu'elle concerne une personne identifiée ou **
 | **Profil de groupe** | Adapter méthodes et plans, détecter les écarts de prérequis | Oui pour secteur, compétences, participation ; soft skills utiles mais non indispensables ; minorités seulement à partir de 2 personnes | Fin de session + 3 mois, puis suppression ou anonymisation complète | Aucune ligne individuelle stockée ; retirer la contribution d'une personne suppose de tracer les contributeurs (arbitrage DPO) | LLM, dans les prompts ; jamais exposé par le serveur MCP | Formateur du groupe, responsable pédagogique |
 | **Profil formateur** | Préférences par défaut, adaptation des suggestions | Préférences et aisance : oui ; nom et e-mail seulement pour la connexion | Tant qu'il utilise l'outil ; 12 mois d'inactivité ou fin de collaboration | **Oui** : « supprimer mon profil » (plans supprimés ou anonymisés) | LLM, **sans nom ni e-mail** | Le formateur ; le responsable voit le profil, **pas l'aisance par méthode** |
 | **Plan généré** | Aperçu, PDF, historique, traçabilité des versions | Oui ; le lien au groupe seulement pendant la session | Plan conservé comme ressource ; lien au groupe supprimé avec le profil de groupe | Oui, par le formateur | LLM, lors d'une correction | Formateur auteur, éventuellement responsable pédagogique |
-| **CV** (V2) | Constituer ou enrichir le profil de groupe | Seulement 4 champs (secteur, durée, hard skills, soft skills), et seulement sans test ni saisie suffisante | Zéro : le temps de l'extraction | Rien n'est conservé ; le CV d'origine relève du système de recrutement | À personne (extraction locale) | Le responsable, pendant l'import |
-| **Résultats de test** (V2) | Répartition des niveaux par compétence | Optionnel ; utile quand le test existe | Fichier supprimé après import ; l'agrégat suit le profil de groupe | Import agrégé : rien d'individuel ; sinon même arbitrage que le CV | Agrégat au LLM via le profil de groupe | Le responsable, puis mêmes accès que le profil de groupe |
+| **Questionnaire apprenant** (bonus) | Constituer ou enrichir le profil de groupe ; collecté pour la pédagogie | Questions fermées sur les données minimales, sans nom | Zéro : le temps de l'import ; seul l'agrégat est conservé | Rien n'est conservé ; les réponses d'origine sont supprimées de l'outil de formulaire après l'import | Agrégat au LLM via le profil de groupe | Le formateur, pendant l'import |
+| **Résultats de test** (V2) | Répartition des niveaux par compétence | Optionnel ; seulement si un test technique existe | Fichier supprimé après import ; l'agrégat suit le profil de groupe | Import agrégé : rien d'individuel ; sinon même arbitrage que le profil de groupe | Agrégat au LLM via le profil de groupe | Le responsable, puis mêmes accès que le profil de groupe |
 | **Retour d'expérience** (bonus) | Qualité des suggestions, capitalisation | Note : oui ; commentaire : utile mais risqué | Durable, détaché du formateur et du groupe après la session | Oui, par son auteur | Indexé dans ChromaDB, renvoyé au LLM par le RAG : aucun nom autorisé | Auteur ; RAG de façon anonyme |
 | **Journaux techniques** | Sécurité, diagnostic | Oui, sans prompts ni données de profil | Courte durée (ex. 30 jours) | Purge automatique | À personne | Administrateur technique |
 
@@ -54,13 +54,12 @@ Une donnée est personnelle dès qu'elle concerne une personne identifiée ou **
 | **Google Fonts** (si utilisées par le front) | Polices de l'interface | Google, États-Unis | Adresse IP du visiteur | V1 | **À éviter : héberger les polices dans l'application** |
 | **Hugging Face** | Téléchargement du modèle d'embeddings à l'installation | Hugging Face, États-Unis | Aucune donnée personnelle (téléchargement unique) | V1 | Le modèle tourne ensuite en local |
 | **npm, Docker Hub, GitHub** | Dépendances, images, code source | États-Unis | Aucune donnée personnelle | Développement | Pas de données réelles dans le dépôt |
-| **LLM sous contrat** (option) | LLM pour données internes | Ex. API Anthropic sous accord de sous-traitance, Claude via un cloud en région UE, ou Mistral AI (France) | Extraits et profils | V3 | Contrat de sous-traitance (art. 28), hébergement UE, pas d'entraînement sur les données |
-| **LLM local** (option) | LLM pour données confidentielles | Aucun (Ollama sur serveur Technobel, Belgique) | Rien ne sort | V3 | GPU nécessaire |
+| **LLM sous contrat** | LLM pour données réelles (le LLM local est écarté, voir ADR-0001) | Ex. API Anthropic sous accord de sous-traitance, Claude via un cloud en région UE, ou Mistral AI (France) | Extraits et profils | V3 | Contrat de sous-traitance (art. 28), hébergement UE, pas d'entraînement sur les données |
 | **Fournisseur d'identité** | Connexion SSO | Keycloak (auto-hébergé, aucun tiers) ou Microsoft Entra ID (Microsoft, États-Unis, avec engagements de localisation UE) | Identité, e-mail des formateurs | V3 | Choix à faire avec Technobel |
 
 **Services internes, sans transfert :** API NestJS, serveur MCP, ChromaDB, SQLite/PostgreSQL, modèle d'embeddings, Puppeteer.
 
-**Transferts hors UE :** pour les données réelles (V3), tout service hors UE suppose un mécanisme de transfert valable (par exemple la certification du fournisseur au *Data Privacy Framework* UE–États-Unis, ou des clauses contractuelles types). La solution la plus simple reste un fournisseur hébergé dans l'UE ou un modèle local.
+**Transferts hors UE :** pour les données réelles (V3), tout service hors UE suppose un mécanisme de transfert valable (par exemple la certification du fournisseur au *Data Privacy Framework* UE–États-Unis, ou des clauses contractuelles types). La solution la plus simple reste un fournisseur hébergé dans l'UE.
 
 ---
 
@@ -120,7 +119,7 @@ Le projet les exclut explicitement (hypothèses 6 et 9 du récapitulatif). Comme
 3. Les sociétés des formateurs externes utiliseraient-elles l'outil pour leur propre compte ? Faut-il un accord entre responsables conjoints ?
 
 **Données et finalités**
-4. Les candidats sont-ils informés que leur CV et leurs résultats de test peuvent servir à préparer la formation, et pas seulement à la sélection ? Faut-il mettre à jour l'information qui leur est donnée ?
+4. Les candidats sont-ils informés que leurs résultats de test peuvent servir à préparer la formation, et pas seulement à la sélection ? Faut-il mettre à jour l'information qui leur est donnée ? (Le CV n'est plus utilisé : [ADR-0003](adr/0003-sources-profil-groupe.md).) Le texte d'information en tête du questionnaire apprenant convient-il ?
 5. Les résultats de test peuvent-ils être fournis **déjà agrégés par groupe** par le prestataire ?
 6. Quelle durée de conservation Technobel applique-t-elle déjà aux données des apprenants ? Les durées proposées (session + 3 mois, 12 mois d'inactivité) sont-elles compatibles ?
 7. Quelle position sur le droit à l'effacement pour des données agrégées ?
@@ -128,7 +127,7 @@ Le projet les exclut explicitement (hypothèses 6 et 9 du récapitulatif). Comme
 
 **Services externes**
 9. Quels fournisseurs de LLM sont autorisés par Technobel ? L'API Anthropic (Claude) est-elle acceptable pour des données réelles ? Existe-t-il déjà un contrat (Microsoft, Google, Anthropic, autre) ?
-10. Les données doivent-elles rester dans l'UE, voire en Belgique ? Un hébergement interne est-il possible pour un LLM local (GPU) ?
+10. Les données doivent-elles rester dans l'UE, voire en Belgique ? Quel fournisseur LLM sous contrat Technobel accepte-t-elle ?
 11. Quel fournisseur d'identité est utilisé (Microsoft 365 / Entra ID) ? Comment donner accès aux formateurs externes ?
 
 **Supports et confidentialité**

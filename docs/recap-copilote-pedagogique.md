@@ -1063,7 +1063,7 @@ Config / CI           → secrets en variables d'environnement, npm audit, lockf
 | Base vectorielle | ChromaDB | Recherche sémantique avec filtres sur métadonnées, simple à déployer (Docker), vue en formation | 1.x |
 | Données structurées (V1) | SQLite + ORM (Prisma) | Données fortement reliées (voir ci-dessous) ; requêtes exactes impossibles de façon fiable en recherche vectorielle ; un simple fichier, aucun serveur à gérer | SQLite 3 |
 | Données structurées (V3) | PostgreSQL + Prisma | Écritures concurrentes (multi-utilisateur) ; Row-Level Security pour le cloisonnement par organisation ; migration depuis SQLite facilitée par l'ORM | À définir |
-| Protocole d'outils partagés | MCP — SDK officiel TypeScript | Supports réutilisables par plusieurs clients (app, Claude Desktop) ; branchement futur à d'autres sources sans modifier l'application | SDK 1.x |
+| Protocole d'outils partagés | MCP — SDK officiel TypeScript | Supports réutilisables par plusieurs clients (app, Claude Desktop) ; branchement futur à d'autres sources sans modifier l'application | SDK 2.x (`@modelcontextprotocol/server` et `/client`), voir [ADR-0002](adr/0002-version-sdk-mcp.md) |
 | Canevas / validation | Zod | Un seul schéma pour valider les données, guider les sorties structurées du LLM et typer les outils MCP | 4.x |
 | Export PDF | Puppeteer (rendu HTML) | Même rendu que l'aperçu dans l'app | 24.x |
 | Conteneurs | Docker / Docker Compose | Lancement reproductible de ChromaDB et des services | — |

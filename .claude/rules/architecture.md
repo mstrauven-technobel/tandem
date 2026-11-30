@@ -1,0 +1,42 @@
+---
+paths:
+  - "apps/api/**"
+  - "apps/mcp-server/**"
+  - "packages/**"
+  - "tools/**"
+---
+# Architecture du back
+
+Monolithe modulaire NestJS, hexagonal **là où un remplacement est prévu**, DDD léger. Pas de CQRS, pas de microservices. Détail : recap, section « Architecture ».
+
+## Modules (contextes délimités)
+
+`course-materials`, `competencies`, `learner-groups`, `trainers`, `teaching-assistant`, `export`. Un module ne lit jamais les tables ni les classes internes d'un autre : il passe par le service exporté de ce module.
+
+## Deux formes de module
+
+- **Hexagonal** (`teaching-assistant`, `course-materials`) :
+  ```
+  <module>/
+    domain/          entités, objets valeur, règles ; ne dépend de RIEN (ni NestJS, ni Prisma, ni SDK)
+    application/     cas d'usage ; ports (interfaces) ; dépend du domaine
+    infrastructure/  adaptateurs qui implémentent les ports (Anthropic, ChromaDB, Prisma…)
+    presentation/    contrôleurs REST, DTO, pipes Zod
+    <module>.module.ts  câblage : port → adaptateur (injection par jeton)
+  ```
+  Sens des dépendances : `presentation → application → domain`, `infrastructure → application`. Jamais l'inverse.
+- **Simple** (les autres modules) : `controller` + `service` + Prisma, sans couches. Ne pas ajouter de couches « pour la symétrie ».
+
+## Ports
+
+**Un port = un remplacement prévu dans la feuille de route.** Ports V1 : `LlmProvider`, `VectorStore`, `GroupProfileSource`, `DocumentExtractor`, `PdfRenderer`, `IdentityProvider`. Ne pas en créer d'autre sans ADR.
+
+- Un port parle **métier** : aucun type de bibliothèque (`Anthropic.*`, Chroma, Prisma) dans sa signature.
+- Un seul adaptateur par port en V1. Chaque port a un faux (*fake*) pour les tests.
+- Le port est déclaré comme interface + jeton d'injection (`export const LLM_PROVIDER = Symbol('LlmProvider')`).
+
+## Partage de code
+
+- Schémas et types partagés : **uniquement** via `packages/schemas` (Zod, types inférés avec `z.infer`). Pas de duplication de type entre front, API et serveur MCP.
+- Accès base : via `packages/db`.
+- Configuration : `ConfigModule`, validée par un schéma Zod au démarrage.

@@ -69,4 +69,6 @@ Les fichiers de `.claude/rules/` se chargent automatiquement selon les fichiers 
 | `angular.md`, `docker.md` | front, conteneurs |
 | `docs.md` | `docs/` : ADR et documents de notion |
 
+Commandes de la méthode (lancées par le dev) : `/adr <sujet>` (challenge puis ADR), `/increment <objectif>` (un incrément puis relecture), `/notion-doc <notion>` (document pour le jury). Claude les **propose** au bon moment mais ne les lance pas lui-même.
+
 Skills du projet : `angular-developer`, `mcp-builder`, `docker-*`, `ponytail`. Chacun a une section « Tandem » qui prime sur le texte d'origine.

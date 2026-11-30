@@ -7,3 +7,4 @@ Un ADR accepté n'est pas modifié. Pour changer d'avis, on écrit un nouvel ADR
 | N° | Décision | Statut |
 |---|---|---|
 | [0001](0001-choix-sdk-llm.md) | SDK officiel Anthropic derrière le port `LlmProvider` (pas le Vercel AI SDK) | Accepté |
+| [0002](0002-version-sdk-mcp.md) | SDK MCP v2 (`@modelcontextprotocol/server` et `/client`), stdio et Streamable HTTP | Accepté |

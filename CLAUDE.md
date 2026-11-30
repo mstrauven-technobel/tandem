@@ -1,0 +1,76 @@
+# Tandem
+
+Copilote IA pour formateurs Technobel : à partir des supports de cours (RAG), du profil du groupe et des préférences du formateur, Tandem propose des fiches méthode et des plans de cours validés par des règles métier. Projet de formation « Développer avec l'IA », présenté à un jury.
+
+Référence fonctionnelle et technique : [docs/recap-copilote-pedagogique.md](docs/recap-copilote-pedagogique.md). Décisions : [docs/adr/](docs/adr/README.md).
+
+## Méthode de travail (1 dev + Claude)
+
+- **Analyse → challenge → ADR.** Le dev pose son analyse, Claude la challenge (alternatives, risques, coût). Une fois d'accord, on écrit l'ADR. Toute décision structurante passe par un ADR ; si une tâche en implique une qui n'est pas tranchée, **s'arrêter et la proposer**, ne pas décider seul.
+- **Un incrément à la fois.** Claude implémente un incrément petit et relisible, puis s'arrête : le dev relit avant le suivant. Ne jamais enchaîner deux incréments.
+- **Une notion livrée = un document** dans `docs/notions/` (gabarit : `.claude/rules/docs.md`). Le proposer dès que la notion fonctionne.
+- **Le dev doit pouvoir expliquer chaque ligne au jury.** Préférer le code simple et explicite à l'astuce ; justifier tout choix non évident.
+- Skill `ponytail` actif par défaut (niveau `full`). Les ADR, les ports de la feuille de route et `docs/` ne sont jamais coupés.
+
+## Git
+
+- Jamais de travail sur `main` : une branche par sujet (`feat/…`, `fix/…`, `docs/…`, `chore/…`).
+- **Claude ne commit et ne push que sur demande explicite.** Le dev ouvre et fusionne les PR.
+- Messages au format Conventional Commits, en anglais : `feat(teaching-assistant): validate theory block duration`.
+
+## Langue
+
+- **Anglais** : code, identifiants, commentaires, JSDoc, README, noms de tests, messages de commit.
+- **Français** : ADR (`docs/adr/`), documents de notion (`docs/notions/`), recap et documents destinés au jury.
+- Identifiants selon le glossaire (`.claude/rules/glossary.md`) : un concept métier = un seul nom partout.
+- Commentaires rares : ils expliquent le *pourquoi*, pas le *quoi*.
+
+## Stack (V1)
+
+TypeScript · Node 24 LTS · Angular 20+ (Material) · NestJS 11 · SDK Anthropic (ADR-0001) · SDK MCP v2 (ADR-0002) · ChromaDB 1.x · embeddings locaux (Transformers.js, multilingual-e5-small) · SQLite + Prisma · Zod 4 · Puppeteer · Docker Compose (ChromaDB seulement).
+
+Aucune nouvelle dépendance sans l'accord du dev (et un ADR si elle est structurante).
+
+## Structure cible (monorepo npm workspaces)
+
+```
+apps/web            Front Angular
+apps/api            API NestJS (monolithe modulaire)
+apps/mcp-server     Serveur MCP course-materials (processus séparé, lecture seule)
+packages/schemas    Schémas Zod du canevas, partagés par tous
+packages/db         Schéma Prisma, migrations, client
+tools/data-generator  Génération des données fictives (LLM)
+tools/indexer       Pipeline d'indexation (validation, découpage, embeddings)
+docs/adr            Décisions d'architecture
+docs/notions        Une notion technique expliquée par document
+compose.yaml        ChromaDB
+```
+
+Le code n'existe pas encore : cette arborescence se crée au fil des incréments.
+
+## Commandes
+
+À compléter au premier incrément (install, build, test, lint par workspace, ex. `npm run test -w apps/api`). Toujours passer par les scripts du workspace, jamais par un outil global.
+
+## Où trouver les règles détaillées
+
+Les fichiers de `.claude/rules/` se chargent automatiquement selon les fichiers touchés :
+
+| Fichier | S'applique à |
+|---|---|
+| `architecture.md` | `apps/api`, `apps/mcp-server`, `packages` : modules, hexagonale, ports |
+| `domain.md` | dossiers `domain/` : règles métier pures |
+| `llm.md` | prompts, workflows, agent, générateur : ADR-0001 + OWASP LLM |
+| `security.md` | API et serveur MCP : OWASP web, préservation des données |
+| `mcp-server.md` | `apps/mcp-server` : ADR-0002 |
+| `database.md` | `packages/db` : Prisma, SQLite |
+| `testing.md` | fichiers de test |
+| `glossary.md` | tout le code |
+| `angular.md`, `docker.md` | front, conteneurs |
+| `docs.md` | `docs/` : ADR et documents de notion |
+
+Commandes de la méthode (lancées par le dev) : `/adr <sujet>` (challenge puis ADR), `/increment <objectif>` (un incrément puis relecture), `/notion-doc <notion>` (document pour le jury). Claude les **propose** au bon moment mais ne les lance pas lui-même.
+
+Agents de relecture (`.claude/agents/`, lecture seule, regard indépendant) : `code-reviewer` (architecture, ADR, tests), `security-auditor` (OWASP web et LLM, données personnelles), `jury-examiner` (questions de soutenance). Les lancer à la demande du dev, ou les proposer en fin d'incrément.
+
+Skills du projet : `angular-developer`, `mcp-builder`, `docker-*`, `ponytail`. Chacun a une section « Tandem » qui prime sur le texte d'origine.

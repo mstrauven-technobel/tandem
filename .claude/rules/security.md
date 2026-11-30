@@ -1,0 +1,25 @@
+---
+paths:
+  - "apps/api/**"
+  - "apps/mcp-server/**"
+  - "tools/**"
+---
+# Sécurité et préservation des données
+
+Référence complète : recap, sections « Règles de sécurité » et « Règles de préservation des données ».
+
+## Frontières (OWASP 2021)
+
+- **A01** : chaque requête qui lit des groupes ou des plans filtre par `trainerId` de l'utilisateur courant (guard + clause `where`). Ne jamais faire confiance à un `trainerId` venant du client.
+- **A02** : secrets uniquement dans `.env` (hors Git) via `ConfigModule`. Ne jamais lire ni afficher `.env`.
+- **A03** : chaque route valide son entrée par un pipe Zod. Prisma uniquement (pas de SQL brut concaténé).
+- **A04** : agent et serveur MCP en lecture seule.
+- **A05** : Helmet, CORS limité au front, filtre d'exception global sans détail technique.
+- **A09** : journaliser les actions sensibles, sans prompt ni donnée de profil.
+- **A10** : Puppeteer ne rend que du HTML interne, requêtes externes bloquées.
+
+## Données personnelles
+
+- Profils : valeurs fermées (énumérations Zod), jamais de texte libre.
+- Minorité de moins de 2 personnes → « autres » ; expérience en tranches.
+- Toute nouvelle donnée personnelle (champ, table, log) : le signaler au dev avant de l'ajouter.

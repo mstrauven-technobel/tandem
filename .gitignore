@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+out-tsc/
+.angular/
+coverage/
+
+# Secrets (keep .env.example versioned)
+.env
+.env.local
+.env.*.local
+.env.production
+
+# SQLite database (recreated from migrations + seed)
+*.db
+*.db-journal
+
+# Local embeddings model cache (Transformers.js)
+.cache/
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Word lock files
+~$*.docx

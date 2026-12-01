@@ -29,7 +29,7 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
-| 1 | Monorepo npm workspaces, TypeScript strict, Vitest ; section « Commandes » de `CLAUDE.md` | — | `npm test` passe à la racine | À faire |
+| 1 | Monorepo npm workspaces, TypeScript strict, Vitest ; section « Commandes » de `CLAUDE.md` | — | `npm test` passe à la racine | À relire |
 | 2 | Domaine `LessonPlan` : les 7 règles de validation, dont le fil conducteur | CA2 | Un test par règle, tous verts | À faire |
 
 ## Lot 1 — Canevas et données

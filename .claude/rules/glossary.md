@@ -17,6 +17,9 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Profil de groupe | `GroupProfile` |
 | Bagage dominant | `dominantBackground` |
 | Fiche méthode | `TeachingMethod` |
+| Public adapté (d'une fiche méthode) | `suitedFor` |
+| Participation habituelle | `participation` |
+| Hétérogénéité du groupe (niveaux très différents) | `heterogeneity` |
 | Plan de cours | `LessonPlan` |
 | Bloc (de plan) | `LessonBlock` |
 | Paramètres du plan | `LessonPlanSettings` |

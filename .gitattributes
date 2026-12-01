@@ -1,0 +1,6 @@
+# LF everywhere, whatever core.autocrlf says: Prettier expects LF,
+# and a Windows checkout with autocrlf=true would otherwise fail `npm run format:check`.
+* text=auto eol=lf
+
+*.docx binary
+*.pdf binary

@@ -5,3 +5,6 @@ docs/
 .claude/
 
 package-lock.json
+
+# Generated code
+**/generated/

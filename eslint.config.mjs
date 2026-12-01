@@ -5,7 +5,9 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['**/node_modules/', '**/dist/', '**/coverage/', 'docs/', '.claude/'] },
+  {
+    ignores: ['**/node_modules/', '**/dist/', '**/coverage/', '**/generated/', 'docs/', '.claude/'],
+  },
   eslint.configs.recommended,
   // Type-aware rules catch unhandled promises, common in NestJS and LLM calls.
   tseslint.configs.recommendedTypeChecked,

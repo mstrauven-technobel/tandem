@@ -514,9 +514,9 @@ erDiagram
   TRAINER_METHODS {
     string trainer_id PK, FK
     string method_code PK, FK
-    string comfort "COMFORTABLE, TO_DISCOVER"
-    boolean excluded
-    string exclusion_reason
+    string comfort "COMFORTABLE, TO_DISCOVER ; null si exclue"
+    boolean excluded "CHECK : exclue sans aisance, sinon aisance"
+    string exclusion_reason "seulement si exclue"
   }
   LEARNER_GROUPS {
     string id PK
@@ -527,6 +527,9 @@ erDiagram
     json backgrounds "secteur, count >= 2"
     json experience "tranches"
     json soft_skills
+    json sources "ADR-0003"
+    string preset_id "nullable, ADR-0003"
+    int version "ADR-0003"
     date end_date
     datetime updated_at
   }
@@ -559,10 +562,11 @@ erDiagram
 
 **Choix de modélisation :**
 - **En JSON ce qu'on lit d'un bloc, en tables ce qu'on relie ou filtre.** Secteurs, tranches d'expérience et soft skills sont toujours lus ensemble par `get_group_profile` : colonnes JSON de `LEARNER_GROUPS` (1 requête au lieu de 4). Les niveaux par compétence restent en table, car ils servent à la jointure de détection des écarts de prérequis.
-- **Index sur les clés étrangères** (SQLite ne les crée pas automatiquement) : `COMPETENCIES(training_code)`, `LEARNER_GROUPS(trainer_id)`, `LESSON_PLANS(trainer_id)`, `LESSON_PLANS(cache_key)`, `LESSON_PLAN_SOURCES(material_version_id)`.
+- **Valeurs fermées en enum Prisma** (participation, aisance, raison d'exclusion) : le client refuse toute autre valeur, et un test vérifie que chaque enum reprend exactement la liste Zod. Une contrainte `CHECK` sur `TRAINER_METHODS` n'autorise que deux états : non exclue avec une aisance, ou exclue sans aisance.
+- **Index sur les clés étrangères** (SQLite ne les crée pas automatiquement) : un index sur chaque clé étrangère qui n'est pas en tête d'une clé primaire, dont `COMPETENCIES(training_code)`, `LEARNER_GROUPS(trainer_id)`, `LESSON_PLANS(trainer_id)`, `LESSON_PLANS(cache_key)`, `LESSON_PLAN_SOURCES(material_version_id)`.
 - **Réglages SQLite** : `PRAGMA foreign_keys = ON` (désactivé par défaut, indispensable à l'intégrité référentielle) et `PRAGMA journal_mode = WAL` (lectures pendant les écritures).
 - **Prérequis** : directs en V1 ; prérequis indirects possibles plus tard par une requête récursive (`WITH RECURSIVE`).
-- **Hors V1** : `ORGANIZATIONS`, `organization_id` et `email` (V3), source du profil de groupe (V2), retours d'expérience (bonus).
+- **Hors V1** : `ORGANIZATIONS`, `organization_id` et `email` (V3), retours d'expérience (bonus). La source du profil de groupe est en V1 (`sources`, ADR-0003).
 
 ## Performance et optimisation
 
@@ -810,7 +814,8 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Canevas | `Template` |
 | Formation | `Training` |
 | Compétence / référentiel | `Competency` / `CompetencyFramework` |
-| Profil de groupe | `GroupProfile` |
+| Groupe d'apprenants (l'entité, en base) | `LearnerGroup` |
+| Profil de groupe (sa description agrégée) | `GroupProfile` |
 | Bagage dominant | `dominantBackground` |
 | Secteur d'origine | `Sector` |
 | Tranche d'expérience | `ExperienceRange` |

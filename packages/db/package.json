@@ -1,0 +1,28 @@
+{
+  "name": "@tandem/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Prisma schema, migrations and client of the Tandem SQLite database",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate:dev": "prisma migrate dev",
+    "pretest": "prisma generate",
+    "test": "vitest run",
+    "pretypecheck": "prisma generate",
+    "typecheck": "tsc --noEmit",
+    "migrate:check": "prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code"
+  },
+  "devDependencies": {
+    "prisma": "7.10.1",
+    "@tandem/schemas": "*"
+  },
+  "dependencies": {
+    "@prisma/adapter-better-sqlite3": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "better-sqlite3": "12.11.1"
+  }
+}

@@ -30,7 +30,7 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
 | 1 | Monorepo npm workspaces, TypeScript strict, Vitest ; section « Commandes » de `CLAUDE.md` | — | `npm test` passe à la racine | Fait |
-| 2 | Domaine `LessonPlan` : les 7 règles de validation, dont le fil conducteur | CA2 | Un test par règle, tous verts | À relire |
+| 2 | Domaine `LessonPlan` : les 7 règles de validation, dont le fil conducteur | CA2 | Un test par règle, tous verts | Fait |
 
 ## Lot 1 — Canevas et données
 
@@ -72,7 +72,7 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
-| 19 | Serveur MCP en stdio, testé dans Claude Desktop (périmètre fixé par l'ADR-0004) | CA10 | Une question posée dans Claude Desktop reçoit une réponse sourcée | À faire |
+| 19 | Serveur MCP en stdio, testé dans Claude Desktop (périmètre fixé par l'ADR du canal principal) | CA10 | Une question posée dans Claude Desktop reçoit une réponse sourcée | À faire |
 | 20 | Streamable HTTP et client MCP dans l'API (remplace l'accès direct aux supports) | CA1 | Le workflow passe par MCP | À faire |
 | 21 | Écran de gestion des supports (import d'un JSON au format du canevas) | CA6, CA7 | Un nouveau support est utilisé par le workflow | À faire |
 
@@ -98,11 +98,11 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 | Avant | Quoi | Forme |
 |---|---|---|
 | n° 1 | Vitest pour le back ; outil de lint (ESLint et Prettier = nouvelles dépendances) | Accord du dev, noté dans l'incrément |
-| n° 3 | Sections du canevas d'un support | À définir avec le dev ; ADR si elles structurent tout le RAG |
+| n° 3 | Sections du canevas d'un support | **Tranché** : [ADR-0004](adr/0004-canevas-et-decoupage-rag.md) |
 | n° 4 | Schéma Zod de la sortie du plan et types du domaine `LessonPlan` (écrits à la main au n° 2) : lequel dérive de l'autre, sans duplication | Accord du dev, noté dans l'incrément |
 | n° 11 | API en ESM ou en CommonJS : `verbatimModuleSyntax` (base TypeScript) refuse `import`/`export` dans un paquet CommonJS, format généré par le CLI NestJS | ADR via `/adr` |
 | n° 11 | Tests NestJS sous Vitest : plugin SWC (`unplugin-swc`) pour les métadonnées de décorateurs, et `experimentalDecorators` / `emitDecoratorMetadata` dans le tsconfig de l'API | Nouvelle dépendance : accord du dev |
 | n° 11 et 14 | Nom des fichiers de test : les CLI Nest et Angular génèrent des `*.spec.ts`, la règle impose `*.test.ts` | Accord du dev, puis mise à jour de `.claude/rules/testing.md` |
 | n° 14 | Le front surcharge `moduleResolution: "bundler"` (la base est en `NodeNext`) | Noté dans l'incrément |
 | n° 12 | Clé API Anthropic et plafond de dépense | Configuration (`.env`), [ADR-0001](adr/0001-choix-sdk-llm.md) |
-| n° 19 | Canal principal : hybride actuel (A) ou étendu (B) | ADR-0004 via `/adr` |
+| n° 19 | Canal principal : hybride actuel (A) ou étendu (B) | ADR via `/adr` |

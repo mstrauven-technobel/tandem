@@ -36,8 +36,9 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
-| 3 | Schémas Zod du support et de la fiche méthode (`packages/schemas`) | CA6 | Un support d'exemple est validé, un support invalide est rejeté | À relire |
-| 4 | Schémas Zod : profil de groupe, persona, profil formateur, sortie du plan | CA4, CA13 | Seuil des minorités et valeurs fermées testés | À faire |
+| 3 | Schémas Zod du support et de la fiche méthode (`packages/schemas`) | CA6 | Un support d'exemple est validé, un support invalide est rejeté | Fait |
+| 4a | Schéma Zod de la sortie du plan et des paramètres ; le domaine `LessonPlan` importe ses types de `@tandem/schemas` | CA2 | Les tests du domaine passent sans modification | À relire |
+| 4b | Schémas Zod : profil de groupe, persona, profil formateur | CA4, CA13 | Seuil des minorités et valeurs fermées testés | À faire |
 | 5 | Prisma + SQLite : référentiel, formateurs, groupes, versions de supports, plans ; migration et amorçage | CA12 | La migration s'applique, l'amorçage charge les données | À faire |
 | 6 | Jeu de données minimal **écrit à la main** : 2 supports, 5 fiches méthode, 3 personas, 2 formateurs | — | Toutes les données passent la validation Zod | À faire |
 
@@ -99,10 +100,12 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 |---|---|---|
 | n° 1 | Vitest pour le back ; outil de lint (ESLint et Prettier = nouvelles dépendances) | Accord du dev, noté dans l'incrément |
 | n° 3 | Sections du canevas d'un support | **Tranché** : [ADR-0004](adr/0004-canevas-et-decoupage-rag.md) |
-| n° 4 | Schéma Zod de la sortie du plan et types du domaine `LessonPlan` (écrits à la main au n° 2) : lequel dérive de l'autre, sans duplication | Accord du dev, noté dans l'incrément |
+| n° 4 | Schéma Zod de la sortie du plan et types du domaine `LessonPlan` : **tranché**, le domaine importe ses types de `@tandem/schemas` | Accord du dev |
+| n° 11 | `@tandem/schemas` exporte ses sources TypeScript (`./src/index.ts`) : à revoir quand l'API sera compilée pour la production (compiler le package, ou exécuter l'API depuis les sources). Node seul échouera : `index.ts` importe `./common.js`, qui n'existe qu'en `.ts` | Accord du dev |
 | n° 11 | API en ESM ou en CommonJS : `verbatimModuleSyntax` (base TypeScript) refuse `import`/`export` dans un paquet CommonJS, format généré par le CLI NestJS | ADR via `/adr` |
 | n° 11 | Tests NestJS sous Vitest : plugin SWC (`unplugin-swc`) pour les métadonnées de décorateurs, et `experimentalDecorators` / `emitDecoratorMetadata` dans le tsconfig de l'API | Nouvelle dépendance : accord du dev |
 | n° 11 et 14 | Nom des fichiers de test : les CLI Nest et Angular génèrent des `*.spec.ts`, la règle impose `*.test.ts` | Accord du dev, puis mise à jour de `.claude/rules/testing.md` |
 | n° 14 | Le front surcharge `moduleResolution: "bundler"` (la base est en `NodeNext`) | Noté dans l'incrément |
+| n° 12 | Les unions discriminées Zod deviennent `oneOf` en JSON Schema : vérifier que les sorties structurées d'Anthropic l'acceptent, sinon passer à `z.union` (les objets stricts gardent les blocs exclusifs) | Vérifié dans l'incrément |
 | n° 12 | Clé API Anthropic et plafond de dépense | Configuration (`.env`), [ADR-0001](adr/0001-choix-sdk-llm.md) |
 | n° 19 | Canal principal : hybride actuel (A) ou étendu (B) | ADR via `/adr` |

@@ -1,65 +1,17 @@
 // Lesson plan rules (recap, "Règles métier"). Pure functions: no framework, no I/O.
 // The validation returns every violation at once, so the LLM can fix them all in one correction.
+// The plan types come from the shared Zod schemas (Zod checks the shape, this file the rules).
+// New code imports them from '@tandem/schemas'; the re-export below only keeps the existing
+// tests importing from this file.
+import type {
+  LessonBlock,
+  LessonDay,
+  LessonPlanProposal,
+  LessonPlanSettings,
+  TheoryBlock,
+} from '@tandem/schemas';
 
-interface LessonBlockBase {
-  title: string;
-  durationMin: number;
-}
-
-// One type per kind of block (discriminated union on `kind`): a practice block cannot carry
-// notions, and an activity block cannot lack its code.
-export interface TheoryBlock extends LessonBlockBase {
-  kind: 'THEORY';
-  notions: readonly string[];
-}
-export interface PracticeBlock extends LessonBlockBase {
-  kind: 'PRACTICE';
-}
-export interface ActivityBlock extends LessonBlockBase {
-  kind: 'ACTIVITY';
-  /** Matched against the imposed activities of the settings. */
-  activityCode: string;
-}
-export interface RecapBlock extends LessonBlockBase {
-  kind: 'RECAP';
-  notions: readonly string[];
-}
-export interface BreakBlock extends LessonBlockBase {
-  kind: 'BREAK';
-}
-export type LessonBlock = TheoryBlock | PracticeBlock | ActivityBlock | RecapBlock | BreakBlock;
-
-export interface LessonDay {
-  /** Numbered 1, 2, 3… in the order of the plan. */
-  day: number;
-  blocks: readonly LessonBlock[];
-}
-
-export interface StorylineHook {
-  day: number;
-  sequence: number;
-  text: string;
-}
-
-export interface Storyline {
-  context: string;
-  hooks: readonly StorylineHook[];
-}
-
-export interface LessonPlanSettings {
-  /** Requested theory time. Practice, activities and breaks come on top of it. */
-  theoryDurationMin: number;
-  dayLengthMin: number;
-  maxTheoryBlockMin: number;
-  /** Longest stretch without a break. */
-  breakEveryMin: number;
-  imposedActivities: readonly string[];
-}
-
-export interface LessonPlanProposal {
-  storyline: Storyline;
-  content: readonly LessonDay[];
-}
+export type { LessonBlock, LessonDay, LessonPlanProposal, LessonPlanSettings };
 
 export type LessonPlanRule =
   | 'INVALID_DURATION'

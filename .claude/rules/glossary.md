@@ -16,6 +16,12 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Compétence / référentiel | `Competency` / `CompetencyFramework` |
 | Profil de groupe | `GroupProfile` |
 | Bagage dominant | `dominantBackground` |
+| Secteur d'origine | `Sector` |
+| Tranche d'expérience | `ExperienceRange` |
+| Soft skill (auto-déclarée) | `SoftSkill` |
+| Persona (groupe type qui préremplit le profil) | `GroupPersona` |
+| Type de source d'un profil (formateur, test, questionnaire) | `GroupProfileSourceKind` |
+| Raison d'exclusion d'une méthode | `MethodExclusionReason` |
 | Fiche méthode | `TeachingMethod` |
 | Public adapté (d'une fiche méthode) | `suitedFor` |
 | Participation habituelle | `participation` |

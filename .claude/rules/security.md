@@ -21,5 +21,6 @@ Référence complète : recap, sections « Règles de sécurité » et « Règle
 ## Données personnelles
 
 - Profils : valeurs fermées (énumérations Zod), jamais de texte libre.
-- Minorité de moins de 2 personnes → « autres » ; expérience en tranches.
+- Minorité de moins de 2 personnes → « autres » (secteurs) ou omise (soft skills) ; groupe de 5 apprenants minimum ; expérience en tranches.
+- Identifiants générés par le serveur (UUID), jamais saisis. Prompts et vues du responsable construits en liste blanche (`toGroupPromptContext`, `toTrainerPromptContext`, `toTrainerSummary`).
 - Toute nouvelle donnée personnelle (champ, table, log) : le signaler au dev avant de l'ajouter.

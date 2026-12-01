@@ -20,8 +20,13 @@ export const TeachingMethodGoalSchema = z.enum([
 ]);
 export type TeachingMethodGoal = z.infer<typeof TeachingMethodGoalSchema>;
 
+export const TeachingMethodCodeSchema = z
+  .string()
+  .max(40)
+  .regex(/^[A-Z]+(_[A-Z]+)*$/, { error: 'Expected a code like ROLE_PLAY' });
+
 export const TeachingMethodSchema = z.strictObject({
-  code: z.string().regex(/^[A-Z]+(_[A-Z]+)*$/, { error: 'Expected a code like ROLE_PLAY' }),
+  code: TeachingMethodCodeSchema,
   name: TextSchema,
   principle: TextSchema,
   goals: uniqueArray(TeachingMethodGoalSchema).min(1),

@@ -1,0 +1,209 @@
+// Group profile and personas (ADR-0003). Aggregated data only: counts per closed value,
+// never a learner. Closed values only: free text would leak personal data ("Julie, ex-accountant").
+import { z } from 'zod';
+import {
+  CompetencyCodeSchema,
+  hasDuplicates,
+  IdSchema,
+  LowMediumHighSchema,
+  SlugSchema,
+  TextSchema,
+  TrainingCodeSchema,
+  uniqueArray,
+} from './common.js';
+
+export const SectorSchema = z.enum([
+  'ADMINISTRATION',
+  'ACCOUNTING_FINANCE',
+  'COMMERCE_SALES',
+  'HOSPITALITY',
+  'EDUCATION',
+  'HEALTH_CARE',
+  'INDUSTRY_LOGISTICS',
+  'CONSTRUCTION',
+  'IT',
+  'ARTS_MEDIA',
+  'NO_EXPERIENCE',
+  /** Also where minorities of fewer than 2 learners go, so that nobody can be recognized. */
+  'OTHER',
+]);
+export type Sector = z.infer<typeof SectorSchema>;
+
+/** Self-declared, so indicative only. */
+export const SoftSkillSchema = z.enum([
+  'ORAL_EXPRESSION',
+  'WRITTEN_EXPRESSION',
+  'ACTIVE_LISTENING',
+  'ARGUMENTATION',
+  'TEAMWORK',
+  'KNOWLEDGE_SHARING',
+  'CONFLICT_MANAGEMENT',
+  'LEADERSHIP',
+  'AUTONOMY',
+  'ORGANIZATION',
+  'RIGOR',
+  'PROBLEM_SOLVING',
+  'ANALYTICAL_THINKING',
+  'CREATIVITY',
+  'ADAPTABILITY',
+  'CURIOSITY',
+  'STRESS_MANAGEMENT',
+  'FEEDBACK_RECEPTIVENESS',
+]);
+export type SoftSkill = z.infer<typeof SoftSkillSchema>;
+
+/** Ranges rather than exact values: "6-10" years instead of "8". No overlap: 10 is in "6-10". */
+export const ExperienceRangeSchema = z.enum(['0-2', '3-5', '6-10', '11+']);
+export type ExperienceRange = z.infer<typeof ExperienceRangeSchema>;
+
+/** Where a profile's data comes from. Not to be confused with the `GroupProfileSource` port. */
+export const GroupProfileSourceKindSchema = z.enum(['TRAINER', 'TEST', 'QUESTIONNAIRE']);
+export type GroupProfileSourceKind = z.infer<typeof GroupProfileSourceKindSchema>;
+
+/**
+ * Minimum number of learners for a sector or a soft skill to be shown on its own: below, the
+ * learner could be recognized. Sectors go to OTHER; a soft skill below the threshold is left out.
+ * Competency levels and experience ranges have no threshold: they ARE the spread of the group.
+ */
+export const MINORITY_THRESHOLD = 2;
+
+/** Below this size, an "aggregated" profile would describe individuals. */
+export const MIN_GROUP_SIZE = 5;
+
+const CountSchema = z.int().positive();
+const LevelCountSchema = z.int().nonnegative();
+
+const sumOf = (counts: readonly number[]): number => counts.reduce((total, n) => total + n, 0);
+
+/** What describes a group, shared by a group profile and a persona. */
+const groupDescription = {
+  trainingCode: TrainingCodeSchema,
+  size: z.int().min(MIN_GROUP_SIZE),
+  backgrounds: z.array(z.strictObject({ sector: SectorSchema, count: CountSchema })).min(1),
+  experience: z.array(z.strictObject({ range: ExperienceRangeSchema, count: CountSchema })).min(1),
+  /** At least one: prerequisite gaps are the heart of the tool. "unknown" covers partial input. */
+  competencies: z
+    .array(
+      z.strictObject({
+        code: CompetencyCodeSchema,
+        levels: z.strictObject({
+          '0': LevelCountSchema,
+          '1': LevelCountSchema,
+          '2': LevelCountSchema,
+          '3': LevelCountSchema,
+          unknown: LevelCountSchema,
+        }),
+      }),
+    )
+    .min(1),
+  softSkills: z.array(z.strictObject({ code: SoftSkillSchema, count: CountSchema })),
+  participation: LowMediumHighSchema,
+};
+
+/** The description of a group, without anything that identifies it: also what the LLM receives. */
+export type GroupDescription = z.infer<z.ZodObject<typeof groupDescription>>;
+
+/**
+ * Invariants of an aggregated description: each learner has exactly one sector, one experience
+ * range and one level per competency, so those totals equal the group size.
+ */
+function checkGroupDescription(group: GroupDescription, ctx: z.RefinementCtx): void {
+  const issue = (message: string, path: (string | number)[]) =>
+    ctx.addIssue({ code: 'custom', message, path });
+
+  if (hasDuplicates(group.backgrounds.map((b) => b.sector)))
+    issue('Duplicate sector', ['backgrounds']);
+  if (hasDuplicates(group.experience.map((e) => e.range))) issue('Duplicate range', ['experience']);
+  if (hasDuplicates(group.competencies.map((c) => c.code)))
+    issue('Duplicate competency', ['competencies']);
+  if (hasDuplicates(group.softSkills.map((s) => s.code)))
+    issue('Duplicate soft skill', ['softSkills']);
+
+  group.backgrounds.forEach((background, index) => {
+    if (background.sector !== 'OTHER' && background.count < MINORITY_THRESHOLD) {
+      issue(
+        `${background.sector} has fewer than ${MINORITY_THRESHOLD} learners: count them in OTHER`,
+        ['backgrounds', index, 'count'],
+      );
+    }
+  });
+  group.competencies.forEach((competency, index) => {
+    if (!competency.code.startsWith(`${group.trainingCode}-`)) {
+      issue(`${competency.code} is not a competency of the ${group.trainingCode} training`, [
+        'competencies',
+        index,
+        'code',
+      ]);
+    }
+  });
+
+  if (sumOf(group.backgrounds.map((b) => b.count)) !== group.size) {
+    issue('Sector counts must add up to the group size', ['backgrounds']);
+  }
+  if (sumOf(group.experience.map((e) => e.count)) !== group.size) {
+    issue('Experience counts must add up to the group size', ['experience']);
+  }
+  group.competencies.forEach((competency, index) => {
+    if (sumOf(Object.values(competency.levels)) !== group.size) {
+      issue(`Levels of ${competency.code} must add up to the group size`, [
+        'competencies',
+        index,
+        'levels',
+      ]);
+    }
+  });
+  group.softSkills.forEach((softSkill, index) => {
+    if (softSkill.count < MINORITY_THRESHOLD) {
+      issue(
+        `${softSkill.code} is declared by fewer than ${MINORITY_THRESHOLD} learners: leave it out`,
+        ['softSkills', index, 'count'],
+      );
+    } else if (softSkill.count > group.size) {
+      issue(`${softSkill.code} is declared by more learners than the group has`, [
+        'softSkills',
+        index,
+        'count',
+      ]);
+    }
+  });
+}
+
+export const GroupDescriptionSchema = z
+  .strictObject(groupDescription)
+  .superRefine(checkGroupDescription);
+
+export const GroupProfileSchema = z
+  .strictObject({
+    groupId: IdSchema,
+    ...groupDescription,
+    sources: uniqueArray(GroupProfileSourceKindSchema).min(1),
+    /** Persona used to prefill the form: indicative only, a persona is not a source (ADR-0003). */
+    presetId: SlugSchema.optional(),
+    /** Incremented on each change and stored in the lesson plan (ADR-0003). */
+    version: z.int().positive(),
+    updatedAt: z.iso.datetime(),
+  })
+  .superRefine(checkGroupDescription);
+export type GroupProfile = z.infer<typeof GroupProfileSchema>;
+
+/**
+ * What a prompt may contain about a group: an allow-list, so that a field added later to the
+ * profile (an id, a label) never reaches the LLM by default (OWASP LLM02).
+ */
+export function toGroupPromptContext(profile: GroupProfile): GroupDescription {
+  const { trainingCode, size, backgrounds, experience, competencies, softSkills, participation } =
+    profile;
+  return { trainingCode, size, backgrounds, experience, competencies, softSkills, participation };
+}
+
+/**
+ * A typical group the trainer picks, then adjusts: same description as a profile (ADR-0003).
+ * Name and summary are free text: written by the team as fixtures in V1, never sent to the LLM.
+ */
+export const GroupPersonaSchema = z.strictObject({
+  id: SlugSchema,
+  name: TextSchema.max(60),
+  summary: TextSchema.max(300),
+  profile: GroupDescriptionSchema,
+});
+export type GroupPersona = z.infer<typeof GroupPersonaSchema>;

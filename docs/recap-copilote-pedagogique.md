@@ -280,18 +280,18 @@ Ces données ne sont jamais stockées individuellement : elles sont agrégées d
 
 ```ts
 GroupProfile {
-  groupId: string
+  groupId: string                                       // UUID généré par le serveur
   trainingCode: "DEV" | "NET"
-  size: number
-  backgrounds: { sector: SectorCode; count: number }[]   // seuil : count >= 2, sinon "OTHER"
-  experience: { range: "0-2" | "3-5" | "6-10" | "10+"; count: number }[]
-  competencies: { code: CompetencyCode; levels: { 0: n; 1: n; 2: n; 3: n; unknown: n } }[]
-  softSkills: { code: SoftSkillCode; count: number }[]   // auto-déclarées, indicatives
+  size: number                                          // 5 minimum
+  backgrounds: { sector: Sector; count: number }[]      // seuil : count >= 2, sinon "OTHER"
+  experience: { range: "0-2" | "3-5" | "6-10" | "11+"; count: number }[]
+  competencies: { code: CompetencyCode; levels: { 0: n; 1: n; 2: n; 3: n; unknown: n } }[]   // au moins une
+  softSkills: { code: SoftSkill; count: number }[]      // auto-déclarées, indicatives ; count >= 2
   participation: "LOW" | "MEDIUM" | "HIGH"
   sources: ("TRAINER" | "TEST" | "QUESTIONNAIRE")[]   // ADR-0003 : plus de CV
   presetId?: string   // persona utilisé pour préremplir, indicatif (pas une source)
   version: number     // augmente à chaque modification ; stockée dans le plan
-  updatedAt: Date
+  updatedAt: string   // date ISO
 }
 ```
 
@@ -344,15 +344,14 @@ TestResultImport { groupId: string; competencyCode: CompetencyCode; levels: { 0:
 ### Profil formateur
 
 ```ts
-TrainerProfile {
-  trainerId: string
-  displayName: string               // V1 fictif ; V3 issu du SSO
-  email?: string                    // V3 uniquement, via SSO
-  organizationId: string            // V3
+Trainer {
+  trainerId: string                 // UUID généré par le serveur
+  displayName: string               // V1 fictif ; V3 issu du SSO ; jamais envoyé au LLM
+  // V3 : email et organizationId, via SSO (absents en V1)
   trainings: TrainingCode[]
   planPreferences: { maxTheoryBlockMin: number; dayLengthMin: number; breakEveryMin: number }
   methodComfort: { methodCode: MethodCode; level: "COMFORTABLE" | "TO_DISCOVER" }[]
-  excludedMethods: { methodCode: MethodCode; reason?: ExclusionReason }[]   // raison fermée
+  excludedMethods: { methodCode: MethodCode; reason?: MethodExclusionReason }[]   // raison fermée ; visible du seul formateur
 }
 ```
 
@@ -498,14 +497,14 @@ erDiagram
     string kind PK "TARGET, PREREQUISITE"
   }
   TRAINERS {
-    int id PK
+    string id PK "UUID"
     string display_name
     int max_theory_block_min
     int day_length_min
     int break_every_min
   }
   TRAINER_TRAININGS {
-    int trainer_id PK, FK
+    string trainer_id PK, FK
     string training_code PK, FK
   }
   TEACHING_METHODS {
@@ -513,7 +512,7 @@ erDiagram
     string name
   }
   TRAINER_METHODS {
-    int trainer_id PK, FK
+    string trainer_id PK, FK
     string method_code PK, FK
     string comfort "COMFORTABLE, TO_DISCOVER"
     boolean excluded
@@ -522,7 +521,7 @@ erDiagram
   LEARNER_GROUPS {
     string id PK
     string training_code FK
-    int trainer_id FK "index"
+    string trainer_id FK "index"
     int size
     string participation "LOW, MEDIUM, HIGH"
     json backgrounds "secteur, count >= 2"
@@ -542,7 +541,7 @@ erDiagram
   }
   LESSON_PLANS {
     int id PK
-    int trainer_id FK "index"
+    string trainer_id FK "index"
     string group_id FK "nullable"
     string kind "METHOD, LESSON_PLAN"
     string cache_key "index, unique"
@@ -813,6 +812,12 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Compétence / référentiel | `Competency` / `CompetencyFramework` |
 | Profil de groupe | `GroupProfile` |
 | Bagage dominant | `dominantBackground` |
+| Secteur d'origine | `Sector` |
+| Tranche d'expérience | `ExperienceRange` |
+| Soft skill (auto-déclarée) | `SoftSkill` |
+| Persona (groupe type qui préremplit le profil) | `GroupPersona` |
+| Type de source d'un profil (formateur, test, questionnaire) | `GroupProfileSourceKind` |
+| Raison d'exclusion d'une méthode | `MethodExclusionReason` |
 | Fiche méthode | `TeachingMethod` |
 | Public adapté (d'une fiche méthode) | `suitedFor` |
 | Participation habituelle | `participation` |
@@ -1039,7 +1044,10 @@ flowchart LR
 | Règle | Où la placer | Version |
 |---|---|---|
 | Valeurs fermées, pas de texte libre dans les profils | Domaine + API : schémas Zod (énumérations) ; front : listes de choix | V1 |
-| Une minorité de moins de 2 personnes est regroupée dans « autres » | Domaine : `GroupProfile` (à l'enregistrement) | V1 |
+| Une minorité de moins de 2 personnes est regroupée dans « autres » (secteurs) ou omise (soft skills) ; pas de seuil sur les niveaux ni les tranches, qui sont la dispersion du groupe | Schéma `GroupProfile` (vérification) + formulaire ou service (regroupement) | V1 |
+| Un groupe compte au moins 5 apprenants : en dessous, un profil « agrégé » décrit des individus | Schéma `GroupProfile` | V1 |
+| Identifiants de groupe et de formateur générés par le serveur (UUID), jamais saisis | Schémas + API | V1 |
+| Vues en liste blanche : le prompt ne reçoit ni identifiant ni nom ; le responsable ne voit ni l'aisance ni les exclusions de méthode | Schémas (`toGroupPromptContext`, `toTrainerPromptContext`, `toTrainerSummary`) | V1 |
 | Expérience exprimée en tranches | Domaine : `GroupProfile` | V1 |
 | Aucun nom ni e-mail dans les prompts | Application : construction du prompt | V1 |
 | Prompts non conservés dans les journaux | API : *interceptor* de journalisation | V1 |
@@ -1142,7 +1150,7 @@ MongoDB serait pertinent pour des documents indépendants, peu reliés et de str
 8. **Test d'entrée non garanti** : le test n'est pas obligatoire et son outil n'appartient pas à Technobel, qui peut au mieux en obtenir le résultat. Le formateur décrit son groupe lui-même, à partir d'un persona ; le questionnaire apprenant et les résultats d'un test technique sont des enrichissements optionnels ([ADR-0003](adr/0003-sources-profil-groupe.md)).
 9. **Données minimales** : seuls le secteur, la durée d'expérience, les hard skills et les soft skills auto-déclarées sont collectés, quelle que soit la source. Les soft skills, auto-déclarées, restent indicatives.
 10. **Pas de CV** : l'extraction des CV, prévue à l'origine, est abandonnée ([ADR-0003](adr/0003-sources-profil-groupe.md)). Les entretiens ont montré qu'elle n'apportait rien d'utile et qu'elle imposait un changement de finalité (recrutement → pédagogie) que Technobel ne pratique pas. Le questionnaire apprenant, collecté pour la pédagogie, la remplace.
-11. **Données agrégées** : seuls des profils de groupe sont stockés, aucun profil nominatif d'apprenant. Les valeurs sont fermées (pas de texte libre), l'expérience est exprimée en tranches, et une minorité de moins de 2 personnes est regroupée dans « autres » pour éviter de reconnaître quelqu'un.
+11. **Données agrégées** : seuls des profils de groupe sont stockés, aucun profil nominatif d'apprenant. Les valeurs sont fermées (pas de texte libre), l'expérience est exprimée en tranches, une minorité de moins de 2 personnes est regroupée dans « autres » (secteurs) ou omise (soft skills), et un groupe compte au moins 5 apprenants, pour éviter de reconnaître quelqu'un. Les niveaux par compétence et les tranches d'expérience n'ont pas de seuil : ils sont la dispersion du groupe, cœur de l'outil, et seules des marges sont stockées (aucun croisement secteur × expérience × niveau).
 11 bis. **Durées de conservation** : profil de groupe le temps de la session + 3 mois ; fichiers d'import (questionnaire, test) supprimés dès l'agrégation ; profil formateur supprimé après 12 mois d'inactivité ou sur demande. Les prompts ne sont pas conservés dans les journaux.
 12. **Priorité des sources du profil de groupe** : saisie du formateur > résultat de test > questionnaire apprenant. Le formateur a toujours le dernier mot.
 13. **Propriété des supports** : les supports des formateurs externes appartiennent à leur société. Chaque support a un propriétaire et l'accès est cloisonné par organisation (V3). L'indexation suppose l'accord du propriétaire.

@@ -1,7 +1,7 @@
 # Tandem — Copilote pédagogique pour formateurs
 
 > Projet personnel — Formation « Développer avec l'IA »
-> Statut : phase d'analyse et de brainstorming (avant découpage)
+> Statut : analyse terminée, découpage établi ([découpage de la V1](decoupage-v1.md))
 > Nom provisoire : voir [Nom du projet](#nom-du-projet)
 
 ---

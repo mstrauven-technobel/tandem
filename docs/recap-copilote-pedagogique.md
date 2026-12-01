@@ -817,6 +817,12 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Plan de cours | `LessonPlan` |
 | Bloc (de plan) | `LessonBlock` |
 | Paramètres du plan | `LessonPlanSettings` |
+| Journée (de plan) | `LessonDay` |
+| Fil conducteur | `Storyline` |
+| Rappel du fil conducteur (dans une séquence) | `StorylineHook` |
+| Notion (enseignée dans un bloc de théorie, revue dans un récap) | `notion` |
+| Proposition de plan (sortie du LLM, avant validation) | `LessonPlanProposal` |
+| Règle violée (résultat de la validation) | `LessonPlanViolation` |
 | Écart de prérequis | `PrerequisiteGap` |
 | Organisation propriétaire | `Organization` |
 | Formateur / préférences | `Trainer` / `TrainerPreferences` |

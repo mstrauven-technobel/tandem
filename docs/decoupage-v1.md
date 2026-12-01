@@ -36,7 +36,7 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
-| 3 | Schémas Zod du support et de la fiche méthode (`packages/schemas`) | CA6 | Un support d'exemple est validé, un support invalide est rejeté | À faire |
+| 3 | Schémas Zod du support et de la fiche méthode (`packages/schemas`) | CA6 | Un support d'exemple est validé, un support invalide est rejeté | À relire |
 | 4 | Schémas Zod : profil de groupe, persona, profil formateur, sortie du plan | CA4, CA13 | Seuil des minorités et valeurs fermées testés | À faire |
 | 5 | Prisma + SQLite : référentiel, formateurs, groupes, versions de supports, plans ; migration et amorçage | CA12 | La migration s'applique, l'amorçage charge les données | À faire |
 | 6 | Jeu de données minimal **écrit à la main** : 2 supports, 5 fiches méthode, 3 personas, 2 formateurs | — | Toutes les données passent la validation Zod | À faire |

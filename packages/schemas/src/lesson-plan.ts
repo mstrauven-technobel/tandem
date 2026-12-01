@@ -72,18 +72,50 @@ export const LessonPlanProposalSchema = z.strictObject({
 });
 export type LessonPlanProposal = z.infer<typeof LessonPlanProposalSchema>;
 
+export const MAX_DAY_LENGTH_MIN = 600;
+
+/**
+ * Durations shared by the trainer preferences and the plan settings, declared once:
+ * defaults < trainer preferences < request (recap, "Hiérarchie des paramètres").
+ */
+export const planDurationsShape = {
+  dayLengthMin: DurationMinSchema.max(MAX_DAY_LENGTH_MIN),
+  maxTheoryBlockMin: DurationMinSchema,
+  /** Longest stretch without a break. */
+  breakEveryMin: DurationMinSchema,
+};
+
+type PlanDurations = { dayLengthMin: number; maxTheoryBlockMin: number; breakEveryMin: number };
+
+/** A theory block or a stretch without a break cannot be longer than the day itself. */
+export function checkPlanDurations(durations: PlanDurations, ctx: z.RefinementCtx): void {
+  if (durations.maxTheoryBlockMin > durations.dayLengthMin) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'A theory block cannot be longer than the day',
+      path: ['maxTheoryBlockMin'],
+    });
+  }
+  if (durations.breakEveryMin > durations.dayLengthMin) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'The stretch without a break cannot be longer than the day',
+      path: ['breakEveryMin'],
+    });
+  }
+}
+
 /**
  * Settings come from the application (defaults < trainer preferences < request), not from the
  * LLM: here the values themselves are validated, because a wrong setting is a bug, not a
  * correction to send back.
  */
-export const LessonPlanSettingsSchema = z.strictObject({
-  /** Requested theory time. Practice, activities and breaks come on top of it. */
-  theoryDurationMin: DurationMinSchema,
-  dayLengthMin: DurationMinSchema,
-  maxTheoryBlockMin: DurationMinSchema,
-  /** Longest stretch without a break. */
-  breakEveryMin: DurationMinSchema,
-  imposedActivities: uniqueArray(z.string().trim().min(1)),
-});
+export const LessonPlanSettingsSchema = z
+  .strictObject({
+    /** Requested theory time. Practice, activities and breaks come on top of it. */
+    theoryDurationMin: DurationMinSchema,
+    ...planDurationsShape,
+    imposedActivities: uniqueArray(z.string().trim().min(1)),
+  })
+  .superRefine(checkPlanDurations);
 export type LessonPlanSettings = z.infer<typeof LessonPlanSettingsSchema>;

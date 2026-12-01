@@ -14,7 +14,8 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Canevas | `Template` |
 | Formation | `Training` |
 | Compétence / référentiel | `Competency` / `CompetencyFramework` |
-| Profil de groupe | `GroupProfile` |
+| Groupe d'apprenants (l'entité, en base) | `LearnerGroup` |
+| Profil de groupe (sa description agrégée) | `GroupProfile` |
 | Bagage dominant | `dominantBackground` |
 | Secteur d'origine | `Sector` |
 | Tranche d'expérience | `ExperienceRange` |

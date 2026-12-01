@@ -60,6 +60,9 @@ Toujours passer par les scripts npm, jamais par un outil installé globalement.
 | `npm run typecheck` | `tsc --noEmit` dans tous les workspaces |
 | `npm run lint` | ESLint (règles typées) sur tout le dépôt |
 | `npm run format` / `npm run format:check` | Prettier : formate / vérifie (le Markdown est exclu) |
+| `npm run generate -w packages/db` | Génère le client Prisma (`src/generated/`, non versionné ; lancé aussi avant `test` et `typecheck`) |
+| `npm run migrate:dev -w packages/db -- --name <nom>` | Crée et applique une migration (`DATABASE_URL`, par défaut `file:./dev.db`) |
+| `npm run migrate:check -w packages/db` | Vérifie que les migrations correspondent à `schema.prisma` |
 
 **TypeScript est fixé sur `~6.0`** : typescript-eslint et Angular 22 n'acceptent pas encore TypeScript 7.
 

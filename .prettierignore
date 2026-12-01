@@ -1,0 +1,7 @@
+# Markdown (README, docs for the jury, Claude rules) is formatted by hand:
+# Prettier would realign every table and add noise to the diffs.
+*.md
+docs/
+.claude/
+
+package-lock.json

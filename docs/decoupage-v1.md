@@ -29,7 +29,7 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
-| 1 | Monorepo npm workspaces, TypeScript strict, Vitest ; section « Commandes » de `CLAUDE.md` | — | `npm test` passe à la racine | À faire |
+| 1 | Monorepo npm workspaces, TypeScript strict, Vitest ; section « Commandes » de `CLAUDE.md` | — | `npm test` passe à la racine | À relire |
 | 2 | Domaine `LessonPlan` : les 7 règles de validation, dont le fil conducteur | CA2 | Un test par règle, tous verts | À faire |
 
 ## Lot 1 — Canevas et données
@@ -99,5 +99,9 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 |---|---|---|
 | n° 1 | Vitest pour le back ; outil de lint (ESLint et Prettier = nouvelles dépendances) | Accord du dev, noté dans l'incrément |
 | n° 3 | Sections du canevas d'un support | À définir avec le dev ; ADR si elles structurent tout le RAG |
+| n° 11 | API en ESM ou en CommonJS : `verbatimModuleSyntax` (base TypeScript) refuse `import`/`export` dans un paquet CommonJS, format généré par le CLI NestJS | ADR via `/adr` |
+| n° 11 | Tests NestJS sous Vitest : plugin SWC (`unplugin-swc`) pour les métadonnées de décorateurs, et `experimentalDecorators` / `emitDecoratorMetadata` dans le tsconfig de l'API | Nouvelle dépendance : accord du dev |
+| n° 11 et 14 | Nom des fichiers de test : les CLI Nest et Angular génèrent des `*.spec.ts`, la règle impose `*.test.ts` | Accord du dev, puis mise à jour de `.claude/rules/testing.md` |
+| n° 14 | Le front surcharge `moduleResolution: "bundler"` (la base est en `NodeNext`) | Noté dans l'incrément |
 | n° 12 | Clé API Anthropic et plafond de dépense | Configuration (`.env`), [ADR-0001](adr/0001-choix-sdk-llm.md) |
 | n° 19 | Canal principal : hybride actuel (A) ou étendu (B) | ADR-0004 via `/adr` |

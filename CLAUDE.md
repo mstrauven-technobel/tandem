@@ -50,7 +50,18 @@ Le code n'existe pas encore : cette arborescence se crée au fil des incréments
 
 ## Commandes
 
-À compléter au premier incrément (install, build, test, lint par workspace, ex. `npm run test -w apps/api`). Toujours passer par les scripts du workspace, jamais par un outil global.
+Toujours passer par les scripts npm, jamais par un outil installé globalement.
+
+| Commande | Effet |
+|---|---|
+| `npm install` | Installe toutes les dépendances du monorepo (racine) |
+| `npm test` | Vitest dans tous les workspaces |
+| `npm run test -w packages/schemas` | Vitest dans un seul workspace |
+| `npm run typecheck` | `tsc --noEmit` dans tous les workspaces |
+| `npm run lint` | ESLint (règles typées) sur tout le dépôt |
+| `npm run format` / `npm run format:check` | Prettier : formate / vérifie (le Markdown est exclu) |
+
+**TypeScript est fixé sur `~6.0`** : typescript-eslint et Angular 22 n'acceptent pas encore TypeScript 7.
 
 ## Où trouver les règles détaillées
 

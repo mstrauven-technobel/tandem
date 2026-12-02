@@ -41,13 +41,13 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 | 4b | Schémas Zod : profil de groupe, persona, profil formateur | CA4, CA13 | Seuil des minorités et valeurs fermées testés | Fait |
 | 5a | Prisma 7 + SQLite : référentiel, formateurs, méthodes, groupes ; première migration | CA12 | Les migrations s'appliquent sur une base temporaire ; clés étrangères vérifiées | Fait |
 | 5b | Prisma : supports, versions de supports, plans et leurs sources ; migration | CA7, CA9 | Une nouvelle version de support ne remplace pas l'ancienne ; un plan cite ses versions | Fait |
-| 6 | Jeu de données minimal **écrit à la main** : 2 supports, 5 fiches méthode, 3 personas, 2 formateurs ; amorçage de la base (seed) | — | Toutes les données passent la validation Zod et l'amorçage les charge | À relire |
+| 6 | Jeu de données minimal **écrit à la main** : 2 supports, 5 fiches méthode, 3 personas, 2 formateurs ; amorçage de la base (seed) | — | Toutes les données passent la validation Zod et l'amorçage les charge | Fait |
 
 ## Lot 2 — RAG
 
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
-| 7 | Embeddings locaux (Transformers.js, multilingual-e5-small) sous Windows et Node 24 | — | Test de dimension et de similarité | À faire |
+| 7 | Embeddings locaux (Transformers.js, multilingual-e5-small) sous Windows et Node 24 | — | Test de dimension et de similarité | À relire |
 | 8 | `compose.yaml` ChromaDB, port `VectorStore`, adaptateur et faux | — | Recherche réussie sur un index de test | À faire |
 | 9 | Indexation : validation, découpage, embeddings, versions ; réindexation | CA6, CA7 | Après modification, seule la version courante est trouvée | À faire |
 | 10 | Jeu d'évaluation du RAG (environ 15 questions) et mesure du rappel | — | Score affiché ; proposer `/notion-doc` RAG | À faire |
@@ -119,6 +119,12 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 | n° 16 (profil) | Le préremplissage depuis un persona ne copie que `profile`, jamais `name` ni `summary` ; le prompt reste construit par `toGroupPromptContext` sur le `GroupProfile` | Test dans l'incrément |
 | Tests suivants | Les UUID des formateurs changent à chaque amorçage : ne jamais les coder en dur, les relire depuis la base | Noté dans l'incrément |
 | V3 | Colonnes `confidentiality` et `owner` sur `course_materials` (cloisonnement par organisation) ; amorçage refusé hors d'une base locale ou si `NODE_ENV=production` | Noté dans l'incrément |
+| n° 9 (indexation) | Compter les tokens avec le tokenizer du modèle (le même que `packages/embeddings`) pour refuser une section de plus de 512 tokens, en comptant le texte réellement vectorisé (`passage: ` + titres du support et de la section + contenu) : le plus simple est que `packages/embeddings` expose un `countTokens` qui réutilise le tokenizer déjà chargé ; toute modification de `MODEL_ID`, `MODEL_REVISION` ou `MODEL_DTYPE` impose de réindexer tout | Tests dans l'incrément |
+| Mise à jour de Transformers.js | En 4.3.2, le mode hors ligne ne retrouve pas un modèle mis en cache à une révision figée (`get_pipeline_files` ignore `revision`) : d'où le téléchargement par `fetch` dans un dossier local. À revérifier à chaque mise à jour | Noté dans l'incrément |
+| Suivi | Scripts d'installation **refusés explicitement** (`false` dans `allowScripts`), car inutiles : `onnxruntime-node` (ne télécharge que des binaires CUDA Linux, sans vérification ; les binaires Windows sont dans le paquet, couvert par l'`integrity` du lockfile) et `protobufjs` (simple avertissement). Ne pas les approuver « pour faire taire l'avertissement ». Vérifier sous Linux (Docker) que les binaires CPU livrés suffisent | Décision du dev |
+| Suivi | Dépendances lourdes amenées par Transformers.js 4.3.2 : `sharp` et `@img/*` (images, inutiles ici), `onnxruntime-web` en préversion (`1.31.0-dev`). Coût accepté, tout est figé par le lockfile | Décision du dev |
+| CI (si elle arrive) | `npm test` exige le modèle : lancer `npm run models:download -w packages/embeddings` avant les tests (ou mettre `models/` en cache) | Noté dans l'incrément |
+| Docker de l'API | `MODELS_DIR` est calculé depuis l'emplacement de `packages/embeddings/src` : à revoir si le code est compilé ou empaqueté, et copier `models/` dans l'image | Noté dans l'incrément |
 | Docker de l'API | Vérifier que l'image n'embarque pas le CLI Prisma (`--omit=dev` ne suffit pas, `prisma` est une dépendance « peer » optionnelle) | Noté dans l'incrément |
 | Suivi | Vulnérabilité `effect` (ReDoS, GHSA-7589-6fvf-x4pw) via le CLI Prisma : **acceptée** (outil de développement, n'analyse que `prisma.config.ts`, aucune entrée utilisateur). Ne pas lancer `npm audit fix --force` (retour à Prisma 6). Revérifier à chaque mise à jour de Prisma | Décision du dev |
 | Suivi | Le CLI Prisma (`prisma generate`, lancé avant `test`) envoie une télémétrie anonyme : à désactiver (`CHECKPOINT_DISABLE`, à vérifier dans la doc Prisma 7) si les tests doivent tourner sans réseau | À trancher |

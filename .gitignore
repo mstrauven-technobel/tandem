@@ -19,8 +19,8 @@ coverage/
 *.db-wal
 *.db-shm
 
-# Local embeddings model cache (Transformers.js)
-.cache/
+# Local embeddings model (Transformers.js), filled by `npm run models:download -w packages/embeddings`
+models/
 
 # Claude Code personal settings
 .claude/settings.local.json

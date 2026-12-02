@@ -12,6 +12,7 @@
     "migrate:dev": "prisma migrate dev",
     "migrate:reset": "prisma migrate reset",
     "seed": "tsx src/seed/main.ts",
+    "studio": "tsx src/studio.ts",
     "pretest": "prisma generate",
     "test": "vitest run",
     "pretypecheck": "prisma generate",

@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { CompetencyCodeSchema, TextSchema, TrainingCodeSchema, uniqueArray } from './common.js';
 
+export const TrainingSchema = z.strictObject({ code: TrainingCodeSchema, label: TextSchema });
+export type Training = z.infer<typeof TrainingSchema>;
+
 export const CompetencySchema = z
   .strictObject({
     code: CompetencyCodeSchema,

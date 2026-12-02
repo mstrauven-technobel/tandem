@@ -1,0 +1,312 @@
+[
+  {
+    "code": "LIVE_CODING",
+    "name": "Live coding",
+    "principle": "Le formateur écrit le code devant le groupe, en expliquant à voix haute ce qu'il fait et pourquoi, y compris ses erreurs et la façon de les corriger.",
+    "goals": ["INTRODUCE_NOTION"],
+    "suitedFor": {
+      "participation": ["LOW", "MEDIUM", "HIGH"],
+      "groupSize": {
+        "min": 5,
+        "max": 20
+      },
+      "heterogeneity": ["LOW", "MEDIUM"]
+    },
+    "steps": [
+      {
+        "description": "Annoncer le problème à résoudre et le résultat attendu",
+        "durationMin": 3
+      },
+      {
+        "description": "Écrire le code par petites étapes, en l'exécutant souvent",
+        "durationMin": 15
+      },
+      {
+        "description": "Demander au groupe de prédire le résultat avant chaque exécution",
+        "durationMin": 5
+      },
+      {
+        "description": "Récapituler les étapes et partager le code final",
+        "durationMin": 5
+      }
+    ],
+    "typicalDurationMin": {
+      "min": 15,
+      "max": 40
+    },
+    "materials": ["Projecteur", "Éditeur avec une police agrandie"],
+    "variants": [
+      "Un apprenant tient le clavier, le formateur guide",
+      "Le groupe propose la ligne suivante à chaque étape"
+    ],
+    "guidedVersion": {
+      "steps": [
+        {
+          "description": "Écrire le code en suivant le code final préparé avant la séance, gardé ouvert à côté, sans copier-coller",
+          "durationMin": 20
+        },
+        {
+          "description": "S'arrêter après chaque étape et faire prédire le résultat avant de l'exécuter",
+          "durationMin": 10
+        }
+      ],
+      "pitfalls": [
+        "Aller trop vite : le groupe doit pouvoir lire chaque ligne",
+        "Coller du code tout fait, ce qui supprime l'intérêt de la méthode",
+        "Cacher les erreurs au lieu de montrer comment on les corrige"
+      ]
+    },
+    "source": {
+      "reference": "Brown, N. C. C. et Wilson, G. (2018). Ten quick tips for teaching programming. PLOS Computational Biology, 14(4)."
+    }
+  },
+  {
+    "code": "PAIR_PROGRAMMING",
+    "name": "Programmation en binôme",
+    "principle": "Deux apprenants travaillent sur un seul poste : le pilote écrit le code, le navigateur relit, anticipe et propose. Les rôles s'échangent régulièrement.",
+    "goals": ["PRACTICE", "ENGAGE_PASSIVE_GROUP"],
+    "suitedFor": {
+      "participation": ["LOW", "MEDIUM", "HIGH"],
+      "groupSize": {
+        "min": 6,
+        "max": 24
+      },
+      "heterogeneity": ["MEDIUM", "HIGH"]
+    },
+    "steps": [
+      {
+        "description": "Former les binômes et expliquer les rôles de pilote et de navigateur",
+        "durationMin": 5
+      },
+      {
+        "description": "Résoudre l'exercice en échangeant les rôles toutes les 10 minutes",
+        "durationMin": 30
+      },
+      {
+        "description": "Faire présenter une solution par deux ou trois binômes",
+        "durationMin": 10
+      }
+    ],
+    "typicalDurationMin": {
+      "min": 30,
+      "max": 90
+    },
+    "materials": ["Un poste par binôme", "Un minuteur visible"],
+    "variants": [
+      "Binômes de niveaux proches pour un exercice difficile",
+      "Binômes de niveaux différents pour un exercice de consolidation"
+    ],
+    "guidedVersion": {
+      "steps": [
+        {
+          "description": "Annoncer les binômes, composés avant la séance, et expliquer les deux rôles",
+          "durationMin": 5
+        },
+        {
+          "description": "Résoudre l'exercice en annonçant à voix haute chaque changement de rôle",
+          "durationMin": 30
+        },
+        {
+          "description": "Faire présenter une solution par un ou deux binômes",
+          "durationMin": 10
+        }
+      ],
+      "pitfalls": [
+        "Le plus à l'aise garde le clavier : imposer l'échange des rôles",
+        "Laisser un binôme bloqué trop longtemps sans passer le voir"
+      ]
+    },
+    "source": {
+      "reference": "Williams, L. et Kessler, R. (2002). Pair Programming Illuminated. Addison-Wesley."
+    }
+  },
+  {
+    "code": "THINK_PAIR_SHARE",
+    "name": "Réfléchir, partager à deux, mettre en commun",
+    "principle": "Une question est posée au groupe. Chacun réfléchit seul, puis en discute avec son voisin, avant une mise en commun. Chaque apprenant a formulé une réponse avant de parler devant le groupe.",
+    "goals": ["REVIEW", "ENGAGE_PASSIVE_GROUP"],
+    "suitedFor": {
+      "participation": ["LOW", "MEDIUM"],
+      "groupSize": {
+        "min": 5,
+        "max": 30
+      },
+      "heterogeneity": ["LOW", "MEDIUM", "HIGH"]
+    },
+    "steps": [
+      {
+        "description": "Poser une question ouverte, affichée au tableau",
+        "durationMin": 1
+      },
+      {
+        "description": "Réflexion individuelle, par écrit",
+        "durationMin": 3
+      },
+      {
+        "description": "Discussion par deux",
+        "durationMin": 4
+      },
+      {
+        "description": "Mise en commun : quelques binômes partagent leur réponse",
+        "durationMin": 7
+      }
+    ],
+    "typicalDurationMin": {
+      "min": 10,
+      "max": 20
+    },
+    "materials": ["Tableau", "Papier ou post-it"],
+    "variants": [
+      "Par groupes de quatre au lieu de deux",
+      "Mise en commun sur un tableau partagé en ligne"
+    ],
+    "guidedVersion": {
+      "steps": [
+        {
+          "description": "Afficher une seule question ouverte, préparée avant la séance",
+          "durationMin": 1
+        },
+        {
+          "description": "Réflexion individuelle, chronométrée et annoncée",
+          "durationMin": 3
+        },
+        {
+          "description": "Discussion par deux, chronométrée et annoncée",
+          "durationMin": 4
+        },
+        {
+          "description": "Mise en commun avec deux ou trois binômes choisis au hasard",
+          "durationMin": 7
+        }
+      ],
+      "pitfalls": [
+        "Une question fermée, qui n'appelle qu'un mot de réponse",
+        "Sauter la réflexion individuelle : les plus rapides répondent pour les autres"
+      ]
+    },
+    "source": {
+      "reference": "Lyman, F. (1981). The responsive classroom discussion: the inclusion of all students. Mainstreaming Digest, University of Maryland."
+    }
+  },
+  {
+    "code": "ESCAPE_GAME",
+    "name": "Escape game pédagogique",
+    "principle": "Des équipes résolvent une suite d'énigmes liées au contenu du cours pour « s'échapper » dans un temps limité. Chaque énigme oblige à appliquer une notion.",
+    "goals": ["REVIEW", "ENGAGE_PASSIVE_GROUP"],
+    "suitedFor": {
+      "participation": ["LOW", "MEDIUM", "HIGH"],
+      "groupSize": {
+        "min": 6,
+        "max": 20
+      },
+      "heterogeneity": ["LOW", "MEDIUM", "HIGH"]
+    },
+    "steps": [
+      {
+        "description": "Présenter le scénario, les règles et former les équipes",
+        "durationMin": 10
+      },
+      {
+        "description": "Jeu : résolution des énigmes en équipe",
+        "durationMin": 45
+      },
+      {
+        "description": "Débriefing : reprendre chaque énigme et la notion qu'elle mobilisait",
+        "durationMin": 20
+      }
+    ],
+    "typicalDurationMin": {
+      "min": 60,
+      "max": 120
+    },
+    "materials": ["Énigmes imprimées ou en ligne", "Cadenas ou codes de validation", "Minuteur"],
+    "variants": [
+      "Version numérique, jouable à distance",
+      "Énigmes en parallèle plutôt qu'en série, pour les grands groupes"
+    ],
+    "guidedVersion": {
+      "steps": [
+        {
+          "description": "Présenter le scénario, adapté d'un escape game existant et testé avant la séance, avec un exemple d'énigme résolue",
+          "durationMin": 10
+        },
+        {
+          "description": "Jeu en équipes, avec un indice prévu par énigme, donné après 10 minutes de blocage",
+          "durationMin": 40
+        },
+        {
+          "description": "Débriefing guidé : une question préparée par énigme, sur la notion qu'elle mobilisait",
+          "durationMin": 20
+        }
+      ],
+      "pitfalls": [
+        "Des énigmes de pure logique, sans lien avec le cours",
+        "Supprimer le débriefing, où se fait l'apprentissage",
+        "Une seule personne résout tout dans l'équipe"
+      ]
+    },
+    "source": {
+      "reference": "Nicholson, S. (2018). Creating engaging escape rooms for the classroom. Childhood Education, 94(1), 44-49."
+    }
+  },
+  {
+    "code": "RETRIEVAL_QUIZ",
+    "name": "Quiz de rappel",
+    "principle": "En début ou en fin de séance, un court quiz sans note oblige chaque apprenant à rappeler de mémoire ce qui a été vu. Le rappel consolide mieux que la relecture.",
+    "goals": ["REVIEW"],
+    "suitedFor": {
+      "participation": ["LOW", "MEDIUM", "HIGH"],
+      "groupSize": {
+        "min": 5,
+        "max": 30
+      },
+      "heterogeneity": ["LOW", "MEDIUM", "HIGH"]
+    },
+    "steps": [
+      {
+        "description": "Poser cinq questions courtes sur les notions de la veille",
+        "durationMin": 5
+      },
+      {
+        "description": "Chacun répond seul, sans ses notes",
+        "durationMin": 5
+      },
+      {
+        "description": "Correction collective et retour sur les erreurs fréquentes",
+        "durationMin": 10
+      }
+    ],
+    "typicalDurationMin": {
+      "min": 10,
+      "max": 20
+    },
+    "materials": ["Questions projetées ou outil de quiz en ligne"],
+    "variants": [
+      "Quiz en équipes, sous forme de jeu",
+      "Questions rédigées par les apprenants pour le lendemain"
+    ],
+    "guidedVersion": {
+      "steps": [
+        {
+          "description": "Annoncer que le quiz n'est pas noté, puis projeter les questions, rédigées à partir du résumé du support",
+          "durationMin": 5
+        },
+        {
+          "description": "Chacun répond seul, sans ses notes",
+          "durationMin": 5
+        },
+        {
+          "description": "Correction collective, en commençant par les erreurs les plus fréquentes",
+          "durationMin": 10
+        }
+      ],
+      "pitfalls": [
+        "Noter le quiz : il devient une évaluation et crée du stress",
+        "Des questions de définition par cœur plutôt que d'application"
+      ]
+    },
+    "source": {
+      "reference": "Roediger, H. L. et Karpicke, J. D. (2006). Test-enhanced learning: taking memory tests improves long-term retention. Psychological Science, 17(3), 249-255."
+    }
+  }
+]

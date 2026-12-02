@@ -1,0 +1,110 @@
+[
+  {
+    "id": "dev-career-change-quiet",
+    "name": "Reconversion, groupe discret",
+    "summary": "Adultes en reconversion venus du commerce, de l'administration ou de l'horeca. Bases de programmation fragiles, participation faible : ils osent peu poser de questions devant le groupe.",
+    "profile": {
+      "trainingCode": "DEV",
+      "size": 12,
+      "backgrounds": [
+        { "sector": "COMMERCE_SALES", "count": 4 },
+        { "sector": "ADMINISTRATION", "count": 3 },
+        { "sector": "HOSPITALITY", "count": 3 },
+        { "sector": "OTHER", "count": 2 }
+      ],
+      "experience": [
+        { "range": "3-5", "count": 5 },
+        { "range": "6-10", "count": 4 },
+        { "range": "11+", "count": 3 }
+      ],
+      "competencies": [
+        {
+          "code": "DEV-VARIABLES",
+          "levels": { "0": 2, "1": 5, "2": 4, "3": 1, "unknown": 0 }
+        },
+        {
+          "code": "DEV-CONDITIONS",
+          "levels": { "0": 4, "1": 5, "2": 2, "3": 0, "unknown": 1 }
+        }
+      ],
+      "softSkills": [
+        { "code": "TEAMWORK", "count": 6 },
+        { "code": "ACTIVE_LISTENING", "count": 5 },
+        { "code": "RIGOR", "count": 4 }
+      ],
+      "participation": "LOW"
+    }
+  },
+  {
+    "id": "dev-young-motivated",
+    "name": "Jeunes motivés, déjà initiés",
+    "summary": "Jeunes adultes avec peu d'expérience professionnelle, curieux et très participatifs. La plupart ont déjà programmé seuls : les bases sont acquises, le risque est l'ennui.",
+    "profile": {
+      "trainingCode": "DEV",
+      "size": 10,
+      "backgrounds": [
+        { "sector": "NO_EXPERIENCE", "count": 6 },
+        { "sector": "IT", "count": 2 },
+        { "sector": "OTHER", "count": 2 }
+      ],
+      "experience": [
+        { "range": "0-2", "count": 8 },
+        { "range": "3-5", "count": 2 }
+      ],
+      "competencies": [
+        {
+          "code": "DEV-VARIABLES",
+          "levels": { "0": 0, "1": 2, "2": 5, "3": 3, "unknown": 0 }
+        },
+        {
+          "code": "DEV-CONDITIONS",
+          "levels": { "0": 1, "1": 3, "2": 4, "3": 2, "unknown": 0 }
+        }
+      ],
+      "softSkills": [
+        { "code": "CURIOSITY", "count": 7 },
+        { "code": "AUTONOMY", "count": 4 },
+        { "code": "CREATIVITY", "count": 3 }
+      ],
+      "participation": "HIGH"
+    }
+  },
+  {
+    "id": "net-mixed-levels",
+    "name": "Réseaux, niveaux très différents",
+    "summary": "Groupe hétérogène : quelques profils déjà en informatique ou en maintenance industrielle, d'autres sans aucune base. Les écarts sur Ethernet sont importants.",
+    "profile": {
+      "trainingCode": "NET",
+      "size": 14,
+      "backgrounds": [
+        { "sector": "IT", "count": 4 },
+        { "sector": "INDUSTRY_LOGISTICS", "count": 3 },
+        { "sector": "NO_EXPERIENCE", "count": 3 },
+        { "sector": "CONSTRUCTION", "count": 2 },
+        { "sector": "OTHER", "count": 2 }
+      ],
+      "experience": [
+        { "range": "0-2", "count": 4 },
+        { "range": "3-5", "count": 3 },
+        { "range": "6-10", "count": 4 },
+        { "range": "11+", "count": 3 }
+      ],
+      "competencies": [
+        {
+          "code": "NET-OSI",
+          "levels": { "0": 2, "1": 4, "2": 5, "3": 3, "unknown": 0 }
+        },
+        {
+          "code": "NET-ETHERNET",
+          "levels": { "0": 4, "1": 3, "2": 3, "3": 3, "unknown": 1 }
+        }
+      ],
+      "softSkills": [
+        { "code": "TEAMWORK", "count": 6 },
+        { "code": "PROBLEM_SOLVING", "count": 5 },
+        { "code": "ANALYTICAL_THINKING", "count": 4 }
+      ],
+      "participation": "MEDIUM"
+    }
+  }
+]

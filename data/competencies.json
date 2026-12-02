@@ -1,0 +1,122 @@
+[
+  {
+    "code": "DEV-VARIABLES",
+    "trainingCode": "DEV",
+    "label": "Déclarer et utiliser des variables",
+    "levelDescriptions": [
+      "Ne sait pas ce qu'est une variable",
+      "Lit une déclaration de variable et comprend sa valeur",
+      "Déclare des variables, leur donne une valeur du bon type et les modifie",
+      "Choisit entre const et let, et nomme ses variables clairement"
+    ],
+    "prerequisites": []
+  },
+  {
+    "code": "DEV-CONDITIONS",
+    "trainingCode": "DEV",
+    "label": "Écrire des conditions",
+    "levelDescriptions": [
+      "Ne connaît pas les conditions",
+      "Lit un if / else simple",
+      "Écrit des conditions avec des opérateurs logiques",
+      "Simplifie des conditions imbriquées"
+    ],
+    "prerequisites": ["DEV-VARIABLES"]
+  },
+  {
+    "code": "DEV-LOOPS",
+    "trainingCode": "DEV",
+    "label": "Répéter des instructions avec des boucles",
+    "levelDescriptions": [
+      "Ne connaît pas les boucles",
+      "Lit une boucle for et prédit le nombre de tours",
+      "Écrit des boucles for et while correctes",
+      "Choisit la boucle adaptée et évite les boucles infinies"
+    ],
+    "prerequisites": ["DEV-VARIABLES", "DEV-CONDITIONS"]
+  },
+  {
+    "code": "DEV-ARRAYS",
+    "trainingCode": "DEV",
+    "label": "Manipuler des tableaux",
+    "levelDescriptions": [
+      "Ne connaît pas les tableaux",
+      "Lit un élément d'un tableau par son indice",
+      "Parcourt un tableau et en modifie les éléments",
+      "Utilise map, filter et reduce à bon escient"
+    ],
+    "prerequisites": ["DEV-LOOPS"]
+  },
+  {
+    "code": "DEV-FUNCTIONS",
+    "trainingCode": "DEV",
+    "label": "Découper un programme en fonctions",
+    "levelDescriptions": [
+      "Ne connaît pas les fonctions",
+      "Appelle une fonction existante",
+      "Écrit des fonctions avec paramètres et valeur de retour",
+      "Écrit des fonctions courtes, sans effet de bord inutile"
+    ],
+    "prerequisites": ["DEV-VARIABLES"]
+  },
+  {
+    "code": "NET-OSI",
+    "trainingCode": "NET",
+    "label": "Situer un équipement ou un protocole dans le modèle OSI",
+    "levelDescriptions": [
+      "Ne connaît pas le modèle OSI",
+      "Cite les sept couches",
+      "Place les équipements et protocoles courants dans leur couche",
+      "Utilise le modèle pour diagnostiquer une panne"
+    ],
+    "prerequisites": []
+  },
+  {
+    "code": "NET-ETHERNET",
+    "trainingCode": "NET",
+    "label": "Expliquer la commutation Ethernet",
+    "levelDescriptions": [
+      "Ne connaît pas Ethernet",
+      "Décrit une trame et une adresse MAC",
+      "Explique comment un commutateur apprend et transmet les trames",
+      "Lit et interprète la table MAC d'un commutateur"
+    ],
+    "prerequisites": ["NET-OSI"]
+  },
+  {
+    "code": "NET-IP-ADDRESSING",
+    "trainingCode": "NET",
+    "label": "Planifier un adressage IPv4",
+    "levelDescriptions": [
+      "Ne connaît pas l'adressage IP",
+      "Lit une adresse et son masque",
+      "Calcule un réseau, son broadcast et ses hôtes",
+      "Découpe un réseau en sous-réseaux selon les besoins"
+    ],
+    "prerequisites": ["NET-OSI"]
+  },
+  {
+    "code": "NET-VLAN",
+    "trainingCode": "NET",
+    "label": "Segmenter un réseau avec des VLAN",
+    "levelDescriptions": [
+      "Ne connaît pas les VLAN",
+      "Explique à quoi sert un VLAN",
+      "Configure des VLAN et des ports d'accès et de trunk",
+      "Diagnostique un problème de VLAN ou de trunk"
+    ],
+    "prerequisites": ["NET-ETHERNET"]
+  },
+  {
+    "code": "NET-INTER-VLAN-ROUTING",
+    "trainingCode": "NET",
+    "label": "Router entre des VLAN",
+    "levelDescriptions": [
+      "Ne sait pas que des VLAN doivent être routés",
+      "Explique pourquoi deux VLAN ne communiquent pas sans routeur",
+      "Configure un routeur en router-on-a-stick",
+      "Choisit entre routeur et commutateur de niveau 3"
+    ],
+    "prerequisites": ["NET-VLAN", "NET-IP-ADDRESSING"]
+  }
+]

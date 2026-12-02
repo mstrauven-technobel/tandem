@@ -1,0 +1,85 @@
+{
+  "id": "dev-loops",
+  "title": "Les boucles en JavaScript",
+  "trainingCode": "DEV",
+  "module": "Algorithmique",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-LOOPS"],
+  "prerequisiteCompetencies": ["DEV-VARIABLES", "DEV-CONDITIONS"],
+  "objectives": [
+    "Écrire une boucle for qui parcourt un intervalle de valeurs",
+    "Écrire une boucle while dont la condition finit par devenir fausse",
+    "Choisir la boucle adaptée à un problème"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-loops",
+      "kind": "INTRODUCTION",
+      "title": "Pourquoi répéter ?",
+      "content": "Afficher les nombres de 1 à 3, c'est trois lignes de code. Afficher les nombres de 1 à 1000, c'est impossible à écrire à la main. Une **boucle** répète un bloc d'instructions tant qu'une condition est vraie.\n\nCe support présente les deux boucles de base de JavaScript, `for` et `while`, le piège le plus fréquent (l'erreur de un) et la façon de choisir entre les deux.",
+      "competencyCodes": ["DEV-LOOPS"]
+    },
+    {
+      "id": "concept-for-loop",
+      "kind": "CONCEPT",
+      "title": "La boucle for",
+      "notion": "boucle for",
+      "content": "La boucle `for` regroupe trois parties sur une seule ligne :\n\n```js\nfor (let i = 1; i <= 5; i++) {\n  console.log(i);\n}\n```\n\n1. **Initialisation** (`let i = 1`) : exécutée une seule fois, avant le premier tour.\n2. **Condition** (`i <= 5`) : vérifiée avant chaque tour. Si elle est fausse, la boucle s'arrête.\n3. **Mise à jour** (`i++`) : exécutée à la fin de chaque tour.\n\nOn l'utilise quand le **nombre de tours est connu à l'avance** : parcourir les nombres de 1 à n, répéter une action 10 fois.\n\nLa variable `i` est déclarée avec `let`, car sa valeur change à chaque tour. Elle n'existe qu'à l'intérieur de la boucle.",
+      "competencyCodes": ["DEV-LOOPS"]
+    },
+    {
+      "id": "concept-while-loop",
+      "kind": "CONCEPT",
+      "title": "La boucle while",
+      "notion": "boucle while",
+      "content": "La boucle `while` ne contient qu'une condition :\n\n```js\nlet total = 0;\nlet day = 0;\nwhile (total < 100) {\n  total += 15;\n  day++;\n}\nconsole.log(`Objectif atteint en ${day} jours`);\n```\n\nElle répète son bloc **tant que** la condition est vraie. On l'utilise quand on ne sait pas à l'avance combien de tours seront nécessaires : attendre une saisie valide, cumuler jusqu'à un seuil.\n\nLe bloc doit faire évoluer la condition. Ici, `total` augmente à chaque tour : la condition finit par devenir fausse. Sans cela, la boucle ne s'arrête jamais (boucle infinie).",
+      "competencyCodes": ["DEV-LOOPS"]
+    },
+    {
+      "id": "ex-multiplication-table",
+      "kind": "EXERCISE",
+      "title": "Table de multiplication",
+      "number": "Ex. 2.1",
+      "difficulty": 1,
+      "durationMin": 15,
+      "content": "Écrire un programme qui affiche la table de multiplication de 7, de `7 x 1 = 7` à `7 x 10 = 70`.\n\nBonus : afficher la table d'un nombre stocké dans une variable `n`.",
+      "solution": "```js\nconst n = 7;\nfor (let i = 1; i <= 10; i++) {\n  console.log(`${n} x ${i} = ${n * i}`);\n}\n```",
+      "competencyCodes": ["DEV-LOOPS"]
+    },
+    {
+      "id": "ex-savings-goal",
+      "kind": "EXERCISE",
+      "title": "Objectif d'épargne",
+      "number": "Ex. 2.2",
+      "difficulty": 2,
+      "durationMin": 20,
+      "content": "Une personne épargne 40 € par semaine. Écrire un programme qui calcule le nombre de semaines nécessaires pour atteindre 1000 €, puis l'affiche.\n\nQuelle boucle est la plus adaptée ? Justifier.",
+      "solution": "```js\nlet savings = 0;\nlet weeks = 0;\nwhile (savings < 1000) {\n  savings += 40;\n  weeks++;\n}\nconsole.log(weeks); // 25\n```\n\n`while`, car le nombre de semaines est justement ce qu'on cherche : il n'est pas connu à l'avance.",
+      "competencyCodes": ["DEV-LOOPS", "DEV-CONDITIONS"]
+    },
+    {
+      "id": "pitfall-off-by-one",
+      "kind": "PITFALL",
+      "title": "L'erreur de un (off-by-one)",
+      "content": "L'erreur la plus fréquente : un tour de trop ou un tour de moins.\n\n```js\nconst fruits = ['pomme', 'poire', 'kiwi'];\nfor (let i = 0; i <= fruits.length; i++) {\n  console.log(fruits[i]); // le dernier tour affiche undefined\n}\n```\n\nLe tableau a 3 éléments, d'indices 0, 1 et 2. Avec `<=`, la boucle fait aussi le tour `i = 3`, qui n'existe pas.\n\nPour l'éviter :\n- partir de 0 et utiliser `<` avec la longueur ;\n- vérifier à la main le premier et le dernier tour ;\n- se demander combien de tours sont attendus, puis compter.",
+      "competencyCodes": ["DEV-LOOPS"]
+    },
+    {
+      "id": "convention-loop-naming",
+      "kind": "CONVENTION",
+      "title": "Nommer les variables de boucle",
+      "content": "- `i`, `j`, `k` sont réservés aux **indices** de boucles courtes.\n- Dès que la variable a un sens métier, on la nomme : `week`, `attempt`, `day`.\n- Une boucle de plus de 15 lignes doit être découpée : son contenu devient une fonction.\n- On ne modifie jamais la variable d'une boucle `for` à l'intérieur du bloc.",
+      "competencyCodes": ["DEV-LOOPS"]
+    },
+    {
+      "id": "summary-loops",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- `for` : nombre de tours connu à l'avance (initialisation, condition, mise à jour).\n- `while` : on répète tant qu'une condition est vraie ; le bloc doit la faire évoluer.\n- Vérifier le premier et le dernier tour pour éviter l'erreur de un.\n- Nommer les variables de boucle selon leur sens.",
+      "competencyCodes": ["DEV-LOOPS"]
+    }
+  ]
+}

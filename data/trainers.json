@@ -1,0 +1,63 @@
+[
+  {
+    "displayName": "Formateur Dev (démo)",
+    "trainings": ["DEV"],
+    "planPreferences": {
+      "dayLengthMin": 420,
+      "maxTheoryBlockMin": 45,
+      "breakEveryMin": 90
+    },
+    "methodComfort": [
+      {
+        "methodCode": "LIVE_CODING",
+        "level": "COMFORTABLE"
+      },
+      {
+        "methodCode": "PAIR_PROGRAMMING",
+        "level": "COMFORTABLE"
+      },
+      {
+        "methodCode": "RETRIEVAL_QUIZ",
+        "level": "TO_DISCOVER"
+      }
+    ],
+    "excludedMethods": [
+      {
+        "methodCode": "ESCAPE_GAME",
+        "reason": "TOO_COMPLEX_TO_SET_UP"
+      }
+    ]
+  },
+  {
+    "displayName": "Formateur Réseaux (démo)",
+    "trainings": ["NET"],
+    "planPreferences": {
+      "dayLengthMin": 450,
+      "maxTheoryBlockMin": 60,
+      "breakEveryMin": 100
+    },
+    "methodComfort": [
+      {
+        "methodCode": "THINK_PAIR_SHARE",
+        "level": "COMFORTABLE"
+      },
+      {
+        "methodCode": "RETRIEVAL_QUIZ",
+        "level": "COMFORTABLE"
+      },
+      {
+        "methodCode": "ESCAPE_GAME",
+        "level": "TO_DISCOVER"
+      }
+    ],
+    "excludedMethods": [
+      {
+        "methodCode": "LIVE_CODING",
+        "reason": "NOT_SUITED_TO_SUBJECT"
+      },
+      {
+        "methodCode": "PAIR_PROGRAMMING"
+      }
+    ]
+  }
+]

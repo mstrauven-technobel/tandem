@@ -1,0 +1,74 @@
+{
+  "id": "net-vlan",
+  "title": "Segmenter un réseau avec des VLAN",
+  "trainingCode": "NET",
+  "module": "Commutation",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["NET-VLAN"],
+  "prerequisiteCompetencies": ["NET-ETHERNET"],
+  "objectives": [
+    "Expliquer à quoi sert un VLAN",
+    "Configurer des VLAN, des ports d'accès et un trunk 802.1Q sur un commutateur Cisco 2960",
+    "Vérifier la configuration avec les commandes show"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-vlan",
+      "kind": "INTRODUCTION",
+      "title": "Un seul réseau pour tout le monde ?",
+      "content": "Dans une petite entreprise, la comptabilité, l'accueil et le Wi-Fi des visiteurs partagent souvent le même commutateur. Sans séparation, tous les postes reçoivent les mêmes diffusions (broadcast) et peuvent se joindre directement.\n\nUn **VLAN** (Virtual LAN) découpe un commutateur physique en plusieurs réseaux logiques. Ce support présente le principe, la configuration sur un commutateur Cisco et le piège du VLAN natif.",
+      "competencyCodes": ["NET-VLAN"]
+    },
+    {
+      "id": "concept-vlan",
+      "kind": "CONCEPT",
+      "title": "Le VLAN et le port d'accès",
+      "notion": "VLAN",
+      "content": "Un VLAN est un **domaine de diffusion** : une trame de broadcast envoyée dans le VLAN 10 n'atteint que les ports du VLAN 10.\n\nChaque VLAN a un numéro (de 1 à 4094) et, de préférence, un nom. Un **port d'accès** appartient à un seul VLAN : le poste qui y est branché ne voit que ce VLAN, sans le savoir.\n\nAvantages :\n- **Sécurité** : deux VLAN ne communiquent pas sans passer par un routeur, où l'on peut filtrer.\n- **Performance** : les diffusions restent dans leur VLAN.\n- **Souplesse** : déplacer un poste d'un service à l'autre se fait par configuration, sans recâbler.\n\nLe VLAN 1 existe par défaut : tous les ports y sont au départ.",
+      "competencyCodes": ["NET-VLAN"]
+    },
+    {
+      "id": "concept-trunk",
+      "kind": "CONCEPT",
+      "title": "Le trunk 802.1Q",
+      "notion": "trunk 802.1Q",
+      "content": "Quand plusieurs VLAN doivent traverser un même câble (entre deux commutateurs, ou vers un routeur), on utilise un **trunk**.\n\nLa norme **IEEE 802.1Q** ajoute à chaque trame une étiquette (tag) de 4 octets qui contient le numéro de VLAN. Le commutateur qui reçoit la trame sait ainsi à quel VLAN elle appartient.\n\nUn seul VLAN circule sans étiquette sur le trunk : le **VLAN natif** (VLAN 1 par défaut). Les deux extrémités du trunk doivent avoir le même VLAN natif.\n\nOn peut limiter les VLAN autorisés sur un trunk (`switchport trunk allowed vlan`) : seuls les VLAN utiles le traversent.",
+      "competencyCodes": ["NET-VLAN"]
+    },
+    {
+      "id": "ex-configure-vlans",
+      "kind": "EXERCISE",
+      "title": "Configurer deux VLAN et un trunk",
+      "number": "Ex. 4.3",
+      "difficulty": 2,
+      "durationMin": 35,
+      "content": "Sur le commutateur SW1 (Cisco 2960, ports Fa0/1 à Fa0/24 et Gi0/1) :\n1. Créer le VLAN 10 `COMPTA`, le VLAN 20 `ACCUEIL`, le VLAN 99 `NATIF` et le VLAN 999 `INUTILISES`.\n2. Placer les ports Fa0/1 à Fa0/5 dans le VLAN 10, et Fa0/6 à Fa0/10 dans le VLAN 20.\n3. Placer les ports inutilisés Fa0/11 à Fa0/24 dans le VLAN 999 et les désactiver.\n4. Configurer Gi0/1 en trunk 802.1Q, avec le VLAN natif 99, qui n'autorise que les VLAN 10, 20 et 99.\n5. Vérifier avec `show vlan brief` et `show interfaces trunk`.",
+      "solution": "```\nSW1(config)# vlan 10\nSW1(config-vlan)# name COMPTA\nSW1(config-vlan)# vlan 20\nSW1(config-vlan)# name ACCUEIL\nSW1(config-vlan)# vlan 99\nSW1(config-vlan)# name NATIF\nSW1(config-vlan)# vlan 999\nSW1(config-vlan)# name INUTILISES\nSW1(config-vlan)# exit\nSW1(config)# interface range fa0/1 - 5\nSW1(config-if-range)# switchport mode access\nSW1(config-if-range)# switchport access vlan 10\nSW1(config-if-range)# interface range fa0/6 - 10\nSW1(config-if-range)# switchport mode access\nSW1(config-if-range)# switchport access vlan 20\nSW1(config-if-range)# interface range fa0/11 - 24\nSW1(config-if-range)# switchport mode access\nSW1(config-if-range)# switchport access vlan 999\nSW1(config-if-range)# shutdown\nSW1(config-if-range)# interface gi0/1\nSW1(config-if)# switchport mode trunk\nSW1(config-if)# switchport trunk native vlan 99\nSW1(config-if)# switchport trunk allowed vlan 10,20,99\nSW1(config-if)# end\nSW1# show vlan brief\nSW1# show interfaces trunk\n```\n\nLe commutateur à l'autre extrémité du trunk doit avoir le même VLAN natif 99.",
+      "competencyCodes": ["NET-VLAN"]
+    },
+    {
+      "id": "pitfall-native-vlan",
+      "kind": "PITFALL",
+      "title": "VLAN natif différent aux deux extrémités",
+      "content": "Si SW1 a le VLAN natif 1 et SW2 le VLAN natif 99 sur le même trunk, les trames non étiquetées changent de VLAN en traversant le lien. Les postes de deux VLAN différents se retrouvent mélangés, sans message d'erreur évident côté utilisateur.\n\nSymptômes : un poste obtient une adresse du mauvais réseau, ou ne joint plus sa passerelle. Cisco signale l'incohérence par un message CDP « native VLAN mismatch » dans les journaux.\n\nPour l'éviter :\n- configurer le même VLAN natif des deux côtés (`switchport trunk native vlan 99`) ;\n- choisir un VLAN natif dédié, sans poste, plutôt que le VLAN 1 ;\n- vérifier avec `show interfaces trunk` des deux côtés.",
+      "competencyCodes": ["NET-VLAN"]
+    },
+    {
+      "id": "convention-vlan-naming",
+      "kind": "CONVENTION",
+      "title": "Numéroter et nommer les VLAN",
+      "content": "- Un plan de numérotation écrit avant la configuration : par exemple 10 à 19 pour les services, 99 pour le VLAN natif, 999 pour les ports inutilisés.\n- Un nom en majuscules, sans espace, qui dit l'usage : `COMPTA`, `ACCUEIL`, `INVITES`.\n- Les ports inutilisés sont placés dans un VLAN sans accès et désactivés (`shutdown`).\n- Jamais de poste dans le VLAN 1.",
+      "competencyCodes": ["NET-VLAN"]
+    },
+    {
+      "id": "summary-vlan",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- Un VLAN est un domaine de diffusion ; deux VLAN ne communiquent qu'à travers un routeur.\n- Port d'accès : un seul VLAN. Trunk : plusieurs VLAN, étiquetés en 802.1Q.\n- Le VLAN natif circule sans étiquette : il doit être identique aux deux extrémités du trunk.\n- `show vlan brief` et `show interfaces trunk` pour vérifier.",
+      "competencyCodes": ["NET-VLAN"]
+    }
+  ]
+}

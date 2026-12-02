@@ -10,6 +10,8 @@
   "scripts": {
     "generate": "prisma generate",
     "migrate:dev": "prisma migrate dev",
+    "migrate:reset": "prisma migrate reset",
+    "seed": "tsx src/seed/main.ts",
     "pretest": "prisma generate",
     "test": "vitest run",
     "pretypecheck": "prisma generate",
@@ -17,8 +19,10 @@
     "migrate:check": "prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code"
   },
   "devDependencies": {
+    "@tandem/schemas": "*",
     "prisma": "7.10.1",
-    "@tandem/schemas": "*"
+    "tsx": "4.23.15",
+    "zod": "^4.6.7"
   },
   "dependencies": {
     "@prisma/adapter-better-sqlite3": "7.10.1",

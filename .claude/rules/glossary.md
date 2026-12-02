@@ -36,6 +36,8 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Notion (enseignée dans un bloc de théorie, revue dans un récap) | `notion` |
 | Proposition de plan (sortie du LLM, avant validation) | `LessonPlanProposal` |
 | Règle violée (résultat de la validation) | `LessonPlanViolation` |
+| Type de génération enregistrée (fiche méthode ou plan) | `GenerationKind` |
+| Rôle d'une compétence dans un support (visée ou prérequise) | `MaterialCompetencyKind` |
 | Écart de prérequis | `PrerequisiteGap` |
 | Organisation propriétaire | `Organization` |
 | Formateur / préférences | `Trainer` / `TrainerPreferences` |

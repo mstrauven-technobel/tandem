@@ -50,6 +50,10 @@ export type CourseMaterialSection = z.infer<typeof CourseMaterialSectionSchema>;
 export const ConfidentialitySchema = z.enum(['PUBLIC', 'INTERNAL', 'CONFIDENTIAL']);
 export type Confidentiality = z.infer<typeof ConfidentialitySchema>;
 
+/** How a material version references a competency (`material_competencies.kind` in the database). */
+export const MaterialCompetencyKindSchema = z.enum(['TARGET', 'PREREQUISITE']);
+export type MaterialCompetencyKind = z.infer<typeof MaterialCompetencyKindSchema>;
+
 export const CourseMaterialSchema = z
   .strictObject({
     id: SlugSchema,

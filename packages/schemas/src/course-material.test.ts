@@ -114,8 +114,13 @@ describe('CourseMaterialSchema', () => {
   });
 
   it('rejects a malformed competency code', () => {
+    // Zod still runs the cross-field checks after a format error: the malformed code belongs to no
+    // training, and the sections that cited DEV-LOOPS no longer refer to a material competency.
     expect(issuesOf({ ...validMaterial(), targetCompetencies: ['loops'] })).toEqual([
       'targetCompetencies.0',
+      'targetCompetencies.0',
+      'sections.0.competencyCodes.0',
+      'sections.1.competencyCodes.0',
     ]);
   });
 
@@ -174,5 +179,22 @@ describe('CourseMaterialSchema', () => {
 
   it('rejects an unknown template version', () => {
     expect(issuesOf({ ...validMaterial(), templateVersion: '2.0' })).toEqual(['templateVersion']);
+  });
+
+  it('rejects a competency of another training', () => {
+    expect(
+      issuesOf({
+        ...validMaterial(),
+        targetCompetencies: ['DEV-LOOPS', 'NET-VLAN'],
+        prerequisiteCompetencies: ['NET-ETHERNET'],
+      }),
+    ).toEqual(['targetCompetencies.1', 'prerequisiteCompetencies.0']);
+  });
+
+  it('rejects a section competency that the material neither targets nor assumes', () => {
+    const material = validMaterial();
+    material.sections[0] = { ...material.sections[0]!, competencyCodes: ['DEV-ARRAYS'] };
+
+    expect(issuesOf(material)).toEqual(['sections.0.competencyCodes.0']);
   });
 });

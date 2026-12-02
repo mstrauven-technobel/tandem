@@ -1,0 +1,174 @@
+// Checks the real hand-written data of `data/`, then seeds a temporary database with it.
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { createPrismaClient } from '../client.js';
+import type { PrismaClient } from '../generated/prisma/client.js';
+import { applyMigrations } from '../testing/apply-migrations.js';
+import { DATA_DIR, loadSeedData } from './load-seed-data.js';
+import { seedDatabase } from './seed-database.js';
+
+const dataDir = DATA_DIR;
+const tempDir = mkdtempSync(join(tmpdir(), 'tandem-seed-'));
+const clients: PrismaClient[] = [];
+
+function emptyDatabase(name: string): PrismaClient {
+  const file = join(tempDir, `${name}.db`);
+  applyMigrations(file);
+  const prisma = createPrismaClient(`file:${file}`);
+  clients.push(prisma);
+  return prisma;
+}
+
+/** A copy of `data/` with one file replaced, to check how an invalid file is reported. */
+function dataWith(relativePath: string, content: string): string {
+  const dir = mkdtempSync(join(tempDir, 'data-'));
+  cpSync(dataDir, dir, { recursive: true });
+  writeFileSync(join(dir, relativePath), content);
+  return dir;
+}
+
+function readData(relativePath: string): unknown {
+  return JSON.parse(readFileSync(join(dataDir, relativePath), 'utf8'));
+}
+
+afterAll(async () => {
+  try {
+    await Promise.all(clients.map((client) => client.$disconnect()));
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+describe('seed data', () => {
+  it('validates every hand-written file of data/', () => {
+    const data = loadSeedData(dataDir);
+
+    expect({
+      trainings: data.trainings.length,
+      competencies: data.competencies.length,
+      teachingMethods: data.teachingMethods.length,
+      courseMaterials: data.courseMaterials.length,
+      trainers: data.trainers.length,
+      personas: data.personas.length,
+    }).toEqual({
+      trainings: 2,
+      competencies: 10,
+      teachingMethods: 5,
+      courseMaterials: 2,
+      trainers: 2,
+      personas: 3,
+    });
+  });
+
+  it('names the invalid file in the error', () => {
+    const dir = dataWith('course-materials/dev-loops.json', JSON.stringify({ id: 'dev-loops' }));
+
+    expect(() => loadSeedData(dir)).toThrow(/dev-loops\.json is invalid/);
+  });
+
+  it('names the file that is not valid JSON', () => {
+    const dir = dataWith('trainings.json', '[{ "code": "DEV", ');
+
+    expect(() => loadSeedData(dir)).toThrow(/trainings\.json is not valid JSON/);
+  });
+
+  it('refuses a trainer file that sets its own id', () => {
+    const [trainer] = readData('trainers.json') as object[];
+    const dir = dataWith(
+      'trainers.json',
+      JSON.stringify([{ ...trainer, trainerId: '9b2f6c1e-3a4d-4e5f-8a6b-7c8d9e0f1a2b' }]),
+    );
+
+    expect(() => loadSeedData(dir)).toThrow(/sets its own trainerId/);
+  });
+
+  it('refuses a persona that refers to an unknown competency', () => {
+    const [persona] = readData('personas.json') as { profile: object }[];
+    const dir = dataWith(
+      'personas.json',
+      JSON.stringify([
+        {
+          ...persona,
+          profile: {
+            ...persona?.profile,
+            competencies: [
+              { code: 'DEV-UNKNOWN', levels: { '0': 12, '1': 0, '2': 0, '3': 0, unknown: 0 } },
+            ],
+          },
+        },
+      ]),
+    );
+
+    expect(() => loadSeedData(dir)).toThrow(/unknown competency DEV-UNKNOWN/);
+  });
+});
+
+describe('seedDatabase', () => {
+  it('loads the data into an empty database', async () => {
+    const prisma = emptyDatabase('seeded');
+    const data = loadSeedData(dataDir);
+
+    await seedDatabase(prisma, data);
+
+    expect(await prisma.competency.count()).toBe(10);
+    expect(await prisma.competencyPrerequisite.count()).toBeGreaterThan(0);
+    expect(await prisma.teachingMethod.count()).toBe(5);
+    expect(await prisma.trainer.findMany({ select: { id: true } })).toEqual(
+      expect.arrayContaining(data.trainers.map((trainer) => ({ id: trainer.trainerId }))),
+    );
+    const loops = await prisma.materialVersion.findUniqueOrThrow({
+      where: { materialId_version: { materialId: 'dev-loops', version: 1 } },
+      include: { competencies: { orderBy: { competencyCode: 'asc' } } },
+    });
+    expect(loops.competencies.map(({ competencyCode, kind }) => [competencyCode, kind])).toEqual([
+      ['DEV-CONDITIONS', 'PREREQUISITE'],
+      ['DEV-LOOPS', 'TARGET'],
+      ['DEV-VARIABLES', 'PREREQUISITE'],
+    ]);
+  });
+
+  it('stores an excluded method without comfort level', async () => {
+    const prisma = emptyDatabase('excluded');
+
+    await seedDatabase(prisma, loadSeedData(dataDir));
+
+    await expect(
+      prisma.trainerMethod.findFirst({ where: { methodCode: 'ESCAPE_GAME', excluded: true } }),
+    ).resolves.toMatchObject({ comfort: null, exclusionReason: 'TOO_COMPLEX_TO_SET_UP' });
+  });
+
+  it('saves nothing when an insert fails halfway (one transaction)', async () => {
+    const prisma = emptyDatabase('rollback');
+    const data = loadSeedData(dataDir);
+    // Materials are inserted last: this unknown competency fails on its foreign key.
+    data.courseMaterials[0]!.targetCompetencies = ['DEV-UNKNOWN'];
+
+    await expect(seedDatabase(prisma, data)).rejects.toMatchObject({ code: 'P2003' });
+    expect(await prisma.training.count()).toBe(0);
+    expect(await prisma.trainer.count()).toBe(0);
+  });
+
+  it('refuses a database that already has a trainer, even without any training', async () => {
+    const prisma = emptyDatabase('trainer-only');
+    await prisma.trainer.create({
+      data: {
+        displayName: 'Existant',
+        maxTheoryBlockMin: 45,
+        dayLengthMin: 420,
+        breakEveryMin: 90,
+      },
+    });
+
+    await expect(seedDatabase(prisma, loadSeedData(dataDir))).rejects.toThrow(/not empty/);
+  });
+
+  it('refuses a database that is not empty, and changes nothing', async () => {
+    const prisma = emptyDatabase('twice');
+    await seedDatabase(prisma, loadSeedData(dataDir));
+
+    await expect(seedDatabase(prisma, loadSeedData(dataDir))).rejects.toThrow(/not empty/);
+    expect(await prisma.trainer.count()).toBe(2);
+  });
+});

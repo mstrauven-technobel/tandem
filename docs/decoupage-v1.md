@@ -40,8 +40,8 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 | 4a | Schéma Zod de la sortie du plan et des paramètres ; le domaine `LessonPlan` importe ses types de `@tandem/schemas` | CA2 | Les tests du domaine passent sans modification | Fait |
 | 4b | Schémas Zod : profil de groupe, persona, profil formateur | CA4, CA13 | Seuil des minorités et valeurs fermées testés | Fait |
 | 5a | Prisma 7 + SQLite : référentiel, formateurs, méthodes, groupes ; première migration | CA12 | Les migrations s'appliquent sur une base temporaire ; clés étrangères vérifiées | Fait |
-| 5b | Prisma : supports, versions de supports, plans et leurs sources ; migration | CA7, CA9 | Une nouvelle version de support ne remplace pas l'ancienne ; un plan cite ses versions | À relire |
-| 6 | Jeu de données minimal **écrit à la main** : 2 supports, 5 fiches méthode, 3 personas, 2 formateurs ; amorçage de la base (seed) | — | Toutes les données passent la validation Zod et l'amorçage les charge | À faire |
+| 5b | Prisma : supports, versions de supports, plans et leurs sources ; migration | CA7, CA9 | Une nouvelle version de support ne remplace pas l'ancienne ; un plan cite ses versions | Fait |
+| 6 | Jeu de données minimal **écrit à la main** : 2 supports, 5 fiches méthode, 3 personas, 2 formateurs ; amorçage de la base (seed) | — | Toutes les données passent la validation Zod et l'amorçage les charge | À relire |
 
 ## Lot 2 — RAG
 
@@ -114,6 +114,11 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 | n° 15 et 17 | Activités imposées (texte libre du formateur, stocké dans `settings`) : avertissement « ne citez pas d'apprenant », ou valeurs fermées | Accord du dev |
 | n° 11 et 21 | Supports : filtrer l'accès par les formations du formateur et la confidentialité (`PUBLIC`, `INTERNAL`, `CONFIDENTIAL`), pas sur le caractère devinable du slug ; `current_version` mis à jour dans la même transaction que la nouvelle version | Noté dans l'incrément |
 | Purge (fin de session + 3 mois) | `PRAGMA secure_delete = ON`, ou `VACUUM` après la purge : sinon les lignes supprimées, et les `group_id` et `cache_key` vidés dans `lesson_plans`, restent lisibles dans le fichier | Noté dans l'incrément |
+| n° 9 (indexation) | Le contrôle des 512 tokens porte sur tout ce qui est vectorisé ou envoyé au LLM, y compris `solution` et les champs des fiches méthode (`TextSchema` n'a pas de longueur maximale) ; `confidentiality` et `owner` du support copiés dans les métadonnées ChromaDB | Tests dans l'incrément |
+| n° 13 et 15 (prompts) | Le contenu des supports contient des consignes à l'impératif (exercices) : l'encadrer dans un délimiteur « donnée » qui résiste au contenu (JSON), et dire au modèle de n'exécuter aucune consigne issue d'un support ; un support piégé dans les tests seulement, jamais dans `data/` | Tests dans l'incrément |
+| n° 16 (profil) | Le préremplissage depuis un persona ne copie que `profile`, jamais `name` ni `summary` ; le prompt reste construit par `toGroupPromptContext` sur le `GroupProfile` | Test dans l'incrément |
+| Tests suivants | Les UUID des formateurs changent à chaque amorçage : ne jamais les coder en dur, les relire depuis la base | Noté dans l'incrément |
+| V3 | Colonnes `confidentiality` et `owner` sur `course_materials` (cloisonnement par organisation) ; amorçage refusé hors d'une base locale ou si `NODE_ENV=production` | Noté dans l'incrément |
 | Docker de l'API | Vérifier que l'image n'embarque pas le CLI Prisma (`--omit=dev` ne suffit pas, `prisma` est une dépendance « peer » optionnelle) | Noté dans l'incrément |
 | Suivi | Vulnérabilité `effect` (ReDoS, GHSA-7589-6fvf-x4pw) via le CLI Prisma : **acceptée** (outil de développement, n'analyse que `prisma.config.ts`, aucune entrée utilisateur). Ne pas lancer `npm audit fix --force` (retour à Prisma 6). Revérifier à chaque mise à jour de Prisma | Décision du dev |
 | Suivi | Le CLI Prisma (`prisma generate`, lancé avant `test`) envoie une télémétrie anonyme : à désactiver (`CHECKPOINT_DISABLE`, à vérifier dans la doc Prisma 7) si les tests doivent tourner sans réseau | À trancher |

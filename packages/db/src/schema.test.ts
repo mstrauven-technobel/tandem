@@ -1,12 +1,9 @@
 // Integration test: applies the real migrations to a temporary SQLite file, then uses Prisma.
 // No network, no shared state: each run gets its own file, deleted at the end.
-// The migrations are applied with Node's built-in SQLite (`node:sqlite`): typed by @types/node,
-// it avoids adding @types/better-sqlite3 for a test helper.
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import {
   GenerationKindSchema,
   LowMediumHighSchema,
@@ -24,27 +21,12 @@ import {
   Participation,
 } from './generated/prisma/enums.js';
 import type { PrismaClient } from './generated/prisma/client.js';
+import { applyMigrations } from './testing/apply-migrations.js';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const migrationsDir = join(import.meta.dirname, '..', 'prisma', 'migrations');
 const tempDir = mkdtempSync(join(tmpdir(), 'tandem-db-'));
 const dbFile = join(tempDir, 'test.db');
 let prisma: PrismaClient | undefined;
-
-function applyMigrations(file: string): void {
-  const db = new DatabaseSync(file);
-  try {
-    const migrations = readdirSync(migrationsDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .sort();
-    for (const migration of migrations) {
-      db.exec(readFileSync(join(migrationsDir, migration, 'migration.sql'), 'utf8'));
-    }
-  } finally {
-    db.close();
-  }
-}
 
 function db(): PrismaClient {
   if (!prisma) throw new Error('The database was not set up');

@@ -84,6 +84,36 @@ export const CourseMaterialSchema = z
       }
     });
 
+    // A material only covers competencies of its own training (same rule as a group profile).
+    const fromOtherTraining = (code: string) => !code.startsWith(`${material.trainingCode}-`);
+    const otherTrainingIssue = (code: string, path: (string | number)[]) =>
+      ctx.addIssue({
+        code: 'custom',
+        message: `${code} is not a competency of the ${material.trainingCode} training`,
+        path,
+      });
+    material.targetCompetencies.forEach((code, index) => {
+      if (fromOtherTraining(code)) otherTrainingIssue(code, ['targetCompetencies', index]);
+    });
+    material.prerequisiteCompetencies.forEach((code, index) => {
+      if (fromOtherTraining(code)) otherTrainingIssue(code, ['prerequisiteCompetencies', index]);
+    });
+
+    // The section codes filter the RAG search: they must be among the material's competencies,
+    // which the database checks against the competency framework.
+    const materialCodes = [...material.targetCompetencies, ...material.prerequisiteCompetencies];
+    material.sections.forEach((section, sectionIndex) => {
+      section.competencyCodes.forEach((code, index) => {
+        if (!materialCodes.includes(code)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `${code} is neither a target nor a prerequisite of this material`,
+            path: ['sections', sectionIndex, 'competencyCodes', index],
+          });
+        }
+      });
+    });
+
     // The section id is part of the chunk id and of the evaluation set: it must be unique.
     const seen = new Set<string>();
     material.sections.forEach((section, index) => {

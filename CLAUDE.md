@@ -38,7 +38,8 @@ apps/web            Front Angular
 apps/api            API NestJS (monolithe modulaire)
 apps/mcp-server     Serveur MCP course-materials (processus séparé, lecture seule)
 packages/schemas    Schémas Zod du canevas, partagés par tous
-packages/db         Schéma Prisma, migrations, client
+packages/db         Schéma Prisma, migrations, client, amorçage (seed)
+data                Données fictives écrites à la main (JSON validé par les schémas Zod)
 tools/data-generator  Génération des données fictives (LLM)
 tools/indexer       Pipeline d'indexation (validation, découpage, embeddings)
 docs/adr            Décisions d'architecture
@@ -62,7 +63,9 @@ Toujours passer par les scripts npm, jamais par un outil installé globalement.
 | `npm run format` / `npm run format:check` | Prettier : formate / vérifie (le Markdown est exclu) |
 | `npm run generate -w packages/db` | Génère le client Prisma (`src/generated/`, non versionné ; lancé aussi avant `test` et `typecheck`) |
 | `npm run migrate:dev -w packages/db -- --name <nom>` | Crée et applique une migration (`DATABASE_URL`, par défaut `file:./dev.db`) |
+| `npm run migrate:reset -w packages/db` | Vide la base et réapplique les migrations : **lancé par le dev seulement** |
 | `npm run migrate:check -w packages/db` | Vérifie que les migrations correspondent à `schema.prisma` |
+| `npm run seed -w packages/db` | Valide les données de `data/` avec Zod puis les charge dans une base vide (refuse une base déjà remplie) |
 
 **TypeScript est fixé sur `~6.0`** : typescript-eslint et Angular 22 n'acceptent pas encore TypeScript 7.
 

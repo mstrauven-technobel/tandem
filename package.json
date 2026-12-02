@@ -31,6 +31,8 @@
   "allowScripts": {
     "better-sqlite3@12.11.1": true,
     "prisma@7.10.1": true,
-    "@prisma/engines@7.10.1": true
+    "@prisma/engines@7.10.1": true,
+    "onnxruntime-node@1.30.0": false,
+    "protobufjs@7.6.6": false
   }
 }

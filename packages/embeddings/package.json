@@ -1,0 +1,21 @@
+{
+  "name": "@tandem/embeddings",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Local embeddings (multilingual-e5-small with Transformers.js), shared by the indexer, the API and the MCP server",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "models:download": "tsx src/download-model.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2"
+  }
+}

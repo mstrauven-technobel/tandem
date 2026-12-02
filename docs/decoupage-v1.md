@@ -39,8 +39,8 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 | 3 | Schémas Zod du support et de la fiche méthode (`packages/schemas`) | CA6 | Un support d'exemple est validé, un support invalide est rejeté | Fait |
 | 4a | Schéma Zod de la sortie du plan et des paramètres ; le domaine `LessonPlan` importe ses types de `@tandem/schemas` | CA2 | Les tests du domaine passent sans modification | Fait |
 | 4b | Schémas Zod : profil de groupe, persona, profil formateur | CA4, CA13 | Seuil des minorités et valeurs fermées testés | Fait |
-| 5a | Prisma 7 + SQLite : référentiel, formateurs, méthodes, groupes ; première migration | CA12 | Les migrations s'appliquent sur une base temporaire ; clés étrangères vérifiées | À relire |
-| 5b | Prisma : supports, versions de supports, plans et leurs sources ; migration | CA7, CA9 | Une nouvelle version de support ne remplace pas l'ancienne ; un plan cite ses versions | À faire |
+| 5a | Prisma 7 + SQLite : référentiel, formateurs, méthodes, groupes ; première migration | CA12 | Les migrations s'appliquent sur une base temporaire ; clés étrangères vérifiées | Fait |
+| 5b | Prisma : supports, versions de supports, plans et leurs sources ; migration | CA7, CA9 | Une nouvelle version de support ne remplace pas l'ancienne ; un plan cite ses versions | À relire |
 | 6 | Jeu de données minimal **écrit à la main** : 2 supports, 5 fiches méthode, 3 personas, 2 formateurs ; amorçage de la base (seed) | — | Toutes les données passent la validation Zod et l'amorçage les charge | À faire |
 
 ## Lot 2 — RAG
@@ -107,8 +107,13 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 | n° 11 | `PRAGMA journal_mode = WAL` prévu par le récap : à activer à l'ouverture de la base par l'API (les clés étrangères, elles, sont déjà actives) | Noté dans l'incrément |
 | n° 11 | Adaptateur Prisma de `learner-groups` : re-valider avec `GroupProfileSchema` avant chaque écriture et après chaque lecture (les colonnes JSON acceptent n'importe quel JSON) ; vue du responsable via `select` en liste blanche puis `toTrainerSummary` | Tests dans l'incrément |
 | n° 11 | Configuration de l'API : `DATABASE_URL` obligatoire, sans valeur par défaut (sinon ouverture d'une autre base) | Noté dans l'incrément |
-| n° 11 | Supprimer un formateur : ses groupes d'abord, dans une transaction (`learner_groups.trainer_id` en RESTRICT, voulu) | Noté dans l'incrément |
-| Purge (fin de session + 3 mois) | `PRAGMA secure_delete = ON`, ou `VACUUM` après la purge : sinon les lignes supprimées restent lisibles dans le fichier | Noté dans l'incrément |
+| n° 11 | Supprimer un formateur : ses groupes et ses plans d'abord, dans une transaction (`learner_groups.trainer_id` et `lesson_plans.trainer_id` en RESTRICT, voulu ; suppression, pas d'anonymisation) | Noté dans l'incrément |
+| n° 11 et 13 | Génération sur un groupe : lire le groupe avec `where: { id, trainerId: formateur courant }` avant toute génération, sinon 404 (sinon IDOR : la base ne lie pas le groupe d'un plan à son formateur) | Test dans l'incrément |
+| n° 11 et 15 | Plans : re-valider `content` (`LessonPlanProposalSchema`), `settings` (`LessonPlanSettingsSchema`) et `remaining_errors` (codes fermés `{ rule, day }`, schéma Zod à créer) avant chaque écriture et après chaque lecture. Toujours lire un plan avec un filtre `trainerId`, y compris depuis une version citée (CA9) | Tests dans l'incrément |
+| n° 15 | Clé de cache : SHA-256 d'un JSON canonique (groupe, version du profil, notion, paramètres, versions de supports), jamais de valeur du profil ni de concaténation en clair ; recherche par `trainerId_cacheKey` | Test dans l'incrément |
+| n° 15 et 17 | Activités imposées (texte libre du formateur, stocké dans `settings`) : avertissement « ne citez pas d'apprenant », ou valeurs fermées | Accord du dev |
+| n° 11 et 21 | Supports : filtrer l'accès par les formations du formateur et la confidentialité (`PUBLIC`, `INTERNAL`, `CONFIDENTIAL`), pas sur le caractère devinable du slug ; `current_version` mis à jour dans la même transaction que la nouvelle version | Noté dans l'incrément |
+| Purge (fin de session + 3 mois) | `PRAGMA secure_delete = ON`, ou `VACUUM` après la purge : sinon les lignes supprimées, et les `group_id` et `cache_key` vidés dans `lesson_plans`, restent lisibles dans le fichier | Noté dans l'incrément |
 | Docker de l'API | Vérifier que l'image n'embarque pas le CLI Prisma (`--omit=dev` ne suffit pas, `prisma` est une dépendance « peer » optionnelle) | Noté dans l'incrément |
 | Suivi | Vulnérabilité `effect` (ReDoS, GHSA-7589-6fvf-x4pw) via le CLI Prisma : **acceptée** (outil de développement, n'analyse que `prisma.config.ts`, aucune entrée utilisateur). Ne pas lancer `npm audit fix --force` (retour à Prisma 6). Revérifier à chaque mise à jour de Prisma | Décision du dev |
 | Suivi | Le CLI Prisma (`prisma generate`, lancé avant `test`) envoie une télémétrie anonyme : à désactiver (`CHECKPOINT_DISABLE`, à vérifier dans la doc Prisma 7) si les tests doivent tourner sans réseau | À trancher |

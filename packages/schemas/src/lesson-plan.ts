@@ -72,6 +72,10 @@ export const LessonPlanProposalSchema = z.strictObject({
 });
 export type LessonPlanProposal = z.infer<typeof LessonPlanProposalSchema>;
 
+/** What a stored generation is: a teaching method card or a lesson plan (`lesson_plans.kind`). */
+export const GenerationKindSchema = z.enum(['METHOD', 'LESSON_PLAN']);
+export type GenerationKind = z.infer<typeof GenerationKindSchema>;
+
 export const MAX_DAY_LENGTH_MIN = 600;
 
 /**

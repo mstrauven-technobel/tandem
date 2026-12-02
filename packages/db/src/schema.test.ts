@@ -8,19 +8,24 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import {
+  GenerationKindSchema,
   LowMediumHighSchema,
+  MaterialCompetencyKindSchema,
   MethodComfortLevelSchema,
   MethodExclusionReasonSchema,
 } from '@tandem/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPrismaClient } from './client.js';
 import {
+  GenerationKind,
+  MaterialCompetencyKind,
   MethodComfortLevel,
   MethodExclusionReason,
   Participation,
 } from './generated/prisma/enums.js';
 import type { PrismaClient } from './generated/prisma/client.js';
 
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const migrationsDir = join(import.meta.dirname, '..', 'prisma', 'migrations');
 const tempDir = mkdtempSync(join(tmpdir(), 'tandem-db-'));
 const dbFile = join(tempDir, 'test.db');
@@ -74,6 +79,27 @@ const allLevels = (level0: number) => ({
   unknown: 0,
 });
 
+const newPlan = (trainerId: string, cacheKey: string) => ({
+  trainerId,
+  kind: GenerationKind.LESSON_PLAN,
+  cacheKey,
+  settings: { maxTheoryBlockMin: 45 },
+  content: { storyline: { context: 'Agence de voyage', hooks: [] }, content: [] },
+  valid: true,
+  attempts: 1,
+  remainingErrors: [],
+});
+
+/** Creates a material with its first version and returns that version. */
+async function newMaterial(id: string) {
+  await db().courseMaterial.create({
+    data: { id, trainingCode: 'DEV', title: 'Les boucles', module: 'Bases', currentVersion: 1 },
+  });
+  return db().materialVersion.create({
+    data: { materialId: id, version: 1, templateVersion: '1.0' },
+  });
+}
+
 beforeAll(async () => {
   applyMigrations(dbFile);
   prisma = createPrismaClient(`file:${dbFile}`);
@@ -106,9 +132,7 @@ describe('database schema', () => {
   it('generates the trainer id as a UUID', async () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
 
-    expect(trainer.id).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
-    );
+    expect(trainer.id).toMatch(UUID_V4);
   });
 
   it('stores a group profile with its aggregated JSON columns and starts at version 1', async () => {
@@ -271,9 +295,220 @@ describe('database schema', () => {
   });
 });
 
+describe('course materials', () => {
+  it('keeps the previous version when a new version of a material is added (CA7)', async () => {
+    const first = await newMaterial('dev-loops');
+
+    await db().materialVersion.create({
+      data: { materialId: 'dev-loops', version: 2, templateVersion: '1.0' },
+    });
+
+    const versions = await db().materialVersion.findMany({
+      where: { materialId: 'dev-loops' },
+      orderBy: { version: 'asc' },
+    });
+    expect(versions.map((v) => v.version)).toEqual([1, 2]);
+    expect(versions[0]?.id).toBe(first.id);
+  });
+
+  it('refuses to record the same version of a material twice', async () => {
+    await newMaterial('dev-functions');
+
+    await expect(
+      db().materialVersion.create({
+        data: { materialId: 'dev-functions', version: 1, templateVersion: '1.0' },
+      }),
+    ).rejects.toMatchObject({ code: 'P2002' });
+  });
+
+  it('refuses to modify a material version (trigger)', async () => {
+    const version = await newMaterial('dev-variables');
+
+    await expect(
+      db().materialVersion.update({ where: { id: version.id }, data: { templateVersion: '2.0' } }),
+    ).rejects.toMatchObject({
+      // Prisma reports a trigger abort as P2003 ("foreign key"), but keeps SQLite's own message.
+      meta: {
+        driverAdapterError: {
+          cause: {
+            originalCode: 'SQLITE_CONSTRAINT_TRIGGER',
+            originalMessage: 'material versions are immutable: insert a new version',
+          },
+        },
+      },
+    });
+  });
+
+  it('refuses a version number below 1 (CHECK constraint)', async () => {
+    await newMaterial('dev-scope');
+
+    await expect(
+      db().materialVersion.create({
+        data: { materialId: 'dev-scope', version: 0, templateVersion: '1.0' },
+      }),
+    ).rejects.toThrow(/CHECK constraint failed/);
+  });
+
+  it('refuses a current version below 1 (CHECK constraint)', async () => {
+    await expect(
+      db().courseMaterial.create({
+        data: {
+          id: 'dev-empty',
+          trainingCode: 'DEV',
+          title: 'Vide',
+          module: 'Bases',
+          currentVersion: 0,
+        },
+      }),
+    ).rejects.toThrow(/CHECK constraint failed/);
+  });
+
+  it('refuses to rename a material that has versions (its slug is in the ChromaDB chunk ids)', async () => {
+    await newMaterial('dev-recursion');
+
+    await expect(
+      db().courseMaterial.update({ where: { id: 'dev-recursion' }, data: { id: 'dev-recursive' } }),
+    ).rejects.toThrow();
+    expect(await db().materialVersion.count({ where: { materialId: 'dev-recursion' } })).toBe(1);
+  });
+
+  it('refuses a competency both taught and assumed by the same version', async () => {
+    const version = await newMaterial('dev-arrays');
+    const reference = { materialVersionId: version.id, competencyCode: 'DEV-LOOPS' };
+    await db().materialCompetency.create({
+      data: { ...reference, kind: MaterialCompetencyKind.TARGET },
+    });
+
+    await expect(
+      db().materialCompetency.create({
+        data: { ...reference, kind: MaterialCompetencyKind.PREREQUISITE },
+      }),
+    ).rejects.toMatchObject({ code: 'P2002' });
+  });
+});
+
+describe('lesson plans', () => {
+  it('still cites the version it was built from after the material moves to a new one (CA9)', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const first = await newMaterial('dev-conditions');
+    const plan = await db().lessonPlan.create({
+      data: {
+        ...newPlan(trainer.id, 'cites-versions'),
+        sources: { create: [{ materialVersionId: first.id }] },
+      },
+    });
+
+    await db().materialVersion.create({
+      data: { materialId: 'dev-conditions', version: 2, templateVersion: '1.0' },
+    });
+    await db().courseMaterial.update({
+      where: { id: 'dev-conditions' },
+      data: { currentVersion: 2 },
+    });
+
+    const stored = await db().lessonPlan.findUniqueOrThrow({
+      where: { id: plan.id },
+      include: { sources: { include: { materialVersion: { include: { material: true } } } } },
+    });
+    expect(stored.id).toMatch(UUID_V4);
+    expect(
+      stored.sources.map(({ materialVersion }) => ({
+        materialId: materialVersion.materialId,
+        citedVersion: materialVersion.version,
+        currentVersion: materialVersion.material.currentVersion,
+      })),
+    ).toEqual([{ materialId: 'dev-conditions', citedVersion: 1, currentVersion: 2 }]);
+  });
+
+  it('refuses to delete a material version that a plan cites', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const version = await newMaterial('dev-strings');
+    await db().lessonPlan.create({
+      data: {
+        ...newPlan(trainer.id, 'cited-version'),
+        sources: { create: [{ materialVersionId: version.id }] },
+      },
+    });
+
+    await expect(db().materialVersion.delete({ where: { id: version.id } })).rejects.toMatchObject({
+      code: 'P2003',
+    });
+  });
+
+  it('refuses to delete a trainer who still has lesson plans', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    await db().lessonPlan.create({ data: newPlan(trainer.id, 'trainer-with-plan') });
+
+    await expect(db().trainer.delete({ where: { id: trainer.id } })).rejects.toMatchObject({
+      code: 'P2003',
+    });
+  });
+
+  it('keeps the plan without its group link or cache key when the group is purged', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const group = await db().learnerGroup.create({ data: newGroup(trainer.id) });
+    const plan = await db().lessonPlan.create({
+      data: { ...newPlan(trainer.id, 'purged-group'), groupId: group.id, groupProfileVersion: 1 },
+    });
+
+    await db().learnerGroup.delete({ where: { id: group.id } });
+
+    await expect(db().lessonPlan.findUnique({ where: { id: plan.id } })).resolves.toMatchObject({
+      groupId: null,
+      cacheKey: null,
+      groupProfileVersion: 1,
+    });
+  });
+
+  it('refuses a plan linked to a group without the profile version (CHECK constraint)', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const group = await db().learnerGroup.create({ data: newGroup(trainer.id) });
+
+    await expect(
+      db().lessonPlan.create({ data: { ...newPlan(trainer.id, 'no-version'), groupId: group.id } }),
+    ).rejects.toThrow(/CHECK constraint failed/);
+  });
+
+  it('refuses two plans with the same cache key for the same trainer', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    await db().lessonPlan.create({ data: newPlan(trainer.id, 'same-key') });
+
+    await expect(
+      db().lessonPlan.create({ data: newPlan(trainer.id, 'same-key') }),
+    ).rejects.toMatchObject({ code: 'P2002' });
+  });
+
+  it('accepts the same cache key for two trainers (the cache never crosses trainers)', async () => {
+    const first = await db().trainer.create({ data: newTrainer() });
+    const second = await db().trainer.create({ data: newTrainer() });
+    await db().lessonPlan.create({ data: newPlan(first.id, 'shared-key') });
+
+    await expect(
+      db().lessonPlan.create({ data: newPlan(second.id, 'shared-key') }),
+    ).resolves.toMatchObject({ trainerId: second.id });
+  });
+
+  it('deletes the sources of a plan together with the plan', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const version = await newMaterial('dev-objects');
+    const plan = await db().lessonPlan.create({
+      data: {
+        ...newPlan(trainer.id, 'deleted-plan'),
+        sources: { create: [{ materialVersionId: version.id }] },
+      },
+    });
+
+    await db().lessonPlan.delete({ where: { id: plan.id } });
+
+    expect(await db().lessonPlanSource.count({ where: { planId: plan.id } })).toBe(0);
+  });
+});
+
 describe('closed values', () => {
   it('lists exactly the values of the Zod schemas', () => {
     expect(Object.values(Participation)).toEqual(LowMediumHighSchema.options);
+    expect(Object.values(MaterialCompetencyKind)).toEqual(MaterialCompetencyKindSchema.options);
+    expect(Object.values(GenerationKind)).toEqual(GenerationKindSchema.options);
     expect(Object.values(MethodComfortLevel)).toEqual(MethodComfortLevelSchema.options);
     expect(Object.values(MethodExclusionReason)).toEqual(MethodExclusionReasonSchema.options);
   });

@@ -362,7 +362,7 @@ Trainer {
 | 1. À quoi sert-elle ? | Préférences par défaut et adaptation des suggestions à l'aisance du formateur |
 | 2. En ai-je vraiment besoin ? | Préférences et aisance : oui. Nom et e-mail : seulement pour la connexion (V3). Pas de CV, d'ancienneté ni de statut |
 | 3. Combien de temps la garder ? | Tant que le formateur utilise l'outil ; suppression après 12 mois d'inactivité ou à la fin de la collaboration |
-| 4. Puis-je l'effacer sur demande ? | Oui : bouton « supprimer mon profil », qui supprime ou anonymise aussi ses plans |
+| 4. Puis-je l'effacer sur demande ? | Oui : bouton « supprimer mon profil », qui supprime aussi ses plans (même transaction) |
 | 5. À qui est-elle envoyée ? | Préférences et aisance au LLM, **sans nom ni e-mail** |
 | 6. Qui peut y accéder ? | Le formateur. Le responsable voit le profil et les formations données, pas l'aisance par méthode |
 
@@ -370,10 +370,12 @@ Trainer {
 
 ```ts
 LessonPlan {
-  planId: string
+  planId: string                     // UUID généré par le serveur
   trainerId: string
-  groupId: string                    // référence, pas de copie du profil
-  groupProfileVersion: number        // version du profil utilisée (ADR-0003)
+  kind: GenerationKind               // METHOD (fiche méthode) ou LESSON_PLAN
+  groupId: string | null             // référence, pas de copie du profil ; null après la purge du groupe
+  groupProfileVersion: number | null // version du profil utilisée (ADR-0003) ; obligatoire si groupId est renseigné
+  cacheKey: string | null            // unique par formateur ; null après la purge du groupe
   settings: LessonPlanSettings
   storyline: {                       // fil conducteur (entretien 1 : « trouver un fil conducteur »)
     context: string                  // ex. « l'agence de voyage du groupe » ; aucun nom d'apprenant
@@ -381,7 +383,7 @@ LessonPlan {
   }
   content: LessonDay[]               // JSON
   sources: { materialId: string; version: number }[]
-  validation: { valid: boolean; attempts: number; remainingErrors: string[] }
+  validation: { valid: boolean; attempts: number; remainingErrors: { rule: LessonPlanRule; day?: number }[] }   // codes fermés : message recalculé à l'affichage
   createdAt: Date
 }
 ```
@@ -391,7 +393,7 @@ LessonPlan {
 | 1. À quoi sert-elle ? | Aperçu, PDF, historique, signalement d'un support modifié |
 | 2. En ai-je vraiment besoin ? | Oui. Le lien vers le groupe seulement pendant la session |
 | 3. Combien de temps la garder ? | Le plan peut rester comme ressource pédagogique ; le lien au groupe est supprimé avec le profil de groupe |
-| 4. Puis-je l'effacer sur demande ? | Oui, par le formateur ; supprimé ou anonymisé avec son profil |
+| 4. Puis-je l'effacer sur demande ? | Oui, par le formateur ; supprimé avec son profil |
 | 5. À qui est-elle envoyée ? | Au LLM uniquement lors d'une correction |
 | 6. Qui peut y accéder ? | Le formateur auteur, éventuellement le responsable pédagogique |
 
@@ -478,23 +480,23 @@ erDiagram
     string prerequisite_code PK, FK
   }
   COURSE_MATERIALS {
-    int id PK
+    string id PK "slug du JSON, ADR-0004"
     string training_code FK
     string title
     string module
-    int current_version
+    int current_version "CHECK >= 1"
   }
   MATERIAL_VERSIONS {
     int id PK
-    int material_id FK
-    int version
+    string material_id FK "ON UPDATE RESTRICT"
+    int version "unique avec material_id, CHECK >= 1"
     string template_version
     datetime created_at
   }
   MATERIAL_COMPETENCIES {
     int material_version_id PK, FK
-    string competency_code PK, FK
-    string kind PK "TARGET, PREREQUISITE"
+    string competency_code PK, FK "index"
+    string kind "TARGET, PREREQUISITE"
   }
   TRAINERS {
     string id PK "UUID"
@@ -543,27 +545,37 @@ erDiagram
     int unknown
   }
   LESSON_PLANS {
-    int id PK
-    string trainer_id FK "index"
-    string group_id FK "nullable"
+    string id PK "UUID"
+    string trainer_id FK
+    string group_id FK "nullable, SET NULL, index"
+    int group_profile_version "ADR-0003 ; CHECK : renseignee si group_id l'est"
     string kind "METHOD, LESSON_PLAN"
-    string cache_key "index, unique"
+    string cache_key "nullable ; unique avec trainer_id"
     json settings
     json content
     boolean valid
     int attempts
+    json remaining_errors "codes fermes rule, day"
     datetime created_at
   }
   LESSON_PLAN_SOURCES {
-    int plan_id PK, FK
+    string plan_id PK, FK
     int material_version_id PK, FK "index"
   }
 ```
 
 **Choix de modélisation :**
 - **En JSON ce qu'on lit d'un bloc, en tables ce qu'on relie ou filtre.** Secteurs, tranches d'expérience et soft skills sont toujours lus ensemble par `get_group_profile` : colonnes JSON de `LEARNER_GROUPS` (1 requête au lieu de 4). Les niveaux par compétence restent en table, car ils servent à la jointure de détection des écarts de prérequis.
-- **Valeurs fermées en enum Prisma** (participation, aisance, raison d'exclusion) : le client refuse toute autre valeur, et un test vérifie que chaque enum reprend exactement la liste Zod. Une contrainte `CHECK` sur `TRAINER_METHODS` n'autorise que deux états : non exclue avec une aisance, ou exclue sans aisance.
-- **Index sur les clés étrangères** (SQLite ne les crée pas automatiquement) : un index sur chaque clé étrangère qui n'est pas en tête d'une clé primaire, dont `COMPETENCIES(training_code)`, `LEARNER_GROUPS(trainer_id)`, `LESSON_PLANS(trainer_id)`, `LESSON_PLANS(cache_key)`, `LESSON_PLAN_SOURCES(material_version_id)`.
+- **Valeurs fermées en enum Prisma** (participation, aisance, raison d'exclusion, rôle d'une compétence dans un support, type de génération) : le client refuse toute autre valeur, et un test vérifie que chaque enum reprend exactement la liste Zod. Une contrainte `CHECK` sur `TRAINER_METHODS` n'autorise que deux états : non exclue avec une aisance, ou exclue sans aisance.
+- **Identifiants** : UUID générés par le serveur pour les formateurs, les groupes et les plans (lus par des routes : impossible de deviner l'identifiant d'un autre) ; slug du JSON pour les supports (même identité dans Zod, ChromaDB et les plans) ; entier pour les versions de support, unique avec le support.
+- **Supports versionnés, jamais écrasés** : une nouvelle version est une nouvelle ligne de `MATERIAL_VERSIONS`. Un trigger refuse toute modification d'une version ; une version citée par un plan ne peut pas être supprimée (RESTRICT). Le slug d'un support ne peut pas être renommé (`ON UPDATE RESTRICT`) : il fait partie des identifiants des morceaux ChromaDB. Numéros de version et version courante : `CHECK >= 1`.
+- **Une compétence est visée ou supposée par une version, jamais les deux** : `kind` ne fait pas partie de la clé de `MATERIAL_COMPETENCIES`.
+- **Purge d'un groupe** : `LESSON_PLANS.group_id` passe à `null` (`SET NULL`), et un trigger vide aussi `cache_key` (la clé peut être calculée à partir du groupe). Le plan reste comme ressource pédagogique, sans lien avec le groupe, et n'est plus servi par le cache. Une contrainte `CHECK` impose `group_profile_version` dès que `group_id` est renseigné.
+- **Cache par formateur** : `cache_key` est unique avec `trainer_id`, jamais pour toute la base : le cache ne sert jamais le plan d'un autre formateur.
+- **Suppression d'un formateur** : `LESSON_PLANS.trainer_id` est en RESTRICT. L'API supprime d'abord ses plans et ses groupes, puis le formateur, dans une même transaction (pas d'anonymisation).
+- **Erreurs restantes** : `remaining_errors` ne contient que des codes fermés (`{ rule, day }`), aucun texte écrit par le LLM ; le message est recalculé à l'affichage.
+- **Contraintes écrites à la main** : Prisma ne modélise ni les `CHECK` ni les triggers. Ils sont ajoutés dans les migrations et testés ; une migration qui reconstruit une de ces tables doit les reprendre.
+- **Index sur les clés étrangères** (SQLite ne les crée pas automatiquement) : un index sur chaque clé étrangère qui n'est pas en tête d'une clé primaire, dont `COMPETENCIES(training_code)`, `LEARNER_GROUPS(trainer_id)`, `LESSON_PLANS(group_id)`, `LESSON_PLAN_SOURCES(material_version_id)` ; `LESSON_PLANS(trainer_id)` est couvert par l'index unique `(trainer_id, cache_key)`.
 - **Réglages SQLite** : `PRAGMA foreign_keys = ON` (désactivé par défaut, indispensable à l'intégrité référentielle) et `PRAGMA journal_mode = WAL` (lectures pendant les écritures).
 - **Prérequis** : directs en V1 ; prérequis indirects possibles plus tard par une requête récursive (`WITH RECURSIVE`).
 - **Hors V1** : `ORGANIZATIONS`, `organization_id` et `email` (V3), retours d'expérience (bonus). La source du profil de groupe est en V1 (`sources`, ADR-0003).
@@ -836,6 +848,8 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Notion (enseignée dans un bloc de théorie, revue dans un récap) | `notion` |
 | Proposition de plan (sortie du LLM, avant validation) | `LessonPlanProposal` |
 | Règle violée (résultat de la validation) | `LessonPlanViolation` |
+| Type de génération enregistrée (fiche méthode ou plan) | `GenerationKind` |
+| Rôle d'une compétence dans un support (visée ou prérequise) | `MaterialCompetencyKind` |
 | Écart de prérequis | `PrerequisiteGap` |
 | Organisation propriétaire | `Organization` |
 | Formateur / préférences | `Trainer` / `TrainerPreferences` |
@@ -1058,7 +1072,7 @@ flowchart LR
 | Prompts non conservés dans les journaux | API : *interceptor* de journalisation | V1 |
 | Profil de groupe conservé jusqu'à la fin de la session + 3 mois | Tâche planifiée de purge (`@nestjs/schedule`) basée sur `end_date` | V1 |
 | À la purge d'un groupe, le lien `group_id` des plans est mis à vide | Même tâche de purge, dans une transaction | V1 |
-| Profil formateur supprimé sur demande, avec ses plans supprimés ou anonymisés | API : route « supprimer mon profil » ; transaction | V1 |
+| Profil formateur supprimé sur demande, avec ses plans supprimés | API : route « supprimer mon profil » ; transaction | V1 |
 | Profil formateur purgé après 12 mois d'inactivité | Tâche planifiée | V3 |
 | Intégrité référentielle activée | Base : `PRAGMA foreign_keys = ON` | V1 |
 | Supports versionnés, jamais écrasés | Base : `MATERIAL_VERSIONS` ; pipeline d'indexation | V1 |

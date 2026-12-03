@@ -2,16 +2,21 @@
 // by @tandem/embeddings: ChromaDB only stores them and searches the closest ones.
 import { ChromaClient, type Collection, type Metadata, type Where } from 'chromadb';
 import type { LocalEmbedder } from '@tandem/embeddings';
+import { TeachingMethodSchema, type TeachingMethod } from '@tandem/schemas';
 import {
   chunkId,
+  teachingMethodText,
   textToEmbed,
   type IndexedSection,
   type SectionSearchFilter,
   type SectionSearchResult,
+  type TeachingMethodFilter,
+  type TeachingMethodSearchResult,
   type VectorStore,
 } from './vector-store.js';
 
 export const COURSE_MATERIALS_COLLECTION = 'course_materials';
+export const TEACHING_METHODS_COLLECTION = 'teaching_methods';
 
 /** Where compose.yaml publishes ChromaDB. */
 export const CHROMA_HOST = '127.0.0.1';
@@ -21,8 +26,8 @@ export interface ChromaVectorStoreOptions {
   embedder: LocalEmbedder;
   host?: string;
   port?: number;
-  /** Only the integration test changes it, to never touch the real index. */
-  collectionName?: string;
+  /** Put before both collection names. Only the integration test sets it, to never touch the real index. */
+  collectionPrefix?: string;
 }
 
 /** The metadata stored with each chunk (ADR-0004). */
@@ -50,6 +55,19 @@ const toMetadata = (section: IndexedSection): ChunkMetadata => ({
   ...(section.competencyCodes.length > 0 && { competencyCodes: [...section.competencyCodes] }),
 });
 
+/**
+ * A card's `suitedFor`, flattened: ChromaDB metadata cannot nest objects. The schema requires at
+ * least one goal, participation and heterogeneity value, so no array is ever empty.
+ */
+const toMethodMetadata = ({ code, goals, suitedFor }: TeachingMethod): Metadata => ({
+  code,
+  goals: [...goals],
+  participation: [...suitedFor.participation],
+  heterogeneity: [...suitedFor.heterogeneity],
+  groupSizeMin: suitedFor.groupSize.min,
+  groupSizeMax: suitedFor.groupSize.max,
+});
+
 /** ChromaDB refuses an `$and` or an `$or` with a single condition: that condition is used alone. */
 const combine = (operator: '$and' | '$or', conditions: Where[]): Where => {
   if (conditions.length === 1) return conditions[0]!;
@@ -69,25 +87,40 @@ const toWhere = (filter: SectionSearchFilter): Where => {
   return combine('$and', conditions);
 };
 
-export async function createChromaVectorStore({
-  embedder,
-  host = CHROMA_HOST,
-  port = CHROMA_PORT,
-  collectionName = COURSE_MATERIALS_COLLECTION,
-}: ChromaVectorStoreOptions): Promise<VectorStore> {
-  const client = new ChromaClient({ host, port, ssl: false });
+/** Same rule as the fake. No criterion: no `where` at all (ChromaDB refuses an empty one). */
+const toMethodWhere = (filter: TeachingMethodFilter): Where | undefined => {
+  const conditions: Where[] = [];
+  if (filter.goal !== undefined) conditions.push({ goals: { $contains: filter.goal } });
+  if (filter.participation !== undefined) {
+    conditions.push({ participation: { $contains: filter.participation } });
+  }
+  if (filter.heterogeneity !== undefined) {
+    conditions.push({ heterogeneity: { $contains: filter.heterogeneity } });
+  }
+  if (filter.groupSize !== undefined) {
+    conditions.push({ groupSizeMin: { $lte: filter.groupSize } });
+    conditions.push({ groupSizeMax: { $gte: filter.groupSize } });
+  }
+  return conditions.length === 0 ? undefined : combine('$and', conditions);
+};
 
+/** Opens (or creates) a collection, and checks that it compares vectors by cosine distance. */
+async function openCollection(
+  client: ChromaClient,
+  name: string,
+  address: string,
+): Promise<Collection> {
   let collection: Collection;
   try {
     collection = await client.getOrCreateCollection({
-      name: collectionName,
+      name,
       // Our vectors are normalized: cosine distance. No embedding function: we send the vectors.
       configuration: { hnsw: { space: 'cosine' } },
       embeddingFunction: null,
     });
   } catch (error) {
     throw new Error(
-      `Cannot open the ChromaDB collection ${collectionName} at ${host}:${port} (is docker compose up -d running?)`,
+      `Cannot open the ChromaDB collection ${name} at ${address} (is docker compose up -d running?)`,
       { cause: error },
     );
   }
@@ -97,14 +130,35 @@ export async function createChromaVectorStore({
   const space = collection.configuration.hnsw?.space;
   if (space !== 'cosine') {
     throw new Error(
-      `The ChromaDB collection ${collectionName} uses the ${space} distance, not cosine: delete it, then index again`,
+      `The ChromaDB collection ${name} uses the ${space} distance, not cosine: delete it, then index again`,
     );
   }
+  return collection;
+}
+
+export async function createChromaVectorStore({
+  embedder,
+  host = CHROMA_HOST,
+  port = CHROMA_PORT,
+  collectionPrefix = '',
+}: ChromaVectorStoreOptions): Promise<VectorStore> {
+  const client = new ChromaClient({ host, port, ssl: false });
+  const address = `${host}:${port}`;
+  const materialCollection = await openCollection(
+    client,
+    collectionPrefix + COURSE_MATERIALS_COLLECTION,
+    address,
+  );
+  const methodCollection = await openCollection(
+    client,
+    collectionPrefix + TEACHING_METHODS_COLLECTION,
+    address,
+  );
 
   return {
     async indexSections(sections) {
       if (sections.length === 0) return;
-      await collection.upsert({
+      await materialCollection.upsert({
         ids: sections.map(chunkId),
         embeddings: await embedder.embedPassages(sections.map(textToEmbed)),
         metadatas: sections.map(toMetadata),
@@ -113,7 +167,7 @@ export async function createChromaVectorStore({
     },
 
     async searchSections(query, filter, limit) {
-      const result = await collection.query<ChunkMetadata>({
+      const result = await materialCollection.query<ChunkMetadata>({
         queryEmbeddings: [await embedder.embedQuery(query)],
         nResults: limit,
         where: toWhere(filter),
@@ -138,8 +192,44 @@ export async function createChromaVectorStore({
     },
 
     async removeOtherVersions(materialId, keptVersion) {
-      await collection.delete({
+      await materialCollection.delete({
         where: { $and: [{ materialId }, { version: { $ne: keptVersion } }] },
+      });
+    },
+
+    async replaceTeachingMethods(methods) {
+      if (methods.length > 0) {
+        await methodCollection.upsert({
+          ids: methods.map((method) => method.code),
+          embeddings: await embedder.embedPassages(methods.map(teachingMethodText)),
+          metadatas: methods.map(toMethodMetadata),
+          // The whole card, read back after the search (ADR-0004): no other table holds it.
+          documents: methods.map((method) => JSON.stringify(method)),
+        });
+      }
+      const kept = new Set(methods.map((method) => method.code));
+      const { ids } = await methodCollection.get({ include: [] });
+      const removed = ids.filter((id) => !kept.has(id));
+      if (removed.length > 0) await methodCollection.delete({ ids: removed });
+    },
+
+    async searchTeachingMethods(query, filter, limit) {
+      const result = await methodCollection.query({
+        queryEmbeddings: [await embedder.embedQuery(query)],
+        nResults: limit,
+        where: toMethodWhere(filter),
+        include: ['documents', 'distances'],
+      });
+
+      return result.rows()[0]!.map((row): TeachingMethodSearchResult => {
+        if (row.document == null || row.distance == null) {
+          throw new Error(`Incomplete teaching method in ChromaDB: ${row.id}`);
+        }
+        // Validated again on the way out: what goes to the prompt must match the template.
+        return {
+          method: TeachingMethodSchema.parse(JSON.parse(row.document)),
+          score: 1 - row.distance,
+        };
       });
     },
   };

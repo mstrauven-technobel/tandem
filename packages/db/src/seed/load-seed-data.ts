@@ -2,7 +2,6 @@
 // Course materials are not seeded: the indexer stores and indexes them (npm run index -w tools/indexer).
 // Nothing reaches the database before the whole data set is valid.
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   CompetencySchema,
@@ -16,6 +15,7 @@ import {
   type Trainer,
   type Training,
 } from '@tandem/schemas';
+import { parseJsonFile as parseFile, parseJsonValue as parseValue } from '@tandem/schemas/files';
 import { z } from 'zod';
 
 /** The `data/` folder at the root of the repository. */
@@ -28,28 +28,6 @@ export interface SeedData {
   trainers: Trainer[];
   /** Validated only: personas have no table in V1. */
   personas: GroupPersona[];
-}
-
-// Every error names its file: with several files, the name is the first clue.
-
-function readJson(file: string): unknown {
-  try {
-    return JSON.parse(readFileSync(file, 'utf8'));
-  } catch (error) {
-    throw new Error(`${file} is not valid JSON: ${(error as Error).message}`, { cause: error });
-  }
-}
-
-function parseFile<T>(schema: z.ZodType<T>, file: string): T {
-  return parseValue(schema, file, readJson(file));
-}
-
-function parseValue<T>(schema: z.ZodType<T>, file: string, value: unknown): T {
-  const result = schema.safeParse(value);
-  if (!result.success) {
-    throw new Error(`${file} is invalid:\n${z.prettifyError(result.error)}`);
-  }
-  return result.data;
 }
 
 /**

@@ -2,6 +2,7 @@
 // (npm run test:integration). The fake can only be trusted in other tests because it passes the
 // same checks as the real store.
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { TeachingMethod } from '@tandem/schemas';
 import type { IndexedSection, VectorStore } from './vector-store.js';
 
 // Short sections in the style of the seed materials (data/course-materials). The questions below
@@ -71,6 +72,63 @@ const dailyQuiz: IndexedSection = {
 };
 
 const loopQuestion = 'Comment éviter une boucle infinie ?';
+
+/** A teaching method card: only what the search reads changes from one card to another. */
+const teachingMethod = (
+  code: string,
+  name: string,
+  principle: string,
+  goals: TeachingMethod['goals'],
+  suitedFor: TeachingMethod['suitedFor'],
+): TeachingMethod => ({
+  code,
+  name,
+  principle,
+  goals,
+  suitedFor,
+  steps: [{ description: 'Déroulé', durationMin: 10 }],
+  typicalDurationMin: { min: 10, max: 30 },
+  materials: [],
+  variants: [],
+  guidedVersion: { steps: [{ description: 'Déroulé guidé', durationMin: 10 }], pitfalls: [] },
+  source: { reference: 'Référence de test' },
+});
+
+const liveCoding = teachingMethod(
+  'LIVE_CODING',
+  'Live coding',
+  'Le formateur écrit le code devant le groupe en expliquant chaque étape.',
+  ['INTRODUCE_NOTION'],
+  {
+    participation: ['LOW', 'MEDIUM', 'HIGH'],
+    groupSize: { min: 5, max: 20 },
+    heterogeneity: ['LOW', 'MEDIUM'],
+  },
+);
+const retrievalQuiz = teachingMethod(
+  'RETRIEVAL_QUIZ',
+  'Quiz de rappel',
+  'Quelques questions courtes, sans note, sur ce qui a été vu la veille.',
+  ['REVIEW'],
+  {
+    participation: ['LOW', 'MEDIUM'],
+    groupSize: { min: 5, max: 25 },
+    heterogeneity: ['LOW', 'MEDIUM', 'HIGH'],
+  },
+);
+const pairProgramming = teachingMethod(
+  'PAIR_PROGRAMMING',
+  'Programmation en binôme',
+  'Deux apprenants codent ensemble sur un seul poste et échangent les rôles régulièrement.',
+  ['PRACTICE', 'ENGAGE_PASSIVE_GROUP'],
+  {
+    participation: ['LOW', 'MEDIUM'],
+    groupSize: { min: 4, max: 16 },
+    heterogeneity: ['MEDIUM', 'HIGH'],
+  },
+);
+
+const passiveGroupQuestion = 'Comment faire participer un groupe passif qui doit pratiquer ?';
 
 export function describeVectorStoreContract(createStore: () => Promise<VectorStore>): void {
   let store: VectorStore;
@@ -198,6 +256,70 @@ export function describeVectorStoreContract(createStore: () => Promise<VectorSto
       );
 
       expect(results.map((result) => result.version)).toEqual([2]);
+    });
+  });
+
+  describe('VectorStore contract: teaching methods', () => {
+    beforeAll(async () => {
+      await store.replaceTeachingMethods([liveCoding, retrievalQuiz, pairProgramming]);
+    }, 60_000);
+
+    const codes = (results: { method: TeachingMethod }[]): string[] =>
+      results.map((result) => result.method.code).sort();
+
+    it('finds the card that fits the goal and the audience first', async () => {
+      const results = await store.searchTeachingMethods(
+        passiveGroupQuestion,
+        { participation: 'LOW', heterogeneity: 'HIGH' },
+        3,
+      );
+
+      expect(results[0]!.method.code).toBe('PAIR_PROGRAMMING');
+    });
+
+    it('returns the whole card, as indexed', async () => {
+      const [result] = await store.searchTeachingMethods(
+        passiveGroupQuestion,
+        { goal: 'PRACTICE' },
+        1,
+      );
+
+      expect(result!.method).toEqual(pairProgramming);
+    });
+
+    it('filters by goal', async () => {
+      const results = await store.searchTeachingMethods(
+        passiveGroupQuestion,
+        { goal: 'REVIEW' },
+        10,
+      );
+
+      expect(codes(results)).toEqual(['RETRIEVAL_QUIZ']);
+    });
+
+    it('keeps the cards whose group size range includes the group', async () => {
+      const results = await store.searchTeachingMethods(
+        passiveGroupQuestion,
+        { groupSize: 18 },
+        10,
+      );
+
+      expect(codes(results)).toEqual(['LIVE_CODING', 'RETRIEVAL_QUIZ']);
+    });
+
+    it('applies no filter when no criterion is given', async () => {
+      const results = await store.searchTeachingMethods(passiveGroupQuestion, {}, 10);
+
+      expect(codes(results)).toEqual(['LIVE_CODING', 'PAIR_PROGRAMMING', 'RETRIEVAL_QUIZ']);
+    });
+
+    // Last on purpose: it changes the indexed cards.
+    it('removes the cards left out of the catalogue', async () => {
+      await store.replaceTeachingMethods([liveCoding, retrievalQuiz]);
+
+      const results = await store.searchTeachingMethods(passiveGroupQuestion, {}, 10);
+
+      expect(codes(results)).toEqual(['LIVE_CODING', 'RETRIEVAL_QUIZ']);
     });
   });
 }

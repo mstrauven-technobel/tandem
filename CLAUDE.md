@@ -73,7 +73,7 @@ Toujours passer par les scripts npm, jamais par un outil installé globalement.
 | `npm run test:integration -w packages/vector-store` | Tests du vrai ChromaDB avec le vrai modèle (ChromaDB démarré et modèle téléchargé) ; hors de `npm test` |
 | `npm run models:download -w packages/embeddings` | Télécharge une fois le modèle d'embeddings (commit figé) dans `models/` ; ensuite tout fonctionne hors ligne, tests compris |
 | `npm run seed -w packages/db` | Valide les données de `data/` avec Zod puis les charge dans une base vide (refuse une base déjà remplie) ; **sans les supports** |
-| `npm run index -w tools/indexer` | Valide, enregistre (SQLite) et indexe (ChromaDB) les supports de `data/course-materials/` ; relançable sans risque (base amorcée, ChromaDB démarré, modèle téléchargé) |
+| `npm run index -w tools/indexer` | Valide, enregistre (SQLite) et indexe (ChromaDB) les supports de `data/course-materials/`, puis indexe les fiches méthode de `data/teaching-methods.json` ; relançable sans risque (base amorcée, ChromaDB démarré, modèle téléchargé) |
 
 **TypeScript est fixé sur `~6.0`** : typescript-eslint et Angular 22 n'acceptent pas encore TypeScript 7.
 

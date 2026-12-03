@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tandem — E9 Supports de cours</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+<link rel="stylesheet" href="tandem.css">
+<style>
+  /* Local: page header with the import button and its hint stacked on the right. */
+  .page-head { display: flex; align-items: flex-start; gap: 24px; }
+  .import { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .import .hint { padding: 0; }
+  .import input[type=file] { display: none; }
+  .cell-progress { display: flex; flex-direction: column; gap: 6px; min-width: 150px; }
+  .dialog.wide { width: 720px; }
+  .err-path { font-family: ui-monospace, monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+<header class="board-header">
+  <a href="index.html">← Sommaire</a>
+  <h1>E9 · Supports de cours</h1>
+  <span class="spacer"></span>
+  <button class="toggle-annotations">Afficher les composants</button>
+</header>
+
+<!-- ============ Succès ============ -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E9 — Supports de cours · <small>succès</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="supports" data-title="Supports de cours">
+      <div class="page-head">
+        <div class="grow">
+          <h1 class="h-display">Supports de cours</h1>
+          <div class="accent-bar"></div>
+          <p class="lead" style="margin-top:12px">Les supports indexés alimentent les propositions de l'assistant (RAG).</p>
+        </div>
+        <div class="import">
+          <label class="btn btn-flat" data-mat="mat-flat-button + input type=file natif (local)"><span class="mi s20">upload_file</span>Importer un support<input type="file" accept="application/json"></label>
+          <span class="hint" data-mat="mat-hint (local)">Format : canevas JSON Tandem</span>
+        </div>
+      </div>
+      <div class="alert" data-mat="bandeau d'information (local)"><span class="mi">info</span><div>Une nouvelle version remplace l'ancienne dans le RAG ; l'ancienne reste enregistrée. Les plans qui l'utilisaient seront signalés.</div></div>
+      <div class="col" style="gap:12px">
+        <table class="table" data-mat="table[mat-table]">
+          <thead><tr data-mat="tr[mat-header-row]"><th>Titre</th><th style="width:110px">Formation</th><th style="width:140px">Module</th><th class="num" style="width:80px">Version</th><th class="num" style="width:150px">Sections indexées</th><th style="width:200px">État d'indexation</th><th style="width:120px">Mis à jour</th><th class="act"></th></tr></thead>
+          <tbody>
+            <tr data-mat="tr[mat-row]"><td>Les boucles en JavaScript</td><td>DEV</td><td>Algorithmique</td><td class="num">v2</td><td class="num">8</td><td><span class="chip ok" data-mat="mat-chip"><span class="mi">check_circle</span>Indexé</span></td><td>03/12/2026</td><td class="act"><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]"><span class="mi">more_vert</span></button></td></tr>
+            <tr data-mat="tr[mat-row]"><td>Segmenter un réseau avec des VLAN</td><td>NET</td><td>Commutation</td><td class="num">v1</td><td class="num">7</td><td><span class="chip ok" data-mat="mat-chip"><span class="mi">check_circle</span>Indexé</span></td><td>18/11/2026</td><td class="act"><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]"><span class="mi">more_vert</span></button></td></tr>
+          </tbody>
+        </table>
+        <div class="paginator" data-mat="mat-paginator"><span>Éléments par page : 10</span><span>1 – 2 sur 2</span><span><button class="icon-btn disabled"><span class="mi">chevron_left</span></button><button class="icon-btn disabled"><span class="mi">chevron_right</span></button></span></div>
+      </div>
+    </div>
+    <div class="snackbar" data-mat="MatSnackBar"><span>Support indexé : version 2</span><button class="btn btn-text" data-mat="mat-button (action)">OK</button></div>
+  </div>
+  <p class="frame-note">« Les boucles en JavaScript » passe en v2 : les 8 sections de la v2 sont indexées, les morceaux de la v1 retirés de ChromaDB ; la v1 reste enregistrée en base pour les plans qui la citent (CA7, CA9). Le menu de ligne propose « Voir les sections » et « Historique des versions ».</p>
+</section>
+
+<!-- ============ Chargement ============ -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E9 — Supports de cours · <small>chargement (indexation en cours)</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="supports" data-title="Supports de cours">
+      <div class="page-head">
+        <div class="grow">
+          <h1 class="h-display">Supports de cours</h1>
+          <div class="accent-bar"></div>
+          <p class="lead" style="margin-top:12px">Les supports indexés alimentent les propositions de l'assistant (RAG).</p>
+        </div>
+        <div class="import">
+          <label class="btn btn-flat disabled" data-mat="mat-flat-button disabled + input type=file natif (local)"><span class="mi s20">upload_file</span>Importer un support</label>
+          <span class="hint" data-mat="mat-hint (local)">Format : canevas JSON Tandem</span>
+        </div>
+      </div>
+      <div class="alert" data-mat="bandeau d'information (local)"><span class="mi">info</span><div>Une nouvelle version remplace l'ancienne dans le RAG ; l'ancienne reste enregistrée. Les plans qui l'utilisaient seront signalés.</div></div>
+      <div class="col" style="gap:12px">
+        <table class="table" data-mat="table[mat-table]">
+          <thead><tr data-mat="tr[mat-header-row]"><th>Titre</th><th style="width:110px">Formation</th><th style="width:140px">Module</th><th class="num" style="width:80px">Version</th><th style="width:180px">Sections indexées</th><th style="width:200px">État d'indexation</th><th style="width:120px">Mis à jour</th><th class="act"></th></tr></thead>
+          <tbody>
+            <tr data-mat="tr[mat-row]"><td>Les boucles en JavaScript</td><td>DEV</td><td>Algorithmique</td><td class="num">v1</td><td>8</td><td><span class="chip ok" data-mat="mat-chip"><span class="mi">check_circle</span>Indexé</span></td><td>02/10/2026</td><td class="act"><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]"><span class="mi">more_vert</span></button></td></tr>
+            <tr data-mat="tr[mat-row]"><td>Segmenter un réseau avec des VLAN</td><td>NET</td><td>Commutation</td><td class="num">v2</td>
+              <td><div class="cell-progress"><span class="small">Indexation : 4 / 7 sections</span><div class="progress determinate" style="--value:57%" data-mat="mat-progress-bar mode=determinate value=57"></div></div></td>
+              <td><span class="chip info" data-mat="mat-chip"><span class="mi">sync</span>Indexation en cours</span></td><td>—</td><td class="act"><button class="icon-btn disabled" data-mat="mat-icon-button disabled"><span class="mi">more_vert</span></button></td></tr>
+          </tbody>
+        </table>
+        <p class="small muted">Pendant l'indexation, l'assistant continue d'utiliser la version 1 de « Segmenter un réseau avec des VLAN ».</p>
+      </div>
+    </div>
+  </div>
+  <p class="frame-note">La progression compte les sections du canevas (une section = un morceau indexé, ADR-0004). Ordre d'écriture de l'indexeur : nouveaux morceaux, puis version en base, puis retrait des anciens morceaux ; la v1 reste donc trouvable jusqu'au bout. L'import est désactivé pendant une indexation.</p>
+</section>
+
+<!-- ============ Erreur ============ -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E9 — Supports de cours · <small>erreur (rapport de validation)</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="supports" data-title="Supports de cours">
+      <div class="page-head">
+        <div class="grow">
+          <h1 class="h-display">Supports de cours</h1>
+          <div class="accent-bar"></div>
+          <p class="lead" style="margin-top:12px">Les supports indexés alimentent les propositions de l'assistant (RAG).</p>
+        </div>
+        <div class="import">
+          <label class="btn btn-flat"><span class="mi s20">upload_file</span>Importer un support</label>
+          <span class="hint">Format : canevas JSON Tandem</span>
+        </div>
+      </div>
+      <div class="alert"><span class="mi">info</span><div>Une nouvelle version remplace l'ancienne dans le RAG ; l'ancienne reste enregistrée. Les plans qui l'utilisaient seront signalés.</div></div>
+      <table class="table">
+        <thead><tr><th>Titre</th><th style="width:110px">Formation</th><th style="width:140px">Module</th><th class="num" style="width:80px">Version</th><th class="num" style="width:150px">Sections indexées</th><th style="width:200px">État d'indexation</th><th style="width:120px">Mis à jour</th><th class="act"></th></tr></thead>
+        <tbody>
+          <tr><td>Les boucles en JavaScript</td><td>DEV</td><td>Algorithmique</td><td class="num">v1</td><td class="num">8</td><td><span class="chip ok"><span class="mi">check_circle</span>Indexé</span></td><td>02/10/2026</td><td class="act"><button class="icon-btn"><span class="mi">more_vert</span></button></td></tr>
+          <tr><td>Segmenter un réseau avec des VLAN</td><td>NET</td><td>Commutation</td><td class="num">v1</td><td class="num">7</td><td><span class="chip ok"><span class="mi">check_circle</span>Indexé</span></td><td>18/11/2026</td><td class="act"><button class="icon-btn"><span class="mi">more_vert</span></button></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="scrim">
+      <div class="dialog wide" data-mat="mat-dialog">
+        <div class="row" style="gap:12px">
+          <span class="mi" style="color:var(--error)">error</span>
+          <h2 data-mat="mat-dialog-title">Rapport de validation</h2>
+        </div>
+        <div class="col" style="gap:12px" data-mat="mat-dialog-content">
+          <p><strong>dev-loops.json</strong> · « Les boucles en JavaScript », version 2 · <span class="muted">4 erreurs</span></p>
+          <div class="list" data-mat="mat-list">
+            <div class="list-item" data-mat="mat-list-item"><span class="mi" style="color:var(--error)">error</span><div class="grow"><div>Champ requis manquant : <strong>solution</strong> (section d'exercice)</div><div class="line2"><span class="err-path">sections[3]</span> · ex-multiplication-table</div></div></div>
+            <div class="list-item" data-mat="mat-list-item"><span class="mi" style="color:var(--error)">error</span><div class="grow"><div>587 tokens, au-delà des 512 que lit le modèle d'embeddings : découpez la section.</div><div class="line2"><span class="err-path">sections[2]</span> · concept-while-loop</div></div></div>
+            <div class="list-item" data-mat="mat-list-item"><span class="mi" style="color:var(--error)">error</span><div class="grow"><div>DEV-ARRAYS n'est ni une compétence visée ni un prérequis de ce support.</div><div class="line2"><span class="err-path">sections[5].competencyCodes[0]</span> · pitfall-off-by-one</div></div></div>
+            <div class="list-item" data-mat="mat-list-item"><span class="mi" style="color:var(--error)">error</span><div class="grow"><div>Code d'organisation attendu, par exemple TECHNOBEL (reçu « Technobel Liège »).</div><div class="line2"><span class="err-path">owner</span></div></div></div>
+          </div>
+          <div class="alert" data-mat="bandeau d'information (local)" style="padding:10px 14px"><span class="mi">lock</span><div>Rien n'a été enregistré ni indexé : la version 1 reste utilisée par l'assistant.</div></div>
+        </div>
+        <div class="actions end" data-mat="mat-dialog-actions">
+          <button class="btn btn-text" data-mat="mat-button mat-dialog-close">Fermer</button>
+          <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">upload_file</span>Choisir un autre fichier</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-note">Le fichier est refusé en entier, jamais tronqué ni indexé en partie (ADR-0004). Le rapport reprend les erreurs du schéma Zod du canevas (<code>CourseMaterialSchema</code>) et le contrôle des 512 tokens par section de l'indexeur, traduits en français, avec le chemin du champ et l'identifiant de la section.</p>
+</section>
+
+<!-- ============ Vide ============ -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E9 — Supports de cours · <small>vide</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="supports" data-title="Supports de cours">
+      <div class="page-head">
+        <div class="grow">
+          <h1 class="h-display">Supports de cours</h1>
+          <div class="accent-bar"></div>
+          <p class="lead" style="margin-top:12px">Les supports indexés alimentent les propositions de l'assistant (RAG).</p>
+        </div>
+      </div>
+      <div class="empty" data-mat="état vide (local)">
+        <div class="avatar"><span class="mi s32">library_books</span></div>
+        <div class="h-title">Aucun support indexé</div>
+        <p class="muted">Sans support, l'assistant ne peut pas citer vos cours. Importez un premier support au format du canevas.</p>
+        <label class="btn btn-flat" data-mat="mat-flat-button + input type=file natif (local)"><span class="mi s20">upload_file</span>Importer un support<input type="file" accept="application/json" style="display:none"></label>
+        <span class="hint" data-mat="mat-hint (local)">Format : canevas JSON Tandem</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="shell.js"></script>
+</body>
+</html>

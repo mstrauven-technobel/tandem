@@ -4,10 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createPrismaClient, type PrismaClient } from '@tandem/db';
 import { applyMigrations } from '@tandem/db/testing';
-import type { CourseMaterial } from '@tandem/schemas';
+import { CourseMaterialSchema, type CourseMaterial } from '@tandem/schemas';
 import { FakeVectorStore } from '@tandem/vector-store';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { indexCourseMaterial, type IndexerDependencies } from './index-course-material.js';
+import {
+  contentHash,
+  indexCourseMaterial,
+  type CourseMaterialIndexerDependencies,
+} from './index-course-material.js';
 
 const tempDir = mkdtempSync(join(tmpdir(), 'tandem-indexer-'));
 const clients: PrismaClient[] = [];
@@ -62,7 +66,7 @@ const question = 'boucle while';
 
 let prisma: PrismaClient;
 let vectorStore: FakeVectorStore;
-let deps: IndexerDependencies;
+let deps: CourseMaterialIndexerDependencies;
 
 beforeEach(async (context) => {
   prisma = await databaseWithTraining(context.task.id);
@@ -148,6 +152,41 @@ describe('indexCourseMaterial', () => {
     await expect(
       indexCourseMaterial({ ...material(2, 'La boucle while.'), trainingCode: 'NET' }, deps),
     ).rejects.toThrow(/belongs to DEV, cannot move to NET/);
+
+    expect(await prisma.materialVersion.count()).toBe(1);
+    const results = await vectorStore.searchSections(question, { trainingCode: 'NET' }, 10);
+    expect(results).toEqual([]);
+  });
+
+  it('refuses another content under an already indexed version, and changes nothing', async () => {
+    await indexCourseMaterial(material(1, 'La boucle while.'), deps);
+
+    await expect(indexCourseMaterial(material(1, 'Contenu modifié.'), deps)).rejects.toThrow(
+      /version 1 is already indexed with another content\. Increase the version/,
+    );
+
+    const results = await vectorStore.searchSections(question, { trainingCode: 'DEV' }, 10);
+    expect(results.map(({ content }) => content)).toEqual(['La boucle while.']);
+  });
+
+  it('refuses a competency unknown to the database before writing anything', async () => {
+    const unknown = {
+      ...material(1, 'La boucle while.'),
+      prerequisiteCompetencies: ['DEV-UNKNOWN'],
+    };
+
+    await expect(indexCourseMaterial(unknown, deps)).rejects.toThrow(
+      /dev-loops: unknown competencies DEV-UNKNOWN/,
+    );
+
+    expect(await prisma.courseMaterial.count()).toBe(0);
+    expect(await vectorStore.searchSections(question, { trainingCode: 'DEV' }, 10)).toEqual([]);
+  });
+
+  it('refuses a training missing from the database (not seeded)', async () => {
+    await expect(
+      indexCourseMaterial({ ...material(1, 'La boucle while.'), trainingCode: 'NET' }, deps),
+    ).rejects.toThrow(/unknown training NET \(seed the database first/);
   });
 
   it('refuses a section over the token limit, naming it, and writes nothing', async () => {
@@ -178,5 +217,20 @@ describe('indexCourseMaterial', () => {
     expect(stored.currentVersion).toBe(1);
     const results = await vectorStore.searchSections(question, { trainingCode: 'DEV' }, 10);
     expect(results.map(({ version }) => version)).toEqual([1]);
+  });
+});
+
+describe('contentHash', () => {
+  it('does not depend on the key order of the JSON file', () => {
+    const { id, sections, ...rest } = material(1, 'La boucle while.');
+    const reordered = CourseMaterialSchema.parse({ sections, ...rest, id });
+
+    expect(contentHash(reordered)).toBe(
+      contentHash(CourseMaterialSchema.parse(material(1, 'La boucle while.'))),
+    );
+  });
+
+  it('changes with the content', () => {
+    expect(contentHash(material(1, 'Un texte.'))).not.toBe(contentHash(material(1, 'Un autre.')));
   });
 });

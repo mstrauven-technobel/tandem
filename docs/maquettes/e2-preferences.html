@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tandem — E2 Préférences</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+<link rel="stylesheet" href="tandem.css">
+<style>
+  /* Local to this page: dense mat-form-field inside a table cell, filled error button. */
+  .field-box.dense { height: 40px; font-size: 15px; }
+  .btn-error { background: var(--error); color: #fff; }
+  .danger-zone { flex-direction: row; align-items: center; gap: 16px; padding: 14px 20px; }
+  .prefs-row { display: grid; grid-template-columns: repeat(3, 300px); gap: 20px; }
+</style>
+</head>
+<body>
+<header class="board-header">
+  <a href="index.html">← Sommaire</a>
+  <h1>E2 · Préférences</h1>
+  <span class="spacer"></span>
+  <button class="toggle-annotations">Afficher les composants</button>
+</header>
+
+<!-- ===================== Succès ===================== -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E2 — Préférences · <small>succès (enregistré)</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="" data-title="Mes préférences">
+      <div class="col" style="gap:12px">
+        <h2 class="h-section">Préférences de plan</h2>
+        <div class="prefs-row">
+          <div class="field" data-mat="mat-form-field appearance=outline"><div class="field-box"><label>Durée d'une journée</label><span class="value" data-mat="input matInput type=number">420</span><span class="suffix" data-mat="matTextSuffix">min</span></div></div>
+          <div class="field" data-mat="mat-form-field appearance=outline"><div class="field-box"><label>Bloc de théorie maximal</label><span class="value" data-mat="input matInput type=number">45</span><span class="suffix" data-mat="matTextSuffix">min</span></div></div>
+          <div class="field" data-mat="mat-form-field appearance=outline"><div class="field-box"><label>Pause toutes les</label><span class="value" data-mat="input matInput type=number">90</span><span class="suffix" data-mat="matTextSuffix">min</span></div></div>
+        </div>
+        <div class="hint" data-mat="mat-hint">Valeurs par défaut de vos plans ; modifiables à chaque demande.</div>
+      </div>
+
+      <div class="col" style="gap:12px">
+        <h2 class="h-section">Méthodes pédagogiques</h2>
+        <div class="alert" data-mat="bandeau d'information (local)"><span class="mi s20">visibility_lock</span><p>Visible par vous seul. Une méthode à découvrir est proposée en version guidée ; une méthode exclue n'est jamais proposée.</p></div>
+        <table class="table" data-mat="table[mat-table]">
+          <thead><tr data-mat="tr[mat-header-row]"><th>Méthode</th><th style="width:330px">Aisance</th><th style="width:340px">Raison d'exclusion</th></tr></thead>
+          <tbody>
+            <tr><td>Live coding</td>
+              <td><span class="toggle-group" data-mat="mat-button-toggle-group"><span class="on" data-mat="mat-button-toggle">À l'aise</span><span>À découvrir</span><span>Exclue</span></span></td><td></td></tr>
+            <tr><td>Programmation en binôme</td>
+              <td><span class="toggle-group" data-mat="mat-button-toggle-group"><span class="on">À l'aise</span><span>À découvrir</span><span>Exclue</span></span></td><td></td></tr>
+            <tr><td>Réfléchir, partager à deux, mettre en commun<div class="small muted">Non renseigné</div></td>
+              <td><span class="toggle-group" data-mat="mat-button-toggle-group (aucune valeur)"><span>À l'aise</span><span>À découvrir</span><span>Exclue</span></span></td><td></td></tr>
+            <tr><td>Escape game pédagogique</td>
+              <td><span class="toggle-group" data-mat="mat-button-toggle-group"><span>À l'aise</span><span>À découvrir</span><span class="on danger">Exclue</span></span></td>
+              <td><div class="field" data-mat="mat-form-field appearance=outline + mat-select"><div class="field-box dense"><span class="value">Trop complexe à mettre en place</span><span class="mi s20 muted">arrow_drop_down</span></div></div></td></tr>
+            <tr><td>Quiz de rappel</td>
+              <td><span class="toggle-group" data-mat="mat-button-toggle-group"><span>À l'aise</span><span class="on">À découvrir</span><span>Exclue</span></span></td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="row">
+        <div class="card danger-zone grow" data-mat="mat-card appearance=outlined">
+          <span class="mi" style="color:var(--error)">person_remove</span>
+          <div class="grow"><div style="font-weight:600">Supprimer mon profil</div><p class="small muted">Supprime aussi vos plans de cours et vos fiches méthode générées.</p></div>
+          <button class="btn btn-danger" data-mat="mat-stroked-button (couleur error)">Supprimer mon profil</button>
+        </div>
+        <div class="actions">
+          <button class="btn btn-text" data-mat="mat-button">Annuler</button>
+          <button class="btn btn-flat" data-mat="mat-flat-button">Enregistrer</button>
+        </div>
+      </div>
+
+      <div class="snackbar" data-mat="mat-snack-bar"><span>Préférences enregistrées</span><button class="btn btn-text" data-mat="matSnackBarAction">OK</button></div>
+    </div>
+  </div>
+  <p class="frame-note">Valeurs du Formateur Dev (data/trainers.json). « Réfléchir, partager à deux, mettre en commun » n'a pas d'aisance renseignée dans les données : le groupe de boutons est affiché sans sélection. Le menu de raison (fermé) n'apparaît que pour une méthode exclue ; ses valeurs sont fermées (jamais de texte libre, qui pourrait nommer quelqu'un) : inadaptée à la matière, inadaptée au groupe, je ne suis pas à l'aise, trop longue, trop complexe à mettre en place, matériel indisponible, salle inadaptée, incompatible avec la formation à distance, mauvaise expérience, autre. La raison reste facultative.</p>
+</section>
+
+<!-- ===================== Erreur ===================== -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E2 — Préférences · <small>erreur de saisie</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="" data-title="Mes préférences">
+      <div class="col" style="gap:12px">
+        <h2 class="h-section">Préférences de plan</h2>
+        <div class="prefs-row">
+          <div class="field" data-mat="mat-form-field appearance=outline"><div class="field-box"><label>Durée d'une journée</label><span class="value">420</span><span class="suffix">min</span></div></div>
+          <div class="field" data-mat="mat-form-field appearance=outline"><div class="field-box invalid"><label>Bloc de théorie maximal</label><span class="value">450</span><span class="suffix">min</span><span class="mi s20" style="color:var(--error)">error</span></div>
+            <div class="error-text" data-mat="mat-error">Dépasse la durée d'une journée (420 min).</div></div>
+          <div class="field" data-mat="mat-form-field appearance=outline"><div class="field-box"><label>Pause toutes les</label><span class="value">90</span><span class="suffix">min</span></div></div>
+        </div>
+        <div class="hint" data-mat="mat-hint">Valeurs par défaut de vos plans ; modifiables à chaque demande.</div>
+      </div>
+
+      <div class="col" style="gap:12px">
+        <h2 class="h-section">Méthodes pédagogiques</h2>
+        <div class="alert" data-mat="bandeau d'information (local)"><span class="mi s20">visibility_lock</span><p>Visible par vous seul. Une méthode à découvrir est proposée en version guidée ; une méthode exclue n'est jamais proposée.</p></div>
+        <table class="table" data-mat="table[mat-table]">
+          <thead><tr><th>Méthode</th><th style="width:330px">Aisance</th><th style="width:340px">Raison d'exclusion</th></tr></thead>
+          <tbody>
+            <tr><td>Live coding</td><td><span class="toggle-group"><span class="on">À l'aise</span><span>À découvrir</span><span>Exclue</span></span></td><td></td></tr>
+            <tr><td>Programmation en binôme</td><td><span class="toggle-group"><span class="on">À l'aise</span><span>À découvrir</span><span>Exclue</span></span></td><td></td></tr>
+            <tr><td>Réfléchir, partager à deux, mettre en commun<div class="small muted">Non renseigné</div></td><td><span class="toggle-group"><span>À l'aise</span><span>À découvrir</span><span>Exclue</span></span></td><td></td></tr>
+            <tr><td>Escape game pédagogique</td><td><span class="toggle-group"><span>À l'aise</span><span>À découvrir</span><span class="on danger">Exclue</span></span></td>
+              <td><div class="field"><div class="field-box dense"><span class="value">Trop complexe à mettre en place</span><span class="mi s20 muted">arrow_drop_down</span></div></div></td></tr>
+            <tr><td>Quiz de rappel</td><td><span class="toggle-group"><span>À l'aise</span><span class="on">À découvrir</span><span>Exclue</span></span></td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="row">
+        <div class="card danger-zone grow">
+          <span class="mi" style="color:var(--error)">person_remove</span>
+          <div class="grow"><div style="font-weight:600">Supprimer mon profil</div><p class="small muted">Supprime aussi vos plans de cours et vos fiches méthode générées.</p></div>
+          <button class="btn btn-danger">Supprimer mon profil</button>
+        </div>
+        <div class="actions">
+          <button class="btn btn-text">Annuler</button>
+          <button class="btn btn-flat" data-mat="mat-flat-button">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-note">Faute de frappe réaliste (450 au lieu de 45). Même règle que le schéma Zod partagé (checkPlanDurations) : le bloc de théorie et l'intervalle entre deux pauses ne dépassent pas la durée de la journée. Le formulaire n'est pas envoyé tant qu'une erreur subsiste ; l'API revalide de son côté.</p>
+</section>
+
+<!-- ===================== Dialogue de suppression ===================== -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E2 — Préférences · <small>confirmation de suppression du profil</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="" data-title="Mes préférences">
+      <div class="col" style="gap:12px">
+        <h2 class="h-section">Préférences de plan</h2>
+        <div class="prefs-row">
+          <div class="field"><div class="field-box"><label>Durée d'une journée</label><span class="value">420</span><span class="suffix">min</span></div></div>
+          <div class="field"><div class="field-box"><label>Bloc de théorie maximal</label><span class="value">45</span><span class="suffix">min</span></div></div>
+          <div class="field"><div class="field-box"><label>Pause toutes les</label><span class="value">90</span><span class="suffix">min</span></div></div>
+        </div>
+        <div class="hint">Valeurs par défaut de vos plans ; modifiables à chaque demande.</div>
+      </div>
+
+      <div class="col" style="gap:12px">
+        <h2 class="h-section">Méthodes pédagogiques</h2>
+        <div class="alert"><span class="mi s20">visibility_lock</span><p>Visible par vous seul. Une méthode à découvrir est proposée en version guidée ; une méthode exclue n'est jamais proposée.</p></div>
+        <table class="table">
+          <thead><tr><th>Méthode</th><th style="width:330px">Aisance</th><th style="width:340px">Raison d'exclusion</th></tr></thead>
+          <tbody>
+            <tr><td>Live coding</td><td><span class="toggle-group"><span class="on">À l'aise</span><span>À découvrir</span><span>Exclue</span></span></td><td></td></tr>
+            <tr><td>Programmation en binôme</td><td><span class="toggle-group"><span class="on">À l'aise</span><span>À découvrir</span><span>Exclue</span></span></td><td></td></tr>
+            <tr><td>Réfléchir, partager à deux, mettre en commun<div class="small muted">Non renseigné</div></td><td><span class="toggle-group"><span>À l'aise</span><span>À découvrir</span><span>Exclue</span></span></td><td></td></tr>
+            <tr><td>Escape game pédagogique</td><td><span class="toggle-group"><span>À l'aise</span><span>À découvrir</span><span class="on danger">Exclue</span></span></td>
+              <td><div class="field"><div class="field-box dense"><span class="value">Trop complexe à mettre en place</span><span class="mi s20 muted">arrow_drop_down</span></div></div></td></tr>
+            <tr><td>Quiz de rappel</td><td><span class="toggle-group"><span>À l'aise</span><span class="on">À découvrir</span><span>Exclue</span></span></td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="row">
+        <div class="card danger-zone grow">
+          <span class="mi" style="color:var(--error)">person_remove</span>
+          <div class="grow"><div style="font-weight:600">Supprimer mon profil</div><p class="small muted">Supprime aussi vos plans de cours et vos fiches méthode générées.</p></div>
+          <button class="btn btn-danger">Supprimer mon profil</button>
+        </div>
+        <div class="actions">
+          <button class="btn btn-text">Annuler</button>
+          <button class="btn btn-flat">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="scrim" data-mat="cdk-overlay-backdrop">
+      <div class="dialog" role="alertdialog" data-mat="mat-dialog">
+        <h2 data-mat="mat-dialog-title">Supprimer votre profil ?</h2>
+        <div class="col" data-mat="mat-dialog-content" style="gap:12px">
+          <p>Seront supprimés définitivement :</p>
+          <div class="list" data-mat="mat-list">
+            <div class="list-item" data-mat="mat-list-item"><span class="mi s20 muted">tune</span>vos préférences de plan et votre aisance par méthode ;</div>
+            <div class="list-item" data-mat="mat-list-item"><span class="mi s20 muted">event_note</span>tous vos plans de cours et fiches méthode générés.</div>
+          </div>
+          <div class="alert err" data-mat="bandeau d'alerte (local)"><span class="mi s20">warning</span><p><strong>Action irréversible.</strong>Aucune récupération n'est possible.</p></div>
+        </div>
+        <div class="actions end" data-mat="mat-dialog-actions align=end">
+          <button class="btn btn-text" data-mat="mat-button mat-dialog-close" autofocus>Annuler</button>
+          <button class="btn btn-error" data-mat="mat-flat-button (couleur error)">Supprimer définitivement</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-note">Le focus initial est sur « Annuler » (action sûre par défaut). La suppression du profil et de ses plans se fait dans une seule transaction côté API (règles de préservation des données).</p>
+</section>
+
+<script src="shell.js"></script>
+</body>
+</html>

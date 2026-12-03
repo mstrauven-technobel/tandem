@@ -96,6 +96,20 @@ Faits vérifiés le 01/12/2026 :
 - **Fiche méthode** : un morceau par fiche. Texte vectorisé : `passage: {name}` suivi du principe et des objectifs. Métadonnées : `code`, `goals`, `suitedFor`. La fiche complète est relue après la recherche.
 - **Le contenu des supports est une donnée** (LLM01) : délimité et étiqueté dans les prompts, comme le prévoit `.claude/rules/llm.md`.
 
+## Notes de mise en œuvre (n° 9, 2026-12-03)
+
+Précisions apportées en implémentant l'indexation, sans changer la décision.
+
+| Point | Ce qui a été fait | Pourquoi |
+|---|---|---|
+| Métadonnées d'un morceau de support | `owner` et `confidentiality` ajoutées à la liste ci-dessus | Prêtes pour le cloisonnement par organisation et par confidentialité (V3), sans réindexer |
+| `suitedFor` d'une fiche | Aplati en clés simples (`participation`, `heterogeneity`, `groupSizeMin`, `groupSizeMax`) | ChromaDB n'accepte pas d'objet imbriqué en métadonnée |
+| Objectifs dans le texte vectorisé | Libellés français (« faire pratiquer »…), pas les codes (`PRACTICE`) | Les questions des formateurs sont en français : le modèle rapproche des mots, pas des codes |
+| Fiche complète | Stockée en JSON comme document du morceau, revalidée par Zod à la lecture | Aucune table ne la garde (SQLite n'a que `code` et `name`) ; une donnée relue est revalidée |
+| Empreinte d'une version | `content_hash` (SHA-256 du support validé par Zod) dans `material_versions` | Même version avec un autre contenu → refusé : un numéro de version désigne toujours un seul contenu (CA9) |
+| Bornes des fiches | `.max()` sur le nom, le principe, chaque élément de liste et le nombre d'étapes et d'éléments | La fiche entière part dans le prompt, pas seulement son texte vectorisé (LLM10) |
+| Solution d'un exercice | Comptée en tokens comme un passage, même limite de 512 | Elle n'est pas vectorisée mais accompagne sa section vers le LLM |
+
 ## Liens
 
 - [Récapitulatif du projet](../recap-copilote-pedagogique.md) : sections « Données », « Serveur MCP », « Performance et optimisation » (réindexation par section), jeu d'évaluation

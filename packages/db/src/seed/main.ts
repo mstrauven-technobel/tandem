@@ -13,8 +13,8 @@ try {
   await seedDatabase(prisma, data);
   console.log(
     `Seeded ${data.trainings.length} trainings, ${data.competencies.length} competencies, ` +
-      `${data.teachingMethods.length} teaching methods, ${data.trainers.length} trainers, ` +
-      `${data.courseMaterials.length} course materials (${data.personas.length} personas validated).`,
+      `${data.teachingMethods.length} teaching methods, ${data.trainers.length} trainers ` +
+      `(${data.personas.length} personas validated). Course materials: npm run index -w tools/indexer`,
   );
 } finally {
   await prisma.$disconnect();

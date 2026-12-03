@@ -44,7 +44,7 @@ packages/vector-store Port VectorStore, adaptateur ChromaDB et faux (partagés p
 data                Données fictives écrites à la main (JSON validé par les schémas Zod)
 models              Modèle d'embeddings téléchargé (non versionné)
 tools/data-generator  Génération des données fictives (LLM)
-tools/indexer       Pipeline d'indexation (validation, découpage, embeddings)
+tools/indexer       Pipeline d'indexation (validation, tokens, découpage, embeddings, versions), réutilisé par l'API au n° 21
 docs/adr            Décisions d'architecture
 docs/notions        Une notion technique expliquée par document
 compose.yaml        ChromaDB
@@ -72,7 +72,8 @@ Toujours passer par les scripts npm, jamais par un outil installé globalement.
 | `docker compose up -d` | Démarre ChromaDB (127.0.0.1:8000, volume `chroma-data`). **Jamais `down -v`** sans accord du dev |
 | `npm run test:integration -w packages/vector-store` | Tests du vrai ChromaDB avec le vrai modèle (ChromaDB démarré et modèle téléchargé) ; hors de `npm test` |
 | `npm run models:download -w packages/embeddings` | Télécharge une fois le modèle d'embeddings (commit figé) dans `models/` ; ensuite tout fonctionne hors ligne, tests compris |
-| `npm run seed -w packages/db` | Valide les données de `data/` avec Zod puis les charge dans une base vide (refuse une base déjà remplie) |
+| `npm run seed -w packages/db` | Valide les données de `data/` avec Zod puis les charge dans une base vide (refuse une base déjà remplie) ; **sans les supports** |
+| `npm run index -w tools/indexer` | Valide, enregistre (SQLite) et indexe (ChromaDB) les supports de `data/course-materials/` ; relançable sans risque (base amorcée, ChromaDB démarré, modèle téléchargé) |
 
 **TypeScript est fixé sur `~6.0`** : typescript-eslint et Angular 22 n'acceptent pas encore TypeScript 7.
 

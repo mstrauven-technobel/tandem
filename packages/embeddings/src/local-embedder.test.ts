@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createLocalEmbedder, type LocalEmbedder } from './local-embedder.js';
+import { createLocalEmbedder, MAX_TOKENS, type LocalEmbedder } from './local-embedder.js';
 import { EMBEDDING_DIMENSION } from './model.js';
 
 /** The vectors are normalized: their dot product is the cosine similarity. */
@@ -59,6 +59,20 @@ describe('createLocalEmbedder', () => {
     const asQuery = await embedder.embedQuery(whileLoop);
 
     expect(asQuery).not.toEqual(asPassage);
+  });
+
+  it('counts the tokens of a passage, prefix and special tokens included', () => {
+    const short = embedder.countPassageTokens('boucle');
+    const long = embedder.countPassageTokens(whileLoop);
+
+    // "passage: boucle" plus the start and end tokens: a handful, never zero.
+    expect(short).toBeGreaterThan(3);
+    expect(short).toBeLessThan(10);
+    expect(long).toBeGreaterThan(short);
+  });
+
+  it('counts more than the model limit for a text that would be truncated', () => {
+    expect(embedder.countPassageTokens('boucle '.repeat(600))).toBeGreaterThan(MAX_TOKENS);
   });
 
   it('refuses to start without the downloaded model, instead of downloading it', async () => {

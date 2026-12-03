@@ -53,4 +53,13 @@ export class FakeVectorStore implements VectorStore {
       .sort((a, b) => b.score - a.score);
     return Promise.resolve(results.slice(0, limit));
   }
+
+  removeOtherVersions(materialId: string, keptVersion: number): Promise<void> {
+    for (const [id, section] of this.sections) {
+      if (section.materialId === materialId && section.version !== keptVersion) {
+        this.sections.delete(id);
+      }
+    }
+    return Promise.resolve();
+  }
 }

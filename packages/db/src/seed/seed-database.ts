@@ -1,6 +1,5 @@
 // Loads validated seed data into an empty database, in one transaction: all or nothing.
 import type { PrismaClient } from '../generated/prisma/client.js';
-import { MaterialCompetencyKind } from '../generated/prisma/enums.js';
 import type { SeedData } from './load-seed-data.js';
 
 /**
@@ -62,37 +61,6 @@ export async function seedDatabase(prisma: PrismaClient, data: SeedData): Promis
                 exclusionReason: reason ?? null,
               })),
             ],
-          },
-        },
-      });
-    }
-
-    // The sections go to ChromaDB (indexer); the database tracks the material and its version.
-    for (const material of data.courseMaterials) {
-      await tx.courseMaterial.create({
-        data: {
-          id: material.id,
-          trainingCode: material.trainingCode,
-          title: material.title,
-          module: material.module,
-          currentVersion: material.version,
-          versions: {
-            create: {
-              version: material.version,
-              templateVersion: material.templateVersion,
-              competencies: {
-                create: [
-                  ...material.targetCompetencies.map((competencyCode) => ({
-                    competencyCode,
-                    kind: MaterialCompetencyKind.TARGET,
-                  })),
-                  ...material.prerequisiteCompetencies.map((competencyCode) => ({
-                    competencyCode,
-                    kind: MaterialCompetencyKind.PREREQUISITE,
-                  })),
-                ],
-              },
-            },
           },
         },
       });

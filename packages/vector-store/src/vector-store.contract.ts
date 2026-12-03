@@ -16,6 +16,8 @@ const whileLoop: IndexedSection = {
   trainingCode: 'DEV',
   module: 'Algorithmique',
   competencyCodes: ['DEV-LOOPS'],
+  owner: 'TECHNOBEL',
+  confidentiality: 'INTERNAL',
   content:
     'La boucle while répète son bloc tant que la condition est vraie. Le bloc doit faire évoluer la condition, sinon la boucle ne s’arrête jamais.',
 };
@@ -30,6 +32,8 @@ const ifStatement: IndexedSection = {
   trainingCode: 'DEV',
   module: 'Bases de JavaScript',
   competencyCodes: ['DEV-CONDITIONS'],
+  owner: 'TECHNOBEL',
+  confidentiality: 'INTERNAL',
   content:
     'Le bloc if s’exécute seulement si sa condition est vraie ; sinon, le bloc else prend le relais.',
 };
@@ -44,6 +48,8 @@ const nativeVlan: IndexedSection = {
   trainingCode: 'NET',
   module: 'Commutation',
   competencyCodes: ['NET-VLAN'],
+  owner: 'TECHNOBEL',
+  confidentiality: 'INTERNAL',
   content:
     'Le VLAN natif circule sans étiquette sur le trunk 802.1Q : il doit être identique aux deux extrémités du lien.',
 };
@@ -59,6 +65,8 @@ const dailyQuiz: IndexedSection = {
   trainingCode: 'DEV',
   module: 'Révisions',
   competencyCodes: [],
+  owner: 'TECHNOBEL',
+  confidentiality: 'INTERNAL',
   content: 'Le quiz du vendredi reprend les notions vues pendant la semaine, sans note.',
 };
 
@@ -171,6 +179,25 @@ export function describeVectorStoreContract(createStore: () => Promise<VectorSto
       );
 
       expect(results.map((result) => result.content)).toEqual([content]);
+    });
+
+    // Last test on purpose, in its own module: it adds sections the earlier tests would count.
+    it('keeps only the chosen version of a material', async () => {
+      const versioned = { ...whileLoop, materialId: 'dev-versions', module: 'Versions' };
+      await store.indexSections([
+        versioned,
+        { ...versioned, version: 2 },
+        { ...versioned, version: 3 },
+      ]);
+      await store.removeOtherVersions('dev-versions', 2);
+
+      const results = await store.searchSections(
+        loopQuestion,
+        { trainingCode: 'DEV', module: 'Versions' },
+        10,
+      );
+
+      expect(results.map((result) => result.version)).toEqual([2]);
     });
   });
 }

@@ -33,6 +33,8 @@ interface ChunkMetadata extends Metadata {
   kind: IndexedSection['kind'];
   trainingCode: string;
   module: string;
+  owner: string;
+  confidentiality: string;
 }
 
 const toMetadata = (section: IndexedSection): ChunkMetadata => ({
@@ -42,6 +44,8 @@ const toMetadata = (section: IndexedSection): ChunkMetadata => ({
   kind: section.kind,
   trainingCode: section.trainingCode,
   module: section.module,
+  owner: section.owner,
+  confidentiality: section.confidentiality,
   // ChromaDB refuses an empty array: the key is then left out (ADR-0004).
   ...(section.competencyCodes.length > 0 && { competencyCodes: [...section.competencyCodes] }),
 });
@@ -88,6 +92,15 @@ export async function createChromaVectorStore({
     );
   }
 
+  // getOrCreateCollection keeps an existing collection as it is: one created with another distance
+  // would make every score wrong without any error. Never deleted here: that is the dev's call.
+  const space = collection.configuration.hnsw?.space;
+  if (space !== 'cosine') {
+    throw new Error(
+      `The ChromaDB collection ${collectionName} uses the ${space} distance, not cosine: delete it, then index again`,
+    );
+  }
+
   return {
     async indexSections(sections) {
       if (sections.length === 0) return;
@@ -121,6 +134,12 @@ export async function createChromaVectorStore({
           // Cosine distance = 1 - cosine similarity.
           score: 1 - row.distance,
         };
+      });
+    },
+
+    async removeOtherVersions(materialId, keptVersion) {
+      await collection.delete({
+        where: { $and: [{ materialId }, { version: { $ne: keptVersion } }] },
       });
     },
   };

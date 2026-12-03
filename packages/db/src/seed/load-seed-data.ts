@@ -1,17 +1,16 @@
 // Reads the hand-written data of `data/` and validates every file with the shared Zod schemas.
+// Course materials are not seeded: the indexer stores and indexes them (npm run index -w tools/indexer).
 // Nothing reaches the database before the whole data set is valid.
 import { randomUUID } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   CompetencySchema,
-  CourseMaterialSchema,
   GroupPersonaSchema,
   TeachingMethodSchema,
   TrainerSchema,
   TrainingSchema,
   type Competency,
-  type CourseMaterial,
   type GroupPersona,
   type TeachingMethod,
   type Trainer,
@@ -26,7 +25,6 @@ export interface SeedData {
   trainings: Training[];
   competencies: Competency[];
   teachingMethods: TeachingMethod[];
-  courseMaterials: CourseMaterial[];
   trainers: Trainer[];
   /** Validated only: personas have no table in V1. */
   personas: GroupPersona[];
@@ -69,8 +67,7 @@ function parseTrainers(file: string): Trainer[] {
 }
 
 /**
- * The database checks the other references (foreign keys), and `CourseMaterialSchema` keeps the
- * section codes among the material's competencies. Personas are not stored: checked here.
+ * The database checks the other references (foreign keys). Personas are not stored: checked here.
  */
 function checkPersonaCompetencies(personas: GroupPersona[], competencies: Competency[]): void {
   const known = new Set(competencies.map((competency) => competency.code));
@@ -84,12 +81,6 @@ function checkPersonaCompetencies(personas: GroupPersona[], competencies: Compet
 }
 
 export function loadSeedData(dataDir: string): SeedData {
-  const materialsDir = join(dataDir, 'course-materials');
-  const courseMaterials = readdirSync(materialsDir)
-    .filter((name) => name.endsWith('.json'))
-    .sort()
-    .map((name) => parseFile(CourseMaterialSchema, join(materialsDir, name)));
-
   const data: SeedData = {
     trainings: parseFile(z.array(TrainingSchema), join(dataDir, 'trainings.json')),
     competencies: parseFile(z.array(CompetencySchema), join(dataDir, 'competencies.json')),
@@ -97,7 +88,6 @@ export function loadSeedData(dataDir: string): SeedData {
       z.array(TeachingMethodSchema),
       join(dataDir, 'teaching-methods.json'),
     ),
-    courseMaterials,
     trainers: parseTrainers(join(dataDir, 'trainers.json')),
     personas: parseFile(z.array(GroupPersonaSchema), join(dataDir, 'personas.json')),
   };

@@ -1,7 +1,12 @@
 // The VectorStore port: indexes course material sections and finds them by meaning.
 // It speaks business (sections, trainings, competencies): no ChromaDB type crosses it, so the
 // tests use the fake and a later store would only need a new adapter.
-import type { CompetencyCode, CourseMaterialSection, TrainingCode } from '@tandem/schemas';
+import type {
+  CompetencyCode,
+  Confidentiality,
+  CourseMaterialSection,
+  TrainingCode,
+} from '@tandem/schemas';
 
 /** One section of one version of a course material: one indexed chunk (ADR-0004). */
 export interface IndexedSection {
@@ -14,6 +19,9 @@ export interface IndexedSection {
   trainingCode: TrainingCode;
   module: string;
   competencyCodes: readonly CompetencyCode[];
+  /** Stored now, filtered on in V3 (access by organization). */
+  owner: string;
+  confidentiality: Confidentiality;
   /** Markdown content, returned as is for display and prompts. */
   content: string;
 }
@@ -48,6 +56,8 @@ export interface VectorStore {
     filter: SectionSearchFilter,
     limit: number,
   ): Promise<SectionSearchResult[]>;
+  /** Removes the chunks of every version of the material but `keptVersion` (CA7). */
+  removeOtherVersions(materialId: string, keptVersion: number): Promise<void>;
 }
 
 /** Chunk id (ADR-0004). Never parsed back: `sectionId` is stored apart, in the metadata. */

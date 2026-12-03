@@ -78,7 +78,7 @@ async function newMaterial(id: string) {
     data: { id, trainingCode: 'DEV', title: 'Les boucles', module: 'Bases', currentVersion: 1 },
   });
   return db().materialVersion.create({
-    data: { materialId: id, version: 1, templateVersion: '1.0' },
+    data: { materialId: id, version: 1, templateVersion: '1.0', contentHash: 'test' },
   });
 }
 
@@ -282,7 +282,7 @@ describe('course materials', () => {
     const first = await newMaterial('dev-loops');
 
     await db().materialVersion.create({
-      data: { materialId: 'dev-loops', version: 2, templateVersion: '1.0' },
+      data: { materialId: 'dev-loops', version: 2, templateVersion: '1.0', contentHash: 'test' },
     });
 
     const versions = await db().materialVersion.findMany({
@@ -298,7 +298,12 @@ describe('course materials', () => {
 
     await expect(
       db().materialVersion.create({
-        data: { materialId: 'dev-functions', version: 1, templateVersion: '1.0' },
+        data: {
+          materialId: 'dev-functions',
+          version: 1,
+          templateVersion: '1.0',
+          contentHash: 'test',
+        },
       }),
     ).rejects.toMatchObject({ code: 'P2002' });
   });
@@ -326,7 +331,7 @@ describe('course materials', () => {
 
     await expect(
       db().materialVersion.create({
-        data: { materialId: 'dev-scope', version: 0, templateVersion: '1.0' },
+        data: { materialId: 'dev-scope', version: 0, templateVersion: '1.0', contentHash: 'test' },
       }),
     ).rejects.toThrow(/CHECK constraint failed/);
   });
@@ -381,7 +386,12 @@ describe('lesson plans', () => {
     });
 
     await db().materialVersion.create({
-      data: { materialId: 'dev-conditions', version: 2, templateVersion: '1.0' },
+      data: {
+        materialId: 'dev-conditions',
+        version: 2,
+        templateVersion: '1.0',
+        contentHash: 'test',
+      },
     });
     await db().courseMaterial.update({
       where: { id: 'dev-conditions' },

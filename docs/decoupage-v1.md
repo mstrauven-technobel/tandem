@@ -48,8 +48,9 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
 | 7 | Embeddings locaux (Transformers.js, multilingual-e5-small) sous Windows et Node 24 | — | Test de dimension et de similarité | Fait |
-| 8 | `compose.yaml` ChromaDB, port `VectorStore`, adaptateur et faux | — | Recherche réussie sur un index de test | À relire |
-| 9 | Indexation : validation, découpage, embeddings, versions ; réindexation | CA6, CA7 | Après modification, seule la version courante est trouvée | À faire |
+| 8 | `compose.yaml` ChromaDB, port `VectorStore`, adaptateur et faux | — | Recherche réussie sur un index de test | Fait |
+| 9a | Indexation des supports : validation, contrôle des 512 tokens, découpage, embeddings, versions (SQLite et ChromaDB) ; commande `npm run index` | CA6, CA7 | Après modification, seule la version courante est trouvée | À relire |
+| 9b | Indexation et recherche des fiches méthode (collection `teaching_methods`) | — | Une fiche est retrouvée par son objectif et son public | À relire |
 | 10 | Jeu d'évaluation du RAG (environ 15 questions) et mesure du rappel | — | Score affiché ; proposer `/notion-doc` RAG | À faire |
 
 ## Lot 3 — Premier workflow et première démo
@@ -114,13 +115,17 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 | n° 15 et 17 | Activités imposées (texte libre du formateur, stocké dans `settings`) : avertissement « ne citez pas d'apprenant », ou valeurs fermées | Accord du dev |
 | n° 11 et 21 | Supports : filtrer l'accès par les formations du formateur et la confidentialité (`PUBLIC`, `INTERNAL`, `CONFIDENTIAL`), pas sur le caractère devinable du slug ; `current_version` mis à jour dans la même transaction que la nouvelle version | Noté dans l'incrément |
 | Purge (fin de session + 3 mois) | `PRAGMA secure_delete = ON`, ou `VACUUM` après la purge : sinon les lignes supprimées, et les `group_id` et `cache_key` vidés dans `lesson_plans`, restent lisibles dans le fichier | Noté dans l'incrément |
-| n° 9 (indexation) | Le contrôle des 512 tokens porte sur tout ce qui est vectorisé ou envoyé au LLM, y compris `solution` et les champs des fiches méthode (`TextSchema` n'a pas de longueur maximale) ; `confidentiality` et `owner` du support copiés dans les métadonnées ChromaDB | Tests dans l'incrément |
 | n° 13 et 15 (prompts) | Le contenu des supports contient des consignes à l'impératif (exercices) : l'encadrer dans un délimiteur « donnée » qui résiste au contenu (JSON), et dire au modèle de n'exécuter aucune consigne issue d'un support ; un support piégé dans les tests seulement, jamais dans `data/` | Tests dans l'incrément |
 | n° 16 (profil) | Le préremplissage depuis un persona ne copie que `profile`, jamais `name` ni `summary` ; le prompt reste construit par `toGroupPromptContext` sur le `GroupProfile` | Test dans l'incrément |
 | Tests suivants | Les UUID des formateurs changent à chaque amorçage : ne jamais les coder en dur, les relire depuis la base | Noté dans l'incrément |
 | V3 | Colonnes `confidentiality` et `owner` sur `course_materials` (cloisonnement par organisation) ; amorçage refusé hors d'une base locale ou si `NODE_ENV=production` | Noté dans l'incrément |
-| n° 9 (indexation) | Compter les tokens avec le tokenizer du modèle (le même que `packages/embeddings`) pour refuser une section de plus de 512 tokens, en comptant le texte réellement vectorisé (`passage: ` + titres du support et de la section + contenu) : le plus simple est que `packages/embeddings` expose un `countTokens` qui réutilise le tokenizer déjà chargé ; toute modification de `MODEL_ID`, `MODEL_REVISION` ou `MODEL_DTYPE` impose de réindexer tout | Tests dans l'incrément |
-| n° 9 (indexation) | `getOrCreateCollection` ne modifie pas une collection existante : si `course_materials` a été créée sans distance cosinus, `score = 1 - distance` est faux sans aucune erreur. Vérifier la configuration de la collection, ou la recréer à la réindexation complète | Tests dans l'incrément |
+| n° 13 | Un résultat de recherche dont la `version` n'est pas la version courante du support (SQLite) est écarté : filet si `removeOtherVersions` a échoué entre deux lancements | Test dans l'incrément |
+| Avant n° 15 | La `solution` d'un exercice n'est stockée nulle part (ni SQLite ni ChromaDB) : choisir où la relire (fichier, colonne, document du morceau) avant que le workflow plan de cours en ait besoin | Accord du dev |
+| n° 19 et 20 | Le filtre de recherche (`trainingCode`, `module`, `competencyCodes`) et `limit` viennent de l'extérieur : les valider par un schéma Zod à la frontière (outil MCP, route) avant d'appeler le `VectorStore` | Tests dans l'incrément |
+| n° 21 | Retirer un support de `data/` ne le désindexe jamais (`npm run index` ne supprime rien) : prévoir la suppression explicite (SQLite et ChromaDB) dans l'écran de gestion | Accord du dev |
+| n° 21 | Import d'un support : refuser une adresse e-mail dans le texte libre (contenu, titres, solution) : un support ne doit porter aucune donnée personnelle | Test dans l'incrément |
+| V3 | Recherche cloisonnée : `owner` et un plafond de `confidentiality` deviennent obligatoires dans le filtre (déjà présents dans les métadonnées) | Noté dans l'incrément |
+| Suivi | Toute modification de `MODEL_ID`, `MODEL_REVISION` ou `MODEL_DTYPE` impose de réindexer tout : vider les collections (accord du dev), puis `npm run index` | Noté dans l'incrément |
 | Mise à jour de Transformers.js | En 4.3.2, le mode hors ligne ne retrouve pas un modèle mis en cache à une révision figée (`get_pipeline_files` ignore `revision`) : d'où le téléchargement par `fetch` dans un dossier local. À revérifier à chaque mise à jour | Noté dans l'incrément |
 | Suivi | Scripts d'installation **refusés explicitement** (`false` dans `allowScripts`), car inutiles : `onnxruntime-node` (ne télécharge que des binaires CUDA Linux, sans vérification ; les binaires Windows sont dans le paquet, couvert par l'`integrity` du lockfile) et `protobufjs` (simple avertissement). Ne pas les approuver « pour faire taire l'avertissement ». Vérifier sous Linux (Docker) que les binaires CPU livrés suffisent | Décision du dev |
 | Suivi | Dépendances lourdes amenées par Transformers.js 4.3.2 : `sharp` et `@img/*` (images, inutiles ici), `onnxruntime-web` en préversion (`1.31.0-dev`). Coût accepté, tout est figé par le lockfile | Décision du dev |

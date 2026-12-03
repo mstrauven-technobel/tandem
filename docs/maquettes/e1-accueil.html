@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tandem — E1 Accueil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+<link rel="stylesheet" href="tandem.css">
+</head>
+<body>
+<header class="board-header">
+  <a href="index.html">← Sommaire</a>
+  <h1>E1 · Accueil</h1>
+  <span class="spacer"></span>
+  <button class="toggle-annotations">Afficher les composants</button>
+</header>
+
+<section class="frame-wrap">
+  <h2 class="frame-label">E1 — Accueil · <small>succès</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="accueil" data-title="Accueil">
+      <div>
+        <h1 class="h-display">Bonjour !</h1>
+        <div class="accent-bar"></div>
+        <p class="lead" style="margin-top:12px">Que voulez-vous préparer aujourd'hui ?</p>
+      </div>
+      <div class="grid c3">
+        <div class="card" data-mat="mat-card appearance=outlined">
+          <div class="avatar orange" data-mat="mat-card-avatar"><span class="mi">lightbulb</span></div>
+          <div class="card-title">Proposer une méthode</div>
+          <p class="muted">Une méthode adaptée à une notion et à votre groupe, avec ses sources.</p>
+          <div class="actions" data-mat="mat-card-actions"><button class="btn btn-stroked" data-mat="mat-stroked-button">Commencer</button></div>
+        </div>
+        <div class="card" data-mat="mat-card appearance=outlined">
+          <div class="avatar" data-mat="mat-card-avatar"><span class="mi">event_note</span></div>
+          <div class="card-title">Générer un plan de cours</div>
+          <p class="muted">Un plan sur une ou plusieurs journées, vérifié par les règles métier, exportable en PDF.</p>
+          <div class="actions" data-mat="mat-card-actions"><button class="btn btn-stroked" data-mat="mat-stroked-button">Commencer</button></div>
+        </div>
+        <div class="card" data-mat="mat-card appearance=outlined">
+          <div class="avatar teal" data-mat="mat-card-avatar"><span class="mi">forum</span></div>
+          <div class="card-title">Poser une question libre</div>
+          <p class="muted">« Mon groupe a décroché hier, que faire demain ? »</p>
+          <div class="actions" data-mat="mat-card-actions"><button class="btn btn-stroked" data-mat="mat-stroked-button">Commencer</button></div>
+        </div>
+      </div>
+      <div class="col" style="gap:12px">
+        <h2 class="h-section">Mes générations récentes</h2>
+        <table class="table" data-mat="table[mat-table]">
+          <thead><tr data-mat="tr[mat-header-row]"><th style="width:140px">Type</th><th>Notion</th><th style="width:240px">Groupe</th><th style="width:120px">Créé le</th><th style="width:230px">État</th><th class="act"></th></tr></thead>
+          <tbody>
+            <tr><td>Plan de cours</td><td>Répéter des instructions avec des boucles</td><td>Reconversion, groupe discret</td><td>02/12/2026</td><td><span class="chip ok" data-mat="mat-chip"><span class="mi">check_circle</span>Valide</span></td><td class="act"><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">chevron_right</span></button></td></tr>
+            <tr><td>Fiche méthode</td><td>Déclarer et utiliser des variables</td><td>Jeunes motivés, déjà initiés</td><td>28/11/2026</td><td><span class="chip warn" data-mat="mat-chip"><span class="mi">warning</span>Profil de groupe modifié</span></td><td class="act"><button class="icon-btn"><span class="mi">chevron_right</span></button></td></tr>
+            <tr><td>Plan de cours</td><td>Écrire des conditions</td><td>Reconversion, groupe discret</td><td>25/11/2026</td><td><span class="chip warn" data-mat="mat-chip"><span class="mi">warning</span>Support modifié</span></td><td class="act"><button class="icon-btn"><span class="mi">chevron_right</span></button></td></tr>
+            <tr><td>Plan de cours</td><td>Manipuler des tableaux</td><td>Jeunes motivés, déjà initiés</td><td>20/11/2026</td><td><span class="chip err" data-mat="mat-chip"><span class="mi">error</span>1 règle non respectée</span></td><td class="act"><button class="icon-btn"><span class="mi">chevron_right</span></button></td></tr>
+          </tbody>
+        </table>
+        <div class="paginator" data-mat="mat-paginator"><span>Éléments par page : 10</span><span>1 – 4 sur 4</span><span><button class="icon-btn disabled"><span class="mi">chevron_left</span></button><button class="icon-btn disabled"><span class="mi">chevron_right</span></button></span></div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-note">La colonne État signale un plan construit sur une ancienne version d'un support ou du profil de groupe, ou un plan affiché avec ses règles violées (règles métier V1).</p>
+</section>
+
+<section class="frame-wrap">
+  <h2 class="frame-label">E1 — Accueil · <small>vide</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="accueil" data-title="Accueil">
+      <div>
+        <h1 class="h-display">Bonjour !</h1>
+        <div class="accent-bar"></div>
+        <p class="lead" style="margin-top:12px">Que voulez-vous préparer aujourd'hui ?</p>
+      </div>
+      <div class="grid c3">
+        <div class="card"><div class="avatar orange"><span class="mi">lightbulb</span></div><div class="card-title">Proposer une méthode</div><p class="muted">Une méthode adaptée à une notion et à votre groupe, avec ses sources.</p><div class="actions"><button class="btn btn-stroked">Commencer</button></div></div>
+        <div class="card"><div class="avatar"><span class="mi">event_note</span></div><div class="card-title">Générer un plan de cours</div><p class="muted">Un plan sur une ou plusieurs journées, vérifié par les règles métier, exportable en PDF.</p><div class="actions"><button class="btn btn-stroked">Commencer</button></div></div>
+        <div class="card"><div class="avatar teal"><span class="mi">forum</span></div><div class="card-title">Poser une question libre</div><p class="muted">« Mon groupe a décroché hier, que faire demain ? »</p><div class="actions"><button class="btn btn-stroked">Commencer</button></div></div>
+      </div>
+      <div class="col" style="gap:12px">
+        <h2 class="h-section">Mes générations récentes</h2>
+        <div class="empty" data-mat="état vide (local)">
+          <div class="avatar"><span class="mi s32">event_note</span></div>
+          <div class="h-title">Aucune génération pour l'instant</div>
+          <p class="muted">Vos fiches méthode et vos plans de cours apparaîtront ici.</p>
+          <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">add</span>Nouvelle demande</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="shell.js"></script>
+</body>
+</html>

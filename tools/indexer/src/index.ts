@@ -1,0 +1,19 @@
+export {
+  indexCourseMaterial,
+  checkCourseMaterialTokens,
+  contentHash,
+  toIndexedSections,
+  type CourseMaterialIndexerDependencies,
+  type IndexOutcome,
+} from './index-course-material.js';
+export {
+  indexTeachingMethods,
+  checkTeachingMethodTokens,
+  type TeachingMethodIndexerDependencies,
+} from './index-teaching-methods.js';
+export {
+  COURSE_MATERIALS_DIR,
+  loadCourseMaterials,
+  loadTeachingMethods,
+  TEACHING_METHODS_FILE,
+} from './load-data.js';

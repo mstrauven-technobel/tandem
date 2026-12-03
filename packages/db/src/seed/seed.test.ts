@@ -49,23 +49,21 @@ describe('seed data', () => {
       trainings: data.trainings.length,
       competencies: data.competencies.length,
       teachingMethods: data.teachingMethods.length,
-      courseMaterials: data.courseMaterials.length,
       trainers: data.trainers.length,
       personas: data.personas.length,
     }).toEqual({
       trainings: 2,
       competencies: 10,
       teachingMethods: 5,
-      courseMaterials: 2,
       trainers: 2,
       personas: 3,
     });
   });
 
   it('names the invalid file in the error', () => {
-    const dir = dataWith('course-materials/dev-loops.json', JSON.stringify({ id: 'dev-loops' }));
+    const dir = dataWith('teaching-methods.json', JSON.stringify([{ code: 'LIVE_CODING' }]));
 
-    expect(() => loadSeedData(dir)).toThrow(/dev-loops\.json is invalid/);
+    expect(() => loadSeedData(dir)).toThrow(/teaching-methods\.json is invalid/);
   });
 
   it('names the file that is not valid JSON', () => {
@@ -118,15 +116,8 @@ describe('seedDatabase', () => {
     expect(await prisma.trainer.findMany({ select: { id: true } })).toEqual(
       expect.arrayContaining(data.trainers.map((trainer) => ({ id: trainer.trainerId }))),
     );
-    const loops = await prisma.materialVersion.findUniqueOrThrow({
-      where: { materialId_version: { materialId: 'dev-loops', version: 1 } },
-      include: { competencies: { orderBy: { competencyCode: 'asc' } } },
-    });
-    expect(loops.competencies.map(({ competencyCode, kind }) => [competencyCode, kind])).toEqual([
-      ['DEV-CONDITIONS', 'PREREQUISITE'],
-      ['DEV-LOOPS', 'TARGET'],
-      ['DEV-VARIABLES', 'PREREQUISITE'],
-    ]);
+    // Course materials belong to the indexer, not to the seed.
+    expect(await prisma.courseMaterial.count()).toBe(0);
   });
 
   it('stores an excluded method without comfort level', async () => {
@@ -142,8 +133,8 @@ describe('seedDatabase', () => {
   it('saves nothing when an insert fails halfway (one transaction)', async () => {
     const prisma = emptyDatabase('rollback');
     const data = loadSeedData(dataDir);
-    // Materials are inserted last: this unknown competency fails on its foreign key.
-    data.courseMaterials[0]!.targetCompetencies = ['DEV-UNKNOWN'];
+    // The last trainer is inserted last: this unknown method fails on its foreign key.
+    data.trainers[1]!.methodComfort[0]!.methodCode = 'UNKNOWN_METHOD';
 
     await expect(seedDatabase(prisma, data)).rejects.toMatchObject({ code: 'P2003' });
     expect(await prisma.training.count()).toBe(0);

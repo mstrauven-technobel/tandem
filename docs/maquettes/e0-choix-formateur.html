@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tandem — E0 Choix du formateur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+<link rel="stylesheet" href="tandem.css">
+</head>
+<body>
+<header class="board-header">
+  <a href="index.html">← Sommaire</a>
+  <h1>E0 · Choix du formateur</h1>
+  <span class="spacer"></span>
+  <button class="toggle-annotations">Afficher les composants</button>
+</header>
+
+<section class="frame-wrap">
+  <h2 class="frame-label">E0 — Choix du formateur · <small>succès</small></h2>
+  <div class="frame" style="display:flex;flex-direction:column">
+    <header class="toolbar" data-mat="mat-toolbar" style="padding-left:24px">
+      <span class="brand-name" style="font-size:24px">Tandem<span class="dot">.</span></span>
+    </header>
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;padding-top:96px;gap:36px">
+      <div style="text-align:center;display:flex;flex-direction:column;align-items:center">
+        <h1 class="h-display">Qui êtes-vous ?</h1>
+        <div class="accent-bar"></div>
+        <p class="lead" style="margin-top:16px">Connexion simulée (V1) : choisissez un profil fictif. Ses formations et ses préférences seront chargées.</p>
+      </div>
+      <div class="grid c2" style="width:780px">
+        <div class="card" data-mat="mat-card appearance=outlined">
+          <div class="card-header" data-mat="mat-card-header">
+            <div class="avatar" data-mat="mat-card-avatar"><span class="mi">code</span></div>
+            <div><div class="card-title">Formateur Dev (démo)</div><div class="card-subtitle">Développeur d'applications</div></div>
+          </div>
+          <div data-mat="mat-card-content">
+            <div class="small muted">Préférences de plan</div>
+            <p>Journée 7 h · théorie max 45 min · pause toutes les 90 min</p>
+          </div>
+          <div class="actions end" data-mat="mat-card-actions"><button class="btn btn-flat" data-mat="mat-flat-button">Choisir ce profil</button></div>
+        </div>
+        <div class="card" data-mat="mat-card appearance=outlined">
+          <div class="card-header" data-mat="mat-card-header">
+            <div class="avatar teal" data-mat="mat-card-avatar"><span class="mi">lan</span></div>
+            <div><div class="card-title">Formateur Réseaux (démo)</div><div class="card-subtitle">Technicien réseaux</div></div>
+          </div>
+          <div data-mat="mat-card-content">
+            <div class="small muted">Préférences de plan</div>
+            <p>Journée 7 h 30 · théorie max 60 min · pause toutes les 100 min</p>
+          </div>
+          <div class="actions end" data-mat="mat-card-actions"><button class="btn btn-flat" data-mat="mat-flat-button">Choisir ce profil</button></div>
+        </div>
+      </div>
+      <p class="small muted">Aucun mot de passe en V1. En V3, la connexion passera par le SSO de Technobel.</p>
+    </div>
+  </div>
+  <p class="frame-note">Choix RGPD : la carte n'affiche ni l'aisance par méthode ni les exclusions. Elles ne sont visibles que du formateur connecté (E2).</p>
+</section>
+
+<section class="frame-wrap">
+  <h2 class="frame-label">E0 — Choix du formateur · <small>vide (base non amorcée)</small></h2>
+  <div class="frame" style="display:flex;flex-direction:column">
+    <header class="toolbar" data-mat="mat-toolbar" style="padding-left:24px">
+      <span class="brand-name" style="font-size:24px">Tandem<span class="dot">.</span></span>
+    </header>
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;padding-top:96px;gap:36px">
+      <div style="text-align:center;display:flex;flex-direction:column;align-items:center">
+        <h1 class="h-display">Qui êtes-vous ?</h1>
+        <div class="accent-bar"></div>
+      </div>
+      <div class="empty" style="width:780px" data-mat="état vide (local)">
+        <div class="avatar"><span class="mi s32">person_off</span></div>
+        <div class="h-title">Aucun formateur disponible</div>
+        <p class="muted">La base n'est pas encore amorcée. Lancez <span class="kbd">npm run seed -w packages/db</span>, puis rechargez la page.</p>
+        <button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">refresh</span>Recharger</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="shell.js"></script>
+</body>
+</html>

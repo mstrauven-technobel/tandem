@@ -9,7 +9,15 @@ export interface LocalEmbedder {
   embedPassages(texts: readonly string[]): Promise<number[][]>;
   /** A question to search with. */
   embedQuery(text: string): Promise<number[]>;
+  /**
+   * Tokens of the text exactly as `embedPassages` would read it (prefix and special tokens
+   * included). Above `MAX_TOKENS`, the model would silently truncate it.
+   */
+  countPassageTokens(text: string): number;
 }
+
+/** The model reads at most 512 tokens (`model_max_length` in tokenizer_config.json). */
+export const MAX_TOKENS = 512;
 
 /**
  * Loads the model once (a few seconds): create one embedder at startup and reuse it.
@@ -52,6 +60,8 @@ export async function createLocalEmbedder(modelsDir = MODELS_DIR): Promise<Local
 
   return {
     embedPassages: (texts) => embed(texts.map((text) => `passage: ${text}`)),
+    // The pipeline's own tokenizer: the count is the one the model will see.
+    countPassageTokens: (text) => extractor.tokenizer.encode(`passage: ${text}`).length,
     embedQuery: async (text) => {
       const [vector] = await embed([`query: ${text}`]);
       if (!vector) throw new Error('The model returned no vector');

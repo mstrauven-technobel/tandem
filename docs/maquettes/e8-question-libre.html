@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tandem — E8 Question libre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+<link rel="stylesheet" href="tandem.css">
+<style>
+  /* Local to this page: conversation thread and composer. */
+  .thread { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; max-width: 920px; width: 100%; margin: 0 auto; }
+  .question { align-self: flex-end; max-width: 620px; background: var(--primary-container); border-color: transparent; padding: 14px 18px; gap: 8px; }
+  .answer { padding: 18px 22px; }
+  .answer ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }
+  .composer { max-width: 920px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 4px; }
+  .composer-row { display: flex; gap: 12px; align-items: flex-start; }
+  .field-box.textarea { height: 72px; align-items: flex-start; padding-top: 14px; }
+  .send { width: 56px; height: 56px; padding: 0; justify-content: center; }
+  .chip.suggestion { height: 36px; font-size: 15px; }
+</style>
+</head>
+<body>
+<header class="board-header">
+  <a href="index.html">← Sommaire</a>
+  <h1>E8 · Question libre</h1>
+  <span class="spacer"></span>
+  <button class="toggle-annotations">Afficher les composants</button>
+</header>
+
+<!-- ===================== Vide ===================== -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E8 — Question libre · <small>vide</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="question" data-title="Question libre">
+      <div class="thread" style="justify-content:center; align-items:center; text-align:center">
+        <div class="avatar teal" style="width:64px;height:64px"><span class="mi s32">forum</span></div>
+        <h1 class="h-display">Une question sur votre situation ?</h1>
+        <p class="lead">L'assistant cherche dans les supports de cours et les fiches méthode, puis vous répond avec ses sources.</p>
+        <div class="chips" data-mat="mat-chip-set" style="justify-content:center; max-width:820px; margin-top:8px">
+          <span class="chip suggestion" data-mat="mat-chip"><span class="mi">lightbulb</span>Mon groupe a décroché hier, que faire demain ?</span>
+          <span class="chip suggestion" data-mat="mat-chip"><span class="mi">lightbulb</span>Comment introduire les boucles à un groupe peu participatif ?</span>
+          <span class="chip suggestion" data-mat="mat-chip"><span class="mi">lightbulb</span>Une activité de 20 minutes pour réviser les conditions ?</span>
+          <span class="chip suggestion" data-mat="mat-chip"><span class="mi">lightbulb</span>Comment occuper les plus avancés pendant un exercice ?</span>
+        </div>
+      </div>
+      <div class="composer">
+        <div class="composer-row">
+          <div class="field" style="width:280px" data-mat="mat-form-field appearance=outline + mat-select"><div class="field-box"><label>Groupe concerné (facultatif)</label><span class="placeholder">Aucun</span><span class="mi s20 muted">arrow_drop_down</span></div></div>
+          <div class="field grow" data-mat="mat-form-field appearance=outline"><div class="field-box textarea"><label>Votre question</label><span class="placeholder" data-mat="textarea matInput cdkTextareaAutosize">Décrivez la situation : notion, groupe, temps disponible…</span></div></div>
+          <button class="btn btn-flat send disabled" data-mat="mat-flat-button (désactivé : question vide)" aria-label="Envoyer"><span class="mi">send</span></button>
+        </div>
+        <div class="hint" style="padding-left:306px" data-mat="mat-hint"><span class="mi s18">privacy_tip</span> Ne citez aucun apprenant par son nom.</div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-note">Un clic sur une suggestion remplit la zone de saisie (sans l'envoyer). Le fil de conversation est un composant local : une pile de mat-card.</p>
+</section>
+
+<!-- ===================== Chargement ===================== -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E8 — Question libre · <small>chargement</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="question" data-title="Question libre">
+      <div class="thread" data-mat="fil de conversation (local)">
+        <div class="card question" data-mat="mat-card">
+          <p>Mon groupe a décroché hier, que faire demain ?</p>
+          <div class="chips"><span class="chip info" data-mat="mat-chip"><span class="mi">groups</span>Reconversion, groupe discret</span></div>
+        </div>
+        <div class="card answer" data-mat="mat-card appearance=outlined">
+          <div class="progress" data-mat="mat-progress-bar mode=indeterminate"></div>
+          <p class="muted">L'assistant consulte les supports et les fiches méthode…</p>
+        </div>
+      </div>
+      <div class="composer">
+        <div class="composer-row">
+          <div class="field" style="width:280px; opacity:.6" data-mat="mat-form-field + mat-select (désactivé)"><div class="field-box"><label>Groupe concerné (facultatif)</label><span class="value">Reconversion, groupe discret</span><span class="mi s20 muted">arrow_drop_down</span></div></div>
+          <div class="field grow" style="opacity:.6" data-mat="mat-form-field (désactivé)"><div class="field-box textarea"><label>Votre question</label><span class="placeholder">Décrivez la situation : notion, groupe, temps disponible…</span></div></div>
+          <button class="btn btn-flat send disabled" data-mat="mat-flat-button (désactivé)" aria-label="Envoyer"><span class="mi">send</span></button>
+        </div>
+        <div class="hint" style="padding-left:306px"><span class="mi s18">privacy_tip</span> Ne citez aucun apprenant par son nom.</div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-note">Pendant que l'agent choisit et appelle ses outils (profil du groupe, supports, fiches méthode), la saisie est désactivée : une seule question à la fois.</p>
+</section>
+
+<!-- ===================== Erreur ===================== -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E8 — Question libre · <small>erreur (nombre maximal d'étapes atteint)</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="question" data-title="Question libre">
+      <div class="thread" data-mat="fil de conversation (local)">
+        <div class="card question" data-mat="mat-card">
+          <p>Mon groupe a décroché hier, que faire demain ?</p>
+          <div class="chips"><span class="chip info" data-mat="mat-chip"><span class="mi">groups</span>Reconversion, groupe discret</span></div>
+        </div>
+        <div class="alert err" role="alert" data-mat="bandeau d'alerte (local)">
+          <span class="mi">error</span>
+          <div class="grow">
+            <strong>L'assistant n'a pas pu conclure</strong>
+            <p>Il a atteint son nombre maximal d'étapes sans trouver de réponse fiable. Précisez la notion concernée et le temps dont vous disposez, ou réessayez.</p>
+            <div class="actions">
+              <button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">refresh</span>Réessayer</button>
+              <button class="btn btn-text" data-mat="mat-button"><span class="mi s20">edit</span>Reformuler</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="composer">
+        <div class="composer-row">
+          <div class="field" style="width:280px" data-mat="mat-form-field appearance=outline + mat-select"><div class="field-box"><label>Groupe concerné (facultatif)</label><span class="value">Reconversion, groupe discret</span><span class="mi s20 muted">arrow_drop_down</span></div></div>
+          <div class="field grow" data-mat="mat-form-field appearance=outline"><div class="field-box textarea"><label>Votre question</label><span class="placeholder">Décrivez la situation : notion, groupe, temps disponible…</span></div></div>
+          <button class="btn btn-flat send disabled" data-mat="mat-flat-button" aria-label="Envoyer"><span class="mi">send</span></button>
+        </div>
+        <div class="hint" style="padding-left:306px"><span class="mi s18">privacy_tip</span> Ne citez aucun apprenant par son nom.</div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-note">Le nombre d'étapes de l'agent est limité (OWASP LLM06, autonomie excessive) : au-delà, aucune réponse partielle n'est affichée. « Reformuler » replace la question dans la zone de saisie pour la compléter.</p>
+</section>
+
+<!-- ===================== Succès ===================== -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E8 — Question libre · <small>succès</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="question" data-title="Question libre">
+      <div class="thread" data-mat="fil de conversation (local)">
+        <div class="card question" data-mat="mat-card">
+          <p>Mon groupe a décroché hier, que faire demain ?</p>
+          <div class="chips"><span class="chip info" data-mat="mat-chip"><span class="mi">groups</span>Reconversion, groupe discret</span></div>
+        </div>
+        <div class="card answer" data-mat="mat-card appearance=outlined">
+          <div class="card-header"><div class="avatar teal" data-mat="mat-card-avatar"><span class="mi">forum</span></div><div class="card-title">Reprendre les boucles sans exposer personne</div></div>
+          <p>Votre groupe participe peu et ose rarement poser des questions : réactivez d'abord en individuel, puis repartez d'un exemple montré pas à pas.</p>
+          <ol>
+            <li><strong>Quiz de rappel, version guidée (20 min).</strong> Annoncez qu'il n'est pas noté. Cinq questions tirées de « À retenir », chacun répond seul, puis correction en commençant par les erreurs fréquentes. Proposé en version guidée : vous l'avez marqué « à découvrir ».</li>
+            <li><strong>Live coding (25 min).</strong> Refaites « Table de multiplication » en faisant prédire le résultat avant chaque exécution ; montrez volontairement l'erreur de un.</li>
+            <li><strong>Programmation en binôme (40 min).</strong> « Objectif d'épargne » en binômes : on ose davantage demander à un pair que devant le groupe.</li>
+          </ol>
+          <div class="chips" data-mat="mat-chip-set">
+            <span class="chip" data-mat="mat-chip"><span class="mi">description</span>Les boucles en JavaScript · v2 · À retenir</span>
+            <span class="chip" data-mat="mat-chip"><span class="mi">description</span>Les boucles en JavaScript · v2 · L'erreur de un</span>
+            <span class="chip" data-mat="mat-chip"><span class="mi">school</span>Fiche : Quiz de rappel</span>
+            <span class="chip" data-mat="mat-chip"><span class="mi">school</span>Fiche : Live coding</span>
+            <span class="chip" data-mat="mat-chip"><span class="mi">school</span>Fiche : Programmation en binôme</span>
+          </div>
+          <p class="small muted">Réponse générée par l'IA à partir des sources citées : relisez-la avant de l'utiliser.</p>
+        </div>
+      </div>
+      <div class="composer">
+        <div class="composer-row">
+          <div class="field" style="width:280px" data-mat="mat-form-field appearance=outline + mat-select"><div class="field-box"><label>Groupe concerné (facultatif)</label><span class="value">Reconversion, groupe discret</span><span class="mi s20 muted">arrow_drop_down</span></div></div>
+          <div class="field grow" data-mat="mat-form-field appearance=outline"><div class="field-box textarea"><label>Votre question</label><span class="placeholder">Une autre question ?</span></div></div>
+          <button class="btn btn-flat send disabled" data-mat="mat-flat-button" aria-label="Envoyer"><span class="mi">send</span></button>
+        </div>
+        <div class="hint" style="padding-left:306px"><span class="mi s18">privacy_tip</span> Ne citez aucun apprenant par son nom.</div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-note">Contexte supposé : la veille, le groupe a suivi le plan « Répéter des instructions avec des boucles » (E1, 02/12/2026), d'où le support « Les boucles en JavaScript » (data/course-materials/dev-loops.json, version 2, la version courante). Les méthodes respectent l'aisance du Formateur Dev : l'escape game, exclu, n'est jamais proposé ; le quiz de rappel, « à découvrir », l'est en version guidée. Chaque source est une puce : support + version + section, ou fiche méthode.</p>
+</section>
+
+<script src="shell.js"></script>
+</body>
+</html>

@@ -208,6 +208,9 @@ model MaterialVersion {
   material        CourseMaterial       @relation(fields: [materialId], references: [id], onUpdate: Restrict)
   version         Int
   templateVersion String               @map("template_version")
+  /// SHA-256 of the validated material: the same version number must always mean the same content,
+  /// in SQLite and in ChromaDB (the indexer refuses a changed content under an existing version).
+  contentHash     String               @map("content_hash")
   createdAt       DateTime             @default(now()) @map("created_at")
   competencies    MaterialCompetency[]
   citedBy         LessonPlanSource[]

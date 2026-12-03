@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tandem — E4 Profil de groupe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+<link rel="stylesheet" href="tandem.css">
+<style>
+  /* Local: form density -2 (mat-form-field 48 px) so the whole profile fits in one screen. */
+  .dense .field-box { height: 44px; font-size: 15px; }
+  .dense .field-box .mi { font-size: 20px; }
+  .dense .table th { height: 40px; padding: 0 10px; font-size: 13px; }
+  .dense .table td { height: 46px; padding: 0 10px; font-size: 14px; }
+  .dense .table input.cell { width: 52px; height: 32px; }
+  .dense .chip { height: 28px; font-size: 13px; padding: 0 10px; }
+  .dense .chip.disabled { opacity: .38; }
+  .p-section { display: flex; flex-direction: column; gap: 10px; }
+  .p-section-head { display: flex; align-items: baseline; gap: 10px; }
+  .p-section-head .h-section { font-size: 16px; }
+  .sector-row { display: grid; grid-template-columns: 1fr 96px 40px; gap: 10px; align-items: center; }
+  .total { font-size: 13px; color: var(--on-surface-variant); white-space: nowrap; }
+  .total.bad { color: var(--error); font-weight: 600; }
+  .num-small { width: 96px; }
+</style>
+</head>
+<body>
+<header class="board-header">
+  <a href="index.html">← Sommaire</a>
+  <h1>E4 · Profil de groupe</h1>
+  <span class="spacer"></span>
+  <button class="toggle-annotations">Afficher les composants</button>
+</header>
+
+<section class="frame-wrap">
+  <h2 class="frame-label">E4 — Profil de groupe · <small>édition (préremplie)</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="groupes" data-title="Profil de groupe">
+
+      <div class="row" style="gap:12px">
+        <div class="grow">
+          <div class="row" style="gap:12px"><h1 class="h-title">Profil du groupe · Développeur d'applications</h1><span class="badge-version">v3</span></div>
+          <p class="small muted" style="margin-top:4px">Valeurs agrégées uniquement : aucune donnée individuelle, aucun texte libre.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-text" data-mat="mat-button">Annuler</button>
+          <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">save</span>Enregistrer</button>
+        </div>
+      </div>
+
+      <div class="dense" style="display:grid;grid-template-columns:1fr 1fr 220px;gap:16px;align-items:start">
+        <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Préremplir depuis un groupe type</label><span class="value" data-mat="mat-select">Reconversion, groupe discret</span><span class="mi suffix">arrow_drop_down</span></div><span class="hint" data-mat="mat-hint">Indicatif : ajustez ensuite les valeurs.</span></div>
+        <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Formation</label><span class="value" data-mat="mat-select">DEV · Développeur d'applications</span><span class="mi suffix">arrow_drop_down</span></div></div>
+        <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Nombre d'apprenants</label><span class="value" data-mat="input matInput type=number">12</span></div><span class="hint" data-mat="mat-hint">5 minimum.</span></div>
+      </div>
+
+      <div class="dense" style="display:grid;grid-template-columns:400px 1fr;gap:24px;align-items:start">
+        <div class="col" style="gap:18px">
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Secteurs d'origine</h2><span class="spacer grow"></span><span class="total">Total 12 / 12</span></div>
+            <div class="sector-row"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Secteur</label><span class="value" data-mat="mat-select">Commerce, vente</span><span class="mi suffix">arrow_drop_down</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Nombre</label><span class="value" data-mat="input matInput type=number">4</span></div><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></div>
+<div class="sector-row"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Secteur</label><span class="value" data-mat="mat-select">Administration</span><span class="mi suffix">arrow_drop_down</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Nombre</label><span class="value" data-mat="input matInput type=number">3</span></div><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></div>
+<div class="sector-row"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Secteur</label><span class="value" data-mat="mat-select">Horeca</span><span class="mi suffix">arrow_drop_down</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Nombre</label><span class="value" data-mat="input matInput type=number">3</span></div><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></div>
+<div class="sector-row"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Secteur</label><span class="value" data-mat="mat-select">Autres</span><span class="mi suffix">arrow_drop_down</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Nombre</label><span class="value" data-mat="input matInput type=number">2</span></div><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></div>
+            <div class="row" style="gap:8px"><button class="btn btn-text" data-mat="mat-button"><span class="mi s20">add</span>Ajouter un secteur</button></div>
+            <span class="hint" data-mat="mat-hint">Un secteur de moins de 2 personnes est regroupé dans Autres.</span>
+          </div>
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Expérience professionnelle</h2><span class="spacer grow"></span><span class="total">Total 12 / 12</span></div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>0-2 ans</label><span class="value" data-mat="input matInput type=number">0</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>3-5 ans</label><span class="value" data-mat="input matInput type=number">5</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>6-10 ans</label><span class="value" data-mat="input matInput type=number">4</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>11 ans et +</label><span class="value" data-mat="input matInput type=number">3</span></div></div>
+          </div>
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Sources du profil</h2></div>
+            <div class="chips" data-mat="mat-chip-listbox multiple">
+              <span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Formateur</span>
+              <span class="chip" data-mat="mat-chip-option">Questionnaire apprenant (bonus)</span>
+              <span class="chip disabled" data-mat="mat-chip-option disabled">Test d'entrée (V2)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col" style="gap:18px">
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Compétences</h2><span class="small muted">nombre d'apprenants par niveau</span></div>
+            <table class="table" data-mat="table[mat-table]">
+              <thead><tr data-mat="tr[mat-header-row]"><th>Compétence</th><th class="num">Niv. 0</th><th class="num">Niv. 1</th><th class="num">Niv. 2</th><th class="num">Niv. 3</th><th class="num">Inconnu</th><th class="num">Total</th><th class="act"></th></tr></thead>
+              <tbody>
+<tr data-mat="tr[mat-row]"><td>Déclarer et utiliser des variables</td><td class="num"><input class="cell" value="2" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="5" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="4" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="1" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="0" data-mat="input matInput type=number"></td><td class="num"><span class="total">12 / 12</span></td><td class="act"><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></td></tr>
+<tr data-mat="tr[mat-row]"><td>Écrire des conditions</td><td class="num"><input class="cell" value="4" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="5" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="2" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="0" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="1" data-mat="input matInput type=number"></td><td class="num"><span class="total">12 / 12</span></td><td class="act"><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></td></tr>
+              </tbody>
+            </table>
+            <div class="row" style="gap:10px">
+              <div class="field" style="width:420px"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Ajouter une compétence du référentiel</label><span class="value" data-mat="mat-select"><span class="muted">Répéter des instructions avec des boucles</span></span><span class="mi suffix">arrow_drop_down</span></div></div>
+              <button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">add</span>Ajouter</button>
+            </div>
+          </div>
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Soft skills</h2><span class="small muted">auto-déclarées, indicatives</span></div>
+            <div class="chips" data-mat="mat-chip-listbox multiple"><span class="chip" data-mat="mat-chip-option">Expression orale</span><span class="chip" data-mat="mat-chip-option">Expression écrite</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Écoute active</span><span class="chip" data-mat="mat-chip-option">Argumentation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Travail d'équipe</span><span class="chip" data-mat="mat-chip-option">Partage de connaissances</span><span class="chip" data-mat="mat-chip-option">Gestion des conflits</span><span class="chip" data-mat="mat-chip-option">Leadership</span><span class="chip" data-mat="mat-chip-option">Autonomie</span><span class="chip" data-mat="mat-chip-option">Organisation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Rigueur</span><span class="chip" data-mat="mat-chip-option">Résolution de problèmes</span><span class="chip" data-mat="mat-chip-option">Esprit d'analyse</span><span class="chip" data-mat="mat-chip-option">Créativité</span><span class="chip" data-mat="mat-chip-option">Adaptabilité</span><span class="chip" data-mat="mat-chip-option">Curiosité</span><span class="chip" data-mat="mat-chip-option">Gestion du stress</span><span class="chip" data-mat="mat-chip-option">Ouverture aux retours</span></div>
+            <div class="row" style="gap:20px;flex-wrap:wrap"><span class="small muted">Personnes qui la déclarent :</span><div class="row" style="gap:8px"><span class="small">Écoute active</span><input class="cell" value="5" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div><div class="row" style="gap:8px"><span class="small">Travail d'équipe</span><input class="cell" value="6" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div><div class="row" style="gap:8px"><span class="small">Rigueur</span><input class="cell" value="4" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div></div>
+            <span class="hint" style="padding:0" data-mat="mat-hint">Déclarée par moins de 2 personnes : ne la cochez pas.</span>
+          </div>
+          <div class="p-section">
+            <div class="row" style="gap:16px"><h2 class="h-section" style="font-size:16px">Participation habituelle</h2>
+              <div class="toggle-group" data-mat="mat-button-toggle-group"><span class="on" data-mat="mat-button-toggle checked"><span class="mi s18">check</span>Faible</span><span data-mat="mat-button-toggle">Moyenne</span><span data-mat="mat-button-toggle">Élevée</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="alert" data-mat="bandeau d'information (local)" style="padding:10px 16px"><span class="mi">history</span><div>Modifier le profil crée la version 4 ; les plans faits sur la v3 seront signalés.</div></div>
+    </div>
+  </div>
+  <p class="frame-note">Préremplissage par le persona « Reconversion, groupe discret » (12 apprenants). Tout est en valeurs fermées : listes, nombres, chips, bascules. Le persona est indicatif et n'est pas une source (ADR-0003).</p>
+</section>
+
+<section class="frame-wrap">
+  <h2 class="frame-label">E4 — Profil de groupe · <small>succès</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="groupes" data-title="Profil de groupe">
+
+      <div class="row" style="gap:12px">
+        <div class="grow">
+          <div class="row" style="gap:12px"><h1 class="h-title">Profil du groupe · Développeur d'applications</h1><span class="badge-version">v4</span></div>
+          <p class="small muted" style="margin-top:4px">Valeurs agrégées uniquement : aucune donnée individuelle, aucun texte libre.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-text" data-mat="mat-button">Annuler</button>
+          <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">save</span>Enregistrer</button>
+        </div>
+      </div>
+
+      <div class="dense" style="display:grid;grid-template-columns:1fr 1fr 220px;gap:16px;align-items:start">
+        <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Préremplir depuis un groupe type</label><span class="value" data-mat="mat-select">Reconversion, groupe discret</span><span class="mi suffix">arrow_drop_down</span></div><span class="hint" data-mat="mat-hint">Indicatif : ajustez ensuite les valeurs.</span></div>
+        <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Formation</label><span class="value" data-mat="mat-select">DEV · Développeur d'applications</span><span class="mi suffix">arrow_drop_down</span></div></div>
+        <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Nombre d'apprenants</label><span class="value" data-mat="input matInput type=number">12</span></div><span class="hint" data-mat="mat-hint">5 minimum.</span></div>
+      </div>
+
+      <div class="dense" style="display:grid;grid-template-columns:400px 1fr;gap:24px;align-items:start">
+        <div class="col" style="gap:18px">
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Secteurs d'origine</h2><span class="spacer grow"></span><span class="total">Total 12 / 12</span></div>
+            <div class="sector-row"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Secteur</label><span class="value" data-mat="mat-select">Commerce, vente</span><span class="mi suffix">arrow_drop_down</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Nombre</label><span class="value" data-mat="input matInput type=number">4</span></div><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></div>
+<div class="sector-row"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Secteur</label><span class="value" data-mat="mat-select">Administration</span><span class="mi suffix">arrow_drop_down</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Nombre</label><span class="value" data-mat="input matInput type=number">3</span></div><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></div>
+<div class="sector-row"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Secteur</label><span class="value" data-mat="mat-select">Horeca</span><span class="mi suffix">arrow_drop_down</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Nombre</label><span class="value" data-mat="input matInput type=number">3</span></div><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></div>
+<div class="sector-row"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Secteur</label><span class="value" data-mat="mat-select">Autres</span><span class="mi suffix">arrow_drop_down</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Nombre</label><span class="value" data-mat="input matInput type=number">2</span></div><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></div>
+            <div class="row" style="gap:8px"><button class="btn btn-text" data-mat="mat-button"><span class="mi s20">add</span>Ajouter un secteur</button></div>
+            <span class="hint" data-mat="mat-hint">Un secteur de moins de 2 personnes est regroupé dans Autres.</span>
+          </div>
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Expérience professionnelle</h2><span class="spacer grow"></span><span class="total">Total 12 / 12</span></div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>0-2 ans</label><span class="value" data-mat="input matInput type=number">0</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>3-5 ans</label><span class="value" data-mat="input matInput type=number">5</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>6-10 ans</label><span class="value" data-mat="input matInput type=number">4</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>11 ans et +</label><span class="value" data-mat="input matInput type=number">3</span></div></div>
+          </div>
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Sources du profil</h2></div>
+            <div class="chips" data-mat="mat-chip-listbox multiple">
+              <span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Formateur</span>
+              <span class="chip" data-mat="mat-chip-option">Questionnaire apprenant (bonus)</span>
+              <span class="chip disabled" data-mat="mat-chip-option disabled">Test d'entrée (V2)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col" style="gap:18px">
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Compétences</h2><span class="small muted">nombre d'apprenants par niveau</span></div>
+            <table class="table" data-mat="table[mat-table]">
+              <thead><tr data-mat="tr[mat-header-row]"><th>Compétence</th><th class="num">Niv. 0</th><th class="num">Niv. 1</th><th class="num">Niv. 2</th><th class="num">Niv. 3</th><th class="num">Inconnu</th><th class="num">Total</th><th class="act"></th></tr></thead>
+              <tbody>
+<tr data-mat="tr[mat-row]"><td>Déclarer et utiliser des variables</td><td class="num"><input class="cell" value="2" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="5" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="4" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="1" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="0" data-mat="input matInput type=number"></td><td class="num"><span class="total">12 / 12</span></td><td class="act"><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></td></tr>
+<tr data-mat="tr[mat-row]"><td>Écrire des conditions</td><td class="num"><input class="cell" value="4" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="5" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="2" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="0" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="1" data-mat="input matInput type=number"></td><td class="num"><span class="total">12 / 12</span></td><td class="act"><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></td></tr>
+              </tbody>
+            </table>
+            <div class="row" style="gap:10px">
+              <div class="field" style="width:420px"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Ajouter une compétence du référentiel</label><span class="value" data-mat="mat-select"><span class="muted">Répéter des instructions avec des boucles</span></span><span class="mi suffix">arrow_drop_down</span></div></div>
+              <button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">add</span>Ajouter</button>
+            </div>
+          </div>
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Soft skills</h2><span class="small muted">auto-déclarées, indicatives</span></div>
+            <div class="chips" data-mat="mat-chip-listbox multiple"><span class="chip" data-mat="mat-chip-option">Expression orale</span><span class="chip" data-mat="mat-chip-option">Expression écrite</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Écoute active</span><span class="chip" data-mat="mat-chip-option">Argumentation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Travail d'équipe</span><span class="chip" data-mat="mat-chip-option">Partage de connaissances</span><span class="chip" data-mat="mat-chip-option">Gestion des conflits</span><span class="chip" data-mat="mat-chip-option">Leadership</span><span class="chip" data-mat="mat-chip-option">Autonomie</span><span class="chip" data-mat="mat-chip-option">Organisation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Rigueur</span><span class="chip" data-mat="mat-chip-option">Résolution de problèmes</span><span class="chip" data-mat="mat-chip-option">Esprit d'analyse</span><span class="chip" data-mat="mat-chip-option">Créativité</span><span class="chip" data-mat="mat-chip-option">Adaptabilité</span><span class="chip" data-mat="mat-chip-option">Curiosité</span><span class="chip" data-mat="mat-chip-option">Gestion du stress</span><span class="chip" data-mat="mat-chip-option">Ouverture aux retours</span></div>
+            <div class="row" style="gap:20px;flex-wrap:wrap"><span class="small muted">Personnes qui la déclarent :</span><div class="row" style="gap:8px"><span class="small">Écoute active</span><input class="cell" value="5" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div><div class="row" style="gap:8px"><span class="small">Travail d'équipe</span><input class="cell" value="6" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div><div class="row" style="gap:8px"><span class="small">Rigueur</span><input class="cell" value="4" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div></div>
+            <span class="hint" style="padding:0" data-mat="mat-hint">Déclarée par moins de 2 personnes : ne la cochez pas.</span>
+          </div>
+          <div class="p-section">
+            <div class="row" style="gap:16px"><h2 class="h-section" style="font-size:16px">Participation habituelle</h2>
+              <div class="toggle-group" data-mat="mat-button-toggle-group"><span class="on" data-mat="mat-button-toggle checked"><span class="mi s18">check</span>Faible</span><span data-mat="mat-button-toggle">Moyenne</span><span data-mat="mat-button-toggle">Élevée</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="snackbar" data-mat="MatSnackBar"><span>Profil enregistré : version 4. Les plans faits sur la v3 sont signalés.</span><button class="btn btn-text" data-mat="mat-button (action)">OK</button></div>
+    </div>
+  </div>
+  <p class="frame-note">Après enregistrement, la version passe à 4. Les plans construits sur la v3 portent le signalement « Profil de groupe modifié » (accueil, E1).</p>
+</section>
+
+<section class="frame-wrap">
+  <h2 class="frame-label">E4 — Profil de groupe · <small>erreur</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="groupes" data-title="Profil de groupe">
+
+      <div class="row" style="gap:12px">
+        <div class="grow">
+          <div class="row" style="gap:12px"><h1 class="h-title">Profil du groupe · Développeur d'applications</h1><span class="badge-version">v3</span></div>
+          <p class="small muted" style="margin-top:4px">Valeurs agrégées uniquement : aucune donnée individuelle, aucun texte libre.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-text" data-mat="mat-button">Annuler</button>
+          <button class="btn btn-flat disabled" data-mat="mat-flat-button" disabled><span class="mi s20">save</span>Enregistrer</button>
+        </div>
+      </div>
+
+      <div class="dense" style="display:grid;grid-template-columns:1fr 1fr 220px;gap:16px;align-items:start">
+        <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Préremplir depuis un groupe type</label><span class="value" data-mat="mat-select">Reconversion, groupe discret</span><span class="mi suffix">arrow_drop_down</span></div><span class="hint" data-mat="mat-hint">Indicatif : ajustez ensuite les valeurs.</span></div>
+        <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Formation</label><span class="value" data-mat="mat-select">DEV · Développeur d'applications</span><span class="mi suffix">arrow_drop_down</span></div></div>
+        <div class="field"><div class="field-box invalid" data-mat="mat-form-field appearance=outline"><label>Nombre d'apprenants</label><span class="value" data-mat="input matInput type=number">4</span></div><span class="error-text" data-mat="mat-error">Au moins 5 apprenants : en dessous, le profil décrirait des personnes.</span></div>
+      </div>
+
+      <div class="dense" style="display:grid;grid-template-columns:400px 1fr;gap:24px;align-items:start">
+        <div class="col" style="gap:18px">
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Secteurs d'origine</h2><span class="spacer grow"></span><span class="total bad">Total 12 / 4</span></div>
+            <div class="sector-row"><div class="field-box invalid" data-mat="mat-form-field appearance=outline"><label>Secteur</label><span class="value" data-mat="mat-select">Commerce, vente</span><span class="mi suffix">arrow_drop_down</span></div><div class="field-box invalid" data-mat="mat-form-field appearance=outline"><label>Nombre</label><span class="value" data-mat="input matInput type=number">4</span></div><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></div>
+<div class="sector-row"><div class="field-box invalid" data-mat="mat-form-field appearance=outline"><label>Secteur</label><span class="value" data-mat="mat-select">Administration</span><span class="mi suffix">arrow_drop_down</span></div><div class="field-box invalid" data-mat="mat-form-field appearance=outline"><label>Nombre</label><span class="value" data-mat="input matInput type=number">3</span></div><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></div>
+<div class="sector-row"><div class="field-box invalid" data-mat="mat-form-field appearance=outline"><label>Secteur</label><span class="value" data-mat="mat-select">Horeca</span><span class="mi suffix">arrow_drop_down</span></div><div class="field-box invalid" data-mat="mat-form-field appearance=outline"><label>Nombre</label><span class="value" data-mat="input matInput type=number">3</span></div><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></div>
+<div class="sector-row"><div class="field-box invalid" data-mat="mat-form-field appearance=outline"><label>Secteur</label><span class="value" data-mat="mat-select">Autres</span><span class="mi suffix">arrow_drop_down</span></div><div class="field-box invalid" data-mat="mat-form-field appearance=outline"><label>Nombre</label><span class="value" data-mat="input matInput type=number">2</span></div><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></div>
+            <div class="row" style="gap:8px"><button class="btn btn-text" data-mat="mat-button"><span class="mi s20">add</span>Ajouter un secteur</button></div>
+            <span class="error-text" data-mat="mat-error">La somme des secteurs (12) doit être égale au nombre d'apprenants (4).</span>
+          </div>
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Expérience professionnelle</h2><span class="spacer grow"></span><span class="total bad">Total 12 / 4</span></div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>0-2 ans</label><span class="value" data-mat="input matInput type=number">0</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>3-5 ans</label><span class="value" data-mat="input matInput type=number">5</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>6-10 ans</label><span class="value" data-mat="input matInput type=number">4</span></div><div class="field-box" data-mat="mat-form-field appearance=outline"><label>11 ans et +</label><span class="value" data-mat="input matInput type=number">3</span></div></div>
+          </div>
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Sources du profil</h2></div>
+            <div class="chips" data-mat="mat-chip-listbox multiple">
+              <span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Formateur</span>
+              <span class="chip" data-mat="mat-chip-option">Questionnaire apprenant (bonus)</span>
+              <span class="chip disabled" data-mat="mat-chip-option disabled">Test d'entrée (V2)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col" style="gap:18px">
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Compétences</h2><span class="small muted">nombre d'apprenants par niveau</span></div>
+            <table class="table" data-mat="table[mat-table]">
+              <thead><tr data-mat="tr[mat-header-row]"><th>Compétence</th><th class="num">Niv. 0</th><th class="num">Niv. 1</th><th class="num">Niv. 2</th><th class="num">Niv. 3</th><th class="num">Inconnu</th><th class="num">Total</th><th class="act"></th></tr></thead>
+              <tbody>
+<tr data-mat="tr[mat-row]"><td>Déclarer et utiliser des variables</td><td class="num"><input class="cell" value="2" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="5" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="4" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="1" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="0" data-mat="input matInput type=number"></td><td class="num"><span class="total bad">12 / 4</span></td><td class="act"><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></td></tr>
+<tr data-mat="tr[mat-row]"><td>Écrire des conditions</td><td class="num"><input class="cell" value="4" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="5" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="2" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="0" data-mat="input matInput type=number"></td><td class="num"><input class="cell" value="1" data-mat="input matInput type=number"></td><td class="num"><span class="total bad">12 / 4</span></td><td class="act"><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">delete</span></button></td></tr>
+              </tbody>
+            </table>
+            <div class="row" style="gap:10px">
+              <div class="field" style="width:420px"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Ajouter une compétence du référentiel</label><span class="value" data-mat="mat-select"><span class="muted">Répéter des instructions avec des boucles</span></span><span class="mi suffix">arrow_drop_down</span></div></div>
+              <button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">add</span>Ajouter</button>
+            </div>
+          </div>
+          <div class="p-section">
+            <div class="p-section-head"><h2 class="h-section">Soft skills</h2><span class="small muted">auto-déclarées, indicatives</span></div>
+            <div class="chips" data-mat="mat-chip-listbox multiple"><span class="chip" data-mat="mat-chip-option">Expression orale</span><span class="chip" data-mat="mat-chip-option">Expression écrite</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Écoute active</span><span class="chip" data-mat="mat-chip-option">Argumentation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Travail d'équipe</span><span class="chip" data-mat="mat-chip-option">Partage de connaissances</span><span class="chip" data-mat="mat-chip-option">Gestion des conflits</span><span class="chip" data-mat="mat-chip-option">Leadership</span><span class="chip" data-mat="mat-chip-option">Autonomie</span><span class="chip" data-mat="mat-chip-option">Organisation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Rigueur</span><span class="chip" data-mat="mat-chip-option">Résolution de problèmes</span><span class="chip" data-mat="mat-chip-option">Esprit d'analyse</span><span class="chip" data-mat="mat-chip-option">Créativité</span><span class="chip" data-mat="mat-chip-option">Adaptabilité</span><span class="chip" data-mat="mat-chip-option">Curiosité</span><span class="chip" data-mat="mat-chip-option">Gestion du stress</span><span class="chip" data-mat="mat-chip-option">Ouverture aux retours</span></div>
+            <div class="row" style="gap:20px;flex-wrap:wrap"><span class="small muted">Personnes qui la déclarent :</span><div class="row" style="gap:8px"><span class="small">Écoute active</span><input class="cell" value="5" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div><div class="row" style="gap:8px"><span class="small">Travail d'équipe</span><input class="cell" value="6" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div><div class="row" style="gap:8px"><span class="small">Rigueur</span><input class="cell" value="4" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div></div>
+            <span class="hint" style="padding:0" data-mat="mat-hint">Déclarée par moins de 2 personnes : ne la cochez pas.</span>
+          </div>
+          <div class="p-section">
+            <div class="row" style="gap:16px"><h2 class="h-section" style="font-size:16px">Participation habituelle</h2>
+              <div class="toggle-group" data-mat="mat-button-toggle-group"><span class="on" data-mat="mat-button-toggle checked"><span class="mi s18">check</span>Faible</span><span data-mat="mat-button-toggle">Moyenne</span><span data-mat="mat-button-toggle">Élevée</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-note">Les contrôles du schéma Zod (<code>GroupProfileSchema</code>) sont repris côté formulaire : taille ≥ 5, sommes des secteurs, de l'expérience et des niveaux égales au nombre d'apprenants. Enregistrer reste désactivé tant qu'une erreur subsiste.</p>
+</section>
+
+<script src="shell.js"></script>
+</body>
+</html>

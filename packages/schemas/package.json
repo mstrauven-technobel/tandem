@@ -5,7 +5,8 @@
   "description": "Zod schemas of the Tandem canvas, shared by the web app, the API and the MCP server",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./files": "./src/files.ts"
   },
   "scripts": {
     "test": "vitest run",

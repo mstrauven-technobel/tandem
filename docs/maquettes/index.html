@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tandem — Maquettes V1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+<link rel="stylesheet" href="tandem.css">
+<style>
+  .doc { max-width: 1040px; margin: 0 auto; background: var(--surface); border-radius: var(--radius-l); padding: 40px 48px; display: flex; flex-direction: column; gap: 28px; box-shadow: 0 2px 12px rgba(12, 60, 86, .12); }
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .swatch { border-radius: var(--radius-m); overflow: hidden; border: 1px solid var(--outline-variant); }
+  .swatch div { height: 72px; }
+  .swatch p { padding: 10px 12px; font-size: 14px; }
+  .screens a { color: var(--primary); font-weight: 600; text-decoration: none; }
+  .screens a:hover { text-decoration: underline; }
+  ul { margin: 0; padding-left: 20px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<main class="doc">
+  <div>
+    <h1 class="h-display">Tandem · maquettes V1</h1>
+    <div class="accent-bar"></div>
+    <p class="lead" style="margin-top:12px">Desktop 1440 × 900, composants Angular Material 20+ (Material 3), thème inspiré de la charte Technobel. Données fictives de <span class="kbd">data/</span>.</p>
+  </div>
+
+  <section class="col">
+    <h2 class="h-section">Couleurs Technobel → rôles Material 3</h2>
+    <div class="swatches">
+      <div class="swatch"><div style="background:#0c3c56"></div><p><strong>#0c3c56</strong> bleu profond<br><span class="muted">primary, texte (on-surface)</span></p></div>
+      <div class="swatch"><div style="background:#7dbec0"></div><p><strong>#7dbec0</strong> bleu<br><span class="muted">secondary (assombri en #2f7f82 pour le texte)</span></p></div>
+      <div class="swatch"><div style="background:#f1951c"></div><p><strong>#f1951c</strong> orange<br><span class="muted">tertiary : accents, avertissements</span></p></div>
+      <div class="swatch"><div style="background:#f06250"></div><p><strong>#f06250</strong> orange soutenu<br><span class="muted">error (assombri en #c8402f pour le texte)</span></p></div>
+    </div>
+    <p class="small muted">Police : Jost (Google Fonts), proche de Futura PT utilisée par Technobel (licence Adobe). Les teintes assombries garantissent un contraste AA sur fond blanc.</p>
+  </section>
+
+  <section class="col">
+    <h2 class="h-section">Écrans</h2>
+    <table class="table screens">
+      <thead><tr><th style="width:90px">#</th><th>Écran</th><th>États montrés</th></tr></thead>
+      <tbody>
+        <tr><td>E0</td><td><a href="e0-choix-formateur.html">Choix du formateur</a></td><td>succès, vide</td></tr>
+        <tr><td>E1</td><td><a href="e1-accueil.html">Accueil</a></td><td>succès, vide</td></tr>
+        <tr><td>E2</td><td><a href="e2-preferences.html">Préférences</a></td><td>succès, erreur, suppression du profil</td></tr>
+        <tr><td>E3</td><td><a href="e3-groupes.html">Groupes</a></td><td>succès, vide</td></tr>
+        <tr><td>E4</td><td><a href="e4-profil-groupe.html">Profil de groupe</a></td><td>édition, succès, erreur</td></tr>
+        <tr><td>E5</td><td><a href="e5-nouvelle-demande.html">Nouvelle demande</a></td><td>4 étapes, erreur, variante fiche méthode</td></tr>
+        <tr><td>E6</td><td><a href="e6-generation.html">Génération en cours</a></td><td>chargement (2 variantes), erreur</td></tr>
+        <tr><td>E7a</td><td><a href="e7a-fiche-methode.html">Résultat : fiche méthode</a></td><td>succès, écart de prérequis</td></tr>
+        <tr><td>E7b</td><td><a href="e7b-apercu-plan.html">Aperçu du plan</a></td><td>valide, règles violées, support modifié, PDF exporté</td></tr>
+        <tr><td>E8</td><td><a href="e8-question-libre.html">Question libre</a></td><td>vide, chargement, erreur, succès</td></tr>
+        <tr><td>E9</td><td><a href="e9-supports.html">Supports de cours</a></td><td>vide, indexation, erreur de validation, succès</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="col">
+    <h2 class="h-section">Lire les maquettes</h2>
+    <ul>
+      <li>Sur chaque page, le bouton <strong>Afficher les composants</strong> étiquette chaque élément avec son composant Angular Material (<span class="kbd">mat-card</span>, <span class="kbd">mat-table</span>…).</li>
+      <li>Une étiquette <strong>(local)</strong> signale un besoin sans composant Angular Material : bandeau d'alerte, état vide, import de fichier, fil de conversation.</li>
+      <li>Le shell (sidenav + toolbar) est commun : <span class="kbd">shell.js</span> l'ajoute autour du contenu de chaque écran.</li>
+      <li>E6 variante B (étapes en direct) suppose que l'API pousse sa progression : décision d'architecture à trancher par un ADR.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

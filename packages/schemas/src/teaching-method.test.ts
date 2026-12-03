@@ -101,4 +101,12 @@ describe('TeachingMethodSchema', () => {
 
     expect(issuesOf(method)).toEqual(['source.url']);
   });
+
+  it('bounds what the card sends to the LLM: item length and number of steps', () => {
+    const method = validMethod();
+    method.variants = ['x'.repeat(201)];
+    method.steps = Array.from({ length: 11 }, () => ({ description: 'Étape', durationMin: 5 }));
+
+    expect(issuesOf(method)).toEqual(['steps', 'variants.0']);
+  });
 });

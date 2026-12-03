@@ -11,6 +11,8 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Métier (FR) | Code (EN) |
 |---|---|
 | Support de cours | `CourseMaterial` |
+| Section de support (une section = un morceau indexé, ADR-0004) | `CourseMaterialSection` ; telle qu'indexée : `IndexedSection` |
+| Morceau indexé (dans ChromaDB) | `chunk` (identifiant : `chunkId`) |
 | Canevas | `Template` |
 | Formation | `Training` |
 | Compétence / référentiel | `Competency` / `CompetencyFramework` |

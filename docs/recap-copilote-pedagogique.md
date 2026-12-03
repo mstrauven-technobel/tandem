@@ -443,7 +443,7 @@ Feedback { planId: string; rating: "UP" | "DOWN"; methodCode?: MethodCode; comme
 
 ## Schéma de la base relationnelle (V1)
 
-14 tables SQLite. Le texte des supports, des fiches méthode et des retours est dans ChromaDB : chaque morceau indexé porte le `material_version_id` du support, chaque fiche méthode le `code` de `TEACHING_METHODS`. Les paramètres par défaut du plan sont dans un fichier de configuration, pas en base.
+14 tables SQLite. Le texte des supports, des fiches méthode et des retours est dans ChromaDB : chaque morceau indexé porte le `materialId` et la `version` du support ([ADR-0004](adr/0004-canevas-et-decoupage-rag.md)), chaque fiche méthode le `code` de `TEACHING_METHODS`. Les paramètres par défaut du plan sont dans un fichier de configuration, pas en base.
 
 ```mermaid
 erDiagram
@@ -823,6 +823,8 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Métier (FR) | Code (EN) |
 |---|---|
 | Support de cours | `CourseMaterial` |
+| Section de support (une section = un morceau indexé, ADR-0004) | `CourseMaterialSection` ; telle qu'indexée : `IndexedSection` |
+| Morceau indexé (dans ChromaDB) | `chunk` (identifiant : `chunkId`) |
 | Canevas | `Template` |
 | Formation | `Training` |
 | Compétence / référentiel | `Competency` / `CompetencyFramework` |

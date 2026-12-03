@@ -1,0 +1,20 @@
+{
+  "name": "@tandem/vector-store",
+  "version": "0.0.0",
+  "private": true,
+  "description": "VectorStore port, its ChromaDB adapter and its fake, shared by the indexer, the API and the MCP server",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run --exclude \"**/*.integration.test.ts\"",
+    "test:integration": "vitest run integration",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tandem/embeddings": "*",
+    "@tandem/schemas": "*",
+    "chromadb": "3.5.0"
+  }
+}

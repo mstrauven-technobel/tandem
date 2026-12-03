@@ -40,6 +40,7 @@ apps/mcp-server     Serveur MCP course-materials (processus séparé, lecture se
 packages/schemas    Schémas Zod du canevas, partagés par tous
 packages/db         Schéma Prisma, migrations, client, amorçage (seed)
 packages/embeddings Embeddings locaux (multilingual-e5-small, Transformers.js), hors ligne
+packages/vector-store Port VectorStore, adaptateur ChromaDB et faux (partagés par l'API, le serveur MCP et l'indexeur)
 data                Données fictives écrites à la main (JSON validé par les schémas Zod)
 models              Modèle d'embeddings téléchargé (non versionné)
 tools/data-generator  Génération des données fictives (LLM)
@@ -68,6 +69,8 @@ Toujours passer par les scripts npm, jamais par un outil installé globalement.
 | `npm run migrate:reset -w packages/db` | Vide la base et réapplique les migrations : **lancé par le dev seulement** |
 | `npm run migrate:check -w packages/db` | Vérifie que les migrations correspondent à `schema.prisma` |
 | `npm run studio -w packages/db` | Ouvre Prisma Studio sur la même base que les autres scripts |
+| `docker compose up -d` | Démarre ChromaDB (127.0.0.1:8000, volume `chroma-data`). **Jamais `down -v`** sans accord du dev |
+| `npm run test:integration -w packages/vector-store` | Tests du vrai ChromaDB avec le vrai modèle (ChromaDB démarré et modèle téléchargé) ; hors de `npm test` |
 | `npm run models:download -w packages/embeddings` | Télécharge une fois le modèle d'embeddings (commit figé) dans `models/` ; ensuite tout fonctionne hors ligne, tests compris |
 | `npm run seed -w packages/db` | Valide les données de `data/` avec Zod puis les charge dans une base vide (refuse une base déjà remplie) |
 

@@ -1,0 +1,30 @@
+# Local services for development: ChromaDB only in V1 (.claude/rules/docker.md).
+# Start: docker compose up -d. Never `docker compose down -v` without the dev's consent: it deletes
+# the index.
+services:
+  chromadb:
+    # 1.5.9 pinned by digest (checked on Docker Hub on 2026-12-02): the tag alone could be re-pushed.
+    image: chromadb/chroma:1.5.9@sha256:1e0b73a187a28757c572acba508c46f48c9e8b0acaf5c20e6d95cdedce1acdf6
+    ports:
+      # Loopback only: ChromaDB has no authentication here, nothing outside this machine reaches it.
+      - '127.0.0.1:8000:8000'
+    # No telemetry setting: the 1.x server sends none (its log says "No telemetry is configured").
+    # ANONYMIZED_TELEMETRY belonged to the former Python server and has no effect here.
+    volumes:
+      - chroma-data:/data
+    healthcheck:
+      # The image has neither curl nor wget: bash opens the TCP connection and sends a bare HTTP
+      # request to the heartbeat route, then checks for a 200 status.
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8000 && printf 'GET /api/v2/heartbeat HTTP/1.0\r\n\r\n' >&3 && head -n 1 <&3 | grep -q ' 200 '
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  chroma-data:

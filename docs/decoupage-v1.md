@@ -47,8 +47,8 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
-| 7 | Embeddings locaux (Transformers.js, multilingual-e5-small) sous Windows et Node 24 | — | Test de dimension et de similarité | À relire |
-| 8 | `compose.yaml` ChromaDB, port `VectorStore`, adaptateur et faux | — | Recherche réussie sur un index de test | À faire |
+| 7 | Embeddings locaux (Transformers.js, multilingual-e5-small) sous Windows et Node 24 | — | Test de dimension et de similarité | Fait |
+| 8 | `compose.yaml` ChromaDB, port `VectorStore`, adaptateur et faux | — | Recherche réussie sur un index de test | À relire |
 | 9 | Indexation : validation, découpage, embeddings, versions ; réindexation | CA6, CA7 | Après modification, seule la version courante est trouvée | À faire |
 | 10 | Jeu d'évaluation du RAG (environ 15 questions) et mesure du rappel | — | Score affiché ; proposer `/notion-doc` RAG | À faire |
 
@@ -120,6 +120,7 @@ Les lots 0 à 4 forment le **minimum présentable**. Le lot 6 est la variable d'
 | Tests suivants | Les UUID des formateurs changent à chaque amorçage : ne jamais les coder en dur, les relire depuis la base | Noté dans l'incrément |
 | V3 | Colonnes `confidentiality` et `owner` sur `course_materials` (cloisonnement par organisation) ; amorçage refusé hors d'une base locale ou si `NODE_ENV=production` | Noté dans l'incrément |
 | n° 9 (indexation) | Compter les tokens avec le tokenizer du modèle (le même que `packages/embeddings`) pour refuser une section de plus de 512 tokens, en comptant le texte réellement vectorisé (`passage: ` + titres du support et de la section + contenu) : le plus simple est que `packages/embeddings` expose un `countTokens` qui réutilise le tokenizer déjà chargé ; toute modification de `MODEL_ID`, `MODEL_REVISION` ou `MODEL_DTYPE` impose de réindexer tout | Tests dans l'incrément |
+| n° 9 (indexation) | `getOrCreateCollection` ne modifie pas une collection existante : si `course_materials` a été créée sans distance cosinus, `score = 1 - distance` est faux sans aucune erreur. Vérifier la configuration de la collection, ou la recréer à la réindexation complète | Tests dans l'incrément |
 | Mise à jour de Transformers.js | En 4.3.2, le mode hors ligne ne retrouve pas un modèle mis en cache à une révision figée (`get_pipeline_files` ignore `revision`) : d'où le téléchargement par `fetch` dans un dossier local. À revérifier à chaque mise à jour | Noté dans l'incrément |
 | Suivi | Scripts d'installation **refusés explicitement** (`false` dans `allowScripts`), car inutiles : `onnxruntime-node` (ne télécharge que des binaires CUDA Linux, sans vérification ; les binaires Windows sont dans le paquet, couvert par l'`integrity` du lockfile) et `protobufjs` (simple avertissement). Ne pas les approuver « pour faire taire l'avertissement ». Vérifier sous Linux (Docker) que les binaires CPU livrés suffisent | Décision du dev |
 | Suivi | Dépendances lourdes amenées par Transformers.js 4.3.2 : `sharp` et `@img/*` (images, inutiles ici), `onnxruntime-web` en préversion (`1.31.0-dev`). Coût accepté, tout est figé par le lockfile | Décision du dev |

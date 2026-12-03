@@ -34,6 +34,7 @@ Monolithe modulaire NestJS, hexagonal **là où un remplacement est prévu**, DD
 - Un port parle **métier** : aucun type de bibliothèque (`Anthropic.*`, Chroma, Prisma) dans sa signature.
 - Un seul adaptateur par port en V1. Chaque port a un faux (*fake*) pour les tests.
 - Le port est déclaré comme interface + jeton d'injection (`export const LLM_PROVIDER = Symbol('LlmProvider')`).
+- **Un port utilisé par plusieurs processus** (API, serveur MCP, indexeur) vit dans un package (`packages/vector-store` : interface, adaptateur et faux) ; chaque module NestJS qui l'utilise déclare son propre jeton d'injection.
 
 ## Partage de code
 

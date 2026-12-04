@@ -48,19 +48,21 @@
 
 <!-- ===================== Frame 1 : succès ===================== -->
 <section class="frame-wrap">
-  <h2 class="frame-label">E7b — Aperçu du plan · <small>succès (plan valide)</small></h2>
+  <h2 class="frame-label">E7b — Aperçu du plan · <small>succès (règles respectées, à valider)</small></h2>
   <div class="frame">
     <div class="shell" data-active="demande" data-title="Aperçu du plan">
       <div class="page-head">
         <div class="row"><h1 class="h-title">Répéter des instructions avec des boucles</h1><span class="grow"></span><div class="actions">
-          <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button>
-          <button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">refresh</span>Régénérer</button>
+          <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">task_alt</span>Valider le plan</button>
+          <button class="btn btn-stroked" disabled data-mat="mat-stroked-button [disabled]"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button>
+          <button class="btn btn-text" data-mat="mat-button"><span class="mi s20">refresh</span>Régénérer</button>
           <button class="btn btn-text" data-mat="mat-button"><span class="mi s20">tune</span>Modifier les paramètres</button>
         </div></div>
         <div class="chips">
             <span class="muted">Reconversion, groupe discret · profil v3 · 2 jours · 4 h de théorie</span>
-            <span class="chip ok" data-mat="mat-chip"><span class="mi">check_circle</span>Valide</span>
+            <span class="chip ok" data-mat="mat-chip"><span class="mi">check_circle</span>Règles respectées</span>
             <span class="chip" data-mat="mat-chip">1 tentative</span>
+            <span class="chip warn" data-mat="mat-chip"><span class="mi">pending</span>À valider</span>
           </div>
       </div>
       <div class="layout">
@@ -130,7 +132,7 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">Le plan respecte les préférences du formateur (journée 420 min, théorie 45 min max, pause toutes les 90 min). Les textes générés (fil conducteur, rappels, titres de blocs) sont affichés en texte brut. L'icône <span class="mi s18">route</span> marque un rappel du fil conducteur ; son texte apparaît au survol (<code>matTooltip</code>). Les types de bloc viennent de <code>LessonBlock.kind</code> ; les blocs ACTIVITY (activité imposée) s'afficheraient avec une puce « Activité ».</p>
+  <p class="frame-note">Le plan respecte les préférences du formateur (journée 420 min, théorie 45 min max, pause toutes les 90 min). « Règles respectées » vient de la validation déterministe ; « À valider » attend la relecture du formateur, seule à débloquer l'export. Les textes générés (fil conducteur, rappels, titres de blocs) sont affichés en texte brut. L'icône <span class="mi s18">route</span> marque un rappel du fil conducteur ; son texte apparaît au survol (<code>matTooltip</code>). Les types de bloc viennent de <code>LessonBlock.kind</code> ; les blocs ACTIVITY (activité imposée) s'afficheraient avec une puce « Activité ».</p>
 </section>
 
 <!-- ===================== Frame 2 : erreur après 3 tentatives ===================== -->
@@ -140,7 +142,8 @@
     <div class="shell" data-active="demande" data-title="Aperçu du plan">
       <div class="page-head">
         <div class="row"><h1 class="h-title">Répéter des instructions avec des boucles</h1><span class="grow"></span><div class="actions">
-          <button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button>
+          <button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">task_alt</span>Valider le plan</button>
+          <button class="btn btn-stroked" disabled data-mat="mat-stroked-button [disabled]"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button>
           <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">refresh</span>Régénérer</button>
           <button class="btn btn-text" data-mat="mat-button"><span class="mi s20">tune</span>Modifier les paramètres</button>
         </div></div>
@@ -241,7 +244,8 @@
     <div class="shell" data-active="demande" data-title="Aperçu du plan">
       <div class="page-head">
         <div class="row"><h1 class="h-title">Répéter des instructions avec des boucles</h1><span class="grow"></span><div class="actions">
-          <button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button>
+          <button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">task_alt</span>Valider le plan</button>
+          <button class="btn btn-stroked" disabled data-mat="mat-stroked-button [disabled]"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button>
           <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">refresh</span>Régénérer</button>
           <button class="btn btn-text" data-mat="mat-button"><span class="mi s20">tune</span>Modifier les paramètres</button>
         </div></div>
@@ -337,19 +341,20 @@
 
 <!-- ===================== Frame 4 : export PDF lancé ===================== -->
 <section class="frame-wrap">
-  <h2 class="frame-label">E7b — Aperçu du plan · <small>export PDF lancé</small></h2>
+  <h2 class="frame-label">E7b — Aperçu du plan · <small>validé par le formateur, export PDF lancé</small></h2>
   <div class="frame">
     <div class="shell" data-active="demande" data-title="Aperçu du plan">
       <div class="page-head">
         <div class="row"><h1 class="h-title">Répéter des instructions avec des boucles</h1><span class="grow"></span><div class="actions">
           <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button>
-          <button class="btn btn-stroked"><span class="mi s20">refresh</span>Régénérer</button>
+          <button class="btn btn-text"><span class="mi s20">refresh</span>Régénérer</button>
           <button class="btn btn-text"><span class="mi s20">tune</span>Modifier les paramètres</button>
         </div></div>
         <div class="chips">
             <span class="muted">Reconversion, groupe discret · profil v3 · 2 jours · 4 h de théorie</span>
-            <span class="chip ok"><span class="mi">check_circle</span>Valide</span>
+            <span class="chip ok"><span class="mi">check_circle</span>Règles respectées</span>
             <span class="chip">1 tentative</span>
+            <span class="chip ok" data-mat="mat-chip"><span class="mi">task_alt</span>Validé par vous le 04/12/2026</span>
           </div>
       </div>
       <div class="layout">
@@ -420,7 +425,7 @@
     </div>
     <div class="snackbar" data-mat="MatSnackBar"><span>PDF exporté : plan-boucles-reconversion.pdf</span><button class="btn btn-text" data-mat="mat-button (action)">Ouvrir</button></div>
   </div>
-  <p class="frame-note">Le PDF est rendu côté serveur (Puppeteer, HTML interne uniquement) puis téléchargé ; la snack-bar confirme l'export. Le nom de fichier ne contient aucun nom d'apprenant.</p>
+  <p class="frame-note">L'export n'est possible qu'après « Valider le plan » (règle commune à toutes les générations) ; régénérer ou modifier les paramètres remet le plan « à valider ». Le PDF est rendu côté serveur (Puppeteer, HTML interne uniquement, JavaScript désactivé, réseau bloqué) puis téléchargé ; la snack-bar confirme l'export. Le nom de fichier ne contient aucun nom d'apprenant.</p>
 </section>
 
 <script src="shell.js"></script>

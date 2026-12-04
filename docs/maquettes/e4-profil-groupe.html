@@ -51,8 +51,8 @@
       </div>
 
       <div class="dense" style="display:grid;grid-template-columns:1fr 1fr 220px;gap:16px;align-items:start">
-        <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Préremplir depuis un groupe type</label><span class="value" data-mat="mat-select">Reconversion, groupe discret</span><span class="mi suffix">arrow_drop_down</span></div><span class="hint" data-mat="mat-hint">Indicatif : ajustez ensuite les valeurs.</span></div>
-        <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Formation</label><span class="value" data-mat="mat-select">DEV · Développeur d'applications</span><span class="mi suffix">arrow_drop_down</span></div></div>
+        <div class="choice"><span class="choice-label">Formation</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV · Développeur d'applications</span></div></div>
+        <div class="choice"><span class="choice-label">Préremplir depuis un groupe type</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Reconversion, groupe discret</span><span class="chip" data-mat="mat-chip-option">Jeunes motivés, déjà initiés</span></div><span class="hint" style="padding:0" data-mat="mat-hint">Indicatif : ajustez ensuite les valeurs.</span></div>
         <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Nombre d'apprenants</label><span class="value" data-mat="input matInput type=number">12</span></div><span class="hint" data-mat="mat-hint">5 minimum.</span></div>
       </div>
 
@@ -75,9 +75,10 @@
             <div class="p-section-head"><h2 class="h-section">Sources du profil</h2></div>
             <div class="chips" data-mat="mat-chip-listbox multiple">
               <span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Formateur</span>
-              <span class="chip" data-mat="mat-chip-option">Questionnaire apprenant (bonus)</span>
+              <span class="chip" data-mat="mat-chip-option">Questionnaire apprenant</span>
               <span class="chip disabled" data-mat="mat-chip-option disabled">Test d'entrée (V2)</span>
             </div>
+            <div class="row" style="gap:8px"><button class="btn btn-text" data-mat="mat-button"><span class="mi s20">download</span>Obtenir le questionnaire</button><button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">upload_file</span>Importer les réponses</button></div>
           </div>
         </div>
 
@@ -98,7 +99,7 @@
           </div>
           <div class="p-section">
             <div class="p-section-head"><h2 class="h-section">Soft skills</h2><span class="small muted">auto-déclarées, indicatives</span></div>
-            <div class="chips" data-mat="mat-chip-listbox multiple"><span class="chip" data-mat="mat-chip-option">Expression orale</span><span class="chip" data-mat="mat-chip-option">Expression écrite</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Écoute active</span><span class="chip" data-mat="mat-chip-option">Argumentation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Travail d'équipe</span><span class="chip" data-mat="mat-chip-option">Partage de connaissances</span><span class="chip" data-mat="mat-chip-option">Gestion des conflits</span><span class="chip" data-mat="mat-chip-option">Leadership</span><span class="chip" data-mat="mat-chip-option">Autonomie</span><span class="chip" data-mat="mat-chip-option">Organisation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Rigueur</span><span class="chip" data-mat="mat-chip-option">Résolution de problèmes</span><span class="chip" data-mat="mat-chip-option">Esprit d'analyse</span><span class="chip" data-mat="mat-chip-option">Créativité</span><span class="chip" data-mat="mat-chip-option">Adaptabilité</span><span class="chip" data-mat="mat-chip-option">Curiosité</span><span class="chip" data-mat="mat-chip-option">Gestion du stress</span><span class="chip" data-mat="mat-chip-option">Ouverture aux retours</span></div>
+            <div class="field" style="max-width:520px"><div class="field-box" data-mat="mat-form-field appearance=outline + mat-select multiple (cases à cocher)"><label>Soft skills déclarées</label><span class="value">Écoute active, Travail d'équipe, Rigueur</span><span class="mi suffix">arrow_drop_down</span></div></div>
             <div class="row" style="gap:20px;flex-wrap:wrap"><span class="small muted">Personnes qui la déclarent :</span><div class="row" style="gap:8px"><span class="small">Écoute active</span><input class="cell" value="5" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div><div class="row" style="gap:8px"><span class="small">Travail d'équipe</span><input class="cell" value="6" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div><div class="row" style="gap:8px"><span class="small">Rigueur</span><input class="cell" value="4" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div></div>
             <span class="hint" style="padding:0" data-mat="mat-hint">Déclarée par moins de 2 personnes : ne la cochez pas.</span>
           </div>
@@ -112,7 +113,7 @@
       <div class="alert" data-mat="bandeau d'information (local)" style="padding:10px 16px"><span class="mi">history</span><div>Modifier le profil crée la version 4 ; les plans faits sur la v3 seront signalés.</div></div>
     </div>
   </div>
-  <p class="frame-note">Préremplissage par le persona « Reconversion, groupe discret » (12 apprenants). Tout est en valeurs fermées : listes, nombres, chips, bascules. Le persona est indicatif et n'est pas une source (ADR-0003).</p>
+  <p class="frame-note">Préremplissage par le persona « Reconversion, groupe discret » (12 apprenants). Tout est en valeurs fermées : listes, nombres, chips, bascules. Le persona est indicatif et n'est pas une source (ADR-0003). Règle d'affichage : 6 options au plus → chips ou bascules (formation, groupe type, sources, participation) ; plus de 6 → liste déroulante (secteurs, compétences), à cases à cocher si le choix est multiple (18 soft skills). Les groupes types proposés sont ceux de la formation choisie. Le questionnaire apprenant passe en V1 : « Obtenir le questionnaire » fournit le modèle à faire remplir, « Importer les réponses » l'agrège en mémoire (seuil de 2, aucune réponse individuelle conservée).</p>
 </section>
 
 <section class="frame-wrap">
@@ -132,8 +133,8 @@
       </div>
 
       <div class="dense" style="display:grid;grid-template-columns:1fr 1fr 220px;gap:16px;align-items:start">
-        <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Préremplir depuis un groupe type</label><span class="value" data-mat="mat-select">Reconversion, groupe discret</span><span class="mi suffix">arrow_drop_down</span></div><span class="hint" data-mat="mat-hint">Indicatif : ajustez ensuite les valeurs.</span></div>
-        <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Formation</label><span class="value" data-mat="mat-select">DEV · Développeur d'applications</span><span class="mi suffix">arrow_drop_down</span></div></div>
+        <div class="choice"><span class="choice-label">Formation</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV · Développeur d'applications</span></div></div>
+        <div class="choice"><span class="choice-label">Préremplir depuis un groupe type</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Reconversion, groupe discret</span><span class="chip" data-mat="mat-chip-option">Jeunes motivés, déjà initiés</span></div><span class="hint" style="padding:0" data-mat="mat-hint">Indicatif : ajustez ensuite les valeurs.</span></div>
         <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Nombre d'apprenants</label><span class="value" data-mat="input matInput type=number">12</span></div><span class="hint" data-mat="mat-hint">5 minimum.</span></div>
       </div>
 
@@ -156,9 +157,10 @@
             <div class="p-section-head"><h2 class="h-section">Sources du profil</h2></div>
             <div class="chips" data-mat="mat-chip-listbox multiple">
               <span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Formateur</span>
-              <span class="chip" data-mat="mat-chip-option">Questionnaire apprenant (bonus)</span>
+              <span class="chip" data-mat="mat-chip-option">Questionnaire apprenant</span>
               <span class="chip disabled" data-mat="mat-chip-option disabled">Test d'entrée (V2)</span>
             </div>
+            <div class="row" style="gap:8px"><button class="btn btn-text" data-mat="mat-button"><span class="mi s20">download</span>Obtenir le questionnaire</button><button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">upload_file</span>Importer les réponses</button></div>
           </div>
         </div>
 
@@ -179,7 +181,7 @@
           </div>
           <div class="p-section">
             <div class="p-section-head"><h2 class="h-section">Soft skills</h2><span class="small muted">auto-déclarées, indicatives</span></div>
-            <div class="chips" data-mat="mat-chip-listbox multiple"><span class="chip" data-mat="mat-chip-option">Expression orale</span><span class="chip" data-mat="mat-chip-option">Expression écrite</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Écoute active</span><span class="chip" data-mat="mat-chip-option">Argumentation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Travail d'équipe</span><span class="chip" data-mat="mat-chip-option">Partage de connaissances</span><span class="chip" data-mat="mat-chip-option">Gestion des conflits</span><span class="chip" data-mat="mat-chip-option">Leadership</span><span class="chip" data-mat="mat-chip-option">Autonomie</span><span class="chip" data-mat="mat-chip-option">Organisation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Rigueur</span><span class="chip" data-mat="mat-chip-option">Résolution de problèmes</span><span class="chip" data-mat="mat-chip-option">Esprit d'analyse</span><span class="chip" data-mat="mat-chip-option">Créativité</span><span class="chip" data-mat="mat-chip-option">Adaptabilité</span><span class="chip" data-mat="mat-chip-option">Curiosité</span><span class="chip" data-mat="mat-chip-option">Gestion du stress</span><span class="chip" data-mat="mat-chip-option">Ouverture aux retours</span></div>
+            <div class="field" style="max-width:520px"><div class="field-box" data-mat="mat-form-field appearance=outline + mat-select multiple (cases à cocher)"><label>Soft skills déclarées</label><span class="value">Écoute active, Travail d'équipe, Rigueur</span><span class="mi suffix">arrow_drop_down</span></div></div>
             <div class="row" style="gap:20px;flex-wrap:wrap"><span class="small muted">Personnes qui la déclarent :</span><div class="row" style="gap:8px"><span class="small">Écoute active</span><input class="cell" value="5" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div><div class="row" style="gap:8px"><span class="small">Travail d'équipe</span><input class="cell" value="6" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div><div class="row" style="gap:8px"><span class="small">Rigueur</span><input class="cell" value="4" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div></div>
             <span class="hint" style="padding:0" data-mat="mat-hint">Déclarée par moins de 2 personnes : ne la cochez pas.</span>
           </div>
@@ -213,8 +215,8 @@
       </div>
 
       <div class="dense" style="display:grid;grid-template-columns:1fr 1fr 220px;gap:16px;align-items:start">
-        <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Préremplir depuis un groupe type</label><span class="value" data-mat="mat-select">Reconversion, groupe discret</span><span class="mi suffix">arrow_drop_down</span></div><span class="hint" data-mat="mat-hint">Indicatif : ajustez ensuite les valeurs.</span></div>
-        <div class="field"><div class="field-box" data-mat="mat-form-field appearance=outline"><label>Formation</label><span class="value" data-mat="mat-select">DEV · Développeur d'applications</span><span class="mi suffix">arrow_drop_down</span></div></div>
+        <div class="choice"><span class="choice-label">Formation</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV · Développeur d'applications</span></div></div>
+        <div class="choice"><span class="choice-label">Préremplir depuis un groupe type</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Reconversion, groupe discret</span><span class="chip" data-mat="mat-chip-option">Jeunes motivés, déjà initiés</span></div><span class="hint" style="padding:0" data-mat="mat-hint">Indicatif : ajustez ensuite les valeurs.</span></div>
         <div class="field"><div class="field-box invalid" data-mat="mat-form-field appearance=outline"><label>Nombre d'apprenants</label><span class="value" data-mat="input matInput type=number">4</span></div><span class="error-text" data-mat="mat-error">Au moins 5 apprenants : en dessous, le profil décrirait des personnes.</span></div>
       </div>
 
@@ -237,9 +239,10 @@
             <div class="p-section-head"><h2 class="h-section">Sources du profil</h2></div>
             <div class="chips" data-mat="mat-chip-listbox multiple">
               <span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Formateur</span>
-              <span class="chip" data-mat="mat-chip-option">Questionnaire apprenant (bonus)</span>
+              <span class="chip" data-mat="mat-chip-option">Questionnaire apprenant</span>
               <span class="chip disabled" data-mat="mat-chip-option disabled">Test d'entrée (V2)</span>
             </div>
+            <div class="row" style="gap:8px"><button class="btn btn-text" data-mat="mat-button"><span class="mi s20">download</span>Obtenir le questionnaire</button><button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">upload_file</span>Importer les réponses</button></div>
           </div>
         </div>
 
@@ -260,7 +263,7 @@
           </div>
           <div class="p-section">
             <div class="p-section-head"><h2 class="h-section">Soft skills</h2><span class="small muted">auto-déclarées, indicatives</span></div>
-            <div class="chips" data-mat="mat-chip-listbox multiple"><span class="chip" data-mat="mat-chip-option">Expression orale</span><span class="chip" data-mat="mat-chip-option">Expression écrite</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Écoute active</span><span class="chip" data-mat="mat-chip-option">Argumentation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Travail d'équipe</span><span class="chip" data-mat="mat-chip-option">Partage de connaissances</span><span class="chip" data-mat="mat-chip-option">Gestion des conflits</span><span class="chip" data-mat="mat-chip-option">Leadership</span><span class="chip" data-mat="mat-chip-option">Autonomie</span><span class="chip" data-mat="mat-chip-option">Organisation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Rigueur</span><span class="chip" data-mat="mat-chip-option">Résolution de problèmes</span><span class="chip" data-mat="mat-chip-option">Esprit d'analyse</span><span class="chip" data-mat="mat-chip-option">Créativité</span><span class="chip" data-mat="mat-chip-option">Adaptabilité</span><span class="chip" data-mat="mat-chip-option">Curiosité</span><span class="chip" data-mat="mat-chip-option">Gestion du stress</span><span class="chip" data-mat="mat-chip-option">Ouverture aux retours</span></div>
+            <div class="field" style="max-width:520px"><div class="field-box" data-mat="mat-form-field appearance=outline + mat-select multiple (cases à cocher)"><label>Soft skills déclarées</label><span class="value">Écoute active, Travail d'équipe, Rigueur</span><span class="mi suffix">arrow_drop_down</span></div></div>
             <div class="row" style="gap:20px;flex-wrap:wrap"><span class="small muted">Personnes qui la déclarent :</span><div class="row" style="gap:8px"><span class="small">Écoute active</span><input class="cell" value="5" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div><div class="row" style="gap:8px"><span class="small">Travail d'équipe</span><input class="cell" value="6" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div><div class="row" style="gap:8px"><span class="small">Rigueur</span><input class="cell" value="4" data-mat="input matInput type=number" style="width:52px;height:32px;border:1px solid var(--outline);border-radius:6px;font:inherit;text-align:right;padding:0 8px;color:inherit"></div></div>
             <span class="hint" style="padding:0" data-mat="mat-hint">Déclarée par moins de 2 personnes : ne la cochez pas.</span>
           </div>

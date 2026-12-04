@@ -1,0 +1,217 @@
+{
+  "id": "dev-angular-directives",
+  "title": "Les directives Angular",
+  "trainingCode": "DEV",
+  "module": "Angular",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-ANGULAR-DIRECTIVES"],
+  "prerequisiteCompetencies": [
+    "DEV-ANGULAR-TEMPLATES",
+    "DEV-ANGULAR-COMPONENTS",
+    "DEV-ANGULAR-SIGNALS"
+  ],
+  "objectives": [
+    "Choisir entre un composant, une directive d'attribut et une directive structurelle",
+    "Écrire une directive d'attribut avec host, des inputs et un output",
+    "Écrire une directive structurelle réactive et utiliser la syntaxe abrégée *",
+    "Composer des comportements avec hostDirectives",
+    "Optimiser le chargement des images avec NgOptimizedImage"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-directives",
+      "kind": "INTRODUCTION",
+      "title": "Pourquoi des directives ?",
+      "content": "Une **directive** ajoute un comportement à un élément existant, sans lui donner de template. Un même comportement (donner le focus, afficher une infobulle, surligner au survol) peut ainsi s'appliquer à n'importe quel élément ou composant, y compris un composant qu'on n'a pas écrit.\n\nCe support suit le chapitre « Directives » de la documentation officielle (angular.dev, Angular 22) :\n- les trois familles : composants, directives d'attribut, directives structurelles ;\n- écrire une directive d'attribut ;\n- écrire une directive structurelle et sa syntaxe abrégée `*` ;\n- composer des directives avec `hostDirectives` ;\n- optimiser les images avec `NgOptimizedImage`.\n\nPrérequis : les composants (`input`, `host`) et les templates (`ng-template`, variables).",
+      "competencyCodes": [
+        "DEV-ANGULAR-DIRECTIVES",
+        "DEV-ANGULAR-COMPONENTS",
+        "DEV-ANGULAR-TEMPLATES"
+      ]
+    },
+    {
+      "id": "concept-directive-kinds",
+      "kind": "CONCEPT",
+      "title": "Trois familles de directives",
+      "notion": "types de directives",
+      "content": "| Famille | Rôle | Exemple |\n|---|---|---|\n| Composant | directive **avec** un template | `<app-training-card>` |\n| Directive d'attribut | change l'apparence ou le comportement d'un élément | `<input appAutoFocus>` |\n| Directive structurelle | ajoute ou retire des éléments du DOM | `<p *appHasRole=\"'admin'\">` |\n\nQuand choisir une directive plutôt qu'un composant ?\n- **Directive** : le comportement est réutilisable sur des éléments existants (focus, infobulle, surlignage), il lit ou écrit les attributs, classes ou événements de l'élément, ou il s'ajoute à un composant d'une bibliothèque.\n- **Composant** : il faut produire son propre HTML.\n\nUne directive se déclare avec `@Directive` (de `@angular/core`). Comme un composant, elle est autonome par défaut et s'importe dans le tableau `imports` du composant qui l'utilise.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES"]
+    },
+    {
+      "id": "concept-attribute-directive",
+      "kind": "CONCEPT",
+      "title": "Écrire une directive d'attribut",
+      "notion": "directive d'attribut",
+      "content": "```ts\nimport { Directive, signal } from '@angular/core';\n\n@Directive({\n  selector: '[appHighlight]',\n  host: {\n    '(mouseenter)': 'isHovered.set(true)',\n    '(mouseleave)': 'isHovered.set(false)',\n    '[style.background-color]': 'isHovered() ? \"lightyellow\" : null',\n  },\n})\nexport class Highlight {\n  protected readonly isHovered = signal(false);\n}\n```\n\n```html\n<p appHighlight>Survolez-moi</p>\n```\n\n- Le sélecteur est un **sélecteur d'attribut**, entre crochets, avec un préfixe (`app`). Les espaces de noms (`app:highlight`) ne sont pas acceptés.\n- `host` déclare les écouteurs et les liaisons sur l'élément qui porte la directive, exactement comme pour un composant.\n- L'état interne est un signal : la liaison de style se met à jour toute seule.\n\n`ng generate directive highlight` crée la directive et son fichier de test.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-directive-inputs",
+      "kind": "CONCEPT",
+      "title": "Configurer une directive avec des inputs",
+      "notion": "input de directive",
+      "content": "Une directive reçoit des valeurs par `input()`, comme un composant. Si l'input porte **le même nom que le sélecteur**, une seule liaison applique la directive et lui donne sa valeur :\n\n```ts\n@Directive({\n  selector: '[appHighlight]',\n  host: { '[style.background-color]': 'isHovered() ? color() : null', /* ... */ },\n})\nexport class Highlight {\n  readonly appHighlight = input('');\n  readonly defaultColor = input('');\n  protected readonly isHovered = signal(false);\n  protected readonly color = computed(\n    () => this.appHighlight() || this.defaultColor() || 'yellow',\n  );\n}\n```\n\n```html\n<p [appHighlight]=\"favoriteColor()\">…</p>\n<p appHighlight defaultColor=\"violet\">…</p>\n```\n\nUne valeur fixe de type texte s'écrit sans crochets : `defaultColor=\"violet\"`.\n\nL'attribut `ngNonBindable` désactive l'interprétation Angular (interpolations, liaisons, directives) **dans les enfants** de l'élément : `{{ 1 + 1 }}` s'y affiche tel quel. La directive posée sur l'élément lui-même fonctionne toujours.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-directive-element-access",
+      "kind": "CONCEPT",
+      "title": "Accéder à l'élément hôte",
+      "notion": "ElementRef dans une directive",
+      "content": "Quand `host` ne suffit pas, une directive peut injecter l'élément sur lequel elle est posée :\n\n```ts\n@Directive({ selector: '[appAutoFocus]' })\nexport class AutoFocus {\n  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);\n\n  constructor() {\n    afterNextRender(() => this.element.nativeElement.focus());\n  }\n}\n```\n\nRègles, reprises du chapitre Composants :\n- préférer `host` pour les classes, styles, attributs et événements : c'est déclaratif et compatible avec le rendu serveur ;\n- réserver `ElementRef` aux appels que le template ne sait pas faire (`focus()`, mesure, observateurs) ;\n- toucher le DOM dans `afterNextRender` ou `afterEveryRender`, jamais dans le constructeur ni dans `ngOnInit` ;\n- ne jamais écrire dans `innerHTML`.\n\n`exportAs` rend la directive accessible depuis le template :\n\n```ts\n@Directive({ selector: '[appToggle]', exportAs: 'appToggle' })\n```\n\n```html\n<div appToggle #t=\"appToggle\">…</div>\n<button (click)=\"t.toggle()\">Basculer</button>\n```",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-structural-directive",
+      "kind": "CONCEPT",
+      "title": "Écrire une directive structurelle",
+      "notion": "directive structurelle",
+      "content": "Une directive structurelle décide si, et combien de fois, un fragment de template est affiché. Elle injecte deux objets :\n- `TemplateRef` : le contenu à afficher ;\n- `ViewContainerRef` : l'endroit où l'afficher.\n\n```ts\n@Directive({ selector: '[appHasRole]' })\nexport class HasRole {\n  readonly appHasRole = input.required<string>();\n  private readonly template = inject(TemplateRef);\n  private readonly container = inject(ViewContainerRef);\n  private readonly auth = inject(AuthStore);\n\n  constructor() {\n    effect(() => {\n      this.container.clear();\n      if (this.auth.role() === this.appHasRole()) {\n        this.container.createEmbeddedView(this.template);\n      }\n    });\n  }\n}\n```\n\n`createEmbeddedView(template, contexte)` affiche le fragment ; `clear()` retire tout. Le contexte transmet des valeurs : la clé `$implicit` est celle que reçoit `let x`.\n\nLa documentation est claire : pour afficher selon une condition ou répéter, on utilise `@if`, `@for` et `@switch`. Une directive structurelle sert à un comportement réutilisable que le flux de contrôle ne couvre pas (contrôle d'accès, données venant d'une source externe).",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-structural-shorthand",
+      "kind": "CONCEPT",
+      "title": "La syntaxe abrégée *",
+      "notion": "syntaxe abrégée des directives structurelles",
+      "content": "Une directive structurelle s'applique à un `<ng-template>`. L'astérisque est un raccourci :\n\n```html\n<button *appHasRole=\"'admin'\" class=\"danger\">Supprimer</button>\n```\n\néquivaut à\n\n```html\n<ng-template [appHasRole]=\"'admin'\">\n  <button class=\"danger\">Supprimer</button>\n</ng-template>\n```\n\nSeuls la directive et ses liaisons passent sur le `<ng-template>` ; les autres attributs (`class`) restent sur l'élément.\n\n**Microsyntaxe** : après l'expression principale, des mots-clés deviennent des inputs préfixés par le nom de la directive :\n\n| Écrit | Devient |\n|---|---|\n| `*appSelect=\"let item from source\"` | `let-item` et `[appSelectFrom]=\"source\"` |\n| `*appX=\"exp as value\"` | `[appX]=\"exp\"` et `let-value=\"appX\"` |\n\nD'où des inputs nommés `appSelectFrom`, `appSelectTrackBy`…\n\nUne seule directive `*` par élément. Pour en combiner deux, on en place une sur un `<ng-container>` englobant.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES", "DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "concept-template-type-guards",
+      "kind": "CONCEPT",
+      "title": "Typer le template d'une directive structurelle",
+      "notion": "gardes de type de template",
+      "content": "Sans aide, le compilateur ne connaît pas le type des variables qu'une directive structurelle fournit à son template. Deux méthodes **statiques** l'informent ; elles ne servent qu'à la vérification des types, jamais à l'exécution.\n\n**Typer le contexte** :\n\n```ts\ninterface SelectContext<T> { $implicit: T }\n\nexport class Select<T> {\n  readonly appSelectFrom = input.required<DataSource<T>>();\n\n  static ngTemplateContextGuard<T>(\n    dir: Select<T>,\n    ctx: unknown,\n  ): ctx is SelectContext<T> {\n    return true;\n  }\n}\n```\n\nDans `*appSelect=\"let user from users\"`, `user` a alors le bon type.\n\n**Affiner le type d'un input** : `static ngTemplateGuard_appIfUser(dir: IfUser, expr: User | Robot): expr is User` indique que, dans le fragment, l'expression liée est un `User`. La forme courte `static ngTemplateGuard_appIf: 'binding';` signifie : « dans le fragment, l'expression est vraie », comme le fait `@if`.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES", "DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "concept-host-directives",
+      "kind": "CONCEPT",
+      "title": "Composer avec hostDirectives",
+      "notion": "hostDirectives",
+      "content": "`hostDirectives` applique des directives à un composant (ou à une directive) **depuis sa propre déclaration**, sans que l'utilisateur ait à les écrire dans le template :\n\n```ts\n@Component({\n  selector: 'app-menu',\n  template: `…`,\n  hostDirectives: [\n    Focusable,\n    { directive: MenuBehavior, inputs: ['menuId: id'], outputs: ['menuClosed: closed'] },\n  ],\n})\nexport class Menu {}\n```\n\n```html\n<app-menu id=\"main\" (closed)=\"onClose()\" />\n```\n\n- Par défaut, les inputs et outputs d'une directive hôte **ne sont pas exposés** : il faut les lister dans `inputs` et `outputs`.\n- `'menuId: id'` expose l'input `menuId` sous le nom `id`.\n- Les directives hôtes sont fixées à la compilation : impossible d'en ajouter à l'exécution.\n- Leur `selector` est ignoré ; elles ne peuvent pas être déclarées avec `standalone: false`.\n- Une directive hôte peut elle-même avoir des `hostDirectives`.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES"]
+    },
+    {
+      "id": "concept-host-directives-order",
+      "kind": "CONCEPT",
+      "title": "Ordre d'exécution et injection des directives hôtes",
+      "notion": "ordre des directives hôtes",
+      "content": "Les directives hôtes s'exécutent **avant** leur hôte, à chaque étape :\n1. création de la directive hôte, puis de l'hôte ;\n2. inputs et `ngOnInit` de la directive hôte, puis de l'hôte ;\n3. liaisons `host` de la directive hôte, puis de l'hôte.\n\nComme l'hôte applique ses liaisons en dernier, il peut **remplacer** une liaison définie par une directive hôte (une classe, un attribut `role`).\n\n**Injection** : l'hôte et ses directives hôtes peuvent s'injecter mutuellement :\n\n```ts\nexport class Menu {\n  private readonly behavior = inject(MenuBehavior);\n}\n```\n\nSi les deux fournissent le même jeton dans `providers`, celui de l'hôte l'emporte.\n\n**Doublons** :\n- une directive présente à la fois dans le template et en directive hôte n'est créée qu'une fois ;\n- une directive ajoutée plusieurs fois comme directive hôte est fusionnée en une seule instance. Si deux chemins exposent le même input sous deux noms différents, la compilation échoue (erreur NG8024).",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES"]
+    },
+    {
+      "id": "concept-optimized-image",
+      "kind": "CONCEPT",
+      "title": "Optimiser les images : NgOptimizedImage",
+      "notion": "NgOptimizedImage",
+      "content": "`NgOptimizedImage` (de `@angular/common`, stable depuis Angular 15) applique les bonnes pratiques de chargement d'images. On remplace `src` par `ngSrc` :\n\n```html\n<img ngSrc=\"hero.jpg\" width=\"1200\" height=\"600\" priority alt=\"Salle de formation\" />\n<img ngSrc=\"trainer.jpg\" width=\"200\" height=\"200\" alt=\"Formateur\" />\n```\n\nCe que la directive fait seule :\n- charge les images **en différé** (`loading=\"lazy\"`) par défaut ;\n- génère un `srcset` pour servir une taille adaptée à l'écran ;\n- ajoute un lien `preconnect` vers le domaine des images quand il est connu ;\n- avertit en développement si les dimensions sont fausses ou si l'image principale n'a pas `priority`.\n\n`width` et `height` sont **obligatoires** : ils réservent la place et évitent que la page « saute ». Pour une image de taille fixe, ce sont les dimensions affichées ; pour une image responsive, celles du fichier.\n\n`priority` marque l'image la plus importante du premier écran (l'image LCP) : chargement immédiat, priorité haute et, en rendu serveur, préchargement.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES"]
+    },
+    {
+      "id": "concept-optimized-image-options",
+      "kind": "CONCEPT",
+      "title": "NgOptimizedImage : remplissage, tailles et chargeurs",
+      "notion": "options de NgOptimizedImage",
+      "content": "**`fill`** : l'image remplit son parent, qui doit être positionné (`relative`, `absolute` ou `fixed`). On ne donne alors ni `width` ni `height` ; `object-fit: cover` règle le cadrage.\n\n```html\n<div class=\"banner\" style=\"position: relative; height: 300px\">\n  <img ngSrc=\"banner.jpg\" fill alt=\"\" style=\"object-fit: cover\" />\n</div>\n```\n\n**`sizes`** : pour une image responsive, indique la largeur affichée selon l'écran, par exemple `sizes=\"(max-width: 768px) 100vw, 50vw\"`.\n\n**`placeholder`** : affiche une version floue en basse résolution pendant le chargement. Il demande un chargeur d'images, ou une image en `data:` de moins de 4 Ko.\n\n**Chargeurs** : un chargeur construit l'URL de chaque taille. Angular fournit des chargeurs pour des services d'images (`provideImgixLoader(url)`, `provideCloudinaryLoader`…) ; on peut écrire le sien avec le jeton `IMAGE_LOADER`.\n\nLimites : pas de prise en charge de `background-image` en CSS (on la remplace par un `<img ngSrc fill>` dans un conteneur positionné) ni de la balise `<picture>`.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES"]
+    },
+    {
+      "id": "pitfall-structural-not-reactive",
+      "kind": "PITFALL",
+      "title": "Une directive structurelle qui ne suit pas les changements",
+      "content": "```ts\nexport class HasRole implements OnInit {\n  readonly appHasRole = input.required<string>();\n  // ...\n  ngOnInit() {\n    if (this.auth.role() === this.appHasRole()) {\n      this.container.createEmbeddedView(this.template);\n    }\n  }\n}\n```\n\nLe fragment est affiché (ou non) **une seule fois**. Si l'utilisateur change de rôle, ou si l'input change, rien ne bouge. La documentation le signale pour son propre exemple.\n\nCorrection : décider dans un `effect` qui lit les signaux concernés, et vider le conteneur avant de recréer la vue (voir la section sur l'écriture d'une directive structurelle). C'est un usage légitime d'`effect` : on agit sur le DOM via `ViewContainerRef`, pas sur un autre signal.\n\nPour éviter de recréer la vue à chaque fois, on peut mémoriser si elle est déjà affichée.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-two-structural-directives",
+      "kind": "PITFALL",
+      "title": "Deux directives * sur le même élément",
+      "content": "```html\n<li *ngFor=\"let t of trainings\" *appHasRole=\"'admin'\">…</li>\n```\n\nErreur de compilation : un élément ne peut porter qu'**une seule** directive structurelle en syntaxe abrégée, puisque chacune l'enveloppe dans son propre `<ng-template>`.\n\nCorrections :\n- placer l'une des deux sur un `<ng-container>` englobant, qui n'ajoute aucun élément au DOM ;\n- pour répéter ou afficher selon une condition, utiliser les blocs `@for` et `@if`, qui s'imbriquent librement :\n\n```html\n@for (t of trainings(); track t.code) {\n  <li *appHasRole=\"'admin'\">{{ t.label }}</li>\n}\n```",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES", "DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "pitfall-ngsrc-misuse",
+      "kind": "PITFALL",
+      "title": "Mal utiliser ngSrc",
+      "content": "Trois erreurs fréquentes avec `NgOptimizedImage` :\n\n1. **Garder `src` à côté de `ngSrc`**, ou utiliser `src` seul : le navigateur commence à télécharger avant que la directive ait réglé le chargement différé. Avec la directive, on écrit uniquement `ngSrc`.\n2. **Oublier `width` et `height`** (hors `fill`) : erreur en développement. Sans dimensions, la page saute quand l'image arrive.\n3. **Ne pas marquer l'image principale avec `priority`**, ou au contraire en marquer beaucoup : l'image principale est chargée en différé et s'affiche en retard, ou toutes se disputent la bande passante. Une page n'a en général qu'une ou deux images `priority`.\n\nPour trouver l'image principale (LCP), utiliser le panneau Performance des outils de développement de Chrome, en mode mobile aussi.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES"]
+    },
+    {
+      "id": "pitfall-host-directive-not-exposed",
+      "kind": "PITFALL",
+      "title": "Un input de directive hôte non exposé",
+      "content": "```ts\n@Component({\n  selector: 'app-icon-button',\n  template: `<ng-content />`,\n  hostDirectives: [Tooltip],\n})\nexport class IconButton {}\n```\n\n```html\n<app-icon-button [appTooltip]=\"deleteLabel()\">🗑</app-icon-button>\n```\n\nErreur de compilation : `appTooltip` n'est pas une propriété connue de `app-icon-button`. Les inputs et outputs d'une directive hôte sont **privés par défaut** : la directive est bien appliquée, mais personne ne peut la configurer.\n\nCorrection : les exposer explicitement, avec un alias si besoin.\n\n```ts\nhostDirectives: [{ directive: Tooltip, inputs: ['appTooltip: tooltip'] }],\n```\n\n```html\n<app-icon-button [tooltip]=\"deleteLabel()\">🗑</app-icon-button>\n```\n\nExposer seulement ce dont l'utilisateur du composant a besoin : le reste de la directive reste un détail interne.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES"]
+    },
+    {
+      "id": "ex-highlight-directive",
+      "kind": "EXERCISE",
+      "title": "Surligner au survol",
+      "number": "Ex. NG4.1",
+      "difficulty": 1,
+      "durationMin": 20,
+      "content": "Écrire une directive `appHighlight` qui :\n1. colore le fond de l'élément au survol, et le remet à l'état initial quand la souris sort ;\n2. accepte une couleur : `<p [appHighlight]=\"'lightblue'\">` ;\n3. utilise le jaune si aucune couleur n'est donnée : `<p appHighlight>`.\n\nContrainte : ne pas utiliser `ElementRef`.",
+      "solution": "```ts\n@Directive({\n  selector: '[appHighlight]',\n  host: {\n    '(mouseenter)': 'isHovered.set(true)',\n    '(mouseleave)': 'isHovered.set(false)',\n    '[style.background-color]': 'isHovered() ? (appHighlight() || \"yellow\") : null',\n  },\n})\nexport class Highlight {\n  readonly appHighlight = input('');\n  protected readonly isHovered = signal(false);\n}\n```\n\n`<p appHighlight>` donne la chaîne vide à l'input, d'où le `|| \"yellow\"`. La valeur `null` retire le style.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "ex-click-outside",
+      "kind": "EXERCISE",
+      "title": "Détecter un clic à l'extérieur",
+      "number": "Ex. NG4.2",
+      "difficulty": 2,
+      "durationMin": 25,
+      "content": "Un menu déroulant doit se fermer quand on clique ailleurs dans la page.\n\nÉcrire une directive `appClickOutside` qui émet un output `clickOutside` quand un clic a lieu dans le document **en dehors** de l'élément qui la porte.\n\n```html\n<div class=\"menu\" (appClickOutside)=\"close()\">…</div>\n```\n\nIndice : `host` peut écouter le document.",
+      "solution": "```ts\n@Directive({\n  selector: '[appClickOutside]',\n  host: { '(document:click)': 'onDocumentClick($event)' },\n})\nexport class ClickOutside {\n  readonly appClickOutside = output<void>();\n  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);\n\n  protected onDocumentClick(event: MouseEvent) {\n    if (!this.element.nativeElement.contains(event.target as Node)) {\n      this.appClickOutside.emit();\n    }\n  }\n}\n```\n\nL'output porte le nom du sélecteur : `(appClickOutside)` applique la directive et écoute l'événement en une fois.\n\n`ElementRef` est légitime ici : `contains` est un appel que le template ne sait pas faire.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES"]
+    },
+    {
+      "id": "ex-has-role-directive",
+      "kind": "EXERCISE",
+      "title": "Afficher selon le rôle",
+      "number": "Ex. NG4.3",
+      "difficulty": 3,
+      "durationMin": 40,
+      "content": "Un service `AuthStore` expose un signal `role` de type `'learner' | 'trainer' | 'manager'`.\n\nÉcrire une directive structurelle `appHasRole` qui :\n1. affiche l'élément seulement si le rôle courant fait partie d'une liste : `*appHasRole=\"['trainer', 'manager']\"` ;\n2. se met à jour si le rôle change pendant la session ;\n3. ne recrée pas la vue si elle est déjà affichée.\n\nExpliquer pourquoi `@if` ne suffit pas à réutiliser cette règle dans toute l'application.",
+      "solution": "```ts\n@Directive({ selector: '[appHasRole]' })\nexport class HasRole {\n  readonly appHasRole = input.required<Role[]>();\n  private readonly template = inject(TemplateRef);\n  private readonly container = inject(ViewContainerRef);\n  private readonly auth = inject(AuthStore);\n  private readonly allowed = computed(() => this.appHasRole().includes(this.auth.role()));\n  private isShown = false;\n\n  constructor() {\n    effect(() => {\n      if (this.allowed() && !this.isShown) {\n        this.container.createEmbeddedView(this.template);\n        this.isShown = true;\n      } else if (!this.allowed() && this.isShown) {\n        this.container.clear();\n        this.isShown = false;\n      }\n    });\n  }\n}\n```\n\nAvec `@if`, chaque composant devrait injecter `AuthStore` et répéter la condition. La directive centralise la règle.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "ex-host-directives-button",
+      "kind": "EXERCISE",
+      "title": "Composer un bouton",
+      "number": "Ex. NG4.4",
+      "difficulty": 2,
+      "durationMin": 25,
+      "content": "On dispose de deux directives :\n- `Tooltip` (sélecteur `[appTooltip]`), avec un input `appTooltip` : le texte de l'infobulle ;\n- `Ripple` (sélecteur `[appRipple]`), sans input : un effet visuel au clic.\n\nÉcrire un composant `IconButton` (`<app-icon-button>`) qui :\n1. a toujours l'effet `Ripple`, sans que l'utilisateur l'écrive ;\n2. accepte un texte d'infobulle sous le nom `label` ;\n3. porte `role=\"button\"` et `tabindex=\"0\"` sur son élément hôte.",
+      "solution": "```ts\n@Component({\n  selector: 'app-icon-button',\n  template: `<ng-content />`,\n  hostDirectives: [\n    Ripple,\n    { directive: Tooltip, inputs: ['appTooltip: label'] },\n  ],\n  host: { role: 'button', tabindex: '0' },\n})\nexport class IconButton {}\n```\n\n```html\n<app-icon-button label=\"Supprimer\">🗑</app-icon-button>\n```\n\n`Ripple` n'expose rien, donc il n'a besoin d'aucune configuration. L'input de `Tooltip` doit être exposé, sinon `label` serait inconnu.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES"]
+    },
+    {
+      "id": "convention-directive-naming",
+      "kind": "CONVENTION",
+      "title": "Nommer les directives",
+      "content": "- Sélecteur d'attribut en camelCase avec le préfixe `app` : `[appHighlight]`, `[appHasRole]`.\n- Classe au nom du comportement, sans suffixe `Directive` : `Highlight`, `HasRole`. Fichier en kebab-case : `has-role.ts`.\n- L'input principal porte le nom du sélecteur, pour qu'une seule liaison suffise : `[appHighlight]=\"color\"`.\n- Les inputs secondaires d'une directive structurelle sont préfixés par son nom : `appSelectFrom`.\n- `exportAs` reprend le nom du sélecteur : `exportAs: 'appToggle'`.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES"]
+    },
+    {
+      "id": "convention-directive-usage",
+      "kind": "CONVENTION",
+      "title": "Quand écrire une directive",
+      "content": "- Un comportement réutilisé sur au moins deux éléments différents devient une directive ; utilisé une seule fois, il reste dans le composant.\n- `host` d'abord ; `ElementRef` uniquement pour un appel DOM que le template ne sait pas faire.\n- Jamais de directive structurelle pour remplacer `@if` ou `@for` ; seulement pour une règle transverse (rôle, fonctionnalité activée).\n- Toute directive structurelle qui expose des variables de template fournit `ngTemplateContextGuard`.\n- Un composant de bibliothèque interne compose ses comportements avec `hostDirectives` plutôt qu'avec l'héritage.\n- Toutes les images de contenu passent par `ngSrc` ; une seule image `priority` par page.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES"]
+    },
+    {
+      "id": "summary-directives",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- Directive = comportement sans template, déclarée avec `@Directive` et un sélecteur d'attribut `[appX]`.\n- Directive d'attribut : `host` pour les événements et liaisons, `input()` pour la configuration, `ElementRef` en dernier recours.\n- Directive structurelle : `TemplateRef` + `ViewContainerRef`, `createEmbeddedView` et `clear` ; réactive grâce à un `effect`. Pour les cas courants : `@if`, `@for`, `@switch`.\n- `*` est un raccourci vers `<ng-template>` ; une seule directive `*` par élément.\n- `ngTemplateContextGuard` et `ngTemplateGuard_` typent le template.\n- `hostDirectives` compose des directives ; leurs inputs et outputs doivent être exposés explicitement ; elles s'exécutent avant l'hôte.\n- `NgOptimizedImage` : `ngSrc`, `width` et `height` obligatoires, `priority` pour l'image principale, `fill` pour remplir un conteneur.",
+      "competencyCodes": ["DEV-ANGULAR-DIRECTIVES", "DEV-ANGULAR-SIGNALS"]
+    }
+  ]
+}

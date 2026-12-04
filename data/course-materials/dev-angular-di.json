@@ -1,0 +1,217 @@
+{
+  "id": "dev-angular-di",
+  "title": "L'injection de dépendances Angular",
+  "trainingCode": "DEV",
+  "module": "Angular",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-ANGULAR-DI"],
+  "prerequisiteCompetencies": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-SIGNALS"],
+  "objectives": [
+    "Créer un service partagé avec @Service et l'injecter avec inject()",
+    "Fournir une valeur avec un InjectionToken et les différentes formes de fournisseurs",
+    "Choisir le niveau de fourniture : racine, application, route ou composant",
+    "Expliquer la recherche dans la hiérarchie des injecteurs et utiliser les options de inject()",
+    "Diagnostiquer les erreurs NG0203, NG0201 et NG0200"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-di",
+      "kind": "INTRODUCTION",
+      "title": "Pourquoi l'injection de dépendances ?",
+      "content": "Un composant a besoin d'autres objets : un service qui appelle l'API, un journal, la configuration. S'il les crée lui-même avec `new`, il devient difficile à tester (impossible de remplacer l'API par une fausse) et chaque composant a sa propre copie.\n\nAvec l'**injection de dépendances** (DI), le composant **demande** ce dont il a besoin, et Angular le lui **fournit**. Angular décide quelle instance donner : la même pour toute l'application, une par composant, ou une version de test.\n\nCe support suit le chapitre « Dependency Injection » de la documentation officielle (angular.dev, Angular 22) :\n- créer et utiliser des services ;\n- les jetons et les différentes façons de fournir une valeur ;\n- le contexte d'injection ;\n- la hiérarchie des injecteurs et les options de `inject()` ;\n- le chargement différé d'un service ;\n- les erreurs les plus fréquentes et leur diagnostic.",
+      "competencyCodes": ["DEV-ANGULAR-DI", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-di-principle",
+      "kind": "CONCEPT",
+      "title": "Fournir et injecter",
+      "notion": "principe de l'injection de dépendances",
+      "content": "L'injection de dépendances repose sur deux gestes :\n- **fournir** : déclarer qu'une valeur est disponible, et comment la créer ;\n- **injecter** : la demander là où on en a besoin, avec `inject()`.\n\n```ts\n@Service()\nexport class AnalyticsLogger {\n  track(category: string, value: string) {\n    console.log(category, value);\n  }\n}\n\n@Component({ selector: 'app-navbar', template: `…` })\nexport class Navbar {\n  private readonly router = inject(Router);\n  private readonly analytics = inject(AnalyticsLogger);\n\n  goHome() {\n    this.analytics.track('navigation', 'home');\n    this.router.navigate(['/']);\n  }\n}\n```\n\nLa valeur fournie peut être n'importe quoi : une classe de service, un objet de configuration, une fonction.\n\n`inject` s'importe depuis `@angular/core`. Il fonctionne dans un composant, une directive, un service, un pipe, et dans les fonctions comme les guards du routeur.",
+      "competencyCodes": ["DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-service-decorator",
+      "kind": "CONCEPT",
+      "title": "Créer un service avec @Service",
+      "notion": "@Service",
+      "content": "Un **service** est une classe qui regroupe une logique ou un état partagé. En Angular 22, la documentation recommande le décorateur `@Service()` pour la plupart des services :\n\n```ts\nimport { Service, signal } from '@angular/core';\n\n@Service()\nexport class NotificationStore {\n  private readonly _messages = signal<string[]>([]);\n  readonly messages = this._messages.asReadonly();\n\n  push(message: string) {\n    this._messages.update((list) => [...list, message]);\n  }\n}\n```\n\nUn service `@Service()` est :\n- **fourni à la racine** automatiquement : une seule instance (singleton) pour toute l'application ;\n- **éliminable du bundle** (tree-shakable) : s'il n'est jamais injecté, son code n'est pas livré.\n\n`ng generate service notification-store` crée le fichier.\n\nSes dépendances s'obtiennent **uniquement** par `inject()` dans les propriétés ; `@Service` ne gère pas l'injection par le constructeur.",
+      "competencyCodes": ["DEV-ANGULAR-DI", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-service-vs-injectable",
+      "kind": "CONCEPT",
+      "title": "@Service ou @Injectable ?",
+      "notion": "@Injectable",
+      "content": "`@Injectable` est le décorateur historique. `@Service()` est présenté comme un raccourci moderne de `@Injectable({ providedIn: 'root' })`.\n\n| Besoin | `@Service()` | `@Injectable()` |\n|---|---|---|\n| Dépendances par `inject()` | oui | oui |\n| Dépendances par le constructeur | non | oui |\n| Singleton racine sans configuration | oui | avec `providedIn: 'root'` |\n| `useClass`, `useValue`, `useExisting`, `useFactory` | non, une option `factory` | oui |\n| Autre portée que la racine (`'platform'`) | non | oui |\n\n```ts\n@Service({ factory: () => (inject(IS_DEMO) ? new FakeMailer() : new SmtpMailer()) })\nexport abstract class Mailer { abstract send(to: string): void; }\n```\n\n`@Service({ autoProvided: false })` désactive la fourniture automatique : le service doit alors être ajouté dans un tableau `providers`.\n\nRègle de la documentation : `@Service` pour un nouveau singleton ; `@Injectable` pour l'injection par constructeur, les fournisseurs avancés ou une autre portée.",
+      "competencyCodes": ["DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-injection-context",
+      "kind": "CONCEPT",
+      "title": "Le contexte d'injection",
+      "notion": "contexte d'injection",
+      "content": "`inject()` ne fonctionne que dans un **contexte d'injection** :\n- l'initialisation des propriétés et le constructeur d'une classe créée par Angular (composant, directive, service, pipe) ;\n- la fonction `factory` d'un jeton ou d'un service, et un `useFactory` ;\n- une fonction du routeur comme un guard (`CanActivateFn`) ou un resolver.\n\nAilleurs (`ngOnInit`, un `setTimeout`, après un `await`), `inject()` lève l'erreur **NG0203**.\n\nPour exécuter du code plus tard dans un contexte, on garde l'injecteur et on utilise `runInInjectionContext` :\n\n```ts\nexport class ReportPage {\n  private readonly injector = inject(EnvironmentInjector);\n\n  later() {\n    runInInjectionContext(this.injector, () => {\n      const logger = inject(AnalyticsLogger);\n      logger.track('report', 'opened');\n    });\n  }\n}\n```\n\nUne fonction utilitaire qui appelle `inject()` commence par `assertInInjectionContext(maFonction)` : l'erreur indique alors clairement qui a été mal appelé.",
+      "competencyCodes": ["DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-injection-token",
+      "kind": "CONCEPT",
+      "title": "Les jetons d'injection : InjectionToken",
+      "notion": "InjectionToken",
+      "content": "Une classe sert elle-même de **jeton** : `inject(AnalyticsLogger)`. Pour une valeur qui n'est pas une classe (une URL, un objet de configuration, une fonction), on crée un `InjectionToken` :\n\n```ts\nexport interface AppConfig { apiUrl: string; pageSize: number }\n\nexport const APP_CONFIG = new InjectionToken<AppConfig>('APP_CONFIG');\n\nexport const LOCAL_STORAGE = new InjectionToken<Storage>('LOCAL_STORAGE', {\n  factory: () => window.localStorage,\n});\n```\n\n```ts\nprivate readonly config = inject(APP_CONFIG);\n```\n\n- Le texte (`'APP_CONFIG'`) sert seulement au débogage. Deux jetons créés avec le même texte sont **deux jetons différents** : on exporte le jeton depuis un seul fichier.\n- Avec une `factory`, le jeton est fourni à la racine automatiquement ; la fonction s'exécute dans un contexte d'injection et peut appeler `inject()`.\n- Une **interface** TypeScript ne peut pas servir de jeton : elle n'existe plus à l'exécution. D'où `InjectionToken<AppConfig>`.",
+      "competencyCodes": ["DEV-ANGULAR-DI", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-provider-forms",
+      "kind": "CONCEPT",
+      "title": "Les formes de fournisseurs",
+      "notion": "fournisseur",
+      "content": "Un fournisseur associe un jeton (`provide`) à une façon de créer la valeur :\n\n```ts\nproviders: [\n  TrainingApi,                                          // = { provide: TrainingApi, useClass: TrainingApi }\n  { provide: Mailer, useClass: SmtpMailer },\n  { provide: APP_CONFIG, useValue: { apiUrl: '/api', pageSize: 20 } },\n  {\n    provide: Clock,\n    useFactory: (config: AppConfig) => new Clock(config.timezone),\n    deps: [APP_CONFIG],\n  },\n  { provide: Logger, useExisting: AnalyticsLogger },\n  { provide: EXPORT_FORMATS, useValue: 'pdf', multi: true },\n  { provide: EXPORT_FORMATS, useValue: 'csv', multi: true },\n]\n```\n\n| Forme | Effet |\n|---|---|\n| `useClass` | crée une instance de cette classe (choix possible selon l'environnement) |\n| `useValue` | donne la valeur telle quelle |\n| `useFactory` + `deps` | appelle une fonction avec les dépendances listées |\n| `useExisting` | alias : renvoie **la même instance** qu'un autre jeton |\n| `multi: true` | plusieurs fournisseurs s'ajoutent ; `inject` renvoie un tableau |\n\n`useExisting` et `useClass` diffèrent : le second crée une instance séparée.",
+      "competencyCodes": ["DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-where-to-provide",
+      "kind": "CONCEPT",
+      "title": "Où fournir une dépendance",
+      "notion": "niveau de fourniture",
+      "content": "| Niveau | Comment | Portée |\n|---|---|---|\n| Racine automatique | `@Service()`, `providedIn: 'root'`, jeton avec `factory` | une instance pour l'application ; éliminable du bundle |\n| Application | `providers` de la configuration de `bootstrapApplication` | une instance pour l'application ; toujours livrée |\n| Route | `providers` d'une route | ses composants, guards et resolvers |\n| Composant ou directive | `providers` du décorateur | **une instance par composant**, détruite avec lui |\n\n```ts\nexport const appConfig: ApplicationConfig = {\n  providers: [provideRouter(routes), { provide: APP_CONFIG, useValue: config }],\n};\nbootstrapApplication(App, appConfig);\n```\n\nFournir un service racine **aussi** dans un composant crée une instance privée pour ce composant et ses enfants : c'est voulu pour un état local (un brouillon de formulaire), un piège sinon.\n\nLes fonctions `provideXxx()` (`provideRouter`, `provideHttpClient`) regroupent les fournisseurs d'une fonctionnalité. Certaines ne s'utilisent qu'au niveau de l'application : dans un composant, erreur NG0207.",
+      "competencyCodes": ["DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-injector-hierarchy",
+      "kind": "CONCEPT",
+      "title": "La hiérarchie des injecteurs",
+      "notion": "hiérarchie des injecteurs",
+      "content": "Angular n'a pas un injecteur, mais un **arbre** d'injecteurs, organisé en deux hiérarchies :\n- **injecteurs d'environnement** : la racine de l'application (`@Service`, configuration de démarrage), puis un injecteur par route qui déclare des `providers` ;\n- **injecteurs d'élément** : un par élément du DOM qui porte un composant ou une directive avec `providers`.\n\nQuand un composant demande un jeton, Angular cherche :\n1. dans l'injecteur de son élément, puis dans ceux des éléments **parents**, jusqu'en haut de l'arbre ;\n2. puis dans les injecteurs d'environnement, jusqu'à la racine ;\n3. si rien n'est trouvé : erreur NG0201 (« No provider found »).\n\n**Le premier trouvé l'emporte.** La recherche monte toujours, jamais vers les enfants : un service fourni par un composant enfant est invisible pour son parent.\n\nUn fournisseur déclaré dans la configuration de l'application remplace la valeur par défaut d'un service racine pour le même jeton.",
+      "competencyCodes": ["DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-inject-options",
+      "kind": "CONCEPT",
+      "title": "Les options de inject()",
+      "notion": "options de inject",
+      "content": "`inject(jeton, options)` ajuste la recherche dans l'arbre :\n\n| Option | Effet |\n|---|---|\n| `optional: true` | renvoie `null` au lieu de lever une erreur si rien n'est trouvé |\n| `self: true` | ne cherche que dans l'injecteur de l'élément courant |\n| `skipSelf: true` | commence la recherche au parent |\n| `host: true` | s'arrête à la limite du composant hôte |\n\n```ts\n@Directive({ selector: '[appAccordionItem]' })\nexport class AccordionItem {\n  // l'accordéon parent, s'il existe\n  private readonly accordion = inject(Accordion, { optional: true, skipSelf: true });\n}\n```\n\nOn combine les options, sauf `self` avec `host` ou avec `skipSelf`.\n\nAvec l'injection par constructeur (`@Injectable`), les mêmes règles s'écrivent avec les décorateurs `@Optional()`, `@Self()`, `@SkipSelf()` et `@Host()`.\n\nLe jeton `HOST_TAG_NAME` donne le nom de la balise hôte ; on l'injecte avec `optional: true`, car un `ng-container` n'en a pas.",
+      "competencyCodes": ["DEV-ANGULAR-DI", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-view-providers",
+      "kind": "CONCEPT",
+      "title": "providers ou viewProviders",
+      "notion": "viewProviders",
+      "content": "Un composant a deux tableaux de fournisseurs :\n- `providers` : visibles par le composant, son template **et le contenu projeté** (`<ng-content>`) ;\n- `viewProviders` : visibles par le composant et son template **seulement**, pas par le contenu projeté.\n\n```ts\n@Component({\n  selector: 'app-panel',\n  template: `<app-panel-header /> <ng-content />`,\n  viewProviders: [PanelState],\n})\nexport class Panel {}\n```\n\n`<app-panel-header>`, déclaré dans le template de `Panel`, reçoit `PanelState`. Un composant que l'utilisateur place entre `<app-panel>` et `</app-panel>` ne le reçoit pas : le contenu projeté cherche ses dépendances à partir de l'endroit où il est **écrit**.\n\n`viewProviders` sert à cacher un service interne aux contenus fournis de l'extérieur. Recommandation de la documentation : utiliser `providers`, sauf raison précise.",
+      "competencyCodes": ["DEV-ANGULAR-DI", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-lazy-service",
+      "kind": "CONCEPT",
+      "title": "Charger un service plus tard : injectAsync",
+      "notion": "injectAsync",
+      "content": "Un service lourd (export PDF, éditeur riche) alourdit le chargement initial. `injectAsync` (stable depuis Angular 22) le charge seulement quand on en a besoin :\n\n```ts\nexport class ReportPage {\n  private readonly pdf = injectAsync(() => import('./pdf-exporter').then((m) => m.PdfExporter));\n\n  async exportPdf() {\n    const exporter = await this.pdf();\n    exporter.export(this.report());\n  }\n}\n```\n\n- `injectAsync` renvoie une **fonction** ; l'appeler déclenche l'import dynamique puis l'injection. Les appels suivants réutilisent le même résultat.\n- Si le fichier exporte la classe par défaut, on passe directement `() => import('./pdf-exporter')`.\n- Le service doit être **fourni automatiquement** (`@Service()` ou `providedIn: 'root'`).\n\nOption de préchargement : `injectAsync(loader, { prefetch: onIdle() })` télécharge le code quand le navigateur est inactif. Si l'utilisateur clique avant, le chargement démarre aussitôt.",
+      "competencyCodes": ["DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-library-providers",
+      "kind": "CONCEPT",
+      "title": "Fournisseurs de bibliothèque et jetons légers",
+      "notion": "jeton léger",
+      "content": "**Fonctions `provide`** : une bibliothèque expose une fonction qui renvoie tous ses fournisseurs, configurée par des options :\n\n```ts\nexport function provideNotifications(options: { duration: number }): Provider[] {\n  return [\n    { provide: NOTIFICATION_DURATION, useValue: options.duration },\n    NotificationQueue,\n  ];\n}\n```\n\nL'application écrit `provideNotifications({ duration: 3000 })` sans connaître le détail.\n\n**Jetons légers** (pour les auteurs de bibliothèques) : une classe utilisée comme jeton dans `inject()` ou `contentChild()` reste dans le bundle, même si elle n'est jamais affichée. La solution : une **classe abstraite** sert de jeton, et le composant se fournit lui-même sous ce jeton.\n\n```ts\nexport abstract class CardHeaderToken {}\n\n@Component({\n  selector: 'lib-card-header',\n  template: `…`,\n  providers: [{ provide: CardHeaderToken, useExisting: CardHeader }],\n})\nexport class CardHeader extends CardHeaderToken {}\n```\n\nLa carte cherche `contentChild(CardHeaderToken)` : si l'en-tête n'est jamais utilisé, son code n'est pas livré.",
+      "competencyCodes": ["DEV-ANGULAR-DI", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "pitfall-inject-outside-context",
+      "kind": "PITFALL",
+      "title": "Appeler inject() au mauvais moment",
+      "content": "```ts\nexport class Dashboard implements OnInit {\n  async ngOnInit() {\n    const api = inject(TrainingApi);          // NG0203 : hors contexte d'injection\n    const data = await api.load();\n    setTimeout(() => inject(Logger).log(data)); // NG0203 aussi\n  }\n}\n```\n\n`ngOnInit`, un callback de `setTimeout` et le code qui suit un `await` ne sont **pas** des contextes d'injection.\n\nCorrections, dans l'ordre de préférence :\n1. injecter dans une propriété : `private readonly api = inject(TrainingApi);` ;\n2. garder l'`Injector` en propriété et appeler `injector.get(Logger)` plus tard ;\n3. pour du code qui doit appeler `inject()` lui-même : `runInInjectionContext(injector, () => …)`.",
+      "competencyCodes": ["DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "pitfall-unwanted-instance",
+      "kind": "PITFALL",
+      "title": "Deux instances au lieu d'une",
+      "content": "```ts\n@Service()\nexport class CartStore { /* … */ }\n\n@Component({\n  selector: 'app-cart-summary',\n  providers: [CartStore], // ajouté « pour que ça marche »\n  template: `{{ cart.count() }} articles`,\n})\nexport class CartSummary {\n  protected readonly cart = inject(CartStore);\n}\n```\n\nLe résumé affiche toujours 0 article, alors que la page produit en ajoute. Raison : `providers: [CartStore]` crée une **nouvelle instance** pour ce composant. La page produit et le résumé ne partagent plus le même panier.\n\nCorrection : retirer la ligne. Un service `@Service()` est déjà fourni à la racine, et tous les composants reçoivent la même instance.\n\nÀ l'inverse, pour un état **volontairement** propre à chaque composant, la documentation conseille un `@Injectable()` sans `providedIn`, déclaré dans les `providers` du composant.",
+      "competencyCodes": ["DEV-ANGULAR-DI", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-no-provider",
+      "kind": "PITFALL",
+      "title": "Erreur NG0201 : aucun fournisseur",
+      "content": "Message type : « No provider found for `DraftStore`. Path: EditPage -> DraftStore ».\n\nCauses fréquentes :\n- le service est fourni par un composant **enfant** ou frère, alors que la recherche ne fait que monter ;\n- il est fourni par une route chargée en différé, et demandé ailleurs avant ce chargement ;\n- il est déclaré `@Service({ autoProvided: false })` ou `@Injectable()` sans `providedIn`, et personne ne l'a ajouté à un tableau `providers` ;\n- une interface a été utilisée à la place d'un `InjectionToken`.\n\nMéthode : lire le chemin dans le message, puis repérer où le jeton est fourni. L'onglet des injecteurs d'Angular DevTools affiche l'arbre. Dans la plupart des cas, la correction est de fournir le service plus haut, souvent avec `@Service()`.",
+      "competencyCodes": ["DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "pitfall-circular-dependency",
+      "kind": "PITFALL",
+      "title": "Dépendance circulaire entre services",
+      "content": "```ts\n@Service()\nexport class AuthService {\n  private readonly users = inject(UserService);\n}\n\n@Service()\nexport class UserService {\n  private readonly auth = inject(AuthService);\n}\n```\n\nErreur NG0200 : pour créer `AuthService`, il faut `UserService`, qui demande `AuthService`…\n\nLa documentation propose, dans l'ordre :\n1. **restructurer** : extraire la partie commune dans un troisième service dont les deux dépendent ;\n2. faire communiquer les services par **événements** (un signal ou un `Subject`) plutôt que par appel direct ;\n3. en dernier recours, obtenir l'autre service plus tard avec `Injector.get()`.\n\nElle précise de ne **pas** utiliser `forwardRef()` pour une dépendance circulaire entre services.",
+      "competencyCodes": ["DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "ex-notification-service",
+      "kind": "EXERCISE",
+      "title": "Un service de notifications",
+      "number": "Ex. NG5.1",
+      "difficulty": 1,
+      "durationMin": 20,
+      "content": "1. Créer un service `NotificationStore` fourni à la racine, qui garde une liste de messages dans un signal, avec `push(message)` et `clear()`.\n2. Un composant `SaveButton` appelle `push('Enregistré')` au clic.\n3. Un composant `NotificationList`, placé ailleurs dans la page, affiche les messages.\n\nVérifier que les deux composants partagent la même liste. Que se passe-t-il si on ajoute `providers: [NotificationStore]` à `NotificationList` ?",
+      "solution": "```ts\n@Service()\nexport class NotificationStore {\n  private readonly _messages = signal<string[]>([]);\n  readonly messages = this._messages.asReadonly();\n  push(message: string) { this._messages.update((list) => [...list, message]); }\n  clear() { this._messages.set([]); }\n}\n\n@Component({\n  selector: 'app-save-button',\n  template: `<button (click)=\"save()\">Enregistrer</button>`,\n})\nexport class SaveButton {\n  private readonly notifications = inject(NotificationStore);\n  protected save() { this.notifications.push('Enregistré'); }\n}\n\n@Component({\n  selector: 'app-notification-list',\n  template: `@for (m of store.messages(); track $index) { <p>{{ m }}</p> }`,\n})\nexport class NotificationList {\n  protected readonly store = inject(NotificationStore);\n}\n```\n\nAvec `providers: [NotificationStore]`, la liste reçoit sa propre instance et n'affiche plus rien.",
+      "competencyCodes": ["DEV-ANGULAR-DI", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "ex-api-config-token",
+      "kind": "EXERCISE",
+      "title": "Configurer l'URL de l'API",
+      "number": "Ex. NG5.2",
+      "difficulty": 2,
+      "durationMin": 25,
+      "content": "L'URL de l'API change entre le développement et la production.\n\n1. Créer un jeton `API_BASE_URL` de type `string`.\n2. Le fournir dans la configuration de l'application avec la valeur `'/api'`.\n3. Écrire un service `TrainingApi` qui construit l'URL `${base}/trainings` à partir du jeton.\n4. Expliquer comment un test peut remplacer la valeur sans modifier le service.",
+      "solution": "```ts\nexport const API_BASE_URL = new InjectionToken<string>('API_BASE_URL');\n\nexport const appConfig: ApplicationConfig = {\n  providers: [{ provide: API_BASE_URL, useValue: '/api' }],\n};\n\n@Service()\nexport class TrainingApi {\n  private readonly baseUrl = inject(API_BASE_URL);\n\n  trainingsUrl() {\n    return `${this.baseUrl}/trainings`;\n  }\n}\n```\n\nDans un test, on fournit une autre valeur pour le même jeton : `{ provide: API_BASE_URL, useValue: 'http://localhost:3000' }`. Le service ne change pas : il demande le jeton, l'injecteur décide de la valeur.\n\nVariante : `new InjectionToken<string>('API_BASE_URL', { factory: () => '/api' })` donne une valeur par défaut sans configuration.",
+      "competencyCodes": ["DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "ex-component-scoped-state",
+      "kind": "EXERCISE",
+      "title": "Un état par composant",
+      "number": "Ex. NG5.3",
+      "difficulty": 2,
+      "durationMin": 30,
+      "content": "Une page affiche plusieurs éditeurs de séance côte à côte (`<app-session-editor>`). Chaque éditeur garde un brouillon (titre, durée) et un bouton « Annuler » qui revient à la dernière version enregistrée.\n\n1. Écrire un service `SessionDraft` qui contient le brouillon dans un signal.\n2. Faire en sorte que **chaque** éditeur ait sa propre instance, et que les composants enfants d'un éditeur partagent celle de leur éditeur.\n3. Expliquer quand l'instance est détruite.",
+      "solution": "```ts\n@Injectable()\nexport class SessionDraft {\n  readonly title = signal('');\n  readonly durationMin = signal(60);\n  private saved = { title: '', durationMin: 60 };\n\n  save() {\n    this.saved = { title: this.title(), durationMin: this.durationMin() };\n  }\n\n  cancel() {\n    this.title.set(this.saved.title);\n    this.durationMin.set(this.saved.durationMin);\n  }\n}\n\n@Component({\n  selector: 'app-session-editor',\n  providers: [SessionDraft],\n  template: `<app-session-title /> <app-session-duration />`,\n})\nexport class SessionEditor {\n  protected readonly draft = inject(SessionDraft);\n}\n```\n\n`@Injectable()` sans `providedIn` : le service n'existe que là où on le fournit. Chaque `SessionEditor` crée son instance ; ses enfants la trouvent en remontant l'arbre. Elle est détruite avec l'éditeur.",
+      "competencyCodes": ["DEV-ANGULAR-DI", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "ex-multi-provider",
+      "kind": "EXERCISE",
+      "title": "Des formats d'export extensibles",
+      "number": "Ex. NG5.4",
+      "difficulty": 3,
+      "durationMin": 35,
+      "content": "Un menu « Exporter » doit proposer tous les formats disponibles. Chaque format est un objet `{ id: string; label: string; export(data: unknown): Blob }`.\n\n1. Créer un jeton `EXPORT_FORMATS` qui permet à **plusieurs** fichiers d'ajouter un format sans modifier le menu.\n2. Fournir un format PDF et un format CSV dans la configuration de l'application.\n3. Écrire le composant `ExportMenu` qui affiche un bouton par format.\n4. Comment ajouter un format Excel plus tard ?",
+      "solution": "```ts\nexport interface ExportFormat { id: string; label: string; export(data: unknown): Blob }\n\nexport const EXPORT_FORMATS = new InjectionToken<ExportFormat[]>('EXPORT_FORMATS');\n\nexport const appConfig: ApplicationConfig = {\n  providers: [\n    { provide: EXPORT_FORMATS, useClass: PdfFormat, multi: true },\n    { provide: EXPORT_FORMATS, useClass: CsvFormat, multi: true },\n  ],\n};\n\n@Component({\n  selector: 'app-export-menu',\n  template: `\n    @for (f of formats; track f.id) {\n      <button (click)=\"download(f)\">{{ f.label }}</button>\n    }\n  `,\n})\nexport class ExportMenu {\n  protected readonly formats = inject(EXPORT_FORMATS);\n  // download(f) appelle f.export(...) et propose le fichier\n}\n```\n\n`multi: true` additionne les fournisseurs : `inject` renvoie un tableau. Pour Excel, on ajoute une ligne `{ provide: EXPORT_FORMATS, useClass: ExcelFormat, multi: true }` sans toucher au menu.",
+      "competencyCodes": ["DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "convention-services",
+      "kind": "CONVENTION",
+      "title": "Écrire un service",
+      "content": "- Un nouveau service partagé utilise `@Service()`. `@Injectable` est réservé à l'état propre à un composant (`@Injectable()` + `providers`) et au code existant.\n- Dépendances par `inject()` dans des propriétés `private readonly`, jamais par le constructeur dans le nouveau code.\n- Un service porte un nom métier sans suffixe : `NotificationStore`, `TrainingApi`. Fichier : `notification-store.ts`.\n- Suffixe `Store` pour un service qui garde un état en signaux, `Api` pour un service qui appelle le backend.\n- Un état partagé est exposé en lecture seule (`asReadonly`) et modifié par des méthodes du service.\n- Pas de `new MonService()` dans le code de l'application : tout passe par l'injection, pour pouvoir le remplacer dans les tests.",
+      "competencyCodes": ["DEV-ANGULAR-DI", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "convention-tokens-providers",
+      "kind": "CONVENTION",
+      "title": "Jetons et fournisseurs",
+      "content": "- Un jeton est écrit en `SCREAMING_SNAKE_CASE` et exporté depuis un seul fichier : `API_BASE_URL`.\n- Une configuration passe par un `InjectionToken<Interface>`, jamais par une constante importée directement : elle doit pouvoir être remplacée.\n- Les fournisseurs globaux sont dans `app.config.ts` ; aucun `providers` « pour que ça marche » dans un composant.\n- Un composant qui déclare des `providers` porte un commentaire qui explique pourquoi il veut sa propre instance.\n- Les fonctionnalités réutilisables exposent une fonction `provideXxx()`.",
+      "competencyCodes": ["DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "summary-di",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- Fournir une valeur, puis la demander avec `inject()` : le code ne crée pas ses dépendances.\n- `@Service()` : singleton racine, éliminable du bundle, dépendances par `inject()`. `@Injectable` pour le constructeur, les fournisseurs avancés et l'état par composant.\n- `inject()` seulement dans un contexte d'injection (propriétés, constructeur, factory, guard) ; sinon NG0203.\n- `InjectionToken` pour ce qui n'est pas une classe ; jamais une interface comme jeton.\n- Fournisseurs : `useClass`, `useValue`, `useFactory` + `deps`, `useExisting`, `multi`.\n- Recherche : de l'élément vers ses parents, puis l'environnement jusqu'à la racine ; le premier trouvé gagne ; NG0201 sinon.\n- `providers` dans un composant = une instance par composant.\n- Options de `inject` : `optional`, `self`, `skipSelf`, `host`. `injectAsync` charge un service à la demande.",
+      "competencyCodes": ["DEV-ANGULAR-DI"]
+    }
+  ]
+}

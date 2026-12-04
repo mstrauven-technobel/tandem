@@ -3,6 +3,10 @@
 // The plan types come from the shared Zod schemas (Zod checks the shape, this file the rules).
 // New code imports them from '@tandem/schemas'; the re-export below only keeps the existing
 // tests importing from this file.
+//
+// A violation's location gives POSITIONS in the plan (1st day, 3rd block), never the numbers the
+// LLM wrote: a day numbered 0 or 1.5 is exactly what DAY_NUMBERING reports, and must still give a
+// location that `ViolationLocationSchema` accepts.
 import type {
   LessonBlock,
   LessonDay,
@@ -10,43 +14,28 @@ import type {
   LessonPlanSettings,
   TheoryBlock,
 } from '@tandem/schemas';
+import type { GenerationViolation } from './generation-violation.js';
 
 export type { LessonBlock, LessonDay, LessonPlanProposal, LessonPlanSettings };
-
-export type LessonPlanRule =
-  | 'INVALID_DURATION'
-  | 'DAY_NUMBERING'
-  | 'THEORY_TOTAL'
-  | 'STORYLINE_MISSING'
-  | 'STORYLINE_INVALID'
-  | 'THEORY_BLOCK_TOO_LONG'
-  | 'THEORY_WITHOUT_PRACTICE'
-  | 'BREAK_MISSING'
-  | 'RECAP_BEFORE_NOTION'
-  | 'IMPOSED_ACTIVITY_MISSING'
-  | 'DAY_TOO_LONG';
-
-export interface LessonPlanViolation {
-  rule: LessonPlanRule;
-  message: string;
-  day?: number;
-}
 
 export function validateLessonPlan(
   plan: LessonPlanProposal,
   settings: LessonPlanSettings,
-): LessonPlanViolation[] {
+): GenerationViolation[] {
   return [
     ...checkDayNumbering(plan),
     ...checkTheoryTotal(plan, settings),
     ...checkStoryline(plan),
-    ...plan.content.flatMap((day) => [
-      ...checkDurations(day),
-      ...checkTheoryBlockLength(day, settings),
-      ...checkAlternation(day),
-      ...checkBreaks(day, settings),
-      ...checkDayLength(day, settings),
-    ]),
+    ...plan.days.flatMap((day, dayIndex) => {
+      const dayPosition = dayIndex + 1;
+      return [
+        ...checkDurations(day, dayPosition),
+        ...checkTheoryBlockLength(day, dayPosition, settings),
+        ...checkAlternation(day, dayPosition),
+        ...checkBreaks(day, dayPosition, settings),
+        ...checkDayLength(day, dayPosition, settings),
+      ];
+    }),
     ...checkRecapOrder(plan),
     ...checkImposedActivities(plan, settings),
   ];
@@ -56,26 +45,30 @@ const sumDurations = (blocks: readonly LessonBlock[]): number =>
   blocks.reduce((total, block) => total + block.durationMin, 0);
 
 /** Without this check, a 0 min break would reset the break counter, and a negative block would shorten a day. */
-function checkDurations(day: LessonDay): LessonPlanViolation[] {
-  return day.blocks
-    .filter((block) => !Number.isInteger(block.durationMin) || block.durationMin <= 0)
-    .map((block) => ({
-      rule: 'INVALID_DURATION',
-      message: `Block "${block.title}" lasts ${block.durationMin} min; a duration must be a whole number of minutes above 0.`,
-      day: day.day,
-    }));
+function checkDurations(day: LessonDay, dayPosition: number): GenerationViolation[] {
+  return day.blocks.flatMap((block, blockIndex) =>
+    Number.isInteger(block.durationMin) && block.durationMin > 0
+      ? []
+      : [
+          {
+            rule: 'INVALID_DURATION' as const,
+            message: `Block "${block.title}" lasts ${block.durationMin} min; a duration must be a whole number of minutes above 0.`,
+            location: { day: dayPosition, block: blockIndex + 1 },
+          },
+        ],
+  );
 }
 
 /** Days are numbered 1, 2, 3… in order: a duplicated day would escape the day length check. */
-function checkDayNumbering(plan: LessonPlanProposal): LessonPlanViolation[] {
-  return plan.content.flatMap((day, index) =>
-    day.day === index + 1
+function checkDayNumbering(plan: LessonPlanProposal): GenerationViolation[] {
+  return plan.days.flatMap((day, dayIndex) =>
+    day.day === dayIndex + 1
       ? []
       : [
           {
             rule: 'DAY_NUMBERING' as const,
-            message: `Day in position ${index + 1} is numbered ${day.day}; days must be numbered 1, 2, 3… in order.`,
-            day: day.day,
+            message: `Day in position ${dayIndex + 1} is numbered ${day.day}; days must be numbered 1, 2, 3… in order.`,
+            location: { day: dayIndex + 1 },
           },
         ],
   );
@@ -84,72 +77,84 @@ function checkDayNumbering(plan: LessonPlanProposal): LessonPlanViolation[] {
 function checkTheoryTotal(
   plan: LessonPlanProposal,
   settings: LessonPlanSettings,
-): LessonPlanViolation[] {
+): GenerationViolation[] {
   const theory = sumDurations(
-    plan.content.flatMap((day) => day.blocks.filter((block) => block.kind === 'THEORY')),
+    plan.days.flatMap((day) => day.blocks.filter((block) => block.kind === 'THEORY')),
   );
   if (theory === settings.theoryDurationMin) return [];
   return [
     {
       rule: 'THEORY_TOTAL',
       message: `Total theory is ${theory} min, expected ${settings.theoryDurationMin} min.`,
+      location: {},
     },
   ];
 }
 
-function checkStoryline(plan: LessonPlanProposal): LessonPlanViolation[] {
+function checkStoryline(plan: LessonPlanProposal): GenerationViolation[] {
   const { context, hooks } = plan.storyline;
-  const days = new Set(plan.content.map((day) => day.day));
-  const violations: LessonPlanViolation[] = [];
+  const violations: GenerationViolation[] = [];
 
   if (context.trim() === '') {
-    violations.push({ rule: 'STORYLINE_INVALID', message: 'The storyline has no context.' });
+    violations.push({
+      rule: 'STORYLINE_CONTEXT_EMPTY',
+      message: 'The storyline has no context.',
+      location: {},
+    });
   }
   for (const hook of hooks) {
-    if (!days.has(hook.day)) {
+    const dayIndex = plan.days.findIndex((day) => day.day === hook.day);
+    if (dayIndex === -1) {
+      // No position to give: the day the hook names is not in the plan.
       violations.push({
-        rule: 'STORYLINE_INVALID',
+        rule: 'STORYLINE_HOOK_UNKNOWN_DAY',
         message: `A storyline hook refers to day ${hook.day}, which is not in the plan.`,
+        location: {},
       });
     } else if (hook.text.trim() === '') {
       violations.push({
-        rule: 'STORYLINE_INVALID',
+        rule: 'STORYLINE_HOOK_EMPTY',
         message: `A storyline hook of day ${hook.day} has no text.`,
-        day: hook.day,
+        location: { day: dayIndex + 1 },
       });
     }
   }
-  for (const day of plan.content) {
+  plan.days.forEach((day, dayIndex) => {
     if (!hooks.some((hook) => hook.day === day.day)) {
       violations.push({
         rule: 'STORYLINE_MISSING',
         message: `Day ${day.day} never refers to the storyline.`,
-        day: day.day,
+        location: { day: dayIndex + 1 },
       });
     }
-  }
+  });
   return violations;
 }
 
 function checkTheoryBlockLength(
   day: LessonDay,
+  dayPosition: number,
   settings: LessonPlanSettings,
-): LessonPlanViolation[] {
-  return day.blocks
-    .filter((block) => block.kind === 'THEORY' && block.durationMin > settings.maxTheoryBlockMin)
-    .map((block) => ({
-      rule: 'THEORY_BLOCK_TOO_LONG',
-      message: `Theory block "${block.title}" lasts ${block.durationMin} min, maximum is ${settings.maxTheoryBlockMin} min.`,
-      day: day.day,
-    }));
+): GenerationViolation[] {
+  return day.blocks.flatMap((block, blockIndex) =>
+    block.kind === 'THEORY' && block.durationMin > settings.maxTheoryBlockMin
+      ? [
+          {
+            rule: 'THEORY_BLOCK_TOO_LONG' as const,
+            message: `Theory block "${block.title}" lasts ${block.durationMin} min, maximum is ${settings.maxTheoryBlockMin} min.`,
+            location: { day: dayPosition, block: blockIndex + 1 },
+          },
+        ]
+      : [],
+  );
 }
 
 /** Between two theory blocks of a day, learners must practise: a break or a recap is not enough. */
-function checkAlternation(day: LessonDay): LessonPlanViolation[] {
-  const violations: LessonPlanViolation[] = [];
+function checkAlternation(day: LessonDay, dayPosition: number): GenerationViolation[] {
+  const violations: GenerationViolation[] = [];
   let previousTheory: TheoryBlock | undefined;
 
-  for (const block of day.blocks) {
+  day.blocks.forEach((block, blockIndex) => {
     if (block.kind === 'PRACTICE' || block.kind === 'ACTIVITY') {
       previousTheory = undefined;
     } else if (block.kind === 'THEORY') {
@@ -157,23 +162,27 @@ function checkAlternation(day: LessonDay): LessonPlanViolation[] {
         violations.push({
           rule: 'THEORY_WITHOUT_PRACTICE',
           message: `Theory blocks "${previousTheory.title}" and "${block.title}" follow each other without practice.`,
-          day: day.day,
+          location: { day: dayPosition, block: blockIndex + 1 },
         });
       }
       previousTheory = block;
     }
-  }
+  });
   return violations;
 }
 
-function checkBreaks(day: LessonDay, settings: LessonPlanSettings): LessonPlanViolation[] {
-  const violations: LessonPlanViolation[] = [];
+function checkBreaks(
+  day: LessonDay,
+  dayPosition: number,
+  settings: LessonPlanSettings,
+): GenerationViolation[] {
+  const violations: GenerationViolation[] = [];
   let stretch = 0;
 
-  for (const block of day.blocks) {
+  day.blocks.forEach((block, blockIndex) => {
     if (block.kind === 'BREAK') {
       stretch = 0;
-      continue;
+      return;
     }
     const before = stretch;
     stretch += block.durationMin;
@@ -182,21 +191,25 @@ function checkBreaks(day: LessonDay, settings: LessonPlanSettings): LessonPlanVi
       violations.push({
         rule: 'BREAK_MISSING',
         message: `Day ${day.day} reaches ${stretch} min without a break at "${block.title}", maximum is ${settings.breakEveryMin} min.`,
-        day: day.day,
+        location: { day: dayPosition, block: blockIndex + 1 },
       });
     }
-  }
+  });
   return violations;
 }
 
-function checkDayLength(day: LessonDay, settings: LessonPlanSettings): LessonPlanViolation[] {
+function checkDayLength(
+  day: LessonDay,
+  dayPosition: number,
+  settings: LessonPlanSettings,
+): GenerationViolation[] {
   const length = sumDurations(day.blocks);
   if (length <= settings.dayLengthMin) return [];
   return [
     {
       rule: 'DAY_TOO_LONG',
       message: `Day ${day.day} lasts ${length} min, maximum is ${settings.dayLengthMin} min.`,
-      day: day.day,
+      location: { day: dayPosition },
     },
   ];
 }
@@ -205,12 +218,12 @@ function checkDayLength(day: LessonDay, settings: LessonPlanSettings): LessonPla
 const normalizeNotion = (notion: string): string => notion.trim().toLowerCase();
 
 /** A recap may only review notions already taught, earlier in the plan. */
-function checkRecapOrder(plan: LessonPlanProposal): LessonPlanViolation[] {
-  const violations: LessonPlanViolation[] = [];
+function checkRecapOrder(plan: LessonPlanProposal): GenerationViolation[] {
+  const violations: GenerationViolation[] = [];
   const taught = new Set<string>();
 
-  for (const day of plan.content) {
-    for (const block of day.blocks) {
+  plan.days.forEach((day, dayIndex) => {
+    day.blocks.forEach((block, blockIndex) => {
       if (block.kind === 'THEORY') {
         block.notions.forEach((notion) => taught.add(normalizeNotion(notion)));
       } else if (block.kind === 'RECAP') {
@@ -219,21 +232,21 @@ function checkRecapOrder(plan: LessonPlanProposal): LessonPlanViolation[] {
           violations.push({
             rule: 'RECAP_BEFORE_NOTION',
             message: `Recap "${block.title}" reviews notions not taught yet: ${notYetTaught.join(', ')}.`,
-            day: day.day,
+            location: { day: dayIndex + 1, block: blockIndex + 1 },
           });
         }
       }
-    }
-  }
+    });
+  });
   return violations;
 }
 
 function checkImposedActivities(
   plan: LessonPlanProposal,
   settings: LessonPlanSettings,
-): LessonPlanViolation[] {
+): GenerationViolation[] {
   const planned = new Set(
-    plan.content.flatMap((day) =>
+    plan.days.flatMap((day) =>
       day.blocks.flatMap((block) => (block.kind === 'ACTIVITY' ? [block.activityCode] : [])),
     ),
   );
@@ -242,5 +255,6 @@ function checkImposedActivities(
     .map((code) => ({
       rule: 'IMPOSED_ACTIVITY_MISSING',
       message: `Imposed activity "${code}" is missing from the plan.`,
+      location: {},
     }));
 }

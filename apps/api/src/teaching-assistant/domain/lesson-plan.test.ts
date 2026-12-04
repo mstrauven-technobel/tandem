@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { RemainingErrorSchema, type GenerationViolationRule } from '@tandem/schemas';
 import {
   validateLessonPlan,
   type LessonBlock,
   type LessonDay,
   type LessonPlanProposal,
-  type LessonPlanRule,
   type LessonPlanSettings,
 } from './lesson-plan.js';
 
@@ -65,15 +65,12 @@ const day2 = (): LessonDay => ({
   blocks: [theory('Functions', 30, ['functions']), practice(45), breakOf(15), recap(['functions'])],
 });
 
-const planWith = (
-  content: LessonDay[],
-  hookDays = content.map((d) => d.day),
-): LessonPlanProposal => ({
+const planWith = (days: LessonDay[], hookDays = days.map((d) => d.day)): LessonPlanProposal => ({
   storyline: {
     context: 'The learners build the booking app of a travel agency.',
     hooks: hookDays.map((day) => ({ day, sequence: 1, text: 'Back to the travel agency.' })),
   },
-  content,
+  days,
 });
 
 const validPlan = (): LessonPlanProposal => planWith([day1(), day2()]);
@@ -81,7 +78,12 @@ const validPlan = (): LessonPlanProposal => planWith([day1(), day2()]);
 const rulesOf = (
   plan: LessonPlanProposal,
   custom: LessonPlanSettings = settings,
-): LessonPlanRule[] => validateLessonPlan(plan, custom).map((violation) => violation.rule);
+): GenerationViolationRule[] => validateLessonPlan(plan, custom).map((violation) => violation.rule);
+
+const locationsOf = (plan: LessonPlanProposal, rule: GenerationViolationRule) =>
+  validateLessonPlan(plan, settings)
+    .filter((violation) => violation.rule === rule)
+    .map((violation) => violation.location);
 
 describe('validateLessonPlan', () => {
   it('accepts a plan that sits exactly on every limit', () => {
@@ -100,6 +102,82 @@ describe('validateLessonPlan', () => {
         'IMPOSED_ACTIVITY_MISSING',
       ]),
     );
+  });
+
+  describe('location', () => {
+    it('gives the position of the day and of the block, counted from 1', () => {
+      const day: LessonDay = {
+        day: 1,
+        blocks: [practice(30), theory('Variables', 60, ['variables'])],
+      };
+
+      expect(validateLessonPlan(planWith([day]), settings)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            rule: 'THEORY_BLOCK_TOO_LONG',
+            location: { day: 1, block: 2 },
+          }),
+        ]),
+      );
+    });
+
+    it('gives positions, not the numbers written by the LLM: a day numbered 0 is the 1st day', () => {
+      const plan = planWith([{ ...day1(), day: 0 }], [0]);
+
+      expect(validateLessonPlan(plan, settings)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ rule: 'DAY_NUMBERING', location: { day: 1 } }),
+        ]),
+      );
+    });
+
+    it('points at the second theory block when two follow each other', () => {
+      const day: LessonDay = {
+        day: 1,
+        blocks: [
+          theory('Variables', 30, ['variables']),
+          breakOf(15),
+          theory('Loops', 30, ['loops']),
+        ],
+      };
+
+      expect(locationsOf(planWith([day]), 'THEORY_WITHOUT_PRACTICE')).toEqual([
+        { day: 1, block: 3 },
+      ]);
+    });
+
+    it('points at the block that crosses the break limit', () => {
+      const day: LessonDay = {
+        day: 1,
+        blocks: [theory('Variables', 45, ['variables']), practice(50), practice(30)],
+      };
+
+      expect(locationsOf(planWith([day]), 'BREAK_MISSING')).toEqual([{ day: 1, block: 2 }]);
+    });
+
+    it('points at the recap that reviews a notion too early', () => {
+      const day2WithEarlyRecap: LessonDay = {
+        day: 2,
+        blocks: [recap(['functions']), theory('Functions', 30, ['functions']), practice(30)],
+      };
+
+      expect(locationsOf(planWith([day1(), day2WithEarlyRecap]), 'RECAP_BEFORE_NOTION')).toEqual([
+        { day: 2, block: 1 },
+      ]);
+    });
+
+    it('can be stored: every violation, without its message, passes the stored schema', () => {
+      const day: LessonDay = {
+        day: 1.5,
+        blocks: [theory('Variables', 200, ['variables']), practice(-5), recap(['loops'])],
+      };
+      const violations = validateLessonPlan(planWith([day], [7]), settings);
+
+      expect(violations.length).toBeGreaterThan(5);
+      for (const { rule, location } of violations) {
+        expect(RemainingErrorSchema.safeParse({ rule, location }).success).toBe(true);
+      }
+    });
   });
 
   describe('block durations', () => {
@@ -161,29 +239,39 @@ describe('validateLessonPlan', () => {
 
   describe('storyline', () => {
     it('accepts one hook per day', () => {
-      const rules = rulesOf(validPlan());
-
-      expect(rules).not.toContain('STORYLINE_MISSING');
-      expect(rules).not.toContain('STORYLINE_INVALID');
+      expect(rulesOf(validPlan()).filter((rule) => rule.startsWith('STORYLINE_'))).toEqual([]);
     });
 
     it('rejects a day that never refers to the storyline', () => {
       const violations = validateLessonPlan(planWith([day1(), day2()], [1]), settings);
 
-      expect(violations).toEqual([expect.objectContaining({ rule: 'STORYLINE_MISSING', day: 2 })]);
+      expect(violations).toEqual([
+        expect.objectContaining({ rule: 'STORYLINE_MISSING', location: { day: 2 } }),
+      ]);
     });
 
-    it('rejects a hook on a day that is not in the plan', () => {
-      expect(rulesOf(planWith([day1(), day2()], [1, 2, 5]))).toEqual(['STORYLINE_INVALID']);
+    it('rejects a hook on a day that is not in the plan, without a position to give', () => {
+      const violations = validateLessonPlan(planWith([day1(), day2()], [1, 2, 5]), settings);
+
+      expect(violations).toEqual([
+        expect.objectContaining({ rule: 'STORYLINE_HOOK_UNKNOWN_DAY', location: {} }),
+      ]);
     });
 
-    it('rejects an empty context or an empty hook text', () => {
-      const plan: LessonPlanProposal = {
-        storyline: { context: ' ', hooks: [{ day: 1, sequence: 1, text: '' }] },
-        content: [day1()],
-      };
+    it('rejects an empty context', () => {
+      const plan = validPlan();
+      plan.storyline.context = ' ';
 
-      expect(rulesOf(plan).filter((rule) => rule === 'STORYLINE_INVALID')).toHaveLength(2);
+      expect(rulesOf(plan)).toEqual(['STORYLINE_CONTEXT_EMPTY']);
+    });
+
+    it('rejects an empty hook text, at the position of its day', () => {
+      const plan = planWith([day1(), day2()]);
+      plan.storyline.hooks[1]!.text = ' ';
+
+      expect(validateLessonPlan(plan, settings)).toEqual([
+        expect.objectContaining({ rule: 'STORYLINE_HOOK_EMPTY', location: { day: 2 } }),
+      ]);
     });
   });
 
@@ -342,7 +430,7 @@ describe('validateLessonPlan', () => {
       const custom = { ...settings, dayLengthMin: 209 };
 
       expect(validateLessonPlan(validPlan(), custom)).toEqual([
-        expect.objectContaining({ rule: 'DAY_TOO_LONG', day: 1 }),
+        expect.objectContaining({ rule: 'DAY_TOO_LONG', location: { day: 1 } }),
       ]);
     });
   });

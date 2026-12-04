@@ -22,9 +22,13 @@ describe('data/', () => {
       'dev-angular-components',
       'dev-angular-di',
       'dev-angular-directives',
+      'dev-angular-forms',
+      'dev-angular-http',
       'dev-angular-routing',
       'dev-angular-signals',
+      'dev-angular-ssr',
       'dev-angular-templates',
+      'dev-angular-testing',
       'dev-loops',
       'net-vlan',
     ]);

@@ -1,0 +1,233 @@
+{
+  "id": "dev-angular-testing",
+  "title": "Tester une application Angular",
+  "trainingCode": "DEV",
+  "module": "Angular",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-ANGULAR-TESTING"],
+  "prerequisiteCompetencies": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-DI"],
+  "objectives": [
+    "Lancer et configurer les tests d'un projet Angular avec Vitest",
+    "Tester un service en remplaçant ses dépendances par des faux",
+    "Tester un composant : rendu, interactions, entrées et sorties",
+    "Tester la navigation et les gardes avec le vrai routeur",
+    "Utiliser et écrire des harnais de composants"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-testing",
+      "kind": "INTRODUCTION",
+      "title": "Pourquoi tester une application Angular ?",
+      "content": "Un test automatisé vérifie en quelques millisecondes ce qu'un humain vérifierait à la main en plusieurs minutes : qu'un calcul est juste, qu'un bouton désactivé l'est vraiment, qu'une page protégée renvoie bien vers la connexion. On le relance à chaque modification : une régression est repérée avant d'arriver en production.\n\nAngular fournit :\n- un **lanceur de tests** intégré au CLI (`ng test`), fondé sur **Vitest** ;\n- **`TestBed`**, qui crée un mini-environnement Angular (injection, composants, routeur) pour un test ;\n- des outils pour piloter un composant, le routeur et le client HTTP ;\n- les **harnais de composants** (*component harnesses*) du CDK, pour interagir avec un composant comme un utilisateur.\n\nCe support suit le chapitre « Testing » de la documentation officielle (angular.dev, Angular 22). Il suppose connus les composants et l'injection de dépendances.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-testing-setup",
+      "kind": "CONCEPT",
+      "title": "Vitest et ng test",
+      "notion": "ng test",
+      "content": "Un projet créé par le CLI d'Angular 22 utilise **Vitest** comme lanceur de tests et **jsdom** pour simuler le DOM dans Node (`happy-dom` est aussi pris en charge).\n\nCommandes :\n```bash\nng test                          # mode surveillance : relance à chaque enregistrement\nng test --no-watch --no-progress # une seule exécution (intégration continue)\nng test --coverage               # avec rapport de couverture\nng test --debug                  # attend un débogueur (VS Code, Chrome)\n```\nLa variable d'environnement `CI` est détectée : en intégration continue, pas de mode surveillance.\n\n- Fichiers de test : `*.spec.ts` (et `*.test.ts`), à côté du code testé.\n- Configuration : la cible `test` de `angular.json`, avec le constructeur `@angular/build:unit-test` (options `include`, `exclude`, `setupFiles`, `providersFile`, `coverage`, `browsers`…).\n- `ng generate config vitest` crée un fichier de configuration Vitest pour les besoins avancés ; Angular ne prend pas en charge son contenu ni les extensions tierces.\n\n**Mode navigateur** : avec un fournisseur installé (`@vitest/browser-playwright` et `playwright`), `ng test --browsers=chromiumHeadless` lance les tests dans un vrai navigateur.\n\nKarma et Jasmine restent pris en charge (`ng new --test-runner=karma`), mais ne sont plus le défaut.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING"]
+    },
+    {
+      "id": "concept-testing-services",
+      "kind": "CONCEPT",
+      "title": "Tester un service",
+      "notion": "TestBed.inject",
+      "content": "Un service se teste en le demandant à `TestBed` :\n\n```ts\nimport { beforeEach, describe, expect, it, vi } from 'vitest';\n\ndescribe('PriceCalculator', () => {\n  let calculator: PriceCalculator;\n  const rateFor = vi.fn();\n\n  beforeEach(() => {\n    rateFor.mockReturnValue(0.21);\n    TestBed.configureTestingModule({\n      providers: [{ provide: TaxRates, useValue: { rateFor } }],\n    });\n    calculator = TestBed.inject(PriceCalculator);\n  });\n\n  it('adds the VAT of the country', () => {\n    expect(calculator.priceWithTax(100, 'BE')).toBe(121);\n    expect(rateFor).toHaveBeenCalledExactlyOnceWith('BE');\n  });\n});\n```\n\n- Par défaut, `TestBed` fournit les **vraies** dépendances. On remplace seulement celles qui posent problème (réseau, temps, hasard) par un **faux** avec `useValue` ou `useClass`.\n- `vi.fn()` crée une fonction espion : on choisit sa valeur (`mockReturnValue`) et on vérifie ses appels.\n- Un service sans dépendance peut aussi se tester avec `new` ; `TestBed.inject` reste nécessaire dès qu'il utilise `inject()`.\n- `TestBed` est réinitialisé entre chaque test : pas de fuite d'un test à l'autre.\n\nPour un service qui appelle `HttpClient`, voir `HttpTestingController` (chapitre HTTP).",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-testing-component-basics",
+      "kind": "CONCEPT",
+      "title": "Créer un composant dans un test",
+      "notion": "ComponentFixture",
+      "content": "```ts\ndescribe('Banner', () => {\n  let fixture: ComponentFixture<Banner>;\n  let el: HTMLElement;\n\n  beforeEach(async () => {\n    fixture = TestBed.createComponent(Banner);\n    el = fixture.nativeElement;\n    await fixture.whenStable();      // attendre le premier rendu\n  });\n\n  it('shows the title', () => {\n    expect(el.querySelector('h1')?.textContent).toContain('Bienvenue');\n  });\n});\n```\n\n`TestBed.createComponent` renvoie une **fixture**, l'enveloppe de test du composant :\n- `fixture.componentInstance` : l'instance de la classe ;\n- `fixture.nativeElement` : l'élément DOM hôte, à interroger avec `querySelector` ;\n- `fixture.debugElement` : la même chose, enrichie par Angular (`query`, `injector`…) ;\n- `fixture.componentRef` : pour fixer les entrées (`setInput`) ;\n- `fixture.whenStable()` : une Promise résolue quand le rendu est à jour.\n\nUn composant autonome (*standalone*) n'a pas besoin d'être déclaré : `TestBed` lit ses `imports`. `TestBed.compileComponents()` n'est utile que si le composant contient des blocs `@defer`.\n\nUne fois `createComponent` appelé, la configuration est **figée** : appeler ensuite `configureTestingModule` ou un `override…` lève une erreur.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-testing-change-detection",
+      "kind": "CONCEPT",
+      "title": "Détection des changements dans les tests",
+      "notion": "whenStable",
+      "content": "En Angular 22, `TestBed` fonctionne **sans Zone.js** (zoneless) par défaut, et la détection automatique des changements de la fixture est **active** : quand un signal lu par le template change, le rendu se met à jour, de façon **asynchrone**.\n\nConséquence : `createComponent` ne rend **pas** le composant immédiatement. Il faut attendre.\n\n```ts\nfixture = TestBed.createComponent(Counter);\n// ici, le DOM est encore vide\nawait fixture.whenStable();\n// ici, le template est rendu\n```\n\nLa même règle vaut après chaque modification :\n```ts\nfixture.componentInstance.count.set(5);\nawait fixture.whenStable();\nexpect(el.querySelector('output')?.textContent).toBe('5');\n```\n\nCe délai est **voulu** : il laisse le test préparer l'état (entrées, faux services) avant le premier rendu et les crochets de cycle de vie.\n\n`fixture.detectChanges()` force un rendu synchrone ; il vérifie aussi que rien n'a changé pendant le rendu (`checkNoChanges`), ce qui révèle certaines erreurs. La documentation montre surtout `await fixture.whenStable()`, plus proche du fonctionnement réel de l'application.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-testing-dom-interaction",
+      "kind": "CONCEPT",
+      "title": "Interagir avec le DOM",
+      "notion": "DebugElement",
+      "content": "**Cliquer** :\n```ts\nel.querySelector<HTMLButtonElement>('button.add')!.click();\nawait fixture.whenStable();\n```\n\n**Saisir dans un champ** : modifier la valeur puis émettre l'événement `input`, que les liaisons Angular écoutent.\n```ts\nconst input = el.querySelector('input')!;\ninput.value = 'Ada';\ninput.dispatchEvent(new Event('input'));\nawait fixture.whenStable();\n```\n\n**Avec `DebugElement`** :\n```ts\nconst button = fixture.debugElement.query(By.css('button.add'));\nbutton.triggerEventHandler('click', null);\n```\n- `query(By.css(...))` et `queryAll(...)` cherchent dans l'arbre des composants ; `By.directive(Highlight)` trouve les éléments qui portent une directive.\n- `triggerEventHandler('click', evt)` appelle l'écouteur Angular **sans** passer par le navigateur. Si l'écouteur lit l'événement (`RouterLink` par exemple), il faut fournir un objet d'événement.\n- `debugElement.injector.get(Token)` récupère un service fourni au niveau du composant.\n\nPréférer les interactions réelles (`click()`, `dispatchEvent`) : elles testent aussi le template et les liaisons. `By` vient de `@angular/platform-browser`.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-testing-inputs-outputs",
+      "kind": "CONCEPT",
+      "title": "Entrées et sorties",
+      "notion": "setInput",
+      "content": "**Entrées** : `fixture.componentRef.setInput(nom, valeur)`, comme si un parent les liait.\n\n```ts\nfixture = TestBed.createComponent(HeroCard);\nfixture.componentRef.setInput('hero', { id: 1, name: 'Ada' });\nawait fixture.whenStable();\nexpect(el.textContent).toContain('ADA');\n```\nNe pas affecter directement une propriété de l'instance : une entrée `input()` est un signal en lecture seule pour le composant.\n\n**Liaisons à la création** : `createComponent` accepte des `bindings`, qui lient des entrées à des signaux et des sorties à des fonctions :\n```ts\nconst value = signal(3);\nconst changes: number[] = [];\nfixture = TestBed.createComponent(Stepper, {\n  bindings: [\n    inputBinding('value', value),\n    outputBinding<number>('valueChange', (v) => changes.push(v)),\n  ],\n});\n```\nChanger `value` met à jour l'entrée du composant.\n\n**Sorties** : on peut aussi s'abonner directement :\n```ts\nconst emitted: Hero[] = [];\nfixture.componentInstance.selected.subscribe((h) => emitted.push(h));\nel.querySelector('button')!.click();\nexpect(emitted).toEqual([{ id: 1, name: 'Ada' }]);\n```",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-testing-host-component",
+      "kind": "CONCEPT",
+      "title": "Tester avec un composant hôte",
+      "notion": "composant hôte de test",
+      "content": "`setInput` teste un composant **seul**. Pour vérifier qu'il fonctionne **dans un template**, comme le ferait un parent réel, on écrit un petit composant hôte dans le fichier de test :\n\n```ts\n@Component({\n  imports: [HeroCard],\n  template: `<app-hero-card [hero]=\"hero\" (selected)=\"onSelected($event)\" />`,\n})\nclass TestHost {\n  hero: Hero = { id: 1, name: 'Ada' };\n  selectedHero: Hero | null = null;\n  onSelected(hero: Hero) { this.selectedHero = hero; }\n}\n\nit('emits the hero when clicked', async () => {\n  const fixture = TestBed.createComponent(TestHost);\n  await fixture.whenStable();\n  fixture.nativeElement.querySelector('app-hero-card button').click();\n  expect(fixture.componentInstance.selectedHero?.name).toBe('Ada');\n});\n```\n\nQuand l'utiliser :\n- un composant qui projette du contenu (`<ng-content>`) : seul un hôte peut lui en fournir ;\n- une **directive d'attribut** : on l'essaie sur plusieurs éléments du template hôte ;\n- vérifier une liaison réelle (`[hero]`, `(selected)`) plutôt qu'un appel direct.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-testing-component-deps",
+      "kind": "CONCEPT",
+      "title": "Remplacer les dépendances d'un composant",
+      "notion": "overrideComponent",
+      "content": "**Service injecté** : on fournit un faux dans `configureTestingModule`.\n```ts\nTestBed.configureTestingModule({\n  providers: [{ provide: UserStore, useValue: { name: signal('Ada'), logout: vi.fn() } }],\n});\n```\n\n**Service fourni par le composant lui-même** (`providers` de `@Component`) : `configureTestingModule` ne l'atteint pas. On modifie les métadonnées du composant :\n```ts\nTestBed.overrideComponent(CartPage, {\n  set: { providers: [{ provide: CartStore, useClass: FakeCartStore }] },\n});\n```\n\n**Composants enfants lourds** (graphique, carte) : on peut les remplacer par des composants vides du même sélecteur.\n```ts\n@Component({ selector: 'app-sales-chart', template: '' })\nclass SalesChartStub { readonly data = input<number[]>([]); }\n\nTestBed.overrideComponent(Dashboard, {\n  set: { imports: [SalesChartStub, RouterLink] },\n});\n```\n`set` **remplace** tous les `imports` : il faut relister les vraies dépendances encore utiles. `add` et `remove` modifient seulement une partie.\n\nLa documentation met en garde : un faux se comporte différemment du vrai. À utiliser avec modération.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-testing-async",
+      "kind": "CONCEPT",
+      "title": "Code asynchrone et minuteries",
+      "notion": "faux timers",
+      "content": "Pour du code asynchrone, on écrit des tests `async` et on **attend** :\n\n```ts\nit('shows the quote once loaded', async () => {\n  await fixture.whenStable();     // attend les tâches suivies par Angular\n  expect(el.textContent).toContain('Citation du jour');\n});\n```\n\n**Minuteries** (`setTimeout`, `setInterval`, un `debounce`) : plutôt que d'attendre vraiment, on utilise les **faux timers de Vitest**.\n\n```ts\nbeforeEach(() => vi.useFakeTimers());\nafterEach(() => vi.useRealTimers());\n\nit('hides the toast after 3 seconds', async () => {\n  toast.show('Enregistré');\n  await vi.advanceTimersByTimeAsync(3000);\n  expect(toast.visible()).toBe(false);\n});\n```\n`vi.runAllTimersAsync()` exécute toutes les minuteries en attente.\n\n**HTTP** : pas d'attente réelle, mais `HttpTestingController` (chapitre HTTP).\n\n`fakeAsync`, `tick` et `waitForAsync` (outils de Zone.js) se rencontrent dans du code plus ancien. La documentation indique que **`fakeAsync` n'est plus recommandé** : préférer `async`/`await` et les faux timers. Avec Vitest, ils demandent d'ajouter `zone.js/plugins/vitest-patch`.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING"]
+    },
+    {
+      "id": "concept-testing-directives-pipes",
+      "kind": "CONCEPT",
+      "title": "Tester une directive et un pipe",
+      "notion": "test de directive",
+      "content": "**Pipe** : c'est une classe avec une méthode `transform` ; un test sans `TestBed` suffit pour la logique.\n```ts\nit('formats minutes', () => {\n  const pipe = new DurationPipe();\n  expect(pipe.transform(135)).toBe('2 h 15');\n  expect(pipe.transform(0)).toBe('0 min');\n});\n```\nCe test ne prouve pas que le pipe est bien **utilisé** dans les templates : un test de composant le complète.\n\n**Directive d'attribut** : tester la classe seule ne touche pas au DOM et n'apporte pas grand-chose. La documentation conseille un **composant de test** qui utilise la directive de toutes les façons prévues :\n\n```ts\n@Component({\n  imports: [Highlight],\n  template: `\n    <h2 appHighlight=\"yellow\">Jaune</h2>\n    <h2 appHighlight>Défaut</h2>\n    <h2>Sans directive</h2>\n  `,\n})\nclass TestHost {}\n\nit('colors only the marked titles', async () => {\n  const fixture = TestBed.createComponent(TestHost);\n  await fixture.whenStable();\n  const marked = fixture.debugElement.queryAll(By.directive(Highlight));\n  expect(marked.length).toBe(2);\n  expect(marked[0].nativeElement.style.backgroundColor).toBe('yellow');\n});\n```",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-testing-routing",
+      "kind": "CONCEPT",
+      "title": "Tester la navigation",
+      "notion": "RouterTestingHarness",
+      "content": "Pour un composant affiché par le routeur, ou pour un garde, on utilise **le vrai routeur** avec `RouterTestingHarness` (`@angular/router/testing`).\n\n```ts\nbeforeEach(() => {\n  TestBed.configureTestingModule({\n    providers: [\n      provideRouter([\n        { path: 'users/:id', component: UserProfile },\n        { path: 'admin', component: Admin, canActivate: [adminGuard] },\n        { path: 'login', component: Login },\n      ]),\n    ],\n  });\n});\n\nit('reads the id from the URL', async () => {\n  const harness = await RouterTestingHarness.create();\n  const profile = await harness.navigateByUrl('/users/42', UserProfile);\n  expect(profile.userId()).toBe('42');\n  expect(harness.routeNativeElement?.textContent).toContain('Utilisateur 42');\n});\n```\n\n- `RouterTestingHarness.create()` crée un hôte avec un `<router-outlet>`.\n- `navigateByUrl(url, Composant)` navigue, attend la fin et renvoie l'instance du composant affiché (et vérifie son type).\n- `navigate([...], { queryParams })` existe aussi.\n- `harness.routeNativeElement` et `routeDebugElement` : l'élément du composant routé.\n- Après une redirection, `TestBed.inject(Router).url` donne l'URL finale.\n\nRègle de la documentation : **ne pas simuler le routeur** (`ActivatedRoute` factice, `Router` espion). La vraie configuration avec le harnais teste aussi les paramètres, les gardes et les redirections.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-testing-harnesses-use",
+      "kind": "CONCEPT",
+      "title": "Utiliser un harnais de composant",
+      "notion": "component harness",
+      "content": "Un **harnais** (*harness*) est une classe qui pilote un composant **comme un utilisateur**, par une API stable, sans connaître sa structure DOM interne. Angular Material en fournit un pour chaque composant ; il faut le CDK (`ng add @angular/cdk`).\n\n```ts\nimport { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';\nimport { MatButtonHarness } from '@angular/material/button/testing';\nimport { MatInputHarness } from '@angular/material/input/testing';\n\nit('enables saving once a name is typed', async () => {\n  const fixture = TestBed.createComponent(ProfileForm);\n  const loader = TestbedHarnessEnvironment.loader(fixture);\n\n  const save = await loader.getHarness(MatButtonHarness.with({ text: 'Enregistrer' }));\n  const name = await loader.getHarness(MatInputHarness);\n\n  await name.setValue('Ada');\n  expect(await save.isDisabled()).toBe(false);\n});\n```\n\n- `loader.getHarness(Type)` trouve un composant (erreur s'il n'y en a pas) ; `getAllHarnesses`, `hasHarness`, `getHarnessAtIndex`, `countHarnesses` complètent.\n- `Type.with({ ... })` filtre (texte, sélecteur…).\n- Toutes les méthodes renvoient des Promises : `await` partout.\n- Le harnais **lance lui-même la détection des changements** avant de lire et après avoir agi : pas besoin de `whenStable` entre chaque étape.\n- `TestbedHarnessEnvironment.documentRootLoader(fixture)` trouve les éléments ouverts dans une superposition (dialogue, menu).\n\nAvantage : si Material change son DOM, le test ne casse pas.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-testing-harnesses-create",
+      "kind": "CONCEPT",
+      "title": "Écrire son propre harnais",
+      "notion": "ComponentHarness",
+      "content": "La documentation recommande d'écrire un harnais pour les **composants partagés**, utilisés à beaucoup d'endroits et interactifs.\n\n```ts\nimport { ComponentHarness } from '@angular/cdk/testing';\n\nexport class RatingHarness extends ComponentHarness {\n  static hostSelector = 'app-rating';\n\n  private readonly stars = this.locatorForAll('button.star');\n  private readonly label = this.locatorFor('.rating-label');\n\n  async rate(value: number): Promise<void> {\n    const stars = await this.stars();\n    await stars[value - 1].click();\n  }\n\n  async getLabel(): Promise<string> {\n    return (await this.label()).text();\n  }\n}\n```\n\n- `hostSelector` : le sélecteur du composant.\n- `locatorFor(sel)`, `locatorForOptional(sel)`, `locatorForAll(sel)` renvoient des **fonctions** : on recherche l'élément au moment de l'utiliser, jamais une référence périmée.\n- Les éléments obtenus sont des `TestElement` (`click`, `text`, `getAttribute`, `sendKeys`…), qui déclenchent la détection des changements.\n- `host()` donne l'élément hôte.\n\nRègles :\n- exposer des **actions et des lectures métier** (`rate`, `getLabel`), jamais des `TestElement` internes ;\n- ne pas utiliser `document.querySelector` dans un harnais : il ne fonctionnerait pas dans tous les environnements ;\n- un filtre se propose avec une méthode statique `with(options)` et un `HarnessPredicate`.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-testing-coverage",
+      "kind": "CONCEPT",
+      "title": "Couverture de code",
+      "notion": "couverture",
+      "content": "La couverture mesure quelles lignes, branches et fonctions ont été **exécutées** par les tests.\n\n```bash\nnpm install --save-dev @vitest/coverage-v8\nng test --no-watch --coverage\n```\nLe rapport est écrit dans `coverage/` ; ouvrir `coverage/index.html` pour voir, fichier par fichier, les lignes jamais exécutées.\n\nOptions dans la cible `test` de `angular.json` :\n```json\n\"coverage\": true,\n\"coverageThresholds\": { \"statements\": 80, \"branches\": 80, \"functions\": 80, \"lines\": 80 },\n\"coverageExclude\": [\"src/**/*.stories.ts\"],\n\"coverageReporters\": [\"html\", \"lcov\"]\n```\nAvec des **seuils**, la commande échoue si la couverture descend en dessous : utile en intégration continue.\n\nLire la couverture avec recul :\n- une ligne **non couverte** n'est vérifiée par aucun test : c'est une information sûre ;\n- une ligne **couverte** a été exécutée, mais rien ne dit qu'une assertion vérifie son résultat ;\n- viser les branches importantes (erreurs, cas limites) plutôt qu'un pourcentage.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING"]
+    },
+    {
+      "id": "pitfall-testing-not-rendered",
+      "kind": "PITFALL",
+      "title": "Lire le DOM avant le rendu",
+      "content": "```ts\nit('shows the count', () => {\n  const fixture = TestBed.createComponent(Counter);\n  fixture.componentInstance.count.set(3);\n  expect(fixture.nativeElement.querySelector('output').textContent).toBe('3');\n});\n```\n\n**Symptôme** : `Cannot read properties of null` ou un texte vide, alors que le composant fonctionne dans l'application.\n\nEn Angular 22, le rendu est **asynchrone** : ni `createComponent`, ni `count.set(3)` ne mettent le DOM à jour immédiatement.\n\nCorrection : rendre le test `async` et attendre le rendu après chaque changement.\n```ts\nit('shows the count', async () => {\n  const fixture = TestBed.createComponent(Counter);\n  fixture.componentInstance.count.set(3);\n  await fixture.whenStable();\n  expect(fixture.nativeElement.querySelector('output').textContent).toBe('3');\n});\n```\n\nAvec un harnais de composant, cette attente est faite automatiquement.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "pitfall-testing-config-after-create",
+      "kind": "PITFALL",
+      "title": "Configurer TestBed trop tard",
+      "content": "```ts\nbeforeEach(async () => {\n  fixture = TestBed.createComponent(CartPage);\n  await fixture.whenStable();\n});\n\nit('shows an empty cart', async () => {\n  TestBed.overrideProvider(CartStore, { useValue: emptyCart });   // erreur\n  …\n});\n```\n\n**Symptôme** : une erreur indiquant que `TestBed` ne peut plus être configuré.\n\nDès que `createComponent` (ou `TestBed.inject`) a été appelé, le module de test est **figé**. Toute configuration (`configureTestingModule`, `overrideComponent`, `overrideProvider`) doit venir **avant**.\n\nCorrections :\n- déplacer la configuration dans le `beforeEach`, avant `createComponent` ;\n- si chaque test a besoin d'une configuration différente, créer le composant **dans** le test, après sa configuration ;\n- ou garder un faux unique et modifiable (un signal dans le faux service) que chaque test règle avant d'agir.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING"]
+    },
+    {
+      "id": "pitfall-testing-no-errors-schema",
+      "kind": "PITFALL",
+      "title": "NO_ERRORS_SCHEMA cache les erreurs",
+      "content": "Pour ne pas importer les composants enfants, on est tenté d'écrire :\n\n```ts\nTestBed.overrideComponent(Dashboard, {\n  set: { imports: [], schemas: [NO_ERRORS_SCHEMA] },\n});\n```\n\nLe test passe. Mais `NO_ERRORS_SCHEMA` dit au compilateur d'**ignorer** tout élément ou attribut inconnu. Il cache donc aussi :\n- un sélecteur mal orthographié (`<app-sale-chart>` au lieu de `<app-sales-chart>`) ;\n- une entrée qui n'existe pas (`[dat]=\"sales()\"`) ;\n- un composant oublié dans les `imports` du vrai composant.\n\nCes erreurs n'apparaissent qu'en exécutant l'application, et la recherche de la cause peut être longue.\n\nPréférer :\n- les **vrais** enfants quand ils sont légers ;\n- des **composants factices** du même sélecteur, avec les mêmes entrées, déclarés dans `imports` : le compilateur vérifie toujours les noms ;\n- réserver `NO_ERRORS_SCHEMA` à un cas exceptionnel, commenté.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "pitfall-testing-over-mocking",
+      "kind": "PITFALL",
+      "title": "Tout simuler",
+      "content": "```ts\nconst route = { snapshot: { paramMap: convertToParamMap({ id: '42' }) } };\nconst router = { navigate: vi.fn() };\nTestBed.configureTestingModule({\n  providers: [\n    { provide: ActivatedRoute, useValue: route },\n    { provide: Router, useValue: router },\n    { provide: ProductStore, useValue: { load: vi.fn() } },\n  ],\n});\n// … expect(router.navigate).toHaveBeenCalledWith(['/products']);\n```\n\nCe test vérifie que le composant appelle des fonctions, pas qu'il **fonctionne**. Il passe même si la route est mal configurée, si le paramètre change de nom, ou si le composant lit `params` au lieu de `paramMap` sans que le faux le prévoie. Il casse au contraire à chaque refactorisation interne.\n\nOrdre de préférence donné par la documentation :\n1. les **vraies** implémentations ;\n2. des **faux** simples et cohérents (un `FakeProductStore` avec un signal) ;\n3. des espions ou bouchons en dernier recours.\n\nPour le routeur, utiliser `provideRouter` et `RouterTestingHarness`, jamais un `Router` ou un `ActivatedRoute` simulé. Vérifier un **résultat visible** (texte affiché, URL finale), pas un appel de méthode.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "exercise-testing-service",
+      "kind": "EXERCISE",
+      "title": "Ex. NG10.1 : tester un service avec une dépendance",
+      "number": "Ex. NG10.1",
+      "difficulty": 1,
+      "durationMin": 25,
+      "content": "```ts\n@Service()\nexport class ShippingCalculator {\n  private readonly zones = inject(ShippingZones);   // zoneFor(country): 'EU' | 'WORLD'\n\n  costFor(country: string, weightKg: number): number {\n    const base = this.zones.zoneFor(country) === 'EU' ? 5 : 15;\n    return weightKg > 10 ? base * 2 : base;\n  }\n}\n```\n\nÉcrire les tests de `ShippingCalculator` avec un faux `ShippingZones` :\n1. un colis léger pour l'Europe coûte 5 ;\n2. un colis de plus de 10 kg pour le reste du monde coûte 30 ;\n3. un colis de **exactement** 10 kg n'est pas doublé ;\n4. le pays est bien transmis à `zoneFor`.",
+      "solution": "```ts\nimport { beforeEach, describe, expect, it, vi } from 'vitest';\n\ndescribe('ShippingCalculator', () => {\n  const zoneFor = vi.fn();\n  let calculator: ShippingCalculator;\n\n  beforeEach(() => {\n    zoneFor.mockReset();\n    TestBed.configureTestingModule({\n      providers: [{ provide: ShippingZones, useValue: { zoneFor } }],\n    });\n    calculator = TestBed.inject(ShippingCalculator);\n  });\n\n  it('charges 5 for a light parcel in the EU', () => {\n    zoneFor.mockReturnValue('EU');\n    expect(calculator.costFor('BE', 2)).toBe(5);\n  });\n\n  it('doubles the world rate above 10 kg', () => {\n    zoneFor.mockReturnValue('WORLD');\n    expect(calculator.costFor('CA', 12)).toBe(30);\n  });\n\n  it('does not double at exactly 10 kg', () => {\n    zoneFor.mockReturnValue('EU');\n    expect(calculator.costFor('FR', 10)).toBe(5);\n  });\n\n  it('asks the zone of the given country', () => {\n    zoneFor.mockReturnValue('EU');\n    calculator.costFor('NL', 1);\n    expect(zoneFor).toHaveBeenCalledExactlyOnceWith('NL');\n  });\n});\n```\nLe test 3 vérifie la **limite** (`>` et non `>=`) : c'est là que se cachent souvent les erreurs. `mockReset()` évite qu'un test hérite des appels du précédent.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "exercise-testing-component",
+      "kind": "EXERCISE",
+      "title": "Ex. NG10.2 : tester un composant de quantité",
+      "number": "Ex. NG10.2",
+      "difficulty": 2,
+      "durationMin": 35,
+      "content": "```ts\n@Component({\n  selector: 'app-quantity',\n  template: `\n    <button class=\"minus\" (click)=\"change(-1)\" [disabled]=\"value() <= min()\">-</button>\n    <output>{{ value() }}</output>\n    <button class=\"plus\" (click)=\"change(1)\">+</button>\n  `,\n})\nexport class Quantity {\n  readonly min = input(1);\n  readonly value = model(1);\n  change(step: number) { this.value.update((v) => Math.max(this.min(), v + step)); }\n}\n```\n\nÉcrire des tests qui vérifient :\n1. la valeur initiale est affichée et le bouton « - » est désactivé ;\n2. un clic sur « + » affiche 2 et émet `valueChange` avec 2 ;\n3. avec `min` à 0 et `value` à 3, deux clics sur « - » affichent 1.",
+      "solution": "```ts\ndescribe('Quantity', () => {\n  let fixture: ComponentFixture<Quantity>;\n  let el: HTMLElement;\n  const button = (cls: string) => el.querySelector<HTMLButtonElement>(`button.${cls}`)!;\n  const shown = () => el.querySelector('output')!.textContent;\n\n  beforeEach(() => {\n    fixture = TestBed.createComponent(Quantity);\n    el = fixture.nativeElement;\n  });\n\n  it('shows 1 and disables minus', async () => {\n    await fixture.whenStable();\n    expect(shown()).toBe('1');\n    expect(button('minus').disabled).toBe(true);\n  });\n\n  it('increments and emits the new value', async () => {\n    const emitted: number[] = [];\n    fixture.componentInstance.value.subscribe((v) => emitted.push(v));\n    await fixture.whenStable();\n    button('plus').click();\n    await fixture.whenStable();\n    expect(shown()).toBe('2');\n    expect(emitted).toEqual([2]);\n  });\n\n  it('decrements down to the minimum', async () => {\n    fixture.componentRef.setInput('min', 0);\n    fixture.componentRef.setInput('value', 3);\n    await fixture.whenStable();\n    button('minus').click();\n    button('minus').click();\n    await fixture.whenStable();\n    expect(shown()).toBe('1');\n  });\n});\n```\nEntrées fixées **avant** le premier rendu ; `await fixture.whenStable()` avant chaque lecture du DOM. S'abonner au `model()` reçoit les valeurs de `valueChange`.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "exercise-testing-routing",
+      "kind": "EXERCISE",
+      "title": "Ex. NG10.3 : tester un garde avec le vrai routeur",
+      "number": "Ex. NG10.3",
+      "difficulty": 2,
+      "durationMin": 35,
+      "content": "```ts\nexport const adminGuard: CanActivateFn = () => {\n  const auth = inject(AuthStore);\n  return auth.isAdmin() ? true : inject(Router).createUrlTree(['/login']);\n};\n```\n\nAvec `RouterTestingHarness`, écrire deux tests :\n1. un administrateur qui ouvre `/admin` voit le composant `Admin` ;\n2. un utilisateur ordinaire qui ouvre `/admin` est redirigé vers `/login`.\n\n`AuthStore` est remplacé par un faux contenant un signal `isAdmin`. Le routeur n'est pas simulé.",
+      "solution": "```ts\ndescribe('adminGuard', () => {\n  const isAdmin = signal(false);\n\n  beforeEach(() => {\n    TestBed.configureTestingModule({\n      providers: [\n        provideRouter([\n          { path: 'admin', component: Admin, canActivate: [adminGuard] },\n          { path: 'login', component: Login },\n        ]),\n        { provide: AuthStore, useValue: { isAdmin } },\n      ],\n    });\n  });\n\n  it('lets an admin in', async () => {\n    isAdmin.set(true);\n    const harness = await RouterTestingHarness.create();\n    await harness.navigateByUrl('/admin', Admin);\n    expect(TestBed.inject(Router).url).toBe('/admin');\n  });\n\n  it('redirects other users to the login page', async () => {\n    isAdmin.set(false);\n    const harness = await RouterTestingHarness.create();\n    await harness.navigateByUrl('/admin');\n    expect(TestBed.inject(Router).url).toBe('/login');\n    expect(harness.routeDebugElement?.componentInstance).toBeInstanceOf(Login);\n  });\n});\n```\n- Le faux `AuthStore` est un simple objet avec un signal, modifiable par chaque test avant la navigation.\n- Le second test ne passe pas de type à `navigateByUrl` : la page finale n'est pas `Admin`.\n- Le test vérifie un résultat observable (URL, composant affiché), pas un appel de méthode du routeur.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "exercise-testing-harness",
+      "kind": "EXERCISE",
+      "title": "Ex. NG10.4 : écrire et utiliser un harnais",
+      "number": "Ex. NG10.4",
+      "difficulty": 3,
+      "durationMin": 45,
+      "content": "Le composant `app-tag-input` est utilisé dans dix formulaires. Son template :\n\n```html\n<ul>\n  @for (tag of tags(); track tag) {\n    <li class=\"tag\">{{ tag }} <button class=\"remove\" (click)=\"remove(tag)\">×</button></li>\n  }\n</ul>\n<input class=\"new-tag\" (keydown.enter)=\"add($any($event.target))\" />\n```\n\n1. Écrire `TagInputHarness` avec : `getTags(): Promise<string[]>`, `addTag(text)`, `removeTag(text)`.\n2. L'utiliser pour tester qu'on peut ajouter « angular » puis retirer « rxjs » d'une liste initiale `['rxjs']`.",
+      "solution": "```ts\nexport class TagInputHarness extends ComponentHarness {\n  static hostSelector = 'app-tag-input';\n\n  private readonly tagItems = this.locatorForAll('li.tag');\n  private readonly removeButtons = this.locatorForAll('li.tag button.remove');\n  private readonly input = this.locatorFor('input.new-tag');\n\n  async getTags(): Promise<string[]> {\n    const items = await this.tagItems();\n    const texts = await Promise.all(items.map((item) => item.text({ exclude: 'button' })));\n    return texts.map((t) => t.trim());\n  }\n\n  async addTag(text: string): Promise<void> {\n    const input = await this.input();\n    await input.clear();\n    await input.sendKeys(text, TestKey.ENTER);\n  }\n\n  async removeTag(text: string): Promise<void> {\n    const index = (await this.getTags()).indexOf(text);\n    const buttons = await this.removeButtons();\n    await buttons[index].click();\n  }\n}\n\nit('adds and removes tags', async () => {\n  const fixture = TestBed.createComponent(TagInput);\n  fixture.componentRef.setInput('tags', ['rxjs']);\n  const tags = await TestbedHarnessEnvironment.loader(fixture).getHarness(TagInputHarness);\n\n  await tags.addTag('angular');\n  await tags.removeTag('rxjs');\n\n  expect(await tags.getTags()).toEqual(['angular']);\n});\n```\nLe test ignore la structure du DOM : si le template change, seul le harnais change. Aucun `whenStable` : le harnais s'en charge.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "convention-testing-what",
+      "kind": "CONVENTION",
+      "title": "Quoi tester et comment",
+      "content": "- Vitest partout ; `describe`, `it`, `expect`, `vi` importés depuis `vitest`. Fichier `xxx.spec.ts` à côté du code. Noms de tests en anglais, qui décrivent un comportement : `it('disables minus at the minimum')`.\n- Un test = un comportement. Arranger, agir, vérifier, dans cet ordre.\n- On vérifie ce que l'utilisateur voit (texte, état d'un bouton, URL), pas les détails internes (méthodes privées, appels de fonctions sans effet visible).\n- Vraies implémentations d'abord, faux simples ensuite, espions en dernier. Jamais de `Router` ni d'`ActivatedRoute` simulé : `provideRouter` + `RouterTestingHarness`.\n- Aucun test ne touche le réseau : `HttpTestingController` pour HTTP.\n- Chaque composant partagé et interactif a son harnais, livré avec lui.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "convention-testing-style",
+      "kind": "CONVENTION",
+      "title": "Écrire des tests lisibles et fiables",
+      "content": "- `await fixture.whenStable()` après la création et après chaque action, avant toute lecture du DOM.\n- Configuration de `TestBed` dans `beforeEach`, avant `createComponent` ou `TestBed.inject`.\n- Pas de `fakeAsync` dans le nouveau code : `async`/`await` et `vi.useFakeTimers()`, toujours suivi de `vi.useRealTimers()` dans `afterEach`.\n- Pas de `NO_ERRORS_SCHEMA` ; des composants factices du même sélecteur si un enfant est trop lourd.\n- Sélecteurs de test stables : classes ou attributs dédiés (`data-testid`), pas la structure du DOM (`div > span:nth-child(2)`).\n- `ng test --no-watch --coverage` en intégration continue, avec des seuils dans `angular.json`. Une baisse de couverture se justifie dans la revue.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING"]
+    },
+    {
+      "id": "summary-testing",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- `ng test` lance **Vitest** (DOM simulé par jsdom) ; `--no-watch` en CI, `--coverage` pour la couverture, `--debug` pour déboguer.\n- `TestBed.configureTestingModule({ providers })` puis `TestBed.inject(Service)` : vraies dépendances par défaut, faux avec `useValue` / `useClass`, espions `vi.fn()`.\n- `TestBed.createComponent(X)` → fixture : `nativeElement`, `componentInstance`, `componentRef.setInput`, `debugElement`.\n- Rendu asynchrone (zoneless par défaut) : `await fixture.whenStable()` avant de lire le DOM.\n- Interactions : `click()`, `value` + `dispatchEvent(new Event('input'))`, `By.css`, `By.directive`.\n- Composant hôte de test pour les liaisons, la projection et les directives ; `overrideComponent` pour les fournisseurs et les enfants du composant.\n- Asynchrone : `async`/`await` et faux timers Vitest ; `fakeAsync` n'est plus recommandé.\n- Routage : `provideRouter` + `RouterTestingHarness`, sans simuler le routeur.\n- Harnais du CDK : `TestbedHarnessEnvironment.loader(fixture)`, `getHarness`, `ComponentHarness`, `locatorFor`.",
+      "competencyCodes": ["DEV-ANGULAR-TESTING", "DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-DI"]
+    }
+  ]
+}

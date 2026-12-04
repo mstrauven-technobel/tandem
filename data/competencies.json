@@ -60,6 +60,126 @@
     "prerequisites": ["DEV-VARIABLES"]
   },
   {
+    "code": "DEV-ANGULAR-SIGNALS",
+    "trainingCode": "DEV",
+    "label": "Gérer un état réactif avec les signaux Angular",
+    "levelDescriptions": [
+      "Ne connaît pas les signaux",
+      "Lit un signal et un computed dans un composant existant",
+      "Crée des signaux, des computed et des resources, et les modifie sans muter leur contenu",
+      "Choisit entre computed, linkedSignal, resource et effect, et réserve effect aux effets de bord"
+    ],
+    "prerequisites": ["DEV-FUNCTIONS", "DEV-ARRAYS"]
+  },
+  {
+    "code": "DEV-ANGULAR-COMPONENTS",
+    "trainingCode": "DEV",
+    "label": "Construire des composants Angular",
+    "levelDescriptions": [
+      "Ne connaît pas les composants Angular",
+      "Lit un composant et repère son sélecteur, son template et ses styles",
+      "Écrit des composants qui communiquent par inputs et outputs",
+      "Découpe une interface en composants réutilisables et utilise la projection de contenu"
+    ],
+    "prerequisites": ["DEV-ANGULAR-SIGNALS"]
+  },
+  {
+    "code": "DEV-ANGULAR-TEMPLATES",
+    "trainingCode": "DEV",
+    "label": "Écrire des templates Angular",
+    "levelDescriptions": [
+      "Ne connaît pas la syntaxe des templates",
+      "Lit une interpolation et une liaison de propriété ou d'événement",
+      "Utilise les liaisons et le flux de contrôle (@if, @for, @switch)",
+      "Utilise @defer, les variables locales et les pipes à bon escient"
+    ],
+    "prerequisites": ["DEV-ANGULAR-COMPONENTS"]
+  },
+  {
+    "code": "DEV-ANGULAR-DIRECTIVES",
+    "trainingCode": "DEV",
+    "label": "Utiliser et écrire des directives Angular",
+    "levelDescriptions": [
+      "Ne connaît pas les directives",
+      "Utilise les directives fournies par Angular (class, style)",
+      "Écrit une directive d'attribut simple",
+      "Compose des directives avec hostDirectives"
+    ],
+    "prerequisites": ["DEV-ANGULAR-TEMPLATES"]
+  },
+  {
+    "code": "DEV-ANGULAR-DI",
+    "trainingCode": "DEV",
+    "label": "Utiliser l'injection de dépendances Angular",
+    "levelDescriptions": [
+      "Ne connaît pas l'injection de dépendances",
+      "Injecte un service existant avec inject()",
+      "Écrit et fournit ses propres services",
+      "Choisit le bon niveau de fourniture et utilise les jetons d'injection"
+    ],
+    "prerequisites": ["DEV-ANGULAR-COMPONENTS"]
+  },
+  {
+    "code": "DEV-ANGULAR-ROUTING",
+    "trainingCode": "DEV",
+    "label": "Configurer la navigation avec le routeur Angular",
+    "levelDescriptions": [
+      "Ne connaît pas le routeur",
+      "Lit une configuration de routes et navigue par lien",
+      "Définit des routes avec paramètres et chargement différé",
+      "Protège et prépare la navigation avec des guards et des resolvers"
+    ],
+    "prerequisites": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-DI"]
+  },
+  {
+    "code": "DEV-ANGULAR-FORMS",
+    "trainingCode": "DEV",
+    "label": "Gérer des formulaires Angular",
+    "levelDescriptions": [
+      "Ne connaît pas les formulaires Angular",
+      "Lit un formulaire existant et ses validations",
+      "Construit un formulaire validé et réagit à sa saisie",
+      "Écrit des validateurs personnalisés et des formulaires dynamiques"
+    ],
+    "prerequisites": ["DEV-ANGULAR-TEMPLATES", "DEV-ANGULAR-SIGNALS"]
+  },
+  {
+    "code": "DEV-ANGULAR-HTTP",
+    "trainingCode": "DEV",
+    "label": "Communiquer avec une API HTTP depuis Angular",
+    "levelDescriptions": [
+      "Ne sait pas appeler une API depuis Angular",
+      "Lit un appel HTTP existant",
+      "Effectue des requêtes et gère les erreurs et le chargement",
+      "Écrit des intercepteurs et teste les appels HTTP"
+    ],
+    "prerequisites": ["DEV-ANGULAR-DI", "DEV-ANGULAR-SIGNALS"]
+  },
+  {
+    "code": "DEV-ANGULAR-SSR",
+    "trainingCode": "DEV",
+    "label": "Mettre en place le rendu serveur et hybride Angular",
+    "levelDescriptions": [
+      "Ne connaît pas le rendu côté serveur",
+      "Explique la différence entre rendu client, serveur et prérendu",
+      "Configure le mode de rendu par route et l'hydratation",
+      "Écrit du code compatible serveur et évite les accès directs au navigateur"
+    ],
+    "prerequisites": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-HTTP"]
+  },
+  {
+    "code": "DEV-ANGULAR-TESTING",
+    "trainingCode": "DEV",
+    "label": "Tester une application Angular",
+    "levelDescriptions": [
+      "N'a jamais testé de code Angular",
+      "Lit et lance un test de composant existant",
+      "Écrit des tests de composants et de services",
+      "Isole les dépendances et teste les appels HTTP et le routage"
+    ],
+    "prerequisites": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-DI"]
+  },
+  {
     "code": "NET-OSI",
     "trainingCode": "NET",
     "label": "Situer un équipement ou un protocole dans le modèle OSI",

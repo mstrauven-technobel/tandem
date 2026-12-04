@@ -1,0 +1,215 @@
+{
+  "id": "dev-angular-signals",
+  "title": "Les signaux Angular",
+  "trainingCode": "DEV",
+  "module": "Angular",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-ANGULAR-SIGNALS"],
+  "prerequisiteCompetencies": ["DEV-FUNCTIONS", "DEV-ARRAYS"],
+  "objectives": [
+    "Créer, lire et modifier un signal sans muter son contenu",
+    "Dériver une valeur avec computed et un état modifiable avec linkedSignal",
+    "Charger une donnée asynchrone avec resource et afficher chacun de ses états",
+    "Choisir entre computed, linkedSignal et effect, et réserver effect aux effets de bord"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-signals",
+      "kind": "INTRODUCTION",
+      "title": "Pourquoi des signaux ?",
+      "content": "Un **signal** est une boîte qui contient une valeur et qui prévient ceux qui la lisent quand elle change. Angular s'en sert pour savoir précisément quelle partie de l'écran mettre à jour, sans tout revérifier.\n\nCe support suit le chapitre « Signals » de la documentation officielle (angular.dev, Angular 22) :\n- les signaux modifiables et en lecture seule ;\n- les valeurs dérivées avec `computed` ;\n- l'état dérivé mais modifiable avec `linkedSignal` ;\n- les données asynchrones avec `resource` ;\n- les effets de bord avec `effect` et `afterRenderEffect`.\n\nToutes ces fonctions s'importent depuis `@angular/core`. Un signal n'est pas réservé aux composants : il fonctionne aussi dans un service.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-writable-signal",
+      "kind": "CONCEPT",
+      "title": "Créer, lire et modifier un signal",
+      "notion": "signal modifiable",
+      "content": "```ts\nimport { signal } from '@angular/core';\n\nconst count = signal(0);    // WritableSignal<number>\nconsole.log(count());       // 0 : on lit en appelant le signal\n\ncount.set(3);               // remplace la valeur\ncount.update((n) => n + 1); // nouvelle valeur calculée à partir de l'ancienne\n```\n\n- `signal(valeurInitiale)` crée un signal modifiable. Son type est déduit de la valeur initiale ; on le précise si besoin : `signal<string[]>([])`.\n- On **lit** un signal en l'appelant comme une fonction : `count()`. Cet appel permet aussi à Angular d'enregistrer qui dépend de ce signal.\n- `set` remplace la valeur. `update` reçoit l'ancienne valeur et renvoie la nouvelle : on le préfère quand le calcul dépend de l'ancienne valeur.\n\nDans un template, `{{ count() }}` affiche la valeur, et l'affichage se met à jour à chaque changement.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-readonly-signal",
+      "kind": "CONCEPT",
+      "title": "Exposer un signal en lecture seule",
+      "notion": "signal en lecture seule",
+      "content": "Exposer un signal modifiable permet à n'importe quel composant de le changer. `asReadonly()` renvoie une vue en lecture seule : elle suit les changements du signal d'origine, mais n'a ni `set` ni `update`.\n\n```ts\n@Service()\nexport class CartStore {\n  private readonly _items = signal<string[]>([]);\n  readonly items = this._items.asReadonly();\n\n  add(item: string) {\n    this._items.update((items) => [...items, item]);\n  }\n}\n```\n\nLes composants lisent `items()`, mais ne peuvent modifier le panier qu'en appelant `add`. La règle de modification reste à un seul endroit.\n\nLimite : la lecture seule protège le signal, pas son contenu. `items()` renvoie le tableau lui-même ; un `push` dessus le modifierait sans prévenir personne (voir le piège sur la mutation).",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-computed",
+      "kind": "CONCEPT",
+      "title": "Dériver une valeur avec computed",
+      "notion": "computed",
+      "content": "```ts\nconst price = signal(20);\nconst quantity = signal(3);\nconst total = computed(() => price() * quantity());\n\ntotal();         // 60\nquantity.set(4);\ntotal();         // 80\n```\n\n- `computed` crée un signal **en lecture seule** dont la valeur dépend d'autres signaux. `total.set(...)` est une erreur de compilation.\n- Il est **paresseux** : le calcul ne s'exécute qu'à la première lecture.\n- Il est **mémorisé** : la valeur reste en cache tant qu'aucune dépendance ne change. Un calcul coûteux, comme filtrer une longue liste, n'est refait que si nécessaire.\n- Ses dépendances sont **dynamiques** : seuls les signaux lus pendant le dernier calcul sont suivis.\n\n```ts\nconst showTotal = signal(false);\nconst label = computed(() => (showTotal() ? `Total : ${total()}` : 'Masqué'));\n```\n\nTant que `showTotal()` vaut `false`, `total` n'est pas lu : un changement de prix ne recalcule pas `label`.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-reactive-context",
+      "kind": "CONCEPT",
+      "title": "Le contexte réactif et untracked",
+      "notion": "contexte réactif",
+      "content": "Angular enregistre une dépendance quand un signal est lu dans un **contexte réactif** :\n- le calcul d'un `computed` ou d'un `linkedSignal` ;\n- la fonction `params` d'une `resource` ;\n- un `effect` ou un `afterRenderEffect` ;\n- le rendu du template d'un composant.\n\nAilleurs, par exemple dans une méthode appelée par un clic, lire un signal renvoie simplement sa valeur, sans abonnement.\n\nPour lire un signal **sans** créer de dépendance dans un contexte réactif, on utilise `untracked` :\n\n```ts\neffect(() => {\n  const user = currentUser();             // suivi : l'effet se relance si l'utilisateur change\n  logger.log(user, untracked(cartSize));  // non suivi\n});\n```\n\n`untracked` accepte un signal ou une fonction : `untracked(() => service.notify(user))` évite que les signaux lus par `notify` deviennent des dépendances.\n\nLe contexte réactif ne couvre que le code **synchrone** (voir le piège sur `await`).",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-signal-equality",
+      "kind": "CONCEPT",
+      "title": "L'égalité des valeurs",
+      "notion": "égalité des signaux",
+      "content": "Quand on écrit dans un signal, Angular compare l'ancienne et la nouvelle valeur. Si elles sont égales, la valeur n'est pas remplacée et rien n'est notifié.\n\nPar défaut, la comparaison utilise `Object.is` : pour un objet ou un tableau, c'est la **référence** qui compte, pas le contenu.\n\nOn peut fournir sa propre comparaison avec l'option `equal`, sur `signal` comme sur `computed` :\n\n```ts\ninterface User { id: number; name: string }\n\nconst user = signal<User>(\n  { id: 1, name: 'Ada' },\n  { equal: (a, b) => a.id === b.id },\n);\nuser.set({ id: 1, name: 'Ada L.' }); // même id : considéré comme égal, ignoré\n```\n\nÀ utiliser avec prudence : une égalité trop large masque de vrais changements. Ici, le nouveau nom n'est jamais pris en compte.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-linked-signal",
+      "kind": "CONCEPT",
+      "title": "État dérivé mais modifiable : linkedSignal",
+      "notion": "linkedSignal",
+      "content": "Cas typique : une liste d'options et l'option choisie. Le choix doit pouvoir être changé par l'utilisateur **et** être recalculé quand la liste change. Un `computed` ne se modifie pas ; un `signal` ne se recalcule pas tout seul. `linkedSignal` fait les deux.\n\n```ts\nconst shippingOptions = signal(['Standard', 'Express', 'Retrait']);\nconst selected = linkedSignal(() => shippingOptions()[0]);\n\nselected();              // 'Standard'\nselected.set('Express'); // choix de l'utilisateur\nshippingOptions.set(['Coursier', 'Express']);\nselected();              // 'Coursier' : recalculé, le choix est perdu\n```\n\nLe résultat est un signal modifiable : `set` et `update` fonctionnent. Mais dès qu'une dépendance change, la valeur est **recalculée** et écrase le choix manuel. Pour conserver ce choix, on utilise la valeur précédente (section suivante).",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-linked-signal-previous",
+      "kind": "CONCEPT",
+      "title": "linkedSignal avec la valeur précédente",
+      "notion": "linkedSignal avec previous",
+      "content": "La forme objet sépare la **source** et le **calcul**. Le calcul reçoit la nouvelle valeur de la source et `previous`, qui contient l'ancienne source (`previous.source`) et l'ancienne valeur (`previous.value`).\n\n```ts\ninterface Option { id: string; label: string }\n\nconst options = signal<Option[]>([]);\nconst selected = linkedSignal<Option[], Option>({\n  source: options,\n  computation: (newOptions, previous) =>\n    newOptions.find((o) => o.id === previous?.value.id) ?? newOptions[0],\n});\n```\n\nSi l'option choisie existe encore dans la nouvelle liste, elle reste sélectionnée ; sinon, on revient à la première.\n\nAvec `previous`, la documentation demande de **préciser les types génériques** : le premier est celui de la source, le second celui du résultat. `previous` est absent au premier calcul, d'où le `?.`.\n\n`linkedSignal` accepte aussi l'option `equal`, comme `signal` et `computed`.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-resource",
+      "kind": "CONCEPT",
+      "title": "Charger une donnée asynchrone : resource",
+      "notion": "resource",
+      "content": "Les signaux sont synchrones. Pour charger une donnée de façon asynchrone, par exemple par un appel réseau, Angular fournit `resource` :\n\n```ts\nconst userId = signal(1);\n\nconst user = resource({\n  params: () => ({ id: userId() }),\n  loader: async ({ params, abortSignal }) => {\n    const response = await fetch(`/api/users/${params.id}`, { signal: abortSignal });\n    return (await response.json()) as User;\n  },\n});\n```\n\n- `params` est un calcul réactif, comme un `computed`. À chaque nouvelle valeur, le `loader` est relancé.\n- Si `params` renvoie `undefined`, le loader ne s'exécute pas : la ressource reste au repos (`idle`).\n- Si les paramètres changent pendant un chargement, le chargement en cours est abandonné. Passer `abortSignal` à `fetch` interrompt réellement la requête.\n\nPour les appels HTTP, `httpResource` (`@angular/common/http`) applique le même principe avec `HttpClient` : il est traité dans le chapitre HTTP.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-resource-status",
+      "kind": "CONCEPT",
+      "title": "Lire l'état d'une resource",
+      "notion": "statut d'une resource",
+      "content": "Une ressource expose son état sous forme de signaux :\n\n| Signal | Rôle |\n|---|---|\n| `value()` | dernière valeur ; **lève une erreur** en statut `error` |\n| `hasValue()` | `true` si une valeur est disponible |\n| `error()` | dernière erreur, sinon `undefined` |\n| `isLoading()` | `true` pendant que le loader s'exécute |\n| `status()` | `idle`, `loading`, `reloading`, `resolved`, `error` ou `local` |\n\n`reload()` relance le loader avec les mêmes paramètres : statut `reloading`, l'ancienne valeur reste disponible. `set()` et `update()` remplacent la valeur localement : statut `local`.\n\n```html\n@if (user.isLoading()) {\n  <p>Chargement…</p>\n} @else if (user.error()) {\n  <p>Impossible de charger l'utilisateur.</p>\n} @else if (user.hasValue()) {\n  <p>{{ user.value().name }}</p>\n}\n```",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-effect",
+      "kind": "CONCEPT",
+      "title": "Les effets de bord : effect",
+      "notion": "effect",
+      "content": "Un **effet** exécute du code à chaque changement des signaux qu'il lit. Il sert à synchroniser l'état avec ce qui n'est **pas** réactif :\n\n```ts\nexport class ThemeToggle {\n  readonly theme = signal<'light' | 'dark'>('light');\n\n  constructor() {\n    effect(() => localStorage.setItem('theme', this.theme()));\n  }\n}\n```\n\n- Il s'exécute au moins une fois, puis après chaque changement, de façon **asynchrone**, pendant la détection de changements.\n- Il se crée dans un **contexte d'injection** (constructeur, initialisation d'un champ) ; ailleurs, on lui passe `{ injector }`. Il est détruit avec le composant, ou avec l'application s'il vient d'un service racine.\n- `onCleanup` enregistre un nettoyage, lancé avant l'exécution suivante et à la destruction :\n\n```ts\neffect((onCleanup) => {\n  const id = this.userId();\n  const timer = setInterval(() => refresh(id), 5000);\n  onCleanup(() => clearInterval(timer));\n});\n```\n\nUsages adaptés : journalisation, stockage local, dessin dans un canvas. La documentation en fait **le dernier outil à choisir**.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-after-render-effect",
+      "kind": "CONCEPT",
+      "title": "Agir sur le DOM après le rendu : afterRenderEffect",
+      "notion": "afterRenderEffect",
+      "content": "Pour lire ou modifier le DOM **après** qu'Angular l'a mis à jour, on utilise `afterRenderEffect`. Il ne s'exécute que dans le navigateur, jamais côté serveur.\n\nIl se découpe en phases, toujours exécutées dans cet ordre : `earlyRead`, `write`, `mixedReadWrite`, `read`. Séparer lectures et écritures du DOM évite au navigateur de recalculer la mise en page plusieurs fois.\n\n```ts\nexport class ChartPanel {\n  readonly data = input.required<number[]>();\n  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');\n\n  constructor() {\n    afterRenderEffect({\n      write: () => drawChart(this.canvas().nativeElement, this.data()),\n    });\n  }\n}\n```\n\nUne phase ne se relance que si les signaux qu'elle lit ont changé. La valeur renvoyée par une phase est transmise à la suivante. (`input` et `viewChild` sont vus dans le chapitre Composants.)\n\nAvant d'y recourir, vérifier qu'une liaison de template ou un `ResizeObserver` ne suffit pas.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-forgotten-call",
+      "kind": "PITFALL",
+      "title": "Oublier les parenthèses",
+      "content": "Un signal est une fonction. Sans parenthèses, on manipule la fonction, pas sa valeur :\n\n```ts\nconst isAdmin = signal(false);\n\nif (isAdmin) { /* ... */ }   // toujours vrai : une fonction est « truthy »\nif (isAdmin()) { /* ... */ } // correct\n```\n\nMême erreur dans un template : `@if (isAdmin)` est toujours vrai et `{{ count }}` n'affiche pas le nombre attendu.\n\nLe compilateur Angular signale certains de ces oublis dans les templates, pas tous. Le réflexe à installer : **lire un signal, c'est l'appeler**.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-mutation",
+      "kind": "PITFALL",
+      "title": "Modifier un objet sans changer sa référence",
+      "content": "```ts\nconst items = signal<string[]>([]);\n\nitems.update((list) => {\n  list.push('clavier'); // modifie le tableau existant\n  return list;          // même référence : Object.is le juge égal\n});\n```\n\nLe tableau contient bien `'clavier'`, mais Angular ne voit aucun changement : les `computed` et l'affichage ne se mettent pas à jour.\n\nIl faut toujours renvoyer une **nouvelle** valeur :\n\n```ts\nitems.update((list) => [...list, 'clavier']);\nuser.update((u) => ({ ...u, name: 'Ada' }));\n```\n\nMême cause avec `items().push(...)` : on modifie le contenu sans passer par `set` ou `update`.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS", "DEV-ARRAYS"]
+    },
+    {
+      "id": "pitfall-effect-propagating-state",
+      "kind": "PITFALL",
+      "title": "Recopier un signal dans un autre avec un effet",
+      "content": "C'est le mauvais usage le plus courant :\n\n```ts\nconst count = signal(1);\nconst doubled = signal(0);\neffect(() => doubled.set(count() * 2)); // à éviter\n```\n\nConséquences : un instant où `doubled` est faux, des détections de changements en plus, l'erreur `ExpressionChangedAfterItHasBeenChecked`, voire une boucle infinie si deux effets s'alimentent l'un l'autre.\n\nLa bonne réponse :\n- valeur dérivée en lecture seule → `computed(() => count() * 2)` ;\n- valeur dérivée mais modifiable par l'utilisateur → `linkedSignal`.\n\nQuestion à se poser : « est-ce que je sors du monde Angular (stockage, DOM, bibliothèque externe) ? » Si non, ce n'est pas un effet.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-read-after-await",
+      "kind": "PITFALL",
+      "title": "Lire un signal après un await",
+      "content": "Le suivi des dépendances ne fonctionne que dans le code **synchrone**. Après un `await`, les signaux lus ne sont plus suivis :\n\n```ts\neffect(async () => {\n  const profile = await loadProfile(this.userId()); // suivi : lu avant l'await\n  analytics.track(profile, this.page());            // NON suivi : lu après\n});\n```\n\nChanger `page` ne relance pas l'effet. Correction : lire tous les signaux **avant** le premier `await`.\n\n```ts\neffect(async () => {\n  const userId = this.userId();\n  const page = this.page();\n  const profile = await loadProfile(userId);\n  analytics.track(profile, page);\n});\n```\n\nMême règle pour `params` d'une ressource : il reste synchrone, l'asynchrone va dans le `loader`.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-resource-value-error",
+      "kind": "PITFALL",
+      "title": "Lire value() d'une resource en erreur",
+      "content": "`value()` lève une erreur quand la ressource est en statut `error`. Un template ou un `computed` qui lit `value()` sans précaution casse alors l'affichage :\n\n```ts\nconst userName = computed(() => user.value().name); // plante si le chargement a échoué\n```\n\nOn teste d'abord `hasValue()`. Il sert aussi de garde de type : après le test, TypeScript sait que la valeur n'est pas `undefined`.\n\n```ts\nconst userName = computed(() => (user.hasValue() ? user.value().name : ''));\n```\n\nAutre réflexe : prévoir les trois cas dans le template (chargement, erreur, valeur), comme dans la section sur l'état d'une ressource.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "ex-cart-store",
+      "kind": "EXERCISE",
+      "title": "Un panier en signaux",
+      "number": "Ex. NG1.1",
+      "difficulty": 1,
+      "durationMin": 20,
+      "content": "Dans un service `CartStore` fourni à la racine, gérer un panier de lignes `{ name: string; price: number }` :\n\n1. un signal privé `_lines`, vide au départ, exposé en lecture seule par `lines` ;\n2. une méthode `add(line)` et une méthode `clear()` ;\n3. deux `computed` : `count` (nombre de lignes) et `total` (somme des prix).\n\nVérifier dans un composant que le total affiché change à chaque ajout.",
+      "solution": "```ts\ninterface CartLine { name: string; price: number }\n\n@Service()\nexport class CartStore {\n  private readonly _lines = signal<CartLine[]>([]);\n  readonly lines = this._lines.asReadonly();\n  readonly count = computed(() => this._lines().length);\n  readonly total = computed(() =>\n    this._lines().reduce((sum, line) => sum + line.price, 0),\n  );\n\n  add(line: CartLine) {\n    this._lines.update((lines) => [...lines, line]);\n  }\n\n  clear() {\n    this._lines.set([]);\n  }\n}\n```\n\nPoint d'attention : `add` renvoie un nouveau tableau. Un `push` ne déclencherait aucune mise à jour.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS", "DEV-ARRAYS"]
+    },
+    {
+      "id": "ex-keep-selection",
+      "kind": "EXERCISE",
+      "title": "Garder la sélection",
+      "number": "Ex. NG1.2",
+      "difficulty": 2,
+      "durationMin": 25,
+      "content": "Une page affiche des formations `{ code: string; label: string }[]`, rangées dans un signal `trainings`. L'utilisateur en sélectionne une.\n\nÉcrire le signal `selected` pour que :\n- par défaut, la première formation soit sélectionnée ;\n- l'utilisateur puisse changer la sélection ;\n- quand la liste est remplacée, la sélection soit conservée si son code existe encore, sinon on revienne à la première.\n\nExpliquer pourquoi ni `signal` ni `computed` ne conviennent.",
+      "solution": "```ts\ninterface Training { code: string; label: string }\n\nreadonly trainings = signal<Training[]>([]);\nreadonly selected = linkedSignal<Training[], Training | undefined>({\n  source: this.trainings,\n  computation: (list, previous) =>\n    list.find((t) => t.code === previous?.value?.code) ?? list[0],\n});\n```\n\nLe type du résultat inclut `undefined`, car la liste peut être vide.\n\n- `signal` : modifiable, mais il ne suit pas la liste. Après un remplacement, il garderait une formation qui n'existe plus.\n- `computed` : il suit la liste, mais on ne peut pas y écrire le choix de l'utilisateur.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "ex-training-search",
+      "kind": "EXERCISE",
+      "title": "Recherche de formations",
+      "number": "Ex. NG1.3",
+      "difficulty": 3,
+      "durationMin": 40,
+      "content": "Construire un composant de recherche de formations :\n\n1. un champ texte lié à un signal `query` ;\n2. une `resource` qui appelle `GET /api/trainings?q=…` avec `fetch` et `abortSignal`, sans **aucune** requête tant que le texte fait moins de 2 caractères ;\n3. un template qui affiche « Recherche… », un message d'erreur ou la liste.\n\nQuestion : que devient la requête en cours quand l'utilisateur tape une lettre de plus ?",
+      "solution": "```ts\nreadonly query = signal('');\n\nreadonly trainings = resource({\n  params: () => {\n    const q = this.query();\n    return q.length >= 2 ? q : undefined; // undefined : idle, pas de requête\n  },\n  loader: async ({ params, abortSignal }) => {\n    const url = `/api/trainings?q=${encodeURIComponent(params)}`;\n    const response = await fetch(url, { signal: abortSignal });\n    return (await response.json()) as Training[];\n  },\n});\n```\n\n```html\n<input [value]=\"query()\" (input)=\"query.set($any($event.target).value)\" />\n@if (trainings.isLoading()) {\n  <p>Recherche…</p>\n} @else if (trainings.error()) {\n  <p>Recherche impossible.</p>\n} @else if (trainings.hasValue()) {\n  @for (t of trainings.value(); track t.code) {\n    <p>{{ t.label }}</p>\n  }\n}\n```\n\nRéponse : les paramètres changent, donc le chargement en cours est abandonné et `abortSignal` interrompt la requête réseau.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "ex-effect-to-computed",
+      "kind": "EXERCISE",
+      "title": "Remplacer un effet par un computed",
+      "number": "Ex. NG1.4",
+      "difficulty": 2,
+      "durationMin": 20,
+      "content": "Ce composant fonctionne, mais utilise mal `effect` :\n\n```ts\nexport class ProductFilter {\n  readonly products = signal<Product[]>([]);\n  readonly onlyInStock = signal(false);\n  readonly visible = signal<Product[]>([]);\n\n  constructor() {\n    effect(() => {\n      const list = this.products();\n      this.visible.set(this.onlyInStock() ? list.filter((p) => p.stock > 0) : list);\n      localStorage.setItem('onlyInStock', String(this.onlyInStock()));\n    });\n  }\n}\n```\n\n1. Repérer ce qui est un état dérivé et ce qui est un vrai effet de bord.\n2. Réécrire le composant.",
+      "solution": "```ts\nexport class ProductFilter {\n  readonly products = signal<Product[]>([]);\n  readonly onlyInStock = signal(localStorage.getItem('onlyInStock') === 'true');\n  readonly visible = computed(() =>\n    this.onlyInStock()\n      ? this.products().filter((p) => p.stock > 0)\n      : this.products(),\n  );\n\n  constructor() {\n    effect(() => localStorage.setItem('onlyInStock', String(this.onlyInStock())));\n  }\n}\n```\n\n- `visible` se calcule à partir d'autres signaux : c'est un `computed`.\n- L'écriture dans `localStorage` sort du monde Angular : c'est le seul vrai effet.\n- Bonus : `onlyInStock` relit sa valeur enregistrée au démarrage.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS", "DEV-ARRAYS"]
+    },
+    {
+      "id": "convention-signal-naming",
+      "kind": "CONVENTION",
+      "title": "Nommer les signaux",
+      "content": "- Un signal porte le nom de sa **valeur**, sans suffixe : `count`, `selectedUser`. Pas de `countSignal`, pas de `$` final (réservé aux Observables RxJS).\n- Un booléen commence par `is`, `has` ou `can` : `isOpen`, `hasError`.\n- Un signal modifiable privé commence par `_` et son exposition en lecture seule porte le même nom sans `_` : `_items` / `items`.\n- Une ressource porte le nom de la donnée chargée : `user`, pas `userResource`. On la lit avec `user.value()`.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "convention-signal-state",
+      "kind": "CONVENTION",
+      "title": "Où placer l'état et quel outil choisir",
+      "content": "- État utilisé par un seul composant : un signal dans ce composant.\n- État partagé entre plusieurs écrans : un service `@Service()` qui expose des signaux en lecture seule et des méthodes pour les modifier.\n- Une valeur qui se calcule à partir d'autres est un `computed`, jamais un second signal tenu à jour à la main.\n- Ordre de choix : `computed`, puis `linkedSignal`, puis `resource`, et `effect` en dernier recours, avec un commentaire qui explique pourquoi un effet est nécessaire.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "summary-signals",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- `signal` : valeur modifiable ; on la lit en l'appelant, on la change avec `set` ou `update`, toujours avec une nouvelle référence.\n- `asReadonly` : exposer sans permettre la modification.\n- `computed` : valeur dérivée, paresseuse et mémorisée, en lecture seule.\n- `linkedSignal` : valeur dérivée mais modifiable, recalculée quand sa source change ; `previous` permet de garder un choix.\n- `resource` : donnée asynchrone avec `value`, `hasValue`, `error`, `isLoading`, `status`.\n- `effect` : uniquement pour sortir du monde Angular ; jamais pour recopier un signal.\n- Les dépendances ne sont suivies que dans le code synchrone d'un contexte réactif.",
+      "competencyCodes": ["DEV-ANGULAR-SIGNALS"]
+    }
+  ]
+}

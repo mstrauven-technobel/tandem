@@ -26,42 +26,51 @@
         <div class="accent-bar"></div>
         <p class="lead" style="margin-top:12px">Que voulez-vous préparer aujourd'hui ?</p>
       </div>
-      <div class="grid c3">
+      <div class="grid c4">
         <div class="card" data-mat="mat-card appearance=outlined">
           <div class="avatar orange" data-mat="mat-card-avatar"><span class="mi">lightbulb</span></div>
-          <div class="card-title">Proposer une méthode</div>
-          <p class="muted">Une méthode adaptée à une notion et à votre groupe, avec ses sources.</p>
+          <div class="card-title">Fiche méthode</div>
+          <p class="muted">Une méthode pour une notion, avec la matière prête à l'emploi.</p>
           <div class="actions" data-mat="mat-card-actions"><button class="btn btn-stroked" data-mat="mat-stroked-button">Commencer</button></div>
         </div>
         <div class="card" data-mat="mat-card appearance=outlined">
           <div class="avatar" data-mat="mat-card-avatar"><span class="mi">event_note</span></div>
-          <div class="card-title">Générer un plan de cours</div>
-          <p class="muted">Un plan sur une ou plusieurs journées, vérifié par les règles métier, exportable en PDF.</p>
+          <div class="card-title">Plan de cours</div>
+          <p class="muted">Une ou plusieurs journées, vérifiées par les règles métier.</p>
           <div class="actions" data-mat="mat-card-actions"><button class="btn btn-stroked" data-mat="mat-stroked-button">Commencer</button></div>
         </div>
         <div class="card" data-mat="mat-card appearance=outlined">
-          <div class="avatar teal" data-mat="mat-card-avatar"><span class="mi">forum</span></div>
-          <div class="card-title">Poser une question libre</div>
-          <p class="muted">« Mon groupe a décroché hier, que faire demain ? »</p>
+          <div class="avatar teal" data-mat="mat-card-avatar"><span class="mi">menu_book</span></div>
+          <div class="card-title">Capsule de cours</div>
+          <p class="muted">Un cours court tiré d'une documentation officielle (PDF).</p>
+          <div class="actions" data-mat="mat-card-actions"><button class="btn btn-stroked" data-mat="mat-stroked-button">Commencer</button></div>
+        </div>
+        <div class="card" data-mat="mat-card appearance=outlined">
+          <div class="avatar orange" data-mat="mat-card-avatar"><span class="mi">fitness_center</span></div>
+          <div class="card-title">Exercices</div>
+          <p class="muted">Des exercices par niveau, avec un bonus et leurs corrigés.</p>
           <div class="actions" data-mat="mat-card-actions"><button class="btn btn-stroked" data-mat="mat-stroked-button">Commencer</button></div>
         </div>
       </div>
+      <p class="muted" style="margin-top:-8px">Une question sur votre situation ? <a href="e8-question-libre.html" style="color:var(--primary);font-weight:600" data-mat="a[mat-button] (routerLink)">Poser une question libre</a></p>
       <div class="col" style="gap:12px">
         <h2 class="h-section">Mes générations récentes</h2>
         <table class="table" data-mat="table[mat-table]">
-          <thead><tr data-mat="tr[mat-header-row]"><th style="width:140px">Type</th><th>Notion</th><th style="width:240px">Groupe</th><th style="width:120px">Créé le</th><th style="width:230px">État</th><th class="act"></th></tr></thead>
+          <thead><tr data-mat="tr[mat-header-row]"><th style="width:160px">Type</th><th>Notion</th><th style="width:240px">Groupe</th><th style="width:120px">Créé le</th><th style="width:230px">État</th><th class="act"></th></tr></thead>
           <tbody>
-            <tr><td>Plan de cours</td><td>Répéter des instructions avec des boucles</td><td>Reconversion, groupe discret</td><td>02/12/2026</td><td><span class="chip ok" data-mat="mat-chip"><span class="mi">check_circle</span>Valide</span></td><td class="act"><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">chevron_right</span></button></td></tr>
+            <tr><td>Exercices</td><td>Répéter des instructions avec des boucles</td><td>Reconversion, groupe discret</td><td>04/12/2026</td><td><span class="chip warn" data-mat="mat-chip"><span class="mi">fact_check</span>À valider · 2 / 5 corrigés</span></td><td class="act"><button class="icon-btn"><span class="mi">chevron_right</span></button></td></tr>
+            <tr><td>Capsule de cours</td><td>Gérer un état réactif avec les signaux</td><td>Sans groupe (standard)</td><td>03/12/2026</td><td><span class="chip ok" data-mat="mat-chip"><span class="mi">task_alt</span>Validé</span></td><td class="act"><button class="icon-btn"><span class="mi">chevron_right</span></button></td></tr>
+            <tr><td>Plan de cours</td><td>Répéter des instructions avec des boucles</td><td>Reconversion, groupe discret</td><td>02/12/2026</td><td><span class="chip ok" data-mat="mat-chip"><span class="mi">task_alt</span>Validé</span></td><td class="act"><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">chevron_right</span></button></td></tr>
             <tr><td>Fiche méthode</td><td>Déclarer et utiliser des variables</td><td>Jeunes motivés, déjà initiés</td><td>28/11/2026</td><td><span class="chip warn" data-mat="mat-chip"><span class="mi">warning</span>Profil de groupe modifié</span></td><td class="act"><button class="icon-btn"><span class="mi">chevron_right</span></button></td></tr>
             <tr><td>Plan de cours</td><td>Écrire des conditions</td><td>Reconversion, groupe discret</td><td>25/11/2026</td><td><span class="chip warn" data-mat="mat-chip"><span class="mi">warning</span>Support modifié</span></td><td class="act"><button class="icon-btn"><span class="mi">chevron_right</span></button></td></tr>
             <tr><td>Plan de cours</td><td>Manipuler des tableaux</td><td>Jeunes motivés, déjà initiés</td><td>20/11/2026</td><td><span class="chip err" data-mat="mat-chip"><span class="mi">error</span>1 règle non respectée</span></td><td class="act"><button class="icon-btn"><span class="mi">chevron_right</span></button></td></tr>
           </tbody>
         </table>
-        <div class="paginator" data-mat="mat-paginator"><span>Éléments par page : 10</span><span>1 – 4 sur 4</span><span><button class="icon-btn disabled"><span class="mi">chevron_left</span></button><button class="icon-btn disabled"><span class="mi">chevron_right</span></button></span></div>
+        <div class="paginator" data-mat="mat-paginator"><span>Éléments par page : 10</span><span>1 – 6 sur 6</span><span><button class="icon-btn disabled"><span class="mi">chevron_left</span></button><button class="icon-btn disabled"><span class="mi">chevron_right</span></button></span></div>
       </div>
     </div>
   </div>
-  <p class="frame-note">La colonne État signale un plan construit sur une ancienne version d'un support ou du profil de groupe, ou un plan affiché avec ses règles violées (règles métier V1).</p>
+  <p class="frame-note">Quatre types de génération (fiche méthode, plan de cours, capsule, exercices) ; la question libre reste accessible par la navigation et par le lien sous les cartes. La colonne État montre d'abord si le formateur a validé la génération (« À valider » / « Validé » : l'export PDF n'est possible qu'après validation), puis les signalements : support ou profil de groupe modifié depuis, règles violées.</p>
 </section>
 
 <section class="frame-wrap">
@@ -73,17 +82,39 @@
         <div class="accent-bar"></div>
         <p class="lead" style="margin-top:12px">Que voulez-vous préparer aujourd'hui ?</p>
       </div>
-      <div class="grid c3">
-        <div class="card"><div class="avatar orange"><span class="mi">lightbulb</span></div><div class="card-title">Proposer une méthode</div><p class="muted">Une méthode adaptée à une notion et à votre groupe, avec ses sources.</p><div class="actions"><button class="btn btn-stroked">Commencer</button></div></div>
-        <div class="card"><div class="avatar"><span class="mi">event_note</span></div><div class="card-title">Générer un plan de cours</div><p class="muted">Un plan sur une ou plusieurs journées, vérifié par les règles métier, exportable en PDF.</p><div class="actions"><button class="btn btn-stroked">Commencer</button></div></div>
-        <div class="card"><div class="avatar teal"><span class="mi">forum</span></div><div class="card-title">Poser une question libre</div><p class="muted">« Mon groupe a décroché hier, que faire demain ? »</p><div class="actions"><button class="btn btn-stroked">Commencer</button></div></div>
+      <div class="grid c4">
+        <div class="card">
+          <div class="avatar orange"><span class="mi">lightbulb</span></div>
+          <div class="card-title">Fiche méthode</div>
+          <p class="muted">Une méthode pour une notion, avec la matière prête à l'emploi.</p>
+          <div class="actions"><button class="btn btn-stroked">Commencer</button></div>
+        </div>
+        <div class="card">
+          <div class="avatar"><span class="mi">event_note</span></div>
+          <div class="card-title">Plan de cours</div>
+          <p class="muted">Une ou plusieurs journées, vérifiées par les règles métier.</p>
+          <div class="actions"><button class="btn btn-stroked">Commencer</button></div>
+        </div>
+        <div class="card">
+          <div class="avatar teal"><span class="mi">menu_book</span></div>
+          <div class="card-title">Capsule de cours</div>
+          <p class="muted">Un cours court tiré d'une documentation officielle (PDF).</p>
+          <div class="actions"><button class="btn btn-stroked">Commencer</button></div>
+        </div>
+        <div class="card">
+          <div class="avatar orange"><span class="mi">fitness_center</span></div>
+          <div class="card-title">Exercices</div>
+          <p class="muted">Des exercices par niveau, avec un bonus et leurs corrigés.</p>
+          <div class="actions"><button class="btn btn-stroked">Commencer</button></div>
+        </div>
       </div>
+      <p class="muted" style="margin-top:-8px">Une question sur votre situation ? <a href="e8-question-libre.html" style="color:var(--primary);font-weight:600" data-mat="a[mat-button] (routerLink)">Poser une question libre</a></p>
       <div class="col" style="gap:12px">
         <h2 class="h-section">Mes générations récentes</h2>
         <div class="empty" data-mat="état vide (local)">
           <div class="avatar"><span class="mi s32">event_note</span></div>
           <div class="h-title">Aucune génération pour l'instant</div>
-          <p class="muted">Vos fiches méthode et vos plans de cours apparaîtront ici.</p>
+          <p class="muted">Vos fiches méthode, plans de cours, capsules et exercices apparaîtront ici.</p>
           <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">add</span>Nouvelle demande</button>
         </div>
       </div>

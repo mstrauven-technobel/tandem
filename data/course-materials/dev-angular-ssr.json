@@ -1,0 +1,233 @@
+{
+  "id": "dev-angular-ssr",
+  "title": "Rendu côté serveur, prérendu et hydratation avec Angular",
+  "trainingCode": "DEV",
+  "module": "Angular",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-ANGULAR-SSR"],
+  "prerequisiteCompetencies": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-HTTP"],
+  "objectives": [
+    "Choisir entre rendu client, rendu serveur et prérendu pour chaque route",
+    "Configurer @angular/ssr, les routes serveur et le prérendu de routes à paramètres",
+    "Écrire des composants qui fonctionnent sur le serveur et dans le navigateur",
+    "Respecter les règles de l'hydratation et diagnostiquer ses erreurs",
+    "Découper l'hydratation avec @defer et limiter les requêtes en double"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-ssr",
+      "kind": "INTRODUCTION",
+      "title": "Pourquoi rendre côté serveur ?",
+      "content": "Une application Angular classique envoie au navigateur une page **vide** et du JavaScript. La page n'apparaît qu'une fois ce JavaScript téléchargé et exécuté. Conséquences :\n- un premier affichage plus lent, surtout sur un téléphone ou un réseau lent ;\n- un contenu difficile à lire pour les moteurs de recherche et les aperçus de liens (réseaux sociaux, messageries).\n\nLe **rendu côté serveur** (SSR) et le **prérendu** (SSG) envoient une page HTML déjà remplie. Angular **hydrate** ensuite cette page dans le navigateur : il réutilise le HTML reçu au lieu de tout reconstruire, et la rend interactive.\n\nCe support suit le chapitre « Server-side & hybrid rendering » de la documentation officielle (angular.dev, Angular 22) : modes de rendu, routes serveur, code limité au navigateur, cache HTTP, hydratation et hydratation incrémentale. Il suppose connus le routage et le client HTTP.",
+      "competencyCodes": ["DEV-ANGULAR-SSR", "DEV-ANGULAR-ROUTING", "DEV-ANGULAR-HTTP"]
+    },
+    {
+      "id": "concept-ssr-render-modes",
+      "kind": "CONCEPT",
+      "title": "Trois modes de rendu",
+      "notion": "modes de rendu",
+      "content": "| Mode | Le HTML est produit… | Pour |\n|---|---|---|\n| **Client** (CSR) | dans le navigateur, à chaque visite | écrans privés, applications métier derrière une connexion |\n| **Serveur** (SSR) | sur le serveur, **à chaque requête** | pages publiques au contenu changeant ou personnalisé |\n| **Prérendu** (SSG) | **une fois, à la compilation** | pages publiques identiques pour tous : accueil, documentation, fiche produit |\n\nComparaison :\n- **CSR** : aucun serveur Node nécessaire, mais premier affichage plus lent et référencement plus faible.\n- **SSR** : contenu à jour à chaque requête, mais un serveur Node tourne en permanence et chaque requête coûte du calcul.\n- **SSG** : fichiers statiques servis très vite, hébergement simple ; le contenu est figé jusqu'à la prochaine compilation et ne peut contenir **aucune donnée propre à un utilisateur**.\n\nAngular permet un **rendu hybride** : chaque route choisit son mode. Le catalogue public peut être prérendu, le panier rendu côté client, la page de recherche rendue côté serveur.",
+      "competencyCodes": ["DEV-ANGULAR-SSR", "DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "concept-ssr-setup",
+      "kind": "CONCEPT",
+      "title": "Mettre en place le rendu serveur",
+      "notion": "@angular/ssr",
+      "content": "Nouveau projet :\n```bash\nng new boutique --ssr\n```\nProjet existant :\n```bash\nng add @angular/ssr\n```\n\nFichiers à connaître :\n- `app.config.server.ts` : la configuration propre au serveur, fusionnée avec celle du navigateur ;\n- `app.routes.server.ts` : le mode de rendu de chaque route ;\n- `server.ts` : le serveur Node (Express) qui reçoit les requêtes et renvoie le HTML.\n\n```ts\n// app.config.server.ts\nconst serverConfig: ApplicationConfig = {\n  providers: [provideServerRendering(withRoutes(serverRoutes))],\n};\nexport const config = mergeApplicationConfig(appConfig, serverConfig);\n```\n\nCôté navigateur, `provideClientHydration()` (dans `app.config.ts`) active l'hydratation ; le CLI l'ajoute.\n\nPar défaut, le projet généré **prérend toute l'application** et produit aussi un serveur. Pour un site entièrement statique, sans serveur : `\"outputMode\": \"static\"` dans les options de build de `angular.json`.",
+      "competencyCodes": ["DEV-ANGULAR-SSR", "DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "concept-ssr-server-routes",
+      "kind": "CONCEPT",
+      "title": "Choisir le mode de chaque route",
+      "notion": "ServerRoute",
+      "content": "`app.routes.server.ts` associe des chemins à un mode de rendu :\n\n```ts\nimport { RenderMode, ServerRoute } from '@angular/ssr';\n\nexport const serverRoutes: ServerRoute[] = [\n  { path: '', renderMode: RenderMode.Prerender },\n  { path: 'about', renderMode: RenderMode.Prerender },\n  { path: 'search', renderMode: RenderMode.Server },\n  { path: 'cart', renderMode: RenderMode.Client },\n  { path: 'account/**', renderMode: RenderMode.Client },\n  { path: '**', renderMode: RenderMode.Server },\n];\n```\n\n- Les chemins reprennent ceux des routes du navigateur (`app.routes.ts`) ; ce fichier ne déclare **pas** de composants, seulement un mode.\n- `'**'` attrape toutes les routes non citées.\n- `RenderMode.Client` envoie une page vide qui se remplit dans le navigateur, comme une application sans SSR.\n\nUne route serveur peut aussi fixer le **statut** et les **en-têtes** de la réponse :\n```ts\n{ path: 'not-found', renderMode: RenderMode.Server, status: 404,\n  headers: { 'Cache-Control': 'no-store' } }\n```\n\nRedirections : en SSR, une `redirectTo` du routeur devient une vraie redirection HTTP (301, 302). Une page prérendue ne peut pas le faire ; elle utilise une redirection « douce » par balise `<meta http-equiv=\"refresh\">`.",
+      "competencyCodes": ["DEV-ANGULAR-SSR", "DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "concept-ssr-prerender-params",
+      "kind": "CONCEPT",
+      "title": "Prérendre des routes avec paramètres",
+      "notion": "getPrerenderParams",
+      "content": "Pour prérendre `product/:id`, Angular doit connaître **la liste des identifiants** au moment de la compilation. On la fournit avec `getPrerenderParams` :\n\n```ts\n{\n  path: 'product/:id',\n  renderMode: RenderMode.Prerender,\n  async getPrerenderParams() {\n    const catalog = inject(CatalogApi);    // avant tout await\n    const ids = await catalog.listIds();   // ex. ['1', '2', '3']\n    return ids.map((id) => ({ id }));      // une page par objet\n  },\n  fallback: PrerenderFallback.Server,\n}\n```\n\n- Chaque objet renvoyé donne les valeurs des paramètres d'**une** page : `{ id: '1' }` → `/product/1`.\n- `inject()` doit être appelé **de façon synchrone**, avant le premier `await`.\n- `fallback` dit quoi faire pour un identifiant **absent** de la liste (un produit ajouté après la compilation) :\n  - `PrerenderFallback.Server` (défaut) : rendu côté serveur à la demande ;\n  - `PrerenderFallback.Client` : rendu dans le navigateur ;\n  - `PrerenderFallback.None` : pas de page.\n\nAttention au coût : des milliers de pages prérendues allongent la compilation et grossissent le déploiement.",
+      "competencyCodes": ["DEV-ANGULAR-SSR", "DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "concept-ssr-browser-only",
+      "kind": "CONCEPT",
+      "title": "Le code qui ne tourne que dans le navigateur",
+      "notion": "afterNextRender",
+      "content": "Sur le serveur, il n'y a **ni fenêtre ni écran** : `window`, `document`, `navigator`, `location`, `localStorage` n'existent pas. Un composant qui les utilise directement plante au rendu serveur.\n\n**`afterNextRender`** exécute du code **uniquement dans le navigateur**, après l'affichage :\n\n```ts\nexport class Chart {\n  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');\n\n  constructor() {\n    afterNextRender({\n      write: () => drawChart(this.canvas().nativeElement),\n    });\n  }\n}\n```\n- Il est ignoré côté serveur ; `afterEveryRender` fait de même à chaque rendu.\n- Les phases (`earlyRead`, `write`, `mixedReadWrite`, `read`) évitent de mélanger lectures et écritures du DOM.\n- Il s'appelle dans un contexte d'injection (constructeur).\n\nPour accéder au document, injecter le jeton **`DOCUMENT`** plutôt que la variable globale ; pour le titre et les balises meta, les services `Title` et `Meta` fonctionnent des deux côtés.\n\nLa documentation préfère des **fournisseurs différents** selon la plateforme (une implémentation dans `app.config.server.ts`) à des tests `isPlatformBrowser(inject(PLATFORM_ID))` dispersés dans le code.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "concept-ssr-request",
+      "kind": "CONCEPT",
+      "title": "Accéder à la requête et à la réponse",
+      "notion": "REQUEST",
+      "content": "Pendant un rendu serveur, Angular expose la requête HTTP reçue grâce à trois jetons de `@angular/core` :\n\n- `REQUEST` : la requête entrante (objet `Request` standard du Web) ;\n- `RESPONSE_INIT` : les options de la réponse (statut, en-têtes) que l'on peut compléter ;\n- `REQUEST_CONTEXT` : une valeur libre transmise par `server.ts`.\n\n```ts\nexport class Greeting {\n  private readonly request = inject(REQUEST);\n  protected readonly language =\n    this.request?.headers.get('accept-language')?.split(',')[0] ?? 'fr';\n}\n```\n\nCes jetons valent **`null`** dans le navigateur, pendant le prérendu et pendant la compilation : toujours prévoir ce cas (`?.`, valeur par défaut).\n\n**Attention aux valeurs partagées** : sur le serveur, l'application traite les requêtes de **tous les utilisateurs**. Une valeur fournie avec `useValue` reste la même jusqu'au redémarrage du serveur. Pour une valeur propre à une requête, utiliser `useFactory`. Ne jamais garder dans une variable globale ou un service une donnée d'un utilisateur : elle pourrait apparaître dans la page d'un autre.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "concept-ssr-server-file",
+      "kind": "CONCEPT",
+      "title": "Le serveur Node : server.ts",
+      "notion": "AngularNodeAppEngine",
+      "content": "`server.ts` est un serveur Express ordinaire. Le CLI le génère ; on y ajoute ses propres routes d'API, sa compression, ses en-têtes de sécurité.\n\n```ts\nconst app = express();\nconst angularApp = new AngularNodeAppEngine();\n\napp.get('/api/health', (req, res) => res.json({ ok: true }));   // route propre\n\napp.use(express.static(browserDistFolder, { maxAge: '1y', index: false }));\n\napp.use((req, res, next) => {\n  angularApp\n    .handle(req)\n    .then((response) => (response ? writeResponseToNodeResponse(response, res) : next()))\n    .catch(next);\n});\n\nexport const reqHandler = createNodeRequestHandler(app);\n```\n\n- `AngularNodeAppEngine` (de `@angular/ssr/node`) rend la page Angular correspondant à l'URL, selon les routes serveur.\n- `handle(req)` renvoie `null` si l'URL n'est pas une route Angular : on passe alors au middleware suivant.\n- Les fichiers statiques (JS, CSS, pages prérendues) sont servis avant le rendu.\n- Hors Node (fonctions *serverless*, autres environnements), `@angular/ssr` fournit `AngularAppEngine` et `createRequestHandler`.\n\nLa documentation renvoie à son guide de sécurité pour configurer les **hôtes autorisés** du serveur.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "concept-ssr-transfer-cache",
+      "kind": "CONCEPT",
+      "title": "Ne pas refaire les requêtes : le cache de transfert",
+      "notion": "HTTP transfer cache",
+      "content": "Sans précaution, une donnée est chargée **deux fois** : par le serveur pour produire le HTML, puis par le navigateur au démarrage. Le **cache de transfert HTTP** l'évite : les réponses obtenues sur le serveur sont glissées dans la page, et `HttpClient` les réutilise côté navigateur au lieu de rappeler l'API.\n\nIl est **actif par défaut** avec `provideClientHydration()`. Sont mises en cache les requêtes `GET`, `HEAD` (et `QUERY`) **sans** en-tête `Authorization`, `Proxy-Authorization` ou `Cookie`. Sont exclues aussi : les requêtes avec cookies (`withCredentials`), les réponses `Cache-Control: no-store`/`private` et celles qui posent un cookie.\n\nRéglages :\n```ts\nprovideClientHydration(\n  withHttpTransferCacheOptions({ includeHeaders: ['X-Total-Count'], filter: (req) => !req.url.includes('/live') }),\n)\n```\n- par requête : `http.get(url, { transferCache: false })` ;\n- tout désactiver : `withNoHttpTransferCache()`.\n\nLe cache ne sert qu'au démarrage : une fois l'application stable dans le navigateur, les requêtes partent normalement.\n\nLimite : une réponse de plus de 1 Mo pendant le rendu serveur provoque l'erreur `NG02825` ; l'option `maxResponseBodySize` de `provideServerRendering` la relève, mais mieux vaut des réponses légères.",
+      "competencyCodes": ["DEV-ANGULAR-SSR", "DEV-ANGULAR-HTTP"]
+    },
+    {
+      "id": "concept-hydration",
+      "kind": "CONCEPT",
+      "title": "L'hydratation",
+      "notion": "hydratation",
+      "content": "**Hydrater**, c'est rendre interactive une page reçue du serveur **en réutilisant son DOM** : Angular parcourt le HTML existant, l'associe à ses composants et branche les écouteurs d'événements, sans recréer les éléments.\n\nSans hydratation, Angular effacerait le HTML reçu pour tout reconstruire : un clignotement visible, et un mauvais score de stabilité visuelle (CLS).\n\n```ts\n// app.config.ts\nproviders: [provideClientHydration()]\n```\n\n- Elle ne concerne que les pages **rendues sur le serveur ou prérendues**.\n- Le CLI l'ajoute avec `ng new --ssr` / `ng add @angular/ssr`.\n- `provideClientHydration()` active par défaut l'ensemble recommandé : hydratation du DOM, **cache de transfert HTTP** et **hydratation incrémentale** (qui active la rejoue des événements).\n- Pour vérifier : en développement, la console affiche le nombre de composants hydratés ; Angular DevTools peut colorer les parties hydratées.\n\nL'hydratation attend que l'application soit **stable** : plus de requête HTTP, de minuterie ou de Promise en attente.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "concept-hydration-constraints",
+      "kind": "CONCEPT",
+      "title": "Les règles de l'hydratation",
+      "notion": "contraintes d'hydratation",
+      "content": "Règle d'or : **le HTML produit par le serveur ne doit pas être modifié avant l'hydratation**. Angular s'attend à retrouver exactement la structure qu'il a produite ; s'il trouve autre chose, il signale une erreur de non-correspondance du DOM.\n\nCe qui casse l'hydratation :\n- **manipuler le DOM directement** : `document.querySelector`, `appendChild`, `innerHTML`, déplacer ou retirer des nœuds. Passer par le template, les liaisons et le rendu Angular ;\n- **un HTML invalide**, que le navigateur corrige tout seul à la lecture :\n  - un `<table>` sans `<tbody>` (le navigateur l'ajoute) ;\n  - un `<div>` dans un `<p>` ;\n  - un `<a>` dans un `<a>` ;\n- **afficher autre chose selon la plateforme** : `@if (isBrowser) {…}` produit un HTML différent sur le serveur et dans le navigateur ;\n- un réglage `preserveWhitespaces` différent entre `tsconfig.app.json` et `tsconfig.server.json` (le défaut, `false`, convient) ;\n- des **scripts tiers** (publicité, mesure d'audience) ou des services intermédiaires (CDN, extension) qui modifient la page avant l'hydratation.\n\nLes scripts tiers se chargent après coup, par exemple dans `afterNextRender`.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "concept-hydration-event-replay",
+      "kind": "CONCEPT",
+      "title": "La rejoue des événements",
+      "notion": "event replay",
+      "content": "Entre l'arrivée du HTML et la fin de l'hydratation, la page est **visible mais pas encore interactive**. Un utilisateur rapide peut cliquer sur « Ajouter au panier » avant que le JavaScript soit prêt : sans précaution, ce clic est perdu.\n\nLa **rejoue des événements** (*event replay*) règle ce problème :\n1. un petit script, chargé dès le début, **capture** les événements natifs (`click`, `mouseover`, `focusin`…) ;\n2. il les **garde en mémoire** ;\n3. une fois la partie concernée hydratée, Angular les **rejoue** sur les bons composants.\n\nEn Angular 22, elle est active par défaut : l'hydratation incrémentale, activée par `provideClientHydration()`, l'active automatiquement. La fonctionnalité explicite `withEventReplay()` existe toujours (stable), mais devient inutile dans ce cas.\n\nPour le développeur, rien à faire : écrire ses `(click)` normalement. Il faut seulement savoir que l'action arrive **un peu plus tard** que le clic, si l'utilisateur a cliqué très tôt.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "concept-incremental-hydration",
+      "kind": "CONCEPT",
+      "title": "L'hydratation incrémentale",
+      "notion": "hydrate on",
+      "content": "Par défaut en Angular 22, l'hydratation peut être **découpée** grâce aux blocs `@defer` : une partie de la page reste du HTML inerte (mais visible) tant qu'elle n'est pas utile, et son JavaScript n'est même pas téléchargé.\n\n```html\n<app-product-header [product]=\"product()\" />\n\n@defer (hydrate on viewport) {\n  <app-reviews [productId]=\"product().id\" />\n} @placeholder {\n  <p>Avis des clients</p>\n}\n```\n\nDéclencheurs `hydrate` :\n- `hydrate on viewport` : quand le bloc entre à l'écran ;\n- `hydrate on interaction` : au premier clic ou à la première touche dans le bloc ;\n- `hydrate on hover` : au survol ou au focus ;\n- `hydrate on idle` : quand le navigateur est inactif ;\n- `hydrate on timer(2s)`, `hydrate on immediate` ;\n- `hydrate when condition` : quand une condition du composant parent devient vraie ;\n- `hydrate never` : jamais (contenu purement statique).\n\nOn combine avec les déclencheurs habituels : `@defer (on idle; hydrate on interaction)`. Ceux-ci servent quand le bloc est rendu dans le navigateur (après une navigation), les `hydrate` au premier chargement depuis le serveur. Le `@placeholder` reste donc nécessaire.\n\nBlocs imbriqués : un enfant ne s'hydrate qu'après son parent. Désactivation : `withNoIncrementalHydration()`.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "concept-ssr-stability",
+      "kind": "CONCEPT",
+      "title": "Stabilité de l'application et tâches en attente",
+      "notion": "PendingTasks",
+      "content": "Le serveur attend que l'application soit **stable** avant d'envoyer le HTML : plus de requête HTTP en cours, de minuterie ni de tâche en attente. Dans le navigateur, l'hydratation attend la même chose.\n\nUne application qui ne devient **jamais** stable pose problème :\n- un `setInterval` lancé dès le démarrage (horloge, sondage d'une API) ;\n- une Promise qui ne se résout jamais.\n\nEn développement, Angular le signale par l'erreur **NG0506** (« application remains unstable ») après 10 secondes, et affiche les tâches en attente.\n\nCorrection habituelle : démarrer les minuteries **dans le navigateur seulement**, après le rendu :\n```ts\nprivate readonly destroyRef = inject(DestroyRef);\n\nconstructor() {\n  afterNextRender(() => {\n    const id = setInterval(() => this.now.set(new Date()), 1000);\n    this.destroyRef.onDestroy(() => clearInterval(id));\n  });\n}\n```\n\nÀ l'inverse, pour qu'un travail asynchrone **hors `HttpClient`** soit attendu par le rendu serveur, on le déclare avec `PendingTasks` :\n```ts\nprivate readonly pendingTasks = inject(PendingTasks);\n\nload() {\n  this.pendingTasks.run(async () => {\n    this.data.set(await loadFromIndexedSource());\n  });\n}\n```\n`HttpClient` et `httpResource` sont déjà suivis.",
+      "competencyCodes": ["DEV-ANGULAR-SSR", "DEV-ANGULAR-HTTP"]
+    },
+    {
+      "id": "concept-hydration-skip",
+      "kind": "CONCEPT",
+      "title": "Sortir un composant de l'hydratation",
+      "notion": "ngSkipHydration",
+      "content": "Certains composants ne peuvent pas respecter les règles de l'hydratation, souvent parce qu'une **bibliothèque tierce** manipule le DOM (graphiques, cartes, éditeurs).\n\nL'attribut `ngSkipHydration` dit à Angular de **ne pas hydrater** ce composant ni ses enfants : il est détruit puis rendu à nouveau dans le navigateur.\n\n```html\n<app-sales-chart ngSkipHydration [data]=\"sales()\" />\n```\nou dans le composant :\n```ts\n@Component({ selector: 'app-sales-chart', host: { ngSkipHydration: 'true' }, … })\n```\n\n- Il ne se place que sur l'**élément hôte d'un composant** ; ailleurs, Angular lève une erreur.\n- Le composant perd les bénéfices de l'hydratation (il clignote au chargement).\n- Sur le composant racine, il désactive l'hydratation de toute l'application.\n\nLa documentation le présente comme une **solution de dernier recours** : corriger d'abord le composant (passer par le template, déplacer la manipulation dans `afterNextRender`).\n\nCas particulier : les blocs traduits avec i18n ne sont pas hydratés par défaut ; `withI18nSupport()` les inclut.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "pitfall-ssr-window",
+      "kind": "PITFALL",
+      "title": "window is not defined",
+      "content": "**Symptôme** : l'application fonctionne avec `ng serve` en mode client, mais le rendu serveur échoue avec `ReferenceError: window is not defined` (ou `localStorage`, `document`).\n\n```ts\n@Service()\nexport class ThemeStore {\n  readonly theme = signal(localStorage.getItem('theme') ?? 'light');   // plante sur le serveur\n}\n```\n\nSur le serveur, ces objets du navigateur n'existent pas.\n\nCorrections, de la plus simple à la plus structurée :\n- lire la valeur **après le rendu**, dans le navigateur seulement :\n```ts\nreadonly theme = signal('light');\nconstructor() {\n  afterNextRender(() => this.theme.set(localStorage.getItem('theme') ?? 'light'));\n}\n```\n- fournir une implémentation différente pour le serveur dans `app.config.server.ts` (un stockage vide), et injecter un jeton plutôt que d'appeler `localStorage` directement ;\n- pour le document, injecter `DOCUMENT`.\n\nLe serveur affiche alors le thème par défaut ; le navigateur applique ensuite le choix de l'utilisateur.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "pitfall-ssr-platform-if",
+      "kind": "PITFALL",
+      "title": "Afficher autre chose selon la plateforme",
+      "content": "```ts\nprotected readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));\n```\n```html\n@if (isBrowser) {\n  <app-cart-summary />\n} @else {\n  <p>Chargement…</p>\n}\n```\n\n**Symptôme** : erreur d'hydratation, ou la page « saute » au chargement.\n\nLe serveur envoie `<p>Chargement…</p>` ; le navigateur, lui, voudrait afficher `<app-cart-summary>`. Le DOM reçu ne correspond pas à ce qu'Angular attend : il doit tout reconstruire, et l'utilisateur voit le contenu changer brusquement.\n\nCorrections :\n- produire **le même HTML** des deux côtés, puis charger les données propres au navigateur dans `afterNextRender` ;\n- pour un bloc qui n'a pas de sens sur le serveur, utiliser `@defer (on idle)` avec un `@placeholder` : le serveur rend le placeholder, et le navigateur fait de même avant de charger le bloc ;\n- ou déclarer la route en `RenderMode.Client` si tout l'écran dépend du navigateur.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "pitfall-ssr-invalid-html",
+      "kind": "PITFALL",
+      "title": "Un HTML que le navigateur corrige",
+      "content": "```html\n<table>\n  @for (line of lines(); track line.id) {\n    <tr><td>{{ line.label }}</td></tr>\n  }\n</table>\n```\n\nCe template s'affiche bien sans SSR. Avec l'hydratation, il provoque une erreur de non-correspondance du DOM.\n\nLe serveur envoie `<table><tr>…`. En lisant ce HTML, le navigateur **ajoute** un `<tbody>` que le serveur n'avait pas produit. Angular, qui s'attend à trouver un `<tr>` juste sous `<table>`, trouve un `<tbody>`.\n\nCorrection : écrire le `<tbody>` explicitement.\n```html\n<table>\n  <tbody>\n    @for (line of lines(); track line.id) { <tr><td>{{ line.label }}</td></tr> }\n  </tbody>\n</table>\n```\n\nMême famille d'erreurs : un `<div>` dans un `<p>` (le navigateur ferme le paragraphe avant le `<div>`), un lien dans un lien. Un validateur HTML ou l'onglet Éléments des outils de développement montre la structure réellement obtenue.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "pitfall-ssr-shared-state",
+      "kind": "PITFALL",
+      "title": "Les données d'un utilisateur chez un autre",
+      "content": "**Symptôme** : en production, un visiteur voit sur la page d'accueil le prénom d'un **autre** client.\n\n```ts\n@Service()\nexport class SessionStore {\n  readonly user = signal<User | null>(null);\n}\n```\nCe service, lui, est recréé pour chaque rendu. Le danger vient de ce qui **survit** entre les requêtes du serveur : une variable de module, une valeur fournie avec `useValue` (gardée jusqu'au redémarrage), un cache maison. Et une **page prérendue** est identique pour tout le monde : si elle a été générée avec un utilisateur connecté, son nom est figé dans le HTML.\n\nRègles :\n- jamais de donnée personnelle dans une route `RenderMode.Prerender` ;\n- les écrans propres à l'utilisateur (compte, panier) : `RenderMode.Client`, ou `RenderMode.Server` en lisant l'utilisateur dans la requête (`REQUEST`, cookie de session) ;\n- ne jamais stocker une donnée de requête dans une variable de module ou une valeur `useValue` ; utiliser `useFactory` ;\n- les requêtes avec `Authorization` ou cookie ne passent pas par le cache de transfert : c'est voulu, ne pas forcer `includeRequestsWithAuthHeaders` sans raison.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "exercise-ssr-routes",
+      "kind": "EXERCISE",
+      "title": "Ex. NG9.1 : choisir les modes de rendu d'une boutique",
+      "number": "Ex. NG9.1",
+      "difficulty": 1,
+      "durationMin": 25,
+      "content": "Une boutique a ces routes :\n- `''` : accueil, même contenu pour tous, mis à jour à chaque déploiement ;\n- `product/:id` : fiche produit publique ; la liste des identifiants s'obtient avec `CatalogApi.listIds()` ; des produits sont ajoutés chaque jour ;\n- `search` : résultats selon `?q=`, à référencer ;\n- `cart` et `account/**` : propres à l'utilisateur connecté ;\n- `not-found` : page d'erreur, avec un statut 404 ;\n- toute autre URL.\n\nÉcrire `app.routes.server.ts` et justifier chaque choix.",
+      "solution": "```ts\nexport const serverRoutes: ServerRoute[] = [\n  { path: '', renderMode: RenderMode.Prerender },\n  {\n    path: 'product/:id',\n    renderMode: RenderMode.Prerender,\n    async getPrerenderParams() {\n      const catalog = inject(CatalogApi);\n      const ids = await catalog.listIds();\n      return ids.map((id) => ({ id }));\n    },\n    fallback: PrerenderFallback.Server,\n  },\n  { path: 'search', renderMode: RenderMode.Server },\n  { path: 'cart', renderMode: RenderMode.Client },\n  { path: 'account/**', renderMode: RenderMode.Client },\n  { path: 'not-found', renderMode: RenderMode.Server, status: 404 },\n  { path: '**', renderMode: RenderMode.Server },\n];\n```\n- Accueil : identique pour tous → prérendu.\n- Produits : prérendus ; ceux ajoutés après la compilation sont rendus par le serveur grâce au `fallback`.\n- Recherche : dépend de la requête et doit être référencée → serveur.\n- Panier et compte : données personnelles, pas de référencement → client.\n- `not-found` : serveur, pour renvoyer un vrai 404 aux moteurs de recherche.\n- `inject()` est appelé avant le `await`.",
+      "competencyCodes": ["DEV-ANGULAR-SSR", "DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "exercise-ssr-browser-code",
+      "kind": "EXERCISE",
+      "title": "Ex. NG9.2 : rendre un composant compatible SSR",
+      "number": "Ex. NG9.2",
+      "difficulty": 2,
+      "durationMin": 35,
+      "content": "Ce composant plante au rendu serveur et casse l'hydratation. Trouver les trois problèmes et le corriger.\n\n```ts\n@Component({\n  selector: 'app-recent-views',\n  template: `\n    <p>Vus récemment :\n      <div id=\"list\"></div>\n    </p>\n  `,\n})\nexport class RecentViews implements OnInit {\n  ngOnInit() {\n    const ids = JSON.parse(localStorage.getItem('recent') ?? '[]');\n    document.getElementById('list')!.innerHTML =\n      ids.map((id: string) => `<a href=\"/product/${id}\">${id}</a>`).join(' ');\n  }\n}\n```",
+      "solution": "Problèmes :\n1. `localStorage` et `document` n'existent pas sur le serveur → `ReferenceError`.\n2. `innerHTML` modifie le DOM hors d'Angular → non-correspondance à l'hydratation (et risque d'injection de HTML).\n3. Un `<div>` dans un `<p>` : HTML invalide, que le navigateur réorganise.\n\n```ts\n@Component({\n  selector: 'app-recent-views',\n  imports: [RouterLink],\n  template: `\n    <div>\n      <p>Vus récemment :</p>\n      @for (id of ids(); track id) {\n        <a [routerLink]=\"['/product', id]\">{{ id }}</a>\n      } @empty {\n        <span>aucun</span>\n      }\n    </div>\n  `,\n})\nexport class RecentViews {\n  protected readonly ids = signal<string[]>([]);\n\n  constructor() {\n    afterNextRender(() => {\n      this.ids.set(JSON.parse(localStorage.getItem('recent') ?? '[]'));\n    });\n  }\n}\n```\nLe serveur et le navigateur produisent le même HTML (liste vide, « aucun ») ; la liste réelle est lue dans le navigateur après l'hydratation et affichée par le template, sans toucher au DOM.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "exercise-ssr-incremental",
+      "kind": "EXERCISE",
+      "title": "Ex. NG9.3 : découper l'hydratation d'une fiche produit",
+      "number": "Ex. NG9.3",
+      "difficulty": 2,
+      "durationMin": 30,
+      "content": "Une fiche produit rendue côté serveur contient :\n- un en-tête (nom, prix, bouton « Ajouter au panier ») ;\n- une galerie d'images, juste sous l'en-tête ;\n- les avis clients, en bas de page ;\n- un formulaire « Poser une question », en bas de page, rarement utilisé ;\n- des mentions légales statiques.\n\nProposer un template qui réduit le JavaScript chargé au démarrage, sans faire disparaître de contenu ni faire « sauter » la page. Justifier chaque déclencheur.",
+      "solution": "```html\n<app-product-header [product]=\"product()\" />\n\n@defer (hydrate on idle) {\n  <app-gallery [images]=\"product().images\" />\n} @placeholder {\n  <div class=\"gallery-placeholder\"></div>\n}\n\n@defer (hydrate on viewport) {\n  <app-reviews [productId]=\"product().id\" />\n} @placeholder {\n  <p>Avis des clients</p>\n}\n\n@defer (on viewport; hydrate on interaction) {\n  <app-question-form [productId]=\"product().id\" />\n} @placeholder {\n  <p>Une question sur ce produit ?</p>\n}\n\n@defer (hydrate never) {\n  <app-legal-notice />\n} @placeholder {\n  <p>Mentions légales</p>\n}\n```\n- L'en-tête n'est pas dans un `@defer` : le bouton doit répondre tout de suite (et la rejoue des événements couvre un clic très précoce).\n- Galerie : visible mais pas urgente → au repos du navigateur.\n- Avis : en bas → quand ils arrivent à l'écran.\n- Formulaire : rarement utilisé → au premier clic ou à la première touche ; `on viewport` sert quand la page est affichée après une navigation côté client.\n- Mentions légales : aucun comportement → jamais hydratées.\n- Le HTML serveur est affiché tel quel : pas de saut ; les `@placeholder` servent aux rendus côté client.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "exercise-ssr-diagnose",
+      "kind": "EXERCISE",
+      "title": "Ex. NG9.4 : une page qui ne se stabilise jamais",
+      "number": "Ex. NG9.4",
+      "difficulty": 3,
+      "durationMin": 40,
+      "content": "En développement, la page d'accueil SSR met longtemps à répondre et la console affiche NG0506 (« application remains unstable »). Les données d'accueil sont aussi chargées deux fois (onglet Réseau).\n\n```ts\n@Component({ selector: 'app-home', template: `…` })\nexport class Home {\n  private readonly http = inject(HttpClient);\n  protected readonly now = signal(new Date());\n  protected readonly news = signal<News[]>([]);\n\n  constructor() {\n    setInterval(() => this.now.set(new Date()), 1000);\n    this.http\n      .get<News[]>('/api/news', { headers: { Authorization: `Bearer ${getToken()}` } })\n      .subscribe((list) => this.news.set(list));\n  }\n}\n```\nExpliquer les deux problèmes et corriger.",
+      "solution": "1. **NG0506** : le `setInterval` lancé dans le constructeur ne s'arrête jamais. Le serveur attend la stabilité avant d'envoyer le HTML, et l'hydratation aussi.\n2. **Double chargement** : la requête porte un en-tête `Authorization`. Le cache de transfert exclut ces requêtes par défaut : le serveur charge les actualités, puis le navigateur les recharge.\n\n```ts\nexport class Home {\n  private readonly destroyRef = inject(DestroyRef);\n  protected readonly now = signal(new Date());\n  // actualités publiques : pas de jeton → cache de transfert\n  protected readonly news = httpResource<News[]>(() => '/api/news', { defaultValue: [] });\n\n  constructor() {\n    afterNextRender(() => {\n      const id = setInterval(() => this.now.set(new Date()), 1000);\n      this.destroyRef.onDestroy(() => clearInterval(id));\n    });\n  }\n}\n```\n- L'horloge ne démarre que dans le navigateur, après le rendu ; elle est arrêtée à la destruction du composant.\n- Les actualités publiques n'ont pas besoin de jeton : sans `Authorization`, la réponse du serveur est réutilisée.\n- Si l'API exige vraiment un jeton, deux options : accepter le double appel, ou rendre la route côté client. Forcer `includeRequestsWithAuthHeaders` exposerait une réponse privée dans le HTML.",
+      "competencyCodes": ["DEV-ANGULAR-SSR", "DEV-ANGULAR-HTTP"]
+    },
+    {
+      "id": "convention-ssr-modes",
+      "kind": "CONVENTION",
+      "title": "Choisir et configurer le rendu",
+      "content": "- Chaque route a un mode explicite dans `app.routes.server.ts` ; la route `'**'` est la dernière.\n- Pages publiques stables : `Prerender` (avec `fallback: PrerenderFallback.Server` pour les paramètres). Pages publiques dynamiques : `Server`. Écrans connectés ou personnels : `Client`.\n- Aucune donnée personnelle dans une page prérendue ni dans le cache de transfert.\n- Une page d'erreur rendue côté serveur fixe son `status` (404, 500).\n- `provideClientHydration()` sans option, sauf raison écrite en commentaire. Ne pas ajouter `withIncrementalHydration()` (déprécié, déjà actif).\n- `server.ts` : routes d'API propres déclarées avant le rendu Angular ; fichiers statiques avec cache long.",
+      "competencyCodes": ["DEV-ANGULAR-SSR", "DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "convention-ssr-code",
+      "kind": "CONVENTION",
+      "title": "Écrire du code compatible SSR",
+      "content": "- Aucun accès direct à `window`, `document`, `localStorage`, `navigator` dans les composants et services. Accès au document par le jeton `DOCUMENT` ; au stockage par un service dédié, avec une version serveur fournie dans `app.config.server.ts`.\n- Le code propre au navigateur (bibliothèque graphique, minuterie, lecture du stockage) va dans `afterNextRender`.\n- Pas de `@if` sur `isPlatformBrowser` dans un template.\n- Jamais d'`innerHTML` ni de manipulation du DOM : tout passe par le template.\n- Les tableaux ont toujours leur `<tbody>` ; pas de bloc dans un `<p>`.\n- `ngSkipHydration` seulement pour un composant tiers impossible à corriger, avec un commentaire qui explique pourquoi.\n- Chaque nouvelle page est testée une fois en SSR (`ng build` puis `npm run serve:ssr:<app>`), console ouverte : aucune erreur d'hydratation.",
+      "competencyCodes": ["DEV-ANGULAR-SSR"]
+    },
+    {
+      "id": "summary-ssr",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- Trois modes : Client (CSR), Serveur (SSR, à chaque requête), Prérendu (SSG, à la compilation), choisis **par route** dans `app.routes.server.ts` (`ServerRoute`, `RenderMode`).\n- Mise en place : `ng new --ssr` / `ng add @angular/ssr` ; `provideServerRendering(withRoutes(serverRoutes))` ; `server.ts` avec `AngularNodeAppEngine`.\n- Prérendu de routes à paramètres : `getPrerenderParams` (inject avant `await`) et `fallback`.\n- Pas de `window`, `document`, `localStorage` sur le serveur : `afterNextRender`, jeton `DOCUMENT`, fournisseurs propres à la plateforme.\n- `REQUEST`, `RESPONSE_INIT`, `REQUEST_CONTEXT` : `null` hors rendu serveur.\n- Cache de transfert : les GET sans authentification ne sont pas rechargés par le navigateur.\n- Hydratation : `provideClientHydration()` ; HTML identique des deux côtés, HTML valide, pas de DOM manipulé à la main.\n- Hydratation incrémentale (par défaut) : `@defer (hydrate on viewport | interaction | hover | idle | timer | immediate | never | when)` ; la rejoue des événements garde les clics précoces.\n- Application stable : pas de minuterie permanente au démarrage ; `PendingTasks` pour l'asynchrone hors HTTP ; NG0506 sinon.",
+      "competencyCodes": ["DEV-ANGULAR-SSR", "DEV-ANGULAR-ROUTING", "DEV-ANGULAR-HTTP"]
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+{
+  "id": "dev-angular-forms",
+  "title": "Les formulaires Angular",
+  "trainingCode": "DEV",
+  "module": "Angular",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-ANGULAR-FORMS"],
+  "prerequisiteCompetencies": ["DEV-ANGULAR-TEMPLATES", "DEV-ANGULAR-SIGNALS"],
+  "objectives": [
+    "Choisir entre Signal Forms, formulaires réactifs et formulaires par template",
+    "Construire un Signal Form avec un modèle, un schéma de validation et un envoi",
+    "Écrire des règles personnalisées, entre champs, conditionnelles et asynchrones",
+    "Construire un formulaire réactif typé avec FormGroup, FormArray et des validateurs",
+    "Afficher les erreurs au bon moment et placer les erreurs du serveur sur le bon champ"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-forms",
+      "kind": "INTRODUCTION",
+      "title": "Pourquoi un module de formulaires ?",
+      "content": "Un formulaire, c'est plus que des champs : il faut garder les valeurs, les valider, n'afficher une erreur qu'au bon moment, désactiver un champ selon un autre, empêcher l'envoi tant que tout n'est pas correct, et afficher les erreurs renvoyées par le serveur.\n\nAngular propose trois approches, toutes stables en Angular 22 :\n- **Signal Forms** (`@angular/forms/signals`) : le modèle est un signal ; recommandées pour une nouvelle application à base de signaux ;\n- **formulaires réactifs** (`ReactiveFormsModule`) : le modèle est un arbre de `FormControl` ; très répandus dans les applications existantes ;\n- **formulaires pilotés par le template** (`FormsModule`, `ngModel`) : pour des formulaires simples.\n\nCe support suit le chapitre « Forms » de la documentation officielle (angular.dev, Angular 22). Il détaille Signal Forms, puis les formulaires réactifs, et présente plus brièvement l'approche par template.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-forms-approaches",
+      "kind": "CONCEPT",
+      "title": "Choisir une approche",
+      "notion": "approches de formulaires",
+      "content": "| | Signal Forms | Réactifs | Par template |\n|---|---|---|---|\n| Source de vérité | un signal modifiable | un arbre `FormGroup` / `FormControl` | les liaisons `ngModel` du template |\n| Types | déduits du modèle | explicites (typés depuis Angular 14) | faibles |\n| Validation | fonctions dans un schéma | fonctions `Validators` sur chaque contrôle | attributs et directives dans le template |\n| État (valide, touché…) | signaux | propriétés et Observables | propriétés |\n| Disponible depuis | Angular 22 (stable) | longtemps | longtemps |\n\nRecommandations de la documentation :\n- **Signal Forms** pour les nouvelles applications fondées sur les signaux ;\n- **formulaires réactifs** pour les applications existantes qui les utilisent déjà ;\n- **par template** pour un formulaire simple, un prototype, ou du code existant.\n\nLes trois partagent les mêmes notions : un champ est *touché* (l'utilisateur l'a quitté), *modifié* (dirty) ou *valide*. Les formulaires réactifs se testent sans afficher le composant ; l'approche par template demande un rendu.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS"]
+    },
+    {
+      "id": "concept-signal-form-model",
+      "kind": "CONCEPT",
+      "title": "Signal Forms : le modèle et le formulaire",
+      "notion": "Signal Forms",
+      "content": "```ts\nimport { form, FormField } from '@angular/forms/signals';\n\n@Component({\n  selector: 'app-signup',\n  imports: [FormField],\n  template: `\n    <input [formField]=\"signupForm.name\" />\n    <input type=\"email\" [formField]=\"signupForm.email\" />\n    <p>Bonjour {{ model().name }}</p>\n  `,\n})\nexport class Signup {\n  protected readonly model = signal({ name: '', email: '' });\n  protected readonly signupForm = form(this.model);\n}\n```\n\n- Le **modèle** est un signal modifiable : il reste la source de vérité ; `form()` ne le copie pas.\n- `form(model)` renvoie un **arbre de champs** qui a la même forme que le modèle : `signupForm.name`, `signupForm.address.city`, `signupForm.items[0]`.\n- La directive `FormField` (`[formField]`) lie un élément de saisie à un champ, dans les deux sens : taper met à jour le modèle, modifier le modèle met à jour le champ.\n- Appeler un champ donne son **état** : `signupForm.name()` (valeur, validité, etc.).\n\nOn écrit dans le modèle comme dans tout signal (`model.set(...)`), ou champ par champ : `signupForm.name().value.set('Ada')`.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-form-model-design",
+      "kind": "CONCEPT",
+      "title": "Concevoir le modèle d'un formulaire",
+      "notion": "modèle de formulaire",
+      "content": "Règles de la documentation pour le modèle d'un Signal Form :\n- uniquement des **objets et tableaux simples** : pas d'instances de classe, de `Map` ni de `Set` ;\n- **pas de `undefined` ni de propriété facultative `?`** : `undefined` signifie « ce champ n'existe pas ». On initialise chaque champ : `''` pour un texte, `null` pour une date ou un nombre pas encore saisi ;\n- le type correspond au contrôle : un `<select>` donne une chaîne, un `<input type=\"number\">` un nombre ;\n- une **forme fixe** : plutôt que des variantes avec des champs différents, on garde tous les champs et on masque ceux qui ne servent pas (`hidden`).\n\n```ts\ninterface RegistrationModel {\n  firstName: string;\n  birthDate: Date | null;\n  participants: number | null;\n  kind: 'person' | 'company';\n  company: string;\n}\n```\n\nOn sépare le **modèle du formulaire** du **modèle métier** : un `linkedSignal` construit le modèle de formulaire à partir d'un input, et l'envoi reconvertit les valeurs pour l'API.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-field-state",
+      "kind": "CONCEPT",
+      "title": "L'état d'un champ",
+      "notion": "état d'un champ de formulaire",
+      "content": "Chaque champ expose son état sous forme de signaux :\n\n| Signal | Signification |\n|---|---|\n| `value()` | valeur actuelle |\n| `valid()` / `invalid()` | validation réussie / échouée |\n| `errors()` | liste des erreurs `{ kind, message }` |\n| `pending()` | une validation asynchrone est en cours |\n| `touched()` | l'utilisateur a quitté le champ |\n| `dirty()` | l'utilisateur a modifié la valeur |\n| `disabled()`, `hidden()`, `readonly()` | disponibilité du champ |\n\n```html\n<input [formField]=\"f.email\" [class.is-invalid]=\"f.email().touched() && f.email().invalid()\" />\n@if (f.email().touched()) {\n  @for (e of f.email().errors(); track e.kind) {\n    <p class=\"error\">{{ e.message }}</p>\n  }\n}\n```\n\n- Pendant une validation asynchrone, `valid()` et `invalid()` valent tous deux `false` : on teste `invalid()` pour afficher une erreur.\n- Appeler la racine, `f()`, donne l'état du formulaire entier.\n- `reset()` efface les indicateurs `touched` et `dirty` ; `markAsTouched()` marque un champ et ses enfants.\n\nSignal Forms n'ajoute pas de classes CSS automatiques : on lie les classes soi-même.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-signal-validation",
+      "kind": "CONCEPT",
+      "title": "Valider avec un schéma",
+      "notion": "validation Signal Forms",
+      "content": "Le deuxième argument de `form()` est une fonction de **schéma**, exécutée une fois à la création. Elle reçoit les chemins des champs et y attache des règles :\n\n```ts\nprotected readonly f = form(this.model, (p) => {\n  required(p.name, { message: 'Le nom est obligatoire.' });\n  required(p.email);\n  email(p.email, { message: 'Adresse e-mail invalide.' });\n  min(p.participants, 1);\n  max(p.participants, 20);\n  maxLength(p.comment, 500);\n  pattern(p.postalCode, /^\\d{4}$/, { message: 'Code postal à 4 chiffres.' });\n});\n```\n\nRègles fournies : `required`, `email`, `min`, `max`, `minDate`, `maxDate`, `minLength`, `maxLength`, `pattern`.\n\n- `required` considère comme vides : `null`, `undefined`, `''`, `false`, `NaN`. `0` et `[]` sont des valeurs : pour exiger au moins un élément, on utilise `minLength`.\n- Toutes les règles s'exécutent à chaque changement, sans s'arrêter à la première erreur.\n- Les champs masqués, désactivés ou en lecture seule ne sont pas validés.\n- `required`, `min`, `max`, `minLength`, `maxLength` posent aussi l'attribut HTML correspondant, mais Signal Forms n'utilise pas la validation native du navigateur.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-custom-validation",
+      "kind": "CONCEPT",
+      "title": "Règles personnalisées et validation entre champs",
+      "notion": "validateur personnalisé",
+      "content": "`validate(chemin, fonction)` ajoute une règle maison. La fonction reçoit un contexte et renvoie une erreur, ou `null` si tout va bien :\n\n```ts\nform(this.model, (p) => {\n  validate(p.endDate, ({ value, valueOf }) => {\n    const start = valueOf(p.startDate);\n    return start && value() && value()! < start\n      ? { kind: 'beforeStart', message: 'La fin doit suivre le début.' }\n      : null;\n  });\n});\n```\n\nLe contexte donne :\n- `value()` : la valeur du champ validé ;\n- `valueOf(chemin)` : la valeur d'un **autre** champ, pour comparer ;\n- `stateOf(chemin)` : l'état d'un autre champ (par exemple `touched()`).\n\nPlacer l'erreur sur le champ que l'utilisateur doit corriger. Pour l'afficher sur les deux champs, on écrit deux règles.\n\nUne règle réutilisable est une fonction qui appelle `validate`. `validateTree` vérifie plusieurs enfants à la fois et indique, pour chaque erreur, le champ concerné.\n\nAttention aux boucles : une règle ne doit pas lire un état qui dépend d'elle-même (par exemple la validité du parent).",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-form-logic",
+      "kind": "CONCEPT",
+      "title": "Désactiver, masquer, temporiser",
+      "notion": "logique de formulaire",
+      "content": "Le schéma décrit aussi le **comportement** des champs, selon d'autres valeurs :\n\n```ts\nform(this.model, (p) => {\n  hidden(p.company, { when: ({ valueOf }) => valueOf(p.kind) !== 'company' });\n  required(p.company);\n  disabled(p.coupon, {\n    when: ({ valueOf }) => (valueOf(p.total) < 50 ? 'Dès 50 € de commande' : false),\n  });\n  readonly(p.reference);\n  debounce(p.search, 300);\n});\n```\n\n- `hidden` : le champ n'est plus validé ni pris en compte. Il n'existe pas d'attribut HTML pour cela : on retire l'élément avec `@if (!f.company().hidden())`.\n- `disabled` : `when` peut renvoyer un **texte** qui explique pourquoi (lisible avec `disabledReasons()`). Un champ désactivé n'est pas envoyé.\n- `readonly` : pose l'attribut HTML `readonly` ; la valeur reste envoyée.\n- `debounce` : retarde la mise à jour du modèle (en millisecondes, ou `'blur'` pour attendre la sortie du champ).\n- `applyWhen(chemin, condition, schéma)` applique un groupe de règles seulement quand la condition est vraie.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-signal-form-submission",
+      "kind": "CONCEPT",
+      "title": "Envoyer un Signal Form",
+      "notion": "envoi de formulaire",
+      "content": "```ts\nprotected readonly f = form(this.model, registrationSchema, {\n  submission: {\n    action: async (field) => {\n      const result = await this.api.register(field().value());\n      if (result === 'EMAIL_TAKEN') {\n        return { kind: 'emailTaken', message: 'Adresse déjà utilisée.', fieldTree: field.email };\n      }\n      return undefined;\n    },\n  },\n});\n```\n\n```html\n<form [formRoot]=\"f\">\n  <input [formField]=\"f.email\" />\n  <button type=\"submit\" [disabled]=\"f().submitting()\">S'inscrire</button>\n</form>\n```\n\nÀ l'envoi, Angular :\n1. marque tous les champs comme touchés, pour afficher leurs erreurs ;\n2. s'arrête si le formulaire est invalide ;\n3. exécute `action` ; `submitting()` vaut `true` pendant ce temps ;\n4. place les erreurs renvoyées sur les champs indiqués par `fieldTree`. Elles disparaissent dès que le champ change.\n\n`[formRoot]` (directive `FormRoot`) ajoute `novalidate`, empêche le rechargement de la page et déclenche l'envoi. Sans elle, on appelle `submit(f, action)`, qui renvoie une promesse de booléen.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-reusable-schemas",
+      "kind": "CONCEPT",
+      "title": "Schémas réutilisables, tableaux et Zod",
+      "notion": "schéma de formulaire",
+      "content": "**Réutiliser** des règles : `schema()` crée un schéma, `apply()` l'attache à un chemin.\n\n```ts\nexport const addressSchema = schema<Address>((p) => {\n  required(p.street);\n  pattern(p.postalCode, /^\\d{4}$/);\n});\n\nform(this.model, (p) => {\n  apply(p.billingAddress, addressSchema);\n  applyWhen(p.shippingAddress, ({ valueOf }) => !valueOf(p.sameAddress), addressSchema);\n});\n```\n\n**Tableaux** : `applyEach` applique des règles à chaque élément, y compris ceux ajoutés plus tard.\n\n```ts\napplyEach(p.participants, (participant) => {\n  required(participant.name);\n  email(participant.email);\n});\n```\n\n**Bibliothèques de schémas** : `validateStandardSchema(chemin, schéma)` accepte un schéma **Zod** ou Valibot. On peut ainsi réutiliser côté formulaire le schéma qui valide déjà les données côté serveur.\n\nDans un schéma imbriqué, on n'utilise que les chemins reçus en paramètre, jamais ceux du schéma extérieur.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-async-validation",
+      "kind": "CONCEPT",
+      "title": "Validation asynchrone",
+      "notion": "validation asynchrone",
+      "content": "Certaines règles demandent un appel au serveur (ce nom d'utilisateur est-il libre ?). `validateHttp` s'en charge :\n\n```ts\nform(this.model, (p) => {\n  required(p.username);\n  minLength(p.username, 3);\n  validateHttp(p.username, {\n    request: ({ value }) => `/api/usernames/${encodeURIComponent(value())}`,\n    onSuccess: (available: boolean) =>\n      available ? null : { kind: 'taken', message: 'Ce nom est déjà pris.' },\n    onError: () => ({ kind: 'network', message: 'Vérification impossible.' }),\n    debounce: 400,\n  });\n});\n```\n\n- Les règles asynchrones ne s'exécutent que si les règles **synchrones** sont respectées : pas d'appel tant que le nom fait moins de 3 caractères.\n- `request` peut renvoyer `undefined` pour ne pas appeler le serveur.\n- Pendant l'appel, `pending()` vaut `true`, et ni `valid()` ni `invalid()` ne sont vrais.\n- Une requête en cours est annulée si la valeur change.\n- L'option `debounce` limite le nombre d'appels pendant la frappe.\n\n`validateAsync` fait de même pour une source qui n'est pas HTTP, à partir d'une `resource`.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-signal-custom-control",
+      "kind": "CONCEPT",
+      "title": "Écrire son propre contrôle de saisie",
+      "notion": "contrôle de saisie personnalisé",
+      "content": "Un composant devient utilisable avec `[formField]` en implémentant `FormValueControl<T>` : il lui suffit d'un `model()` nommé `value`.\n\n```ts\n@Component({\n  selector: 'app-star-rating',\n  template: `\n    @for (star of [1, 2, 3, 4, 5]; track star) {\n      <button type=\"button\" [disabled]=\"disabled()\" (click)=\"value.set(star)\" (blur)=\"touch.emit()\">\n        {{ star <= value() ? '★' : '☆' }}\n      </button>\n    }\n  `,\n})\nexport class StarRating implements FormValueControl<number> {\n  readonly value = model(0);\n  readonly disabled = input(false);\n  readonly touch = output<void>();\n}\n```\n\n```html\n<app-star-rating [formField]=\"f.rating\" />\n```\n\n- `FormField` détecte l'interface et relie les signaux automatiquement.\n- Inputs facultatifs reconnus : `disabled`, `readonly`, `invalid`, `errors`, `required`, `min`, `max`… ; l'output `touch` signale que l'utilisateur a quitté le contrôle.\n- Une case à cocher implémente `FormCheckboxControl`, avec `checked = model<boolean>()`.\n- Pas de règle de validation **dans** le contrôle : elle appartient au schéma du formulaire.\n\nCes contrôles fonctionnent aussi dans les formulaires réactifs et par template.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-reactive-forms",
+      "kind": "CONCEPT",
+      "title": "Formulaires réactifs : FormControl et FormGroup",
+      "notion": "formulaires réactifs",
+      "content": "```ts\n@Component({\n  selector: 'app-training-form',\n  imports: [ReactiveFormsModule],\n  template: `\n    <form [formGroup]=\"trainingForm\" (ngSubmit)=\"save()\">\n      <input formControlName=\"label\" />\n      <input type=\"number\" formControlName=\"hours\" />\n      <button type=\"submit\">Enregistrer</button>\n    </form>\n  `,\n})\nexport class TrainingForm {\n  protected readonly trainingForm = new FormGroup({\n    label: new FormControl('', { nonNullable: true, validators: [Validators.required] }),\n    hours: new FormControl(0, { nonNullable: true, validators: [Validators.min(1)] }),\n  });\n\n  protected save() {\n    if (this.trainingForm.invalid) {\n      this.trainingForm.markAllAsTouched(); // affiche toutes les erreurs\n      return;\n    }\n    this.api.save(this.trainingForm.getRawValue());\n  }\n}\n```\n\n- `FormControl` : un champ (valeur + validité). `FormGroup` : un ensemble nommé de contrôles. `FormArray` : une liste.\n- `[formGroup]` sur `<form>`, `formControlName` sur chaque champ ; `formGroupName` pour un groupe imbriqué.\n- `(ngSubmit)` se déclenche à l'envoi.\n- Le modèle vit dans la classe : il se teste sans afficher le composant.\n\n`FormBuilder` (`inject(FormBuilder)`) offre une écriture plus courte : `fb.group({ label: ['', Validators.required] })`.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS"]
+    },
+    {
+      "id": "concept-typed-forms",
+      "kind": "CONCEPT",
+      "title": "Formulaires réactifs typés",
+      "notion": "formulaires typés",
+      "content": "Depuis Angular 14, les formulaires réactifs sont **typés** : `new FormControl('')` est un `FormControl<string | null>`.\n\nPourquoi `null` ? Parce que `reset()` remet la valeur à `null`. Avec `nonNullable: true`, `reset()` revient à la valeur initiale et le type devient `string` :\n\n```ts\nconst label = new FormControl('', { nonNullable: true }); // FormControl<string>\n```\n\nPour l'appliquer à tout un formulaire, on injecte `NonNullableFormBuilder` :\n\n```ts\nprivate readonly fb = inject(NonNullableFormBuilder);\nprotected readonly form = this.fb.group({\n  label: ['', Validators.required],\n  hours: [0, Validators.min(1)],\n});\n```\n\nAutres points :\n- `form.value` est **partiel** : les champs désactivés en sont exclus. `getRawValue()` renvoie toutes les valeurs.\n- Une valeur initiale `null` demande un type explicite : `new FormControl<Date | null>(null)`.\n- `FormRecord<FormControl<boolean>>` gère des clés connues seulement à l'exécution.\n- Seuls les contrôles déclarés facultatifs (`?`) dans le type peuvent être ajoutés ou retirés.\n\n`UntypedFormControl` et consorts existent pour l'ancien code non typé.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS"]
+    },
+    {
+      "id": "concept-form-array",
+      "kind": "CONCEPT",
+      "title": "Listes de champs : FormArray",
+      "notion": "FormArray",
+      "content": "`FormArray` gère un nombre variable de champs :\n\n```ts\nexport class SessionsForm {\n  private readonly fb = inject(NonNullableFormBuilder);\n  protected readonly form = this.fb.group({\n    label: [''],\n    sessions: this.fb.array([this.fb.control('')]),\n  });\n\n  protected get sessions() {\n    return this.form.controls.sessions;\n  }\n\n  protected addSession() {\n    this.sessions.push(this.fb.control(''));\n  }\n\n  protected removeSession(index: number) {\n    this.sessions.removeAt(index);\n  }\n}\n```\n\n```html\n<form [formGroup]=\"form\">\n  <div formArrayName=\"sessions\">\n    @for (session of sessions.controls; track session; let i = $index) {\n      <input [formControlName]=\"i\" />\n      <button type=\"button\" (click)=\"removeSession(i)\">Retirer</button>\n    }\n  </div>\n  <button type=\"button\" (click)=\"addSession()\">Ajouter une séance</button>\n</form>\n```\n\n- `formArrayName` relie la liste ; chaque champ est désigné par son **indice** : `[formControlName]=\"i\"`.\n- `push`, `removeAt`, `insert`, `clear` modifient la liste.\n- Un `FormArray` est homogène : tous ses éléments ont le même type.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS"]
+    },
+    {
+      "id": "concept-reactive-validation",
+      "kind": "CONCEPT",
+      "title": "Valider un formulaire réactif",
+      "notion": "Validators",
+      "content": "**Validateurs fournis** (`Validators`) : `required`, `email`, `min`, `max`, `minLength`, `maxLength`, `pattern`.\n\n**Validateur personnalisé** : une fonction qui reçoit le contrôle et renvoie `null` ou un objet d'erreurs.\n\n```ts\nexport function forbiddenWord(word: string): ValidatorFn {\n  return (control) =>\n    String(control.value).toLowerCase().includes(word) ? { forbiddenWord: { word } } : null;\n}\n```\n\n**Validation entre champs** : le validateur se place sur le groupe parent.\n\n```ts\nconst datesInOrder: ValidatorFn = (group) =>\n  group.get('end')?.value < group.get('start')?.value ? { datesInOrder: true } : null;\n\nnew FormGroup({ start: new FormControl(''), end: new FormControl('') }, { validators: datesInOrder });\n```\n\n**Validateur asynchrone** (`AsyncValidatorFn`) : renvoie une promesse ou un Observable **qui se termine**. Il ne s'exécute que si les validateurs synchrones passent ; le statut vaut alors `PENDING`.\n\n**Moment de la validation** : `updateOn: 'blur'` ou `'submit'` au lieu de `'change'`.\n\nLes erreurs se lisent avec `control.errors` ou `control.hasError('required')`. On garde l'attribut `required` dans le HTML pour l'accessibilité.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS"]
+    },
+    {
+      "id": "concept-reactive-state",
+      "kind": "CONCEPT",
+      "title": "État et événements d'un formulaire réactif",
+      "notion": "état d'un formulaire réactif",
+      "content": "**Statut** : `status` vaut `VALID`, `INVALID`, `PENDING` ou `DISABLED` ; les booléens `valid`, `invalid`, `pending`, `disabled` le résument.\n\n**Interaction** : `touched` / `untouched`, `dirty` / `pristine`. Méthodes : `markAsTouched()`, `markAllAsTouched()`, `markAsPristine()`…\n\n**Modifier les valeurs** :\n- `setValue(v)` remplace **toute** la valeur et vérifie qu'elle a la bonne forme ;\n- `patchValue(v)` ne met à jour que les clés fournies ;\n- `reset()` revient à la valeur initiale (ou `null`) et efface les indicateurs.\n\nOption `{ emitEvent: false }` : modifier sans déclencher d'événement.\n\n**Réagir aux changements** : `valueChanges` et `statusChanges` sont des Observables. `events` regroupe tous les événements (`ValueChangeEvent`, `StatusChangeEvent`, `TouchedChangeEvent`, `FormSubmittedEvent`…).\n\n```ts\nthis.form.controls.kind.valueChanges\n  .pipe(takeUntilDestroyed())\n  .subscribe((kind) => this.toggleCompanyField(kind));\n```\n\nModifier un `FormArray` ne déclenche pas seul la détection de changements dans une application sans zone : la documentation propose d'appeler `markForCheck()`.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS"]
+    },
+    {
+      "id": "concept-template-driven-forms",
+      "kind": "CONCEPT",
+      "title": "Formulaires pilotés par le template",
+      "notion": "formulaires par template",
+      "content": "Avec `FormsModule`, le formulaire est décrit dans le template ; Angular crée les contrôles lui-même.\n\n```ts\n@Component({\n  selector: 'app-contact',\n  imports: [FormsModule],\n  template: `\n    <form #f=\"ngForm\" (ngSubmit)=\"send()\">\n      <input name=\"email\" type=\"email\" [(ngModel)]=\"email\" required email #emailCtrl=\"ngModel\" />\n      @if (emailCtrl.invalid && emailCtrl.touched) {\n        <p>Adresse e-mail invalide.</p>\n      }\n      <button type=\"submit\" [disabled]=\"f.invalid\">Envoyer</button>\n    </form>\n  `,\n})\nexport class Contact {\n  protected email = '';\n  protected send() { /* ... */ }\n}\n```\n\n- `[(ngModel)]` lie un champ ; dans un `<form>`, l'attribut `name` est **obligatoire**.\n- `#emailCtrl=\"ngModel\"` donne accès à l'état du champ ; `#f=\"ngForm\"` à celui du formulaire.\n- La validation passe par des attributs (`required`, `minlength`, `email`) ou par une directive personnalisée qui fournit `NG_VALIDATORS`.\n- Angular ajoute les classes CSS `ng-valid`, `ng-invalid`, `ng-touched`, `ng-dirty`, `ng-pristine`, et `ng-submitted` sur le formulaire.\n\nLe flux de données est asynchrone : les tests doivent attendre `whenStable()`.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS"]
+    },
+    {
+      "id": "pitfall-undefined-in-form-model",
+      "kind": "PITFALL",
+      "title": "undefined dans un modèle de Signal Form",
+      "content": "```ts\ninterface ProfileModel {\n  name: string;\n  phone?: string;              // facultatif\n  birthDate: Date | undefined;\n}\nprotected readonly model = signal<ProfileModel>({ name: '', birthDate: undefined });\nprotected readonly f = form(this.model);\n```\n\n```html\n<input [formField]=\"f.phone\" />  <!-- f.phone n'existe pas -->\n```\n\nPour Signal Forms, une propriété absente ou `undefined` signifie « **pas de champ** ». `f.phone` et `f.birthDate` ne sont pas créés : erreur dans le template, ou champ qui ne se met jamais à jour.\n\nCorrection : initialiser **chaque** champ avec une valeur vide explicite.\n\n```ts\ninterface ProfileModel { name: string; phone: string; birthDate: Date | null }\nsignal<ProfileModel>({ name: '', phone: '', birthDate: null });\n```\n\n`''` pour un texte, `null` pour une date ou un nombre non saisi.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-error-shown-too-early",
+      "kind": "PITFALL",
+      "title": "Afficher les erreurs trop tôt",
+      "content": "```html\n<input [formField]=\"f.email\" />\n@for (e of f.email().errors(); track e.kind) {\n  <p class=\"error\">{{ e.message }}</p>\n}\n```\n\nDès l'ouverture de la page, sans avoir rien tapé, l'utilisateur voit « L'e-mail est obligatoire ». Le formulaire paraît hostile.\n\nLa documentation recommande d'attendre que l'utilisateur ait **quitté** le champ (`touched`) ou l'ait **modifié** (`dirty`) :\n\n```html\n@if (f.email().touched() && f.email().invalid()) {\n  @for (e of f.email().errors(); track e.kind) { <p class=\"error\">{{ e.message }}</p> }\n}\n```\n\nÀ l'envoi, Signal Forms marque tous les champs comme touchés : les erreurs restantes apparaissent alors toutes.\n\nMême règle pour les formulaires réactifs (`control.touched`) et par template (`ctrl.touched`).",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-reset-to-null",
+      "kind": "PITFALL",
+      "title": "Un reset qui remet tout à null",
+      "content": "```ts\nprotected readonly form = new FormGroup({\n  hours: new FormControl(7),\n  label: new FormControl('Angular'),\n});\n\nprotected cancel() {\n  this.form.reset();\n}\n```\n\nAprès « Annuler », les champs sont vides au lieu de revenir à 7 et « Angular ». Le code qui suit plante : `this.form.value.label.toUpperCase()` lit `null`.\n\nPar défaut, un `FormControl` typé accepte `null`, et `reset()` y revient. Le type `FormControl<string | null>` l'annonçait déjà.\n\nCorrections :\n- `new FormControl('Angular', { nonNullable: true })` ;\n- ou tout le formulaire avec `inject(NonNullableFormBuilder)`.\n\n`reset()` revient alors à la valeur initiale, et le type ne contient plus `null`.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS"]
+    },
+    {
+      "id": "pitfall-ngmodel-without-name",
+      "kind": "PITFALL",
+      "title": "ngModel sans attribut name",
+      "content": "```html\n<form #f=\"ngForm\">\n  <input [(ngModel)]=\"firstName\" required />\n  <input [(ngModel)]=\"lastName\" required />\n  <button [disabled]=\"f.invalid\">Envoyer</button>\n</form>\n```\n\nErreur à l'exécution : dans un `<form>`, chaque `ngModel` doit avoir un attribut `name`. C'est sous ce nom que le champ est enregistré dans le formulaire.\n\nPire, deux champs avec le **même** `name` partagent un seul contrôle : modifier l'un change l'autre.\n\nCorrection :\n\n```html\n<input name=\"firstName\" [(ngModel)]=\"firstName\" required />\n<input name=\"lastName\" [(ngModel)]=\"lastName\" required />\n```\n\nUn `ngModel` hors de tout `<form>`, ou avec `[ngModelOptions]=\"{ standalone: true }\"`, n'a pas besoin de `name`, mais n'est pas compté dans la validité du formulaire.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS"]
+    },
+    {
+      "id": "ex-signup-signal-form",
+      "kind": "EXERCISE",
+      "title": "Inscription avec Signal Forms",
+      "number": "Ex. NG7.1",
+      "difficulty": 1,
+      "durationMin": 25,
+      "content": "Créer un formulaire d'inscription à une formation avec Signal Forms :\n- `firstName` : obligatoire ;\n- `email` : obligatoire et au format e-mail ;\n- `participants` : nombre entre 1 et 10, vide au départ.\n\nAfficher les messages d'erreur seulement après que l'utilisateur a quitté le champ, et désactiver le bouton pendant l'envoi.",
+      "solution": "```ts\n@Component({\n  selector: 'app-registration',\n  imports: [FormField, FormRoot],\n  templateUrl: './registration.html',\n})\nexport class Registration {\n  protected readonly model = signal({ firstName: '', email: '', participants: null as number | null });\n  protected readonly f = form(this.model, (p) => {\n    required(p.firstName, { message: 'Prénom obligatoire.' });\n    required(p.email, { message: 'E-mail obligatoire.' });\n    email(p.email, { message: 'E-mail invalide.' });\n    required(p.participants, { message: 'Nombre obligatoire.' });\n    min(p.participants, 1);\n    max(p.participants, 10);\n  }, { submission: { action: async (field) => { await save(field().value()); } } });\n}\n```\n\n```html\n<form [formRoot]=\"f\">\n  <input [formField]=\"f.email\" />\n  @if (f.email().touched() && f.email().invalid()) {\n    <p>{{ f.email().errors()[0].message }}</p>\n  }\n  <!-- même schéma pour firstName et participants -->\n  <button type=\"submit\" [disabled]=\"f().submitting()\">Valider</button>\n</form>\n```",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "ex-cross-field-submit",
+      "kind": "EXERCISE",
+      "title": "Dates cohérentes et erreur serveur",
+      "number": "Ex. NG7.2",
+      "difficulty": 2,
+      "durationMin": 30,
+      "content": "Un formulaire de planification de session a deux champs `start` et `end` (de type `Date | null`) et un champ `room` (texte).\n\n1. Les trois champs sont obligatoires.\n2. `end` doit être postérieure à `start` ; l'erreur s'affiche sous `end`.\n3. À l'envoi, l'API peut répondre `'ROOM_BUSY'` : afficher « Salle déjà réservée » sous le champ `room`.\n4. Que devient cette erreur quand l'utilisateur modifie la salle ?",
+      "solution": "```ts\nprotected readonly model = signal({ start: null as Date | null, end: null as Date | null, room: '' });\n\nprotected readonly f = form(this.model, (p) => {\n  required(p.start);\n  required(p.end);\n  required(p.room);\n  validate(p.end, ({ value, valueOf }) => {\n    const start = valueOf(p.start);\n    return start && value() && value()! <= start\n      ? { kind: 'endBeforeStart', message: 'La fin doit suivre le début.' }\n      : null;\n  });\n}, {\n  submission: {\n    action: async (field) => {\n      const result = await this.api.book(field().value());\n      return result === 'ROOM_BUSY'\n        ? { kind: 'roomBusy', message: 'Salle déjà réservée.', fieldTree: field.room }\n        : undefined;\n    },\n  },\n});\n```\n\nRéponse 4 : une erreur d'envoi disparaît automatiquement dès que le champ change.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "ex-reactive-typed-form",
+      "kind": "EXERCISE",
+      "title": "Un formulaire réactif typé",
+      "number": "Ex. NG7.3",
+      "difficulty": 2,
+      "durationMin": 30,
+      "content": "Avec les formulaires réactifs, créer le formulaire d'une formation :\n- `label` : texte obligatoire, 80 caractères maximum ;\n- `hours` : nombre d'au moins 1 ;\n- `objectives` : une liste de textes, avec un bouton pour ajouter et un pour retirer chaque objectif ; au moins un objectif.\n\nContraintes : aucun champ ne doit pouvoir valoir `null` ; « Annuler » revient aux valeurs de départ.",
+      "solution": "```ts\nexport class TrainingEditor {\n  private readonly fb = inject(NonNullableFormBuilder);\n\n  protected readonly form = this.fb.group({\n    label: ['', [Validators.required, Validators.maxLength(80)]],\n    hours: [1, Validators.min(1)],\n    objectives: this.fb.array([this.fb.control('', Validators.required)], Validators.minLength(1)),\n  });\n\n  protected get objectives() {\n    return this.form.controls.objectives;\n  }\n\n  protected addObjective() {\n    this.objectives.push(this.fb.control('', Validators.required));\n  }\n\n  protected removeObjective(i: number) {\n    this.objectives.removeAt(i);\n  }\n\n  protected cancel() {\n    this.form.reset();\n  }\n}\n```\n\n`NonNullableFormBuilder` rend tous les contrôles non nuls : `reset()` revient aux valeurs initiales. Attention : un objectif ajouté par `push` reste dans la liste après `reset()` ; pour revenir à un seul objectif, appeler aussi `clear()` puis `push`.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS"]
+    },
+    {
+      "id": "ex-conditional-array-form",
+      "kind": "EXERCISE",
+      "title": "Inscription de groupe",
+      "number": "Ex. NG7.4",
+      "difficulty": 3,
+      "durationMin": 40,
+      "content": "Avec Signal Forms, créer un formulaire d'inscription de groupe :\n- `kind` : `'person'` ou `'company'` (boutons radio) ;\n- `company` : nom de l'entreprise, **affiché et obligatoire seulement** si `kind` vaut `'company'` ;\n- `participants` : une liste de `{ name, email }`, avec au moins un participant ; chaque nom est obligatoire et chaque e-mail valide ;\n- un bouton « Ajouter un participant ».\n\nExpliquer pourquoi le modèle garde `company` même pour une personne.",
+      "solution": "```ts\nprotected readonly model = signal({\n  kind: 'person' as 'person' | 'company',\n  company: '',\n  participants: [{ name: '', email: '' }],\n});\n\nprotected readonly f = form(this.model, (p) => {\n  hidden(p.company, { when: ({ valueOf }) => valueOf(p.kind) !== 'company' });\n  required(p.company);\n  minLength(p.participants, 1);\n  applyEach(p.participants, (participant) => {\n    required(participant.name);\n    email(participant.email);\n  });\n});\n\nprotected addParticipant() {\n  this.model.update((m) => ({ ...m, participants: [...m.participants, { name: '', email: '' }] }));\n}\n```\n\n```html\n@if (!f.company().hidden()) { <input [formField]=\"f.company\" /> }\n@for (participant of f.participants; track $index) {\n  <input [formField]=\"participant.name\" /> <input [formField]=\"participant.email\" />\n}\n```\n\nUn champ masqué n'est pas validé. Le modèle garde une forme fixe, comme le recommande la documentation : pas de champ qui apparaît ou disparaît du type.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "convention-forms-choice",
+      "kind": "CONVENTION",
+      "title": "Choisir et organiser un formulaire",
+      "content": "- Nouveau formulaire : **Signal Forms**. Formulaires réactifs seulement dans un écran qui les utilise déjà. Pas de formulaire par template au-delà de deux champs.\n- Le modèle du formulaire a son interface (`XxxFormModel`), distincte du type métier envoyé à l'API.\n- Toutes les valeurs initiales sont explicites : `''`, `null`, `[]`. Jamais `undefined`.\n- Les règles de validation vivent dans le schéma, dans une constante exportée si elles servent ailleurs : `registrationSchema`.\n- Si un schéma Zod valide déjà ces données (côté serveur ou partagé), on le réutilise avec `validateStandardSchema` plutôt que de réécrire les règles.\n- Formulaires réactifs : toujours `NonNullableFormBuilder`.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "convention-forms-ux",
+      "kind": "CONVENTION",
+      "title": "Afficher erreurs et états",
+      "content": "- Une erreur s'affiche quand le champ est `touched` et `invalid`, ou après une tentative d'envoi.\n- Chaque erreur a un `message` en français, rédigé pour l'utilisateur ; jamais le `kind` technique à l'écran.\n- Le bouton d'envoi est désactivé pendant l'envoi (`submitting()`), pas parce que le formulaire est invalide : l'utilisateur doit pouvoir cliquer pour voir ce qui manque.\n- Un champ conditionnel est masqué avec `hidden` dans le schéma **et** retiré du DOM avec `@if`.\n- Un champ désactivé indique pourquoi (`disabledReasons()`).\n- Les erreurs renvoyées par le serveur sont placées sur le champ concerné avec `fieldTree`.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS"]
+    },
+    {
+      "id": "summary-forms",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- Trois approches stables : Signal Forms (recommandées pour le nouveau code), réactifs, par template.\n- Signal Forms : `form(signalModèle, schéma)`, `[formField]`, état en signaux (`value`, `valid`, `invalid`, `errors`, `touched`, `dirty`, `pending`).\n- Modèle à forme fixe, sans `undefined` : `''`, `null`, `[]`.\n- Schéma : `required`, `email`, `min`, `max`, `minLength`, `maxLength`, `pattern` ; `validate` et `valueOf` pour les règles maison ; `hidden`, `disabled`, `readonly`, `debounce` ; `applyEach`, `apply`, `validateStandardSchema` (Zod).\n- Envoi : `[formRoot]` + `submission.action`, erreurs serveur avec `fieldTree`.\n- Réactifs : `FormGroup`, `FormControl`, `FormArray`, `NonNullableFormBuilder`, `Validators`, validateur de groupe pour les règles entre champs.\n- Par template : `[(ngModel)]` + `name`, `#f=\"ngForm\"`.\n- Erreurs affichées après `touched`, jamais à l'ouverture.",
+      "competencyCodes": ["DEV-ANGULAR-FORMS", "DEV-ANGULAR-SIGNALS"]
+    }
+  ]
+}

@@ -53,7 +53,7 @@ describe('seed data', () => {
       personas: data.personas.length,
     }).toEqual({
       trainings: 2,
-      competencies: 10,
+      competencies: 20,
       teachingMethods: 5,
       trainers: 2,
       personas: 3,
@@ -110,7 +110,7 @@ describe('seedDatabase', () => {
 
     await seedDatabase(prisma, data);
 
-    expect(await prisma.competency.count()).toBe(10);
+    expect(await prisma.competency.count()).toBe(20);
     expect(await prisma.competencyPrerequisite.count()).toBeGreaterThan(0);
     expect(await prisma.teachingMethod.count()).toBe(5);
     expect(await prisma.trainer.findMany({ select: { id: true } })).toEqual(

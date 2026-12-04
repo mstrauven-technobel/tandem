@@ -48,14 +48,49 @@
         <tr><td>E2</td><td><a href="e2-preferences.html">Préférences</a></td><td>succès, erreur, suppression du profil</td></tr>
         <tr><td>E3</td><td><a href="e3-groupes.html">Groupes</a></td><td>succès, vide</td></tr>
         <tr><td>E4</td><td><a href="e4-profil-groupe.html">Profil de groupe</a></td><td>édition, succès, erreur</td></tr>
-        <tr><td>E5</td><td><a href="e5-nouvelle-demande.html">Nouvelle demande</a></td><td>4 étapes, erreur, variante fiche méthode</td></tr>
+        <tr><td>E5</td><td><a href="e5-nouvelle-demande.html">Nouvelle demande</a></td><td>4 types, 4 étapes du plan, erreur, variantes fiche méthode, capsule, exercices</td></tr>
         <tr><td>E6</td><td><a href="e6-generation.html">Génération en cours</a></td><td>chargement (2 variantes), erreur</td></tr>
-        <tr><td>E7a</td><td><a href="e7a-fiche-methode.html">Résultat : fiche méthode</a></td><td>succès, écart de prérequis</td></tr>
-        <tr><td>E7b</td><td><a href="e7b-apercu-plan.html">Aperçu du plan</a></td><td>valide, règles violées, support modifié, PDF exporté</td></tr>
+        <tr><td>E7a</td><td><a href="e7a-fiche-methode.html">Résultat : fiche méthode</a></td><td>à valider (déroulé), validée (matière), écart de prérequis</td></tr>
+        <tr><td>E7b</td><td><a href="e7b-apercu-plan.html">Aperçu du plan</a></td><td>à valider, règles violées, support modifié, validé et PDF exporté</td></tr>
+        <tr><td>E7c</td><td><a href="e7c-capsule.html">Résultat : capsule de cours</a></td><td>reformulée pour le groupe, à valider</td></tr>
+        <tr><td>E7d</td><td><a href="e7d-exercices.html">Résultat : exercices</a></td><td>corrigés en cours de vérification</td></tr>
         <tr><td>E8</td><td><a href="e8-question-libre.html">Question libre</a></td><td>vide, chargement, erreur, succès</td></tr>
-        <tr><td>E9</td><td><a href="e9-supports.html">Supports de cours</a></td><td>vide, indexation, erreur de validation, succès</td></tr>
+        <tr><td>E9</td><td><a href="e9-supports.html">Supports de cours</a></td><td>vide, indexation, erreur de validation, succès, documents de référence (PDF)</td></tr>
       </tbody>
     </table>
+  </section>
+
+  <section class="col">
+    <h2 class="h-section">Règles d'interface</h2>
+    <ul>
+      <li><strong>Choix parmi 6 options au plus</strong> (choix unique ou multiple) : chips (<span class="kbd">mat-chip-listbox</span>) ou bascules (<span class="kbd">mat-button-toggle-group</span>). Toutes les options sont visibles d'un coup d'œil, un seul clic suffit.</li>
+      <li><strong>Plus de 6 options</strong> : liste déroulante (<span class="kbd">mat-select</span>), avec une case à cocher par option si le choix est multiple (<span class="kbd">mat-select multiple</span>).</li>
+      <li>La règle porte sur le nombre d'options réel : un composant commun choisit l'affichage, pour qu'une liste qui grandit (groupes, documents) bascule seule vers la liste déroulante.</li>
+      <li><strong>Valider avant d'exporter</strong> : toute génération (fiche méthode, plan, capsule, exercices) s'ouvre en aperçu HTML « À valider » ; l'export PDF ne s'active qu'après la validation du formateur. Régénérer remet la génération « À valider ».</li>
+    </ul>
+    <div class="grid c2" style="align-items:start">
+      <div class="col" style="gap:8px">
+        <span class="small muted">4 niveaux, choix multiple → chips</span>
+        <div class="chips"><span class="chip selected"><span class="mi">check</span>Découverte</span><span class="chip selected"><span class="mi">check</span>Consolidation</span><span class="chip">Approfondissement</span><span class="chip selected"><span class="mi">check</span>Bonus</span></div>
+      </div>
+      <div class="col" style="gap:8px;position:relative;height:230px">
+        <span class="small muted">18 soft skills, choix multiple → liste à cases à cocher</span>
+        <div style="position:relative">
+          <div class="field-box focused"><label>Soft skills déclarées</label><span class="value">Écoute active, Travail d'équipe</span><span class="mi muted">arrow_drop_up</span></div>
+          <div class="select-panel">
+            <div class="option"><span class="checkbox on"><i></i></span>Écoute active</div>
+            <div class="option active"><span class="checkbox"><i></i></span>Argumentation</div>
+            <div class="option"><span class="checkbox on"><i></i></span>Travail d'équipe</div>
+            <div class="option"><span class="checkbox"><i></i></span>Partage de connaissances</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="col">
+    <h2 class="h-section">Hors maquettes (V2)</h2>
+    <p>Export PowerPoint (PPTX), activités soft skills pour les coachs, capsule à partir d'une URL, questionnaire commanditaire.</p>
   </section>
 
   <section class="col">

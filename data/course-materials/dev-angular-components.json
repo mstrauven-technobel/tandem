@@ -1,0 +1,241 @@
+{
+  "id": "dev-angular-components",
+  "title": "Les composants Angular",
+  "trainingCode": "DEV",
+  "module": "Angular",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-ANGULAR-COMPONENTS"],
+  "prerequisiteCompetencies": ["DEV-ANGULAR-SIGNALS"],
+  "objectives": [
+    "Écrire un composant autonome avec son sélecteur, son template, ses styles et ses imports",
+    "Faire communiquer un parent et un enfant avec input, output et model",
+    "Projeter du contenu avec ng-content et agir sur l'élément hôte avec host",
+    "Utiliser le cycle de vie, les requêtes et l'accès au DOM au bon moment",
+    "Expliquer quand un composant OnPush est mis à jour"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-components",
+      "kind": "INTRODUCTION",
+      "title": "Pourquoi des composants ?",
+      "content": "Une application Angular est un **arbre de composants**. Chaque composant est une brique d'interface autonome : une classe TypeScript pour le comportement, un template HTML pour l'affichage, des styles CSS pour l'apparence.\n\nDécouper l'écran en composants permet de réutiliser une brique (une carte, un bouton de notation), de tester chaque morceau séparément et de répartir le travail.\n\nCe support suit le chapitre « Components » de la documentation officielle (angular.dev, Angular 22) :\n- anatomie, sélecteurs et styles ;\n- communication par inputs, outputs et `model` ;\n- projection de contenu et élément hôte ;\n- cycle de vie, requêtes et accès au DOM ;\n- héritage, rendu dynamique et détection de changements.\n\nPrérequis : les signaux (chapitre précédent), car les inputs et les requêtes sont des signaux.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-component-anatomy",
+      "kind": "CONCEPT",
+      "title": "Anatomie d'un composant",
+      "notion": "anatomie d'un composant",
+      "content": "```ts\nimport { Component } from '@angular/core';\nimport { TrainingCard } from './training-card';\n\n@Component({\n  selector: 'app-training-list',\n  imports: [TrainingCard],\n  templateUrl: './training-list.html',\n  styleUrl: './training-list.css',\n})\nexport class TrainingList {}\n```\n\nLe décorateur `@Component` décrit le composant :\n- `selector` : la balise qui l'affiche, ici `<app-training-list />` ;\n- `template` (HTML en ligne) ou `templateUrl` (fichier séparé) ;\n- `styles` ou `styleUrl` : le CSS du composant ;\n- `imports` : les composants, directives et pipes utilisés dans le template.\n\nDepuis Angular 19, un composant est **autonome** (standalone) par défaut : il déclare lui-même ce qu'il utilise, sans module. Les chemins de `templateUrl` et `styleUrl` sont relatifs au dossier du composant.\n\nL'élément qui correspond au sélecteur s'appelle l'**élément hôte** ; le DOM produit par le template s'appelle la **vue**.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-selectors",
+      "kind": "CONCEPT",
+      "title": "Les sélecteurs",
+      "notion": "sélecteur de composant",
+      "content": "Le sélecteur dit à Angular où créer le composant. Trois formes sont acceptées :\n\n| Forme | Exemple | Utilisé ainsi |\n|---|---|---|\n| Balise | `app-profile-photo` | `<app-profile-photo />` |\n| Attribut | `button[appConfirm]` | `<button appConfirm>` |\n| Classe | `.menu-item` | `<li class=\"menu-item\">` |\n\nOn peut combiner (`button[type=\"reset\"]`), proposer plusieurs formes séparées par une virgule et exclure avec `:not()`. Les autres pseudo-classes et les combinateurs (`div > p`) ne sont pas acceptés.\n\nRègles :\n- la correspondance est décidée **à la compilation**, pas à l'exécution ;\n- un élément ne peut correspondre qu'à un seul composant ;\n- une balise doit contenir un tiret ; le préfixe `ng` est réservé à Angular ; le CLI propose `app-`.\n\nLe sélecteur d'attribut sert à enrichir un élément natif, par exemple un `<button>`, en gardant son accessibilité d'origine.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-component-styles",
+      "kind": "CONCEPT",
+      "title": "Les styles et l'encapsulation",
+      "notion": "encapsulation des styles",
+      "content": "Par défaut, les styles d'un composant ne s'appliquent **qu'à son propre template** : un `p { color: red }` ne touche pas les paragraphes des autres composants. C'est l'encapsulation, réglée par l'option `encapsulation` :\n\n| Mode | Effet |\n|---|---|\n| `ViewEncapsulation.Emulated` (défaut) | Angular ajoute des attributs uniques pour isoler le CSS |\n| `ViewEncapsulation.ShadowDom` | utilise le Shadow DOM natif du navigateur |\n| `ViewEncapsulation.None` | les styles deviennent globaux |\n\nLe sélecteur `:host` cible l'élément hôte du composant :\n\n```css\n:host {\n  display: block;\n  border: 1px solid #ccc;\n}\n```\n\n`::ng-deep` désactive l'encapsulation pour la suite du sélecteur. La documentation **déconseille fortement** tout nouvel usage. Les styles chargés par `<link>` ou `@import` ne sont pas encapsulés.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-inputs",
+      "kind": "CONCEPT",
+      "title": "Recevoir des données : input",
+      "notion": "input",
+      "content": "Un **input** permet au parent de transmettre une valeur à l'enfant.\n\n```ts\n@Component({\n  selector: 'app-training-card',\n  template: `<h3>{{ title() }}</h3> <p>{{ hours() }} h</p>`,\n})\nexport class TrainingCard {\n  readonly title = input.required<string>();\n  readonly hours = input(0);\n}\n```\n\n```html\n<app-training-card [title]=\"training.label\" [hours]=\"training.hours\" />\n```\n\n- `input(valeurParDéfaut)` : facultatif. Sans valeur par défaut, son type inclut `undefined`.\n- `input.required<T>()` : obligatoire ; un oubli est une erreur **à la compilation**.\n- Un input est un **signal en lecture seule** : on le lit avec `title()`, on peut l'utiliser dans un `computed`, mais l'enfant ne peut pas le modifier.\n- Il se déclare uniquement à l'initialisation d'une propriété de la classe.\n\nL'ancienne forme `@Input()` reste prise en charge ; la documentation recommande `input()` pour le nouveau code.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-input-options",
+      "kind": "CONCEPT",
+      "title": "Transformer et renommer un input",
+      "notion": "options d'un input",
+      "content": "L'option `transform` convertit la valeur reçue. Angular en fournit deux, importées de `@angular/core` :\n\n```ts\nexport class SaveButton {\n  readonly disabled = input(false, { transform: booleanAttribute });\n  readonly delay = input(0, { transform: numberAttribute });\n}\n```\n\n```html\n<app-save-button disabled delay=\"300\" />\n```\n\nSans transformation, `disabled` écrit seul vaudrait la chaîne vide et `delay` la chaîne `\"300\"`. `booleanAttribute` traite la présence de l'attribut comme `true` et la chaîne `\"false\"` comme `false` ; `numberAttribute` renvoie `NaN` si la conversion échoue.\n\nUne transformation doit être **pure** (même entrée, même sortie, sans effet de bord) et ne pas dépendre d'une condition.\n\nL'option `alias` donne au template un autre nom que la propriété : `input(0, { alias: 'max' })`. À réserver aux cas où le nom est imposé, par exemple pour imiter un attribut natif.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-model-input",
+      "kind": "CONCEPT",
+      "title": "Liaison bidirectionnelle : model",
+      "notion": "model",
+      "content": "`model` crée un input que l'enfant **peut** modifier. Chaque modification est renvoyée au parent.\n\n```ts\n@Component({\n  selector: 'app-quantity',\n  template: `<button (click)=\"value.update((v) => v - 1)\">-</button>\n    {{ value() }}\n    <button (click)=\"value.update((v) => v + 1)\">+</button>`,\n})\nexport class Quantity {\n  readonly value = model(1);\n}\n```\n\n```html\n<app-quantity [(value)]=\"quantity\" />\n```\n\nSi `quantity` est un signal du parent, il est mis à jour à chaque clic : c'est la syntaxe « banane dans une boîte » `[( )]`.\n\n`model` crée automatiquement un output nommé `valueChange` (nom de la propriété suivi de `Change`). Il accepte `required` et `alias`, mais pas `transform`.\n\nLa documentation le recommande pour les composants de saisie personnalisés.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-outputs",
+      "kind": "CONCEPT",
+      "title": "Émettre des événements : output",
+      "notion": "output",
+      "content": "Un **output** permet à l'enfant de prévenir le parent qu'il s'est passé quelque chose.\n\n```ts\nexport class TrainingCard {\n  readonly code = input.required<string>();\n  readonly selected = output<string>();\n\n  select() {\n    this.selected.emit(this.code());\n  }\n}\n```\n\n```html\n<app-training-card [code]=\"t.code\" (selected)=\"open($event)\" />\n```\n\n- `output<T>()` renvoie un émetteur ; `emit(valeur)` déclenche l'événement.\n- Dans le template du parent, `$event` contient la valeur émise.\n- Comme `input`, il se déclare à l'initialisation d'une propriété.\n- Un événement personnalisé **ne remonte pas** dans l'arbre DOM, contrairement à un clic : seul le parent direct peut l'écouter.\n\nNommage recommandé : en camelCase, sans préfixe `on`, et sans reprendre un nom d'événement natif comme `click`.\n\nL'ancienne forme `@Output()` avec `EventEmitter` reste prise en charge.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-content-projection",
+      "kind": "CONCEPT",
+      "title": "Projeter du contenu : ng-content",
+      "notion": "projection de contenu",
+      "content": "Un composant peut afficher du contenu fourni par son parent, à l'endroit de `<ng-content>` :\n\n```ts\n@Component({\n  selector: 'app-card',\n  template: `\n    <header><ng-content select=\"card-title\" /></header>\n    <ng-content />\n    <footer><ng-content select=\"[card-footer]\">Aucune action</ng-content></footer>\n  `,\n})\nexport class Card {}\n```\n\n```html\n<app-card>\n  <card-title>Angular</card-title>\n  <p>40 heures</p>\n  <button card-footer>S'inscrire</button>\n</app-card>\n```\n\n- `select` choisit le contenu par sélecteur (balise, attribut, classe). Le reste va dans le `<ng-content>` sans `select` ; s'il n'y en a pas, il n'est pas affiché.\n- Le contenu écrit **à l'intérieur** de `<ng-content>` est affiché par défaut si rien n'est projeté.\n- `ngProjectAs=\"card-title\"` fait passer un élément pour un autre sélecteur.\n\n`<ng-content>` est un emplacement fixé à la compilation : on ne peut pas le créer ni le déplacer à l'exécution.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-host-element",
+      "kind": "CONCEPT",
+      "title": "Agir sur l'élément hôte : host",
+      "notion": "élément hôte",
+      "content": "La propriété `host` du décorateur ajoute des attributs, des liaisons et des écouteurs sur l'élément hôte :\n\n```ts\n@Component({\n  selector: 'app-slider',\n  template: `...`,\n  host: {\n    role: 'slider',\n    '[attr.aria-valuenow]': 'value()',\n    '[class.disabled]': 'disabled()',\n    '(keydown.arrowUp)': 'increment()',\n    '(window:resize)': 'measure()',\n  },\n})\nexport class Slider { /* ... */ }\n```\n\n- Les clés sans crochets sont des attributs fixes.\n- `[attr.x]`, `[class.x]`, `[style.x]` et les propriétés sont des liaisons, comme dans un template.\n- `(événement)` écoute l'hôte ; les préfixes `window:`, `document:` et `body:` écoutent l'objet global.\n- `(keydown.enter)` filtre une touche selon sa valeur ; `(keydown.code.Enter)` selon la touche physique.\n\n`@HostBinding` et `@HostListener` n'existent plus que pour la compatibilité : la documentation recommande `host`.\n\nEn cas de conflit sur une classe ou un style, la liaison écrite dans le template du parent l'emporte sur celle de `host`.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-lifecycle",
+      "kind": "CONCEPT",
+      "title": "Le cycle de vie",
+      "notion": "cycle de vie d'un composant",
+      "content": "Angular appelle des méthodes à des moments précis de la vie d'un composant. Les plus utiles :\n\n| Méthode | Quand | Usage |\n|---|---|---|\n| `constructor` | création | `inject()`, signaux, effets |\n| `ngOnChanges` | avant `ngOnInit`, puis à chaque changement d'input | comparer ancienne et nouvelle valeur |\n| `ngOnInit` | une fois, après les premiers inputs | initialisation qui dépend des inputs |\n| `ngAfterViewInit` | une fois, après la création de la vue | rarement utile avec les requêtes signaux |\n| `ngOnDestroy` | destruction | libérer des ressources |\n\nChaque méthode a son interface (`OnInit`, `OnChanges`, `OnDestroy`…) à implémenter pour que TypeScript vérifie la signature. `ngOnChanges` reçoit un objet `SimpleChanges` avec `previousValue`, `currentValue` et `firstChange`.\n\n`DestroyRef` remplace souvent `ngOnDestroy` et s'utilise n'importe où dans le contexte d'injection :\n\n```ts\nconstructor() {\n  const timer = setInterval(() => this.tick(), 1000);\n  inject(DestroyRef).onDestroy(() => clearInterval(timer));\n}\n```\n\n`ngDoCheck`, `ngAfterContentChecked` et `ngAfterViewChecked` s'exécutent très souvent : à éviter.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-queries",
+      "kind": "CONCEPT",
+      "title": "Retrouver un enfant : les requêtes",
+      "notion": "requêtes de composant",
+      "content": "Une **requête** donne accès à un élément ou un composant du template, sous forme de signal :\n\n```ts\nexport class SearchBox {\n  private readonly input = viewChild.required<ElementRef<HTMLInputElement>>('field');\n  private readonly cards = viewChildren(TrainingCard);\n}\n```\n\n| Fonction | Cherche dans | Résultat |\n|---|---|---|\n| `viewChild` / `viewChildren` | le template du composant | un élément / une liste |\n| `contentChild` / `contentChildren` | le contenu projeté | un élément / une liste |\n\n- On cible par classe (`TrainingCard`) ou par nom de variable de template (`#field` → `'field'`). Les sélecteurs CSS ne sont pas acceptés.\n- `viewChild.required` et `contentChild.required` lèvent une erreur si rien n'est trouvé ; leur type exclut `undefined`.\n- L'option `read` choisit ce qu'on récupère : `{ read: ElementRef }` donne l'élément DOM au lieu du composant.\n- `contentChildren` ne cherche que les enfants directs, sauf avec `descendants: true`.\n- Une requête ne traverse jamais la frontière d'un autre composant.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-dom-access",
+      "kind": "CONCEPT",
+      "title": "Accéder au DOM",
+      "notion": "accès au DOM",
+      "content": "La documentation demande d'**éviter la manipulation directe du DOM** autant que possible : les liaisons de template suffisent presque toujours.\n\nCas légitimes : donner le focus, mesurer un élément (`getBoundingClientRect`), utiliser un `ResizeObserver` ou un `IntersectionObserver`, intégrer une bibliothèque externe.\n\n```ts\nexport class AutoFocusInput {\n  private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');\n\n  constructor() {\n    afterNextRender(() => this.field().nativeElement.focus());\n  }\n}\n```\n\n- `inject(ElementRef).nativeElement` donne l'élément hôte.\n- Toucher le DOM se fait dans `afterNextRender` (une fois) ou `afterEveryRender` (après chaque rendu), jamais dans `ngOnInit`. Ces fonctions ne s'exécutent pas côté serveur.\n- Ne **jamais** affecter `innerHTML` soi-même : risque d'injection de script (XSS).\n- `Renderer2` crée des éléments qui respectent l'encapsulation des styles ; sinon, il équivaut au DOM natif.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-component-inheritance",
+      "kind": "CONCEPT",
+      "title": "L'héritage entre composants",
+      "notion": "héritage de composant",
+      "content": "Un composant est une classe TypeScript : il peut en étendre une autre.\n\n```ts\n@Component({ selector: 'app-base-list', template: '' })\nexport class BaseList implements OnInit {\n  protected readonly logger = inject(Logger);\n  readonly pageSize = input(20);\n\n  ngOnInit() {\n    this.logger.log('liste créée');\n  }\n}\n\n@Component({ selector: 'app-training-list', template: `...` })\nexport class TrainingList extends BaseList {\n  override ngOnInit() {\n    super.ngOnInit();\n    // initialisation propre à la liste\n  }\n}\n```\n\n- La sous-classe hérite des inputs, des outputs, des liaisons `host` et des méthodes du cycle de vie. Son `selector` et son `template` remplacent ceux du parent.\n- Les `inject()` faits dans les propriétés sont hérités automatiquement.\n- Redéfinir une méthode du cycle de vie **remplace** celle du parent : appeler `super.ngOnInit()` pour la conserver.\n\nÀ utiliser avec modération : la composition (un composant qui en contient un autre) est souvent plus simple.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-dynamic-rendering",
+      "kind": "CONCEPT",
+      "title": "Afficher un composant dynamiquement",
+      "notion": "rendu dynamique",
+      "content": "Pour charger un composant plus tard, la documentation recommande d'abord `@defer` dans le template (vu dans le chapitre Templates).\n\nQuand le composant à afficher n'est connu qu'à l'exécution, deux outils :\n\n**`NgComponentOutlet`** (`@angular/common`), dans le template :\n\n```html\n<ng-container *ngComponentOutlet=\"widget(); inputs: { title: 'Alertes' }\" />\n```\n\n**`ViewContainerRef`**, dans le code :\n\n```ts\nexport class Dashboard {\n  private readonly container = inject(ViewContainerRef);\n\n  showAlert(message: string) {\n    const ref = this.container.createComponent(AlertBox);\n    ref.setInput('message', message);\n  }\n}\n```\n\n`createComponent` insère le composant juste après l'élément hôte et renvoie un `ComponentRef` : `setInput` transmet un input, `destroy()` retire le composant.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-change-detection",
+      "kind": "CONCEPT",
+      "title": "La détection de changements",
+      "notion": "détection de changements",
+      "content": "Angular revérifie un composant pour mettre son affichage à jour. Depuis Angular 22, la stratégie par défaut est **`OnPush`** : un composant n'est revérifié que si\n- un input lié dans un template reçoit une nouvelle valeur ;\n- un événement se produit dans le composant ;\n- un signal lu dans son template change ;\n- `markForCheck()` est appelé (ou le pipe `async` reçoit une valeur).\n\nAvec un signal, seuls les composants qui le lisent sont mis à jour. L'autre stratégie, `ChangeDetectionStrategy.Eager`, revérifie le composant à chaque activité de l'application.\n\nAutres options du décorateur :\n- `preserveWhitespaces: true` conserve les espaces du template, supprimés par défaut ;\n- `schemas: [CUSTOM_ELEMENTS_SCHEMA]` autorise des balises inconnues contenant un tiret (des Web Components externes). Sans cela, une balise inconnue est une erreur de compilation.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-write-input",
+      "kind": "PITFALL",
+      "title": "Vouloir modifier un input",
+      "content": "```ts\nexport class Pager {\n  readonly page = input(1);\n\n  next() {\n    this.page.set(this.page() + 1); // erreur : un input est en lecture seule\n  }\n}\n```\n\nUn input appartient au parent : l'enfant ne peut pas l'écrire. Trois solutions selon le besoin :\n- le parent doit connaître la nouvelle valeur → `model` et `[(page)]` ;\n- le parent doit seulement être prévenu → un `output` et le parent met à jour sa valeur ;\n- la valeur est locale mais repart de l'input → `linkedSignal(() => this.page())` (chapitre Signals).\n\nCopier l'input dans un `signal` au démarrage est une fausse bonne idée : la copie ne suit plus les changements du parent.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-mutate-input-object",
+      "kind": "PITFALL",
+      "title": "Modifier un objet passé en input",
+      "content": "Avec `OnPush`, stratégie par défaut, un composant n'est revérifié que si l'input reçoit une **nouvelle référence** :\n\n```ts\n// Parent\naddTag() {\n  this.training.tags.push('nouveau'); // même objet : l'enfant n'est pas revérifié\n}\n```\n\nL'enfant `<app-training-card [training]=\"training\" />` continue d'afficher les anciens tags.\n\nIl faut produire un nouvel objet, idéalement rangé dans un signal :\n\n```ts\nthis.training.update((t) => ({ ...t, tags: [...t.tags, 'nouveau'] }));\n```\n\nC'est la même règle que pour les signaux : on ne modifie jamais une valeur partagée, on la remplace.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-conditional-ng-content",
+      "kind": "PITFALL",
+      "title": "Mettre ng-content dans un @if",
+      "content": "```html\n@if (expanded()) {\n  <ng-content />\n}\n```\n\nL'intention est d'afficher le contenu seulement quand le panneau est ouvert. Mais le contenu projeté est **créé par le parent**, qu'il soit affiché ou non : ses composants sont construits et ses requêtes HTTP partent quand même. La documentation demande de ne pas placer `<ng-content>` dans `@if`, `@for` ou `@switch`.\n\nPour un affichage vraiment conditionnel, le parent passe un modèle (`<ng-template>`) que l'enfant affiche quand il le décide (vu dans le chapitre Templates).",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "pitfall-query-too-early",
+      "kind": "PITFALL",
+      "title": "Lire une requête trop tôt",
+      "content": "```ts\nexport class SearchBox {\n  private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');\n\n  constructor() {\n    this.field().nativeElement.focus(); // erreur : la vue n'existe pas encore\n  }\n}\n```\n\nDans le constructeur et dans `ngOnInit`, le template n'est pas encore créé : une requête `required` lève une erreur, une requête simple vaut `undefined`.\n\nLire une requête :\n- dans un `computed` ou dans le template, qui se mettent à jour quand elle change ;\n- dans `afterNextRender` pour agir sur le DOM une fois la vue affichée.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "ex-training-card",
+      "kind": "EXERCISE",
+      "title": "Une carte de formation",
+      "number": "Ex. NG2.1",
+      "difficulty": 1,
+      "durationMin": 20,
+      "content": "Créer le composant `TrainingCard` (sélecteur `app-training-card`) qui :\n\n1. reçoit un `label` obligatoire et une durée `hours` facultative (0 par défaut), acceptée aussi sous forme de texte : `hours=\"40\"` ;\n2. affiche le titre et « 40 h » ;\n3. émet un événement `selected` avec le libellé quand on clique sur un bouton « Voir ».\n\nÉcrire aussi l'utilisation dans un parent qui affiche le libellé reçu.",
+      "solution": "```ts\n@Component({\n  selector: 'app-training-card',\n  template: `\n    <h3>{{ label() }}</h3>\n    <p>{{ hours() }} h</p>\n    <button (click)=\"selected.emit(label())\">Voir</button>\n  `,\n})\nexport class TrainingCard {\n  readonly label = input.required<string>();\n  readonly hours = input(0, { transform: numberAttribute });\n  readonly selected = output<string>();\n}\n```\n\n```html\n<app-training-card label=\"Angular\" hours=\"40\" (selected)=\"lastSelected.set($event)\" />\n<p>Dernière formation vue : {{ lastSelected() }}</p>\n```\n\nLe parent déclare `lastSelected = signal('')` et importe `TrainingCard` dans `imports`.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "ex-rating-model",
+      "kind": "EXERCISE",
+      "title": "Une note modifiable",
+      "number": "Ex. NG2.2",
+      "difficulty": 2,
+      "durationMin": 25,
+      "content": "Créer un composant `Rating` qui affiche 5 étoiles (★ ou ☆) et permet de choisir une note en cliquant.\n\n1. La note est liée en **bidirectionnel** au parent : `<app-rating [(value)]=\"score\" />`.\n2. Une option `locked`, passée comme simple attribut (`<app-rating locked />`), empêche la modification.\n3. L'élément hôte porte `role=\"slider\"` et `aria-valuenow` égal à la note.",
+      "solution": "```ts\n@Component({\n  selector: 'app-rating',\n  template: `\n    @for (star of stars; track star) {\n      <button (click)=\"choose(star)\" [disabled]=\"locked()\">\n        {{ star <= value() ? '★' : '☆' }}\n      </button>\n    }\n  `,\n  host: { role: 'slider', '[attr.aria-valuenow]': 'value()' },\n})\nexport class Rating {\n  readonly value = model(0);\n  readonly locked = input(false, { transform: booleanAttribute });\n  protected readonly stars = [1, 2, 3, 4, 5];\n\n  protected choose(star: number) {\n    this.value.set(star);\n  }\n}\n```\n\n`model` renvoie la nouvelle note au parent ; `booleanAttribute` transforme l'attribut seul en `true`.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "ex-card-projection",
+      "kind": "EXERCISE",
+      "title": "Une carte à emplacements",
+      "number": "Ex. NG2.3",
+      "difficulty": 2,
+      "durationMin": 30,
+      "content": "Créer un composant `Panel` qui affiche :\n- un titre projeté depuis un élément portant l'attribut `panel-title` ;\n- le contenu principal ;\n- un pied de page projeté depuis l'attribut `panel-actions`, avec « Aucune action » s'il est absent.\n\nStyliser l'élément hôte (bordure, marge intérieure) sans ajouter de `<div>` autour du template.\n\nQuestion : que se passe-t-il si le parent écrit deux éléments `panel-title` ?",
+      "solution": "```ts\n@Component({\n  selector: 'app-panel',\n  template: `\n    <header><ng-content select=\"[panel-title]\" /></header>\n    <ng-content />\n    <footer>\n      <ng-content select=\"[panel-actions]\">Aucune action</ng-content>\n    </footer>\n  `,\n  styles: `\n    :host {\n      display: block;\n      border: 1px solid #ddd;\n      padding: 1rem;\n    }\n  `,\n})\nexport class Panel {}\n```\n\nRéponse : les deux éléments correspondent au sélecteur ; ils sont projetés tous les deux dans l'en-tête, dans leur ordre d'écriture.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "ex-tabs-content-children",
+      "kind": "EXERCISE",
+      "title": "Des onglets",
+      "number": "Ex. NG2.4",
+      "difficulty": 3,
+      "durationMin": 40,
+      "content": "Créer deux composants utilisés ainsi :\n\n```html\n<app-tabs>\n  <app-tab label=\"Programme\">…</app-tab>\n  <app-tab label=\"Prérequis\">…</app-tab>\n</app-tabs>\n```\n\n1. `Tab` reçoit un `label` obligatoire et n'affiche son contenu que s'il est actif.\n2. `Tabs` affiche un bouton par onglet et active le premier par défaut.\n3. Cliquer sur un bouton active l'onglet correspondant.\n\nIndice : `Tabs` retrouve ses onglets avec une requête sur le contenu projeté.",
+      "solution": "```ts\n@Component({\n  selector: 'app-tab',\n  template: `@if (active()) { <ng-content /> }`,\n})\nexport class Tab {\n  readonly label = input.required<string>();\n  readonly active = signal(false);\n}\n\n@Component({\n  selector: 'app-tabs',\n  template: `\n    @for (tab of tabs(); track tab; let i = $index) {\n      <button (click)=\"select(i)\">{{ tab.label() }}</button>\n    }\n    <ng-content />\n  `,\n})\nexport class Tabs {\n  protected readonly tabs = contentChildren(Tab);\n\n  constructor() {\n    afterNextRender(() => this.select(0));\n  }\n\n  protected select(index: number) {\n    this.tabs().forEach((tab, i) => tab.active.set(i === index));\n  }\n}\n```\n\nLe `@if` est dans `Tab`, pas autour d'un `<ng-content>` de `Tabs` : chaque onglet décide de son affichage.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "convention-component-naming",
+      "kind": "CONVENTION",
+      "title": "Nommer les composants et leurs fichiers",
+      "content": "- Un composant par fichier. Le fichier porte le nom du composant en kebab-case, sans suffixe : `training-card.ts`, `training-card.html`, `training-card.css`.\n- La classe porte un nom métier sans suffixe `Component` : `TrainingCard`.\n- Sélecteur : préfixe `app-` puis le nom en kebab-case, `app-training-card`.\n- Template et styles dans des fichiers séparés au-delà de 10 lignes ; en ligne en dessous.\n- Un output porte le nom de ce qui s'est passé, au passé ou en nom : `selected`, `closed`, `valueChange`. Jamais `onSelected`.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "convention-component-api",
+      "kind": "CONVENTION",
+      "title": "Écrire l'API d'un composant",
+      "content": "- `input()`, `output()`, `model()` et les requêtes signaux uniquement ; pas de `@Input`, `@Output`, `@ViewChild` dans le nouveau code.\n- Les inputs, outputs et requêtes sont `readonly`.\n- Ce qui n'est utilisé que par le template est `protected` ; ce qui est interne à la classe est `private`.\n- Liaisons sur l'hôte dans `host`, jamais `@HostBinding` ni `@HostListener`.\n- Pas d'accès au DOM hors de `afterNextRender` ou `afterEveryRender`, et jamais `innerHTML`.\n- Un composant d'affichage reçoit ses données par inputs et prévient par outputs ; il n'appelle pas d'API lui-même.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "summary-components",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- Un composant = une classe + `@Component` (`selector`, `template`, `styles`, `imports`), autonome par défaut.\n- Styles encapsulés par défaut ; `:host` cible l'élément hôte ; `::ng-deep` est déconseillé.\n- Parent → enfant : `input()` / `input.required()`, en lecture seule. Enfant → parent : `output()`. Dans les deux sens : `model()` et `[( )]`.\n- `<ng-content>` projette le contenu du parent, avec `select` pour plusieurs emplacements ; jamais dans un `@if`.\n- `host` pour les attributs et événements de l'élément hôte.\n- `viewChild`, `contentChildren`… donnent des signaux ; on ne les lit qu'une fois la vue créée.\n- DOM : en dernier recours, dans `afterNextRender`.\n- `OnPush` par défaut depuis Angular 22 : nouvelles références et signaux déclenchent la mise à jour.",
+      "competencyCodes": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-SIGNALS"]
+    }
+  ]
+}

@@ -19,6 +19,16 @@ afterAll(() => rmSync(tempDir, { recursive: true, force: true }));
 describe('data/', () => {
   it('validates every hand-written material and teaching method', () => {
     expect(loadCourseMaterials(COURSE_MATERIALS_DIR).map((material) => material.id)).toEqual([
+      'dev-angular-components',
+      'dev-angular-di',
+      'dev-angular-directives',
+      'dev-angular-forms',
+      'dev-angular-http',
+      'dev-angular-routing',
+      'dev-angular-signals',
+      'dev-angular-ssr',
+      'dev-angular-templates',
+      'dev-angular-testing',
       'dev-loops',
       'net-vlan',
     ]);

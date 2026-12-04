@@ -1,0 +1,273 @@
+{
+  "id": "dev-angular-http",
+  "title": "Communiquer avec un serveur : le client HTTP d'Angular",
+  "trainingCode": "DEV",
+  "module": "Angular",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-ANGULAR-HTTP"],
+  "prerequisiteCompetencies": ["DEV-ANGULAR-DI", "DEV-ANGULAR-SIGNALS"],
+  "objectives": [
+    "Lire et écrire des données avec HttpClient dans un service d'API",
+    "Gérer les paramètres, les en-têtes, les formats de réponse et les erreurs",
+    "Afficher des données distantes avec httpResource, toSignal ou le pipe async",
+    "Écrire des intercepteurs fonctions et leur passer un contexte de requête",
+    "Tester un service HTTP et un intercepteur avec HttpTestingController"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-http",
+      "kind": "INTRODUCTION",
+      "title": "Parler au serveur",
+      "content": "Presque toute application Angular lit et écrit des données sur un serveur : une liste de produits, un profil, une commande. Angular fournit pour cela un client HTTP dans `@angular/common/http` :\n- **`HttpClient`**, un service qui envoie une requête et renvoie un Observable typé ;\n- **`httpResource`**, qui lit des données sous forme de signaux et relance la requête quand ses paramètres changent ;\n- les **intercepteurs**, qui ajoutent un traitement commun à toutes les requêtes (jeton, journal, gestion d'erreur) ;\n- des outils de **test** qui remplacent le vrai serveur.\n\nCe support suit le chapitre « HTTP Client » de la documentation officielle (angular.dev, Angular 22) et sa page sur la sécurité. Il suppose connus les signaux et l'injection de dépendances.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-DI", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-http-setup",
+      "kind": "CONCEPT",
+      "title": "Disponible sans configuration",
+      "notion": "provideHttpClient",
+      "content": "Depuis Angular 21, `HttpClient` est **fourni à la racine par défaut** : on peut l'injecter sans rien déclarer.\n\n```ts\nexport class ProductApi {\n  private readonly http = inject(HttpClient);\n}\n```\n\n`provideHttpClient()` sert seulement à **configurer** le client, dans la configuration de l'application :\n\n```ts\nexport const appConfig: ApplicationConfig = {\n  providers: [\n    provideHttpClient(\n      withInterceptors([authInterceptor, errorInterceptor]),\n      withXsrfConfiguration({ cookieName: 'MY-XSRF', headerName: 'X-MY-XSRF' }),\n    ),\n  ],\n};\n```\n\nLes principales fonctionnalités (*features*) :\n- `withInterceptors([...])` : intercepteurs sous forme de fonctions ;\n- `withInterceptorsFromDi()` : intercepteurs sous forme de classes (ancien style) ;\n- `withXsrfConfiguration(...)` / `withNoXsrfProtection()` : protection XSRF ;\n- `withXhr()` : utiliser `XMLHttpRequest` au lieu de `fetch`.\n\nPar défaut, les requêtes passent par l'API **`fetch`** du navigateur. `withFetch()` est déprécié : il n'est plus nécessaire. `HttpClientModule` est l'ancienne façon de faire, également dépréciée.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-http-service",
+      "kind": "CONCEPT",
+      "title": "Un service par API",
+      "notion": "HttpClient",
+      "content": "La documentation recommande de ne pas appeler `HttpClient` directement dans les composants, mais de le placer dans un **service** qui décrit une API :\n\n```ts\nexport interface Product { id: number; name: string; price: number; }\n\n@Service()\nexport class ProductApi {\n  private readonly http = inject(HttpClient);\n\n  list(): Observable<Product[]> {\n    return this.http.get<Product[]>('/api/products');\n  }\n\n  get(id: number): Observable<Product> {\n    return this.http.get<Product>(`/api/products/${id}`);\n  }\n}\n```\n\n- `get<T>(url)` renvoie un `Observable<T>` ; par défaut la réponse est lue comme du **JSON**.\n- Le composant injecte `ProductApi` et ne connaît ni les URL ni le format des requêtes.\n- Le service se remplace facilement dans un test.\n\nLe type `T` est une **affirmation**, pas une vérification : Angular ne contrôle pas que le serveur renvoie vraiment un `Product[]`. En cas de doute, la documentation conseille `unknown`, puis une validation (par exemple avec Zod).",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-http-cold-observable",
+      "kind": "CONCEPT",
+      "title": "Une requête ne part qu'à l'abonnement",
+      "notion": "Observable froid",
+      "content": "Les Observables de `HttpClient` sont **froids** : appeler `http.get(...)` ne fait **rien**. La requête part au moment de l'abonnement.\n\n```ts\nthis.api.delete(id);               // aucune requête !\nthis.api.delete(id).subscribe();   // la requête part\n```\n\nConséquences à connaître :\n- **chaque abonnement envoie une nouvelle requête** : deux `subscribe()` sur le même Observable, c'est deux appels au serveur ;\n- l'Observable émet **une seule valeur** (la réponse), puis se termine ;\n- **se désabonner annule** la requête en cours (avec `fetch`, elle est interrompue).\n\nPour une lecture affichée dans un composant, on évite le `subscribe()` manuel : `toSignal`, le pipe `async` ou `httpResource` gèrent l'abonnement et le désabonnement.\n\nPour une écriture (`post`, `put`, `delete`), il faut s'abonner, sinon rien n'est envoyé. Avec `firstValueFrom(obs)` on obtient une Promise, mais attention : si l'injecteur est détruit pendant la requête (rendu serveur notamment), la requête est annulée et la Promise ne se résout jamais.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-http-mutations",
+      "kind": "CONCEPT",
+      "title": "Envoyer des données : post, put, patch, delete",
+      "notion": "requêtes d'écriture",
+      "content": "```ts\ncreate(input: NewProduct): Observable<Product> {\n  return this.http.post<Product>('/api/products', input);\n}\nupdate(id: number, changes: Partial<NewProduct>): Observable<Product> {\n  return this.http.patch<Product>(`/api/products/${id}`, changes);\n}\nremove(id: number): Observable<void> {\n  return this.http.delete<void>(`/api/products/${id}`);\n}\n```\n\nLe corps est converti selon son type :\n\n| Corps | Envoyé comme |\n|---|---|\n| objet, tableau, nombre, booléen | JSON |\n| chaîne | texte brut |\n| `FormData` | `multipart/form-data` (envoi de fichiers) |\n| `HttpParams`, `URLSearchParams` | `application/x-www-form-urlencoded` |\n| `Blob`, `ArrayBuffer` | données brutes |\n\nCôté composant, on s'abonne et on réagit au résultat :\n\n```ts\nsave() {\n  this.saving.set(true);\n  this.api.create(this.draft()).subscribe({\n    next: (product) => this.router.navigate(['/products', product.id]),\n    error: () => { this.saving.set(false); this.message.set('Enregistrement impossible.'); },\n  });\n}\n```",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-http-params-headers",
+      "kind": "CONCEPT",
+      "title": "Paramètres d'URL et en-têtes",
+      "notion": "HttpParams",
+      "content": "Les options de requête acceptent un simple objet :\n\n```ts\nthis.http.get<Product[]>('/api/products', {\n  params: { q: 'clavier', page: 2 },\n  headers: { 'X-Client': 'web' },\n});\n// GET /api/products?q=clavier&page=2\n```\n\nPour construire les paramètres pas à pas, on utilise `HttpParams` ou `HttpHeaders`. Ces classes sont **immuables** : `set` et `append` ne modifient pas l'objet, ils **renvoient une nouvelle instance**.\n\n```ts\nlet params = new HttpParams().set('q', query);\nif (onlyAvailable) {\n  params = params.set('available', true);   // on garde le résultat\n}\nthis.http.get<Product[]>('/api/products', { params });\n```\n\n- `set` remplace la valeur d'une clé ; `append` ajoute une valeur de plus (`?tag=a&tag=b`).\n- Les valeurs sont encodées pour l'URL par défaut ; un encodeur personnalisé se passe avec `new HttpParams({ encoder })`.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP"]
+    },
+    {
+      "id": "concept-http-observe-response-type",
+      "kind": "CONCEPT",
+      "title": "Lire autre chose que le corps JSON",
+      "notion": "observe et responseType",
+      "content": "Par défaut, l'Observable émet le **corps** de la réponse, lu comme du JSON. Deux options changent cela.\n\n**`observe`** : ce que l'Observable émet.\n- `'body'` (défaut) : le corps seulement ;\n- `'response'` : l'objet `HttpResponse` complet, avec `status`, `headers` et `body` ;\n- `'events'` : tous les événements de la requête (envoi, progression, réponse).\n\n```ts\nthis.http.get<Product[]>('/api/products', { observe: 'response' })\n  .subscribe((res) => {\n    const total = res.headers.get('X-Total-Count');\n    this.products.set(res.body ?? []);\n  });\n```\n\n**`responseType`** : comment lire le corps.\n- `'json'` (défaut), `'text'`, `'blob'` (un fichier), `'arraybuffer'` (données binaires).\n\n```ts\nthis.http.get('/api/report.pdf', { responseType: 'blob' });\n```\n\nSi l'objet d'options est déclaré dans une variable au lieu d'être écrit dans l'appel, il faut ajouter `as const` (`observe: 'response' as const`), sinon TypeScript élargit le type à `string` et ne trouve pas la bonne surcharge de la méthode.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP"]
+    },
+    {
+      "id": "concept-http-errors",
+      "kind": "CONCEPT",
+      "title": "Gérer les erreurs",
+      "notion": "HttpErrorResponse",
+      "content": "Quand une requête échoue, l'Observable émet une **erreur** de type `HttpErrorResponse` :\n- **erreur réseau** (serveur injoignable, coupure, CORS) ou **délai dépassé** : `status` vaut `0` ;\n- **erreur du serveur** (400, 404, 500…) : `status` porte le code HTTP et `error` contient le corps renvoyé par le serveur.\n\nOn traite l'erreur avec les opérateurs RxJS :\n\n```ts\nlist(): Observable<Product[]> {\n  return this.http.get<Product[]>('/api/products').pipe(\n    retry(2),                               // deux nouvelles tentatives\n    catchError((err: HttpErrorResponse) => {\n      if (err.status === 0) {\n        return throwError(() => new Error('Serveur injoignable.'));\n      }\n      return throwError(() => new Error(`Erreur ${err.status}`));\n    }),\n  );\n}\n```\n\n- `retry(n)` relance la requête : utile pour une coupure passagère, à éviter pour un POST qui créerait deux fois la même chose.\n- `catchError` peut renvoyer une valeur de repli (`of([])`) ou une nouvelle erreur, plus parlante pour l'appelant.\n- L'option `timeout` (en millisecondes) borne la durée de la requête ; dépassée, elle donne une erreur de statut `0`.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP"]
+    },
+    {
+      "id": "concept-http-in-component",
+      "kind": "CONCEPT",
+      "title": "Afficher une réponse dans un composant",
+      "notion": "toSignal",
+      "content": "Trois façons de consommer un Observable HTTP dans un composant, sans oublier de se désabonner :\n\n**`toSignal`** (le plus simple avec les signaux) :\n```ts\nexport class ProductList {\n  private readonly api = inject(ProductApi);\n  protected readonly products = toSignal(this.api.list(), { initialValue: [] });\n}\n```\nL'abonnement est pris au moment où le composant est créé et s'arrête à sa destruction.\n\n**pipe `async`** dans le template :\n```html\n@if (products$ | async; as products) { … }\n```\n\n**`subscribe` + `takeUntilDestroyed`** quand on doit réagir à la réponse :\n```ts\nconstructor() {\n  this.api.list()\n    .pipe(takeUntilDestroyed())\n    .subscribe((list) => this.products.set(list));\n}\n```\n`takeUntilDestroyed()` s'appelle dans un contexte d'injection (constructeur, initialiseur de propriété) ; ailleurs, on lui passe un `DestroyRef`.\n\nQuand la requête dépend d'un signal (un identifiant, un filtre), `httpResource` est plus adapté : il relance tout seul.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-http-resource",
+      "kind": "CONCEPT",
+      "title": "httpResource : des données en signaux",
+      "notion": "httpResource",
+      "content": "`httpResource` (stable depuis Angular 22) fait une requête GET et expose son état sous forme de **signaux**. Il s'appuie sur `HttpClient` : les intercepteurs s'appliquent.\n\n```ts\nexport class UserProfile {\n  readonly userId = input.required<number>();\n  protected readonly user = httpResource<User>(() => `/api/users/${this.userId()}`);\n}\n```\n\n```html\n@if (user.hasValue()) {\n  <h2>{{ user.value().name }}</h2>\n} @else if (user.error()) {\n  <p>Profil introuvable.</p>\n} @else if (user.isLoading()) {\n  <p>Chargement…</p>\n}\n```\n\n- La fonction passée est **réactive** : quand `userId()` change, une nouvelle requête part, et la précédente, si elle n'est pas finie, est **annulée**.\n- Contrairement à `HttpClient`, la requête part **tout de suite**, sans abonnement.\n- Les signaux d'état sont ceux de `resource` : `value()`, `hasValue()`, `error()`, `isLoading()`, `status()`, et la méthode `reload()`.\n- Spécifiques à HTTP : `headers()`, `statusCode()` et `progress()`.\n- Si la fonction renvoie `undefined`, aucune requête n'est faite : pratique tant qu'un paramètre manque.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-http-resource-request",
+      "kind": "CONCEPT",
+      "title": "httpResource : requête détaillée et validation",
+      "notion": "httpResource avancé",
+      "content": "Au lieu d'une URL, la fonction peut renvoyer un **objet de requête** :\n\n```ts\nprotected readonly results = httpResource<Product[]>(() => ({\n  url: '/api/products',\n  params: { q: this.query(), page: this.page() },\n  headers: { 'X-Client': 'web' },\n}), { defaultValue: [] });\n```\n\nChaque signal lu dans la fonction (`query`, `page`) déclenche une nouvelle requête quand il change.\n\n**Valider la réponse** : l'option `parse` transforme la réponse brute avant de la mettre dans `value()`. Avec un schéma Zod, le type de `value()` est **déduit du schéma** :\n\n```ts\nconst ProductSchema = z.object({ id: z.number(), name: z.string() });\n\nprotected readonly product = httpResource(\n  () => `/api/products/${this.id()}`,\n  { parse: ProductSchema.parse },\n);\n```\n\nSi la réponse ne respecte pas le schéma, la ressource passe en erreur au lieu de laisser circuler une donnée fausse.\n\n**Autres formats** : `httpResource.text(...)`, `httpResource.blob(...)` et `httpResource.arrayBuffer(...)` lisent le corps comme texte, fichier ou binaire. Par défaut : JSON.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-http-resource-vs-client",
+      "kind": "CONCEPT",
+      "title": "httpResource ou HttpClient ?",
+      "notion": "choix de l'outil HTTP",
+      "content": "| Besoin | Outil |\n|---|---|\n| Lire des données qui dépendent de signaux (identifiant, filtre, page) | `httpResource` |\n| Lire une fois au chargement d'un composant | `httpResource` ou `toSignal(http.get(...))` |\n| Créer, modifier, supprimer (`POST`, `PUT`, `PATCH`, `DELETE`) | `HttpClient` |\n| Enchaîner ou combiner plusieurs requêtes avec RxJS | `HttpClient` |\n| Suivre la progression d'un envoi de fichier | `HttpClient` (avec `withXhr()`) |\n\nLa documentation est claire : `httpResource` sert à **lire**. Il ne faut pas l'utiliser pour une mutation : une ressource se relance quand ses signaux changent et annule la requête précédente, ce qui n'a aucun sens pour un enregistrement.\n\nUne organisation courante :\n- le **service** d'API expose des méthodes `HttpClient` pour les écritures ;\n- le **composant** utilise `httpResource` pour les lectures, puis appelle `reload()` après une écriture réussie pour rafraîchir l'affichage.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-http-interceptors",
+      "kind": "CONCEPT",
+      "title": "Les intercepteurs",
+      "notion": "HttpInterceptorFn",
+      "content": "Un **intercepteur** est une fonction placée entre l'application et le serveur. Toutes les requêtes la traversent : on y met ce qui est commun à toutes (ajout d'un jeton, journal, gestion d'erreur, cache).\n\n```ts\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  const token = inject(AuthStore).token();\n  if (!token) {\n    return next(req);\n  }\n  const authReq = req.clone({\n    headers: req.headers.set('Authorization', `Bearer ${token}`),\n  });\n  return next(authReq);\n};\n```\n\n```ts\nprovideHttpClient(withInterceptors([loggingInterceptor, authInterceptor]))\n```\n\n- `req` est la requête, `next` passe la main à l'intercepteur suivant (puis au serveur) et renvoie l'Observable de la réponse.\n- Les intercepteurs s'exécutent **dans l'ordre du tableau** pour la requête.\n- Ils s'exécutent dans un **contexte d'injection** : `inject()` est permis.\n- Une requête est **immuable** : on la modifie avec `req.clone({...})`.\n- Un intercepteur peut ne pas appeler `next` et renvoyer lui-même une réponse (`of(new HttpResponse({ body }))`), par exemple pour un cache.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-http-interceptor-response",
+      "kind": "CONCEPT",
+      "title": "Intercepter la réponse",
+      "notion": "intercepteur de réponse",
+      "content": "`next(req)` renvoie un Observable d'**événements** HTTP. L'intercepteur peut l'observer avec les opérateurs RxJS.\n\nMesurer la durée des requêtes :\n```ts\nexport const loggingInterceptor: HttpInterceptorFn = (req, next) => {\n  const start = Date.now();\n  return next(req).pipe(\n    tap((event) => {\n      if (event.type === HttpEventType.Response) {\n        console.log(req.method, req.url, event.status, `${Date.now() - start} ms`);\n      }\n    }),\n  );\n};\n```\n\nRéagir aux erreurs au même endroit :\n```ts\nexport const errorInterceptor: HttpInterceptorFn = (req, next) => {\n  const router = inject(Router);\n  return next(req).pipe(\n    catchError((err: HttpErrorResponse) => {\n      if (err.status === 401) {\n        router.navigate(['/login']);\n      }\n      return throwError(() => err);   // l'appelant reçoit toujours l'erreur\n    }),\n  );\n};\n```\n\nUn intercepteur peut être exécuté **plusieurs fois pour la même requête** (avec `retry`, par exemple) : il doit produire le même effet à chaque passage.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-http-context",
+      "kind": "CONCEPT",
+      "title": "Passer une information à un intercepteur",
+      "notion": "HttpContext",
+      "content": "Parfois un intercepteur doit se comporter autrement pour certaines requêtes : ne pas ajouter de jeton pour l'appel de connexion, ne pas mettre en cache, etc. On utilise un **contexte de requête**.\n\n1. Déclarer un jeton avec sa valeur par défaut :\n```ts\nexport const SKIP_AUTH = new HttpContextToken<boolean>(() => false);\n```\n\n2. Le positionner sur une requête :\n```ts\nthis.http.post('/api/login', credentials, {\n  context: new HttpContext().set(SKIP_AUTH, true),\n});\n```\n\n3. Le lire dans l'intercepteur :\n```ts\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  if (req.context.get(SKIP_AUTH)) {\n    return next(req);\n  }\n  // … ajout du jeton\n};\n```\n\n- Le contexte n'est **pas envoyé au serveur** : il ne sert qu'aux intercepteurs.\n- Contrairement au reste de la requête, le contexte est **modifiable**, et il est conservé quand la requête est relancée.\n- Préférer un jeton de contexte à un en-tête inventé ou à un test sur l'URL : c'est typé et explicite.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-http-di-interceptors",
+      "kind": "CONCEPT",
+      "title": "Intercepteurs sous forme de classes",
+      "notion": "HttpInterceptor",
+      "content": "Le code plus ancien utilise des intercepteurs sous forme de **classes** :\n\n```ts\n@Injectable()\nexport class LegacyAuthInterceptor implements HttpInterceptor {\n  intercept(req: HttpRequest<unknown>, handler: HttpHandler): Observable<HttpEvent<unknown>> {\n    return handler.handle(req.clone({ setHeaders: { 'X-Client': 'web' } }));\n  }\n}\n```\n\n```ts\nproviders: [\n  provideHttpClient(withInterceptorsFromDi()),\n  { provide: HTTP_INTERCEPTORS, useClass: LegacyAuthInterceptor, multi: true },\n]\n```\n\n- `withInterceptorsFromDi()` active ces intercepteurs ; sans lui, ils sont ignorés.\n- Ils s'exécutent dans l'ordre d'enregistrement des fournisseurs, ce qui devient difficile à suivre dans une grande application.\n\nLa documentation recommande les **intercepteurs fonctions** (`withInterceptors`) pour le nouveau code : leur ordre est celui du tableau, donc prévisible. Les deux styles peuvent coexister pendant une migration.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-http-fetch-options",
+      "kind": "CONCEPT",
+      "title": "Options avancées : délai, cache, cookies, progression",
+      "notion": "options de requête",
+      "content": "Quelques options utiles des méthodes de `HttpClient` :\n\n- `timeout: 5000` : abandonne la requête après 5 secondes (erreur de statut `0`). Le délai ne compte que l'échange avec le serveur, pas les intercepteurs.\n- `withCredentials: true` : envoie les cookies avec une requête vers un **autre domaine** (API sur un autre sous-domaine, par exemple). Le serveur doit l'autoriser par CORS.\n- `keepalive: true` : la requête continue même si la page se ferme (envoi de statistiques).\n- `cache` : la politique de cache du navigateur (`'no-cache'`, `'force-cache'`…).\n- `priority` : `'high'`, `'low'` ou `'auto'`, une indication donnée au navigateur.\n\nCes options (sauf `timeout` et `withCredentials`) sont propres au moteur `fetch`, utilisé par défaut.\n\n**Progression** : `reportProgress: true` avec `observe: 'events'` émet des événements `DownloadProgress` (et `UploadProgress`). Le moteur `fetch` ne sait **pas** suivre la progression d'un **envoi** : pour une barre de progression d'upload, il faut configurer `provideHttpClient(withXhr())`. À éviter pour une application rendue côté serveur, où `withXhr` est déconseillé.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP"]
+    },
+    {
+      "id": "concept-http-security",
+      "kind": "CONCEPT",
+      "title": "Sécurité : XSRF et XSSI",
+      "notion": "XSRF",
+      "content": "**XSRF** (ou CSRF) : un site malveillant pousse le navigateur de l'utilisateur, déjà connecté, à envoyer une requête à notre API, avec ses cookies.\n\n`HttpClient` gère la **partie client** de la protection habituelle :\n- le serveur dépose un jeton dans un cookie lisible, `XSRF-TOKEN` par défaut ;\n- `HttpClient` le recopie dans l'en-tête `X-XSRF-TOKEN` ;\n- le serveur vérifie que l'en-tête et le cookie correspondent : un autre site ne peut pas lire le cookie, donc pas fabriquer l'en-tête.\n\nL'en-tête est ajouté aux requêtes qui **modifient** (`POST`, `PUT`, `PATCH`, `DELETE`), vers une URL **relative ou de même origine**. Jamais aux `GET` / `HEAD`, ni vers un autre domaine.\n\nLa **partie serveur** (poser le cookie, vérifier l'en-tête) reste à faire : sans elle, il n'y a aucune protection.\n\n```ts\nprovideHttpClient(withXsrfConfiguration({ cookieName: 'MY-XSRF', headerName: 'X-MY-XSRF' }))\n```\n`withNoXsrfProtection()` désactive le mécanisme.\n\n**XSSI** : un serveur peut préfixer ses réponses JSON par `)]}',` suivi d'un retour à la ligne pour qu'elles ne s'exécutent pas comme du script. `HttpClient` retire ce préfixe automatiquement avant de lire le JSON.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP"]
+    },
+    {
+      "id": "concept-http-testing",
+      "kind": "CONCEPT",
+      "title": "Tester du code HTTP",
+      "notion": "HttpTestingController",
+      "content": "Un test ne doit pas appeler un vrai serveur. `provideHttpClientTesting()` remplace l'envoi réel par un **faux serveur** que l'on pilote avec `HttpTestingController`.\n\n```ts\nbeforeEach(() => {\n  TestBed.configureTestingModule({\n    providers: [provideHttpClient(), provideHttpClientTesting()],\n  });\n});\n\nit('charge les produits', async () => {\n  const api = TestBed.inject(ProductApi);\n  const httpTesting = TestBed.inject(HttpTestingController);\n\n  const result = firstValueFrom(api.list());\n\n  const req = httpTesting.expectOne('/api/products', 'liste des produits');\n  expect(req.request.method).toBe('GET');\n  req.flush([{ id: 1, name: 'Clavier', price: 30 }]);\n\n  expect(await result).toEqual([{ id: 1, name: 'Clavier', price: 30 }]);\n  httpTesting.verify();\n});\n```\n\n- `expectOne(url)` vérifie qu'**une seule** requête correspond (URL complète, paramètres compris) et la renvoie ; `match(...)` en renvoie plusieurs, `expectNone(...)` vérifie qu'il n'y en a aucune.\n- `req.flush(corps)` envoie la réponse ; `req.flush('Échec', { status: 500, statusText: 'Server Error' })` simule une erreur serveur.\n- `verify()` échoue s'il reste une requête sans réponse : souvent placé dans `afterEach`.\n- Toujours `provideHttpClient()` **avant** `provideHttpClientTesting()`.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-http-testing-more",
+      "kind": "CONCEPT",
+      "title": "Tester un intercepteur et une httpResource",
+      "notion": "tests HTTP avancés",
+      "content": "**Intercepteur** : on l'enregistre dans le test, puis on regarde la requête qui arrive au faux serveur.\n\n```ts\nTestBed.configureTestingModule({\n  providers: [\n    provideHttpClient(withInterceptors([authInterceptor])),\n    provideHttpClientTesting(),\n  ],\n});\nTestBed.inject(AuthStore).token.set('abc');\n\nTestBed.inject(HttpClient).get('/api/me').subscribe();\nconst req = TestBed.inject(HttpTestingController).expectOne('/api/me');\nexpect(req.request.headers.get('Authorization')).toBe('Bearer abc');\n```\nLa documentation conseille de tester **un intercepteur à la fois**.\n\n**httpResource** : elle a besoin d'un injecteur, et sa requête part lors de la détection des changements.\n\n```ts\nconst id = signal(1);\nconst user = httpResource(() => `/api/users/${id()}`, { injector: TestBed.inject(Injector) });\nTestBed.tick();\nhttpTesting.expectOne('/api/users/1').flush({ id: 1, name: 'Ada' });\nawait TestBed.inject(ApplicationRef).whenStable();\nexpect(user.value()).toEqual({ id: 1, name: 'Ada' });\n```\n\n**Erreur réseau** : `req.error(new ProgressEvent('network error'))` produit une `HttpErrorResponse` de statut `0`.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-DI", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-http-no-subscribe",
+      "kind": "PITFALL",
+      "title": "La requête qui ne part jamais (ou part deux fois)",
+      "content": "**Symptôme 1** : le bouton « Supprimer » ne fait rien, aucune requête dans l'onglet Réseau.\n\n```ts\nremove(id: number) {\n  this.api.remove(id);   // Observable créé, jamais exécuté\n}\n```\nLes Observables de `HttpClient` sont froids : sans abonnement, rien n'est envoyé. Correction : `this.api.remove(id).subscribe(...)`.\n\n**Symptôme 2** : chaque produit est chargé deux fois.\n\n```html\n<p>{{ (products$ | async)?.length }} produits</p>\n@for (p of products$ | async; track p.id) { … }\n```\nDeux pipes `async` = deux abonnements = deux requêtes. Correction : un seul abonnement, par exemple `products = toSignal(api.list(), { initialValue: [] })`, puis `products()` partout dans le template.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP"]
+    },
+    {
+      "id": "pitfall-http-generic-not-validated",
+      "kind": "PITFALL",
+      "title": "Le type générique n'est pas une vérification",
+      "content": "```ts\nthis.http.get<Product[]>('/api/products')\n```\nCe code compile, et TypeScript considère la réponse comme un `Product[]`. Mais **rien n'est vérifié à l'exécution** : si le serveur renvoie `{ items: [...], total: 42 }`, `products()` contient un objet, et l'erreur apparaît plus loin, dans un `@for` qui échoue ou un `price` qui vaut `undefined`.\n\nLe générique est une promesse faite au compilateur, pas un contrôle.\n\nPistes :\n- vérifier le contrat de l'API (documentation, schéma OpenAPI) avant d'écrire le type ;\n- pour une donnée externe ou peu fiable, valider la réponse : `parse: ProductSchema.parse` avec `httpResource`, ou `map((data) => ProductSchema.parse(data))` avec `HttpClient` ;\n- en cas de doute, typer `unknown` et laisser la validation produire le bon type.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP"]
+    },
+    {
+      "id": "pitfall-http-resource-value-error",
+      "kind": "PITFALL",
+      "title": "Lire value() d'une ressource en erreur",
+      "content": "```html\n<h2>{{ user.value().name }}</h2>\n```\nTant que tout va bien, ce template fonctionne. Mais si la requête échoue (404, serveur arrêté), **lire `value()` d'une ressource en erreur lève une exception** : le composant plante au lieu d'afficher un message.\n\nCorrection : protéger la lecture avec `hasValue()` et traiter l'erreur :\n\n```html\n@if (user.hasValue()) {\n  <h2>{{ user.value().name }}</h2>\n} @else if (user.error()) {\n  <p>Profil introuvable.</p>\n} @else {\n  <p>Chargement…</p>\n}\n```\n\nMême règle dans un `computed` qui lit `value()` : tester `hasValue()` d'abord, ou fournir une valeur de repli.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-http-immutable-request",
+      "kind": "PITFALL",
+      "title": "Modifier une requête sans garder le résultat",
+      "content": "Dans un intercepteur :\n\n```ts\nexport const clientInterceptor: HttpInterceptorFn = (req, next) => {\n  req.headers.set('X-Client', 'web');   // ne fait rien\n  return next(req);\n};\n```\nL'en-tête n'arrive jamais au serveur. `HttpHeaders`, `HttpParams` et `HttpRequest` sont **immuables** : `set` renvoie un **nouvel** objet, que ce code jette.\n\nCorrection :\n```ts\nreturn next(req.clone({ headers: req.headers.set('X-Client', 'web') }));\n// ou, plus court :\nreturn next(req.clone({ setHeaders: { 'X-Client': 'web' } }));\n```\n\nMême piège hors intercepteur :\n```ts\nconst params = new HttpParams();\nparams.set('page', 2);                    // perdu\nconst ok = new HttpParams().set('page', 2);   // correct\n```\n\nAttention : le **corps** de la requête n'est pas protégé en profondeur. Ne pas le modifier directement dans un intercepteur : cloner avec un nouveau corps (`req.clone({ body: … })`).",
+      "competencyCodes": ["DEV-ANGULAR-HTTP"]
+    },
+    {
+      "id": "exercise-http-product-list",
+      "kind": "EXERCISE",
+      "title": "Ex. NG8.1 : liste de produits et suppression",
+      "number": "Ex. NG8.1",
+      "difficulty": 1,
+      "durationMin": 30,
+      "content": "Une API expose `GET /api/products` (liste de `{ id, name, price }`) et `DELETE /api/products/:id`.\n\n1. Écrire un service `ProductApi` avec `list()` et `remove(id)`.\n2. Écrire un composant `ProductList` qui :\n   - affiche la liste dans un tableau ;\n   - affiche « Serveur injoignable. » si la requête échoue ;\n   - propose un bouton « Supprimer » par ligne, qui supprime puis recharge la liste.\n\nContrainte : aucun `subscribe()` pour la lecture.",
+      "solution": "```ts\n@Service()\nexport class ProductApi {\n  private readonly http = inject(HttpClient);\n  list() { return this.http.get<Product[]>('/api/products'); }\n  remove(id: number) { return this.http.delete<void>(`/api/products/${id}`); }\n}\n\n@Component({\n  selector: 'app-product-list',\n  template: `\n    @if (products.hasValue()) {\n      <table>\n        @for (p of products.value(); track p.id) {\n          <tr><td>{{ p.name }}</td><td>{{ p.price }} €</td>\n            <td><button (click)=\"remove(p.id)\">Supprimer</button></td></tr>\n        }\n      </table>\n    } @else if (products.error()) {\n      <p>Serveur injoignable.</p>\n    }\n  `,\n})\nexport class ProductList {\n  private readonly api = inject(ProductApi);\n  protected readonly products = httpResource<Product[]>(() => '/api/products');\n\n  protected remove(id: number) {\n    this.api.remove(id).subscribe(() => this.products.reload());\n  }\n}\n```\nLa lecture passe par `httpResource` (pas de `subscribe`) ; la suppression par `HttpClient`, avec un abonnement obligatoire. `reload()` relance la lecture après la suppression. Une variante avec `toSignal(api.list())` est correcte pour l'affichage, mais ne permet pas de recharger simplement.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "exercise-http-search",
+      "kind": "EXERCISE",
+      "title": "Ex. NG8.2 : recherche avec paramètres et validation",
+      "number": "Ex. NG8.2",
+      "difficulty": 2,
+      "durationMin": 40,
+      "content": "Construire un composant de recherche de livres :\n- un champ texte `query` (signal) et un numéro de page ;\n- requête `GET /api/books?q=<texte>&page=<n>` ;\n- **aucune requête** tant que le texte fait moins de 2 caractères ;\n- la réponse `{ items: { isbn, title }[], total }` est **validée avec Zod** ;\n- afficher « Chargement… », les résultats, ou un message d'erreur.",
+      "solution": "```ts\nconst BookPageSchema = z.object({\n  items: z.array(z.object({ isbn: z.string(), title: z.string() })),\n  total: z.number(),\n});\n\n@Component({\n  selector: 'app-book-search',\n  template: `\n    <input [value]=\"query()\" (input)=\"query.set($any($event.target).value); page.set(1)\" />\n    @if (books.isLoading()) {\n      <p>Chargement…</p>\n    } @else if (books.error()) {\n      <p>La recherche a échoué.</p>\n    } @else if (books.hasValue()) {\n      <p>{{ books.value().total }} résultats</p>\n      <ul>\n        @for (b of books.value().items; track b.isbn) { <li>{{ b.title }}</li> }\n      </ul>\n    }\n  `,\n})\nexport class BookSearch {\n  protected readonly query = signal('');\n  protected readonly page = signal(1);\n\n  protected readonly books = httpResource(\n    () => this.query().length < 2\n      ? undefined\n      : { url: '/api/books', params: { q: this.query(), page: this.page() } },\n    { parse: BookPageSchema.parse },\n  );\n}\n```\n- Renvoyer `undefined` empêche la requête.\n- Chaque frappe change `query` : la requête précédente est annulée et une nouvelle part.\n- `parse` vérifie la forme de la réponse et donne son type à `value()`.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "exercise-http-interceptors",
+      "kind": "EXERCISE",
+      "title": "Ex. NG8.3 : jeton d'authentification et erreurs",
+      "number": "Ex. NG8.3",
+      "difficulty": 2,
+      "durationMin": 45,
+      "content": "Un `AuthStore` expose un signal `token()` (chaîne ou `null`).\n\n1. Écrire `authInterceptor` : ajoute `Authorization: Bearer <jeton>` à chaque requête, sauf quand le jeton est absent, ou quand la requête porte le contexte `SKIP_AUTH`.\n2. Écrire `errorInterceptor` : sur une erreur 401, redirige vers `/login` ; l'erreur est toujours transmise à l'appelant.\n3. Enregistrer les deux intercepteurs.\n4. Faire l'appel `POST /api/login` sans jeton.",
+      "solution": "```ts\nexport const SKIP_AUTH = new HttpContextToken<boolean>(() => false);\n\nexport const authInterceptor: HttpInterceptorFn = (req, next) => {\n  const token = inject(AuthStore).token();\n  if (!token || req.context.get(SKIP_AUTH)) {\n    return next(req);\n  }\n  return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));\n};\n\nexport const errorInterceptor: HttpInterceptorFn = (req, next) => {\n  const router = inject(Router);\n  return next(req).pipe(\n    catchError((err: HttpErrorResponse) => {\n      if (err.status === 401) {\n        router.navigate(['/login']);\n      }\n      return throwError(() => err);\n    }),\n  );\n};\n\n// app.config.ts\nprovideHttpClient(withInterceptors([authInterceptor, errorInterceptor]))\n\n// auth-api.ts\nlogin(credentials: Credentials) {\n  return this.http.post<Session>('/api/login', credentials, {\n    context: new HttpContext().set(SKIP_AUTH, true),\n  });\n}\n```\n`inject()` est permis car l'intercepteur s'exécute dans un contexte d'injection. La requête est clonée, jamais modifiée. `throwError(() => err)` laisse le composant afficher son propre message.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "exercise-http-testing",
+      "kind": "EXERCISE",
+      "title": "Ex. NG8.4 : tester un service HTTP",
+      "number": "Ex. NG8.4",
+      "difficulty": 3,
+      "durationMin": 45,
+      "content": "Tester le service suivant avec `HttpTestingController` :\n\n```ts\n@Service()\nexport class OrderApi {\n  private readonly http = inject(HttpClient);\n  create(order: NewOrder) {\n    return this.http.post<Order>('/api/orders', order).pipe(\n      catchError((err: HttpErrorResponse) =>\n        throwError(() => new Error(err.status === 0 ? 'Hors ligne' : `Erreur ${err.status}`))),\n    );\n  }\n}\n```\n\nÉcrire trois tests :\n1. la requête est un `POST` vers `/api/orders` avec la commande en corps, et la réponse est renvoyée ;\n2. une réponse 500 donne l'erreur « Erreur 500 » ;\n3. une erreur réseau donne « Hors ligne ».",
+      "solution": "```ts\ndescribe('OrderApi', () => {\n  let api: OrderApi, httpTesting: HttpTestingController;\n  const order = { productId: 1, quantity: 2 };\n\n  beforeEach(() => {\n    TestBed.configureTestingModule({\n      providers: [provideHttpClient(), provideHttpClientTesting()],\n    });\n    api = TestBed.inject(OrderApi);\n    httpTesting = TestBed.inject(HttpTestingController);\n  });\n\n  afterEach(() => httpTesting.verify());\n\n  it('sends the order and returns the created one', async () => {\n    const result = firstValueFrom(api.create(order));\n    const req = httpTesting.expectOne('/api/orders');\n    expect(req.request.method).toBe('POST');\n    expect(req.request.body).toEqual(order);\n    req.flush({ id: 7, ...order });\n    expect(await result).toEqual({ id: 7, ...order });\n  });\n\n  it('maps a server error', async () => {\n    const result = firstValueFrom(api.create(order));\n    httpTesting.expectOne('/api/orders').flush('', { status: 500, statusText: 'KO' });\n    await expect(result).rejects.toThrow('Erreur 500');\n  });\n\n  it('maps a network error', async () => {\n    const result = firstValueFrom(api.create(order));\n    httpTesting.expectOne('/api/orders').error(new ProgressEvent('network error'));\n    await expect(result).rejects.toThrow('Hors ligne');\n  });\n});\n```\nLa Promise est créée **avant** `expectOne` : c'est l'abonnement qui envoie la requête.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "convention-http-structure",
+      "kind": "CONVENTION",
+      "title": "Organiser le code HTTP",
+      "content": "- Un service par ressource d'API (`ProductApi`, `OrderApi`), décoré `@Service()`, dans un fichier `xxx-api.ts`. Les composants n'injectent jamais `HttpClient` directement.\n- Lectures : `httpResource` dans le composant (ou `toSignal` sur une méthode du service). Écritures : méthodes `HttpClient` du service, appelées depuis le composant.\n- Pas d'URL complète dans le code : chemins relatifs (`/api/...`), le proxy de développement ou la configuration fournit l'hôte.\n- Toute réponse d'une API externe est validée avec un schéma Zod (`parse`) ; les types de l'API interne viennent des schémas partagés.\n- Intercepteurs : fonctions uniquement (`withInterceptors`), un fichier par intercepteur, une seule responsabilité chacun.\n- Un intercepteur qui intercepte une erreur la **retransmet** (`throwError`) : il ne l'avale pas.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "convention-http-ux",
+      "kind": "CONVENTION",
+      "title": "Chargement, erreurs et tests",
+      "content": "- Tout affichage de données distantes traite **trois états** : chargement, erreur, données. Jamais de `value()` lu sans `hasValue()`.\n- Les messages d'erreur sont en français et parlent à l'utilisateur (« Serveur injoignable »), jamais le statut brut ou la pile technique.\n- Un bouton qui déclenche une écriture est désactivé pendant la requête, puis réactivé en cas d'erreur.\n- `retry` seulement sur des lectures ; jamais sur un `POST`.\n- Chaque service d'API a ses tests avec `HttpTestingController` : un cas nominal, une erreur serveur, une erreur réseau. `verify()` dans `afterEach`.\n- Aucun test n'appelle un vrai serveur.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "summary-http",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- `HttpClient` est injectable sans configuration ; `provideHttpClient(...)` sert à ajouter intercepteurs et options. Moteur par défaut : `fetch`.\n- `get`, `post`, `put`, `patch`, `delete` renvoient des Observables **froids** : rien ne part sans abonnement, chaque abonnement relance la requête.\n- Options : `params`, `headers` (`HttpParams` / `HttpHeaders` immuables), `observe`, `responseType`, `timeout`, `context`.\n- Erreurs : `HttpErrorResponse`, `status` 0 pour le réseau ; `catchError`, `retry`.\n- Composants : `toSignal`, pipe `async` ou `takeUntilDestroyed`.\n- `httpResource` : lecture réactive en signaux, requête immédiate, annulée et relancée quand un signal change ; `parse` pour valider ; `hasValue()` avant `value()`. Pas pour les écritures.\n- Intercepteurs : `HttpInterceptorFn`, `withInterceptors([...])`, ordre du tableau, `req.clone`, `HttpContextToken`.\n- XSRF : cookie `XSRF-TOKEN` → en-tête `X-XSRF-TOKEN`, partie serveur obligatoire.\n- Tests : `provideHttpClient()` puis `provideHttpClientTesting()`, `expectOne`, `flush`, `verify`.",
+      "competencyCodes": ["DEV-ANGULAR-HTTP", "DEV-ANGULAR-DI", "DEV-ANGULAR-SIGNALS"]
+    }
+  ]
+}

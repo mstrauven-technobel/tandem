@@ -19,6 +19,8 @@
   .field-box.textarea { height: 72px; align-items: flex-start; padding-top: 14px; }
   .send { width: 56px; height: 56px; padding: 0; justify-content: center; }
   .chip.suggestion { height: 36px; font-size: 15px; }
+  .chip.disabled { opacity: .5; }
+  .composer { gap: 8px; }
 </style>
 </head>
 <body>
@@ -46,16 +48,16 @@
         </div>
       </div>
       <div class="composer">
+        <div class="row" style="gap:10px" data-mat="mat-chip-listbox (choix unique, facultatif)"><span class="choice-label">Groupe concerné (facultatif)</span><div class="chips"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Aucun</span><span class="chip" data-mat="mat-chip-option">Reconversion, groupe discret</span><span class="chip" data-mat="mat-chip-option">Jeunes motivés, déjà initiés</span></div></div>
         <div class="composer-row">
-          <div class="field" style="width:280px" data-mat="mat-form-field appearance=outline + mat-select"><div class="field-box"><label>Groupe concerné (facultatif)</label><span class="placeholder">Aucun</span><span class="mi s20 muted">arrow_drop_down</span></div></div>
           <div class="field grow" data-mat="mat-form-field appearance=outline"><div class="field-box textarea"><label>Votre question</label><span class="placeholder" data-mat="textarea matInput cdkTextareaAutosize">Décrivez la situation : notion, groupe, temps disponible…</span></div></div>
           <button class="btn btn-flat send disabled" data-mat="mat-flat-button (désactivé : question vide)" aria-label="Envoyer"><span class="mi">send</span></button>
         </div>
-        <div class="hint" style="padding-left:306px" data-mat="mat-hint"><span class="mi s18">privacy_tip</span> Ne citez aucun apprenant par son nom.</div>
+        <div class="hint" style="padding-left:14px" data-mat="mat-hint"><span class="mi s18">privacy_tip</span> Ne citez aucun apprenant par son nom.</div>
       </div>
     </div>
   </div>
-  <p class="frame-note">Un clic sur une suggestion remplit la zone de saisie (sans l'envoyer). Le fil de conversation est un composant local : une pile de mat-card.</p>
+  <p class="frame-note">Un clic sur une suggestion remplit la zone de saisie (sans l'envoyer). Le groupe concerné est facultatif et compte peu d'options : chips, avec « Aucun » par défaut (règle d'affichage : 6 options au plus → chips). Le fil de conversation est un composant local : une pile de mat-card.</p>
 </section>
 
 <!-- ===================== Chargement ===================== -->
@@ -74,12 +76,12 @@
         </div>
       </div>
       <div class="composer">
+        <div class="row" style="gap:10px" data-mat="mat-chip-listbox (désactivé)"><span class="choice-label">Groupe concerné (facultatif)</span><div class="chips"><span class="chip disabled" data-mat="mat-chip-option">Aucun</span><span class="chip selected disabled" data-mat="mat-chip-option selected"><span class="mi">check</span>Reconversion, groupe discret</span><span class="chip disabled" data-mat="mat-chip-option">Jeunes motivés, déjà initiés</span></div></div>
         <div class="composer-row">
-          <div class="field" style="width:280px; opacity:.6" data-mat="mat-form-field + mat-select (désactivé)"><div class="field-box"><label>Groupe concerné (facultatif)</label><span class="value">Reconversion, groupe discret</span><span class="mi s20 muted">arrow_drop_down</span></div></div>
           <div class="field grow" style="opacity:.6" data-mat="mat-form-field (désactivé)"><div class="field-box textarea"><label>Votre question</label><span class="placeholder">Décrivez la situation : notion, groupe, temps disponible…</span></div></div>
           <button class="btn btn-flat send disabled" data-mat="mat-flat-button (désactivé)" aria-label="Envoyer"><span class="mi">send</span></button>
         </div>
-        <div class="hint" style="padding-left:306px"><span class="mi s18">privacy_tip</span> Ne citez aucun apprenant par son nom.</div>
+        <div class="hint" style="padding-left:14px"><span class="mi s18">privacy_tip</span> Ne citez aucun apprenant par son nom.</div>
       </div>
     </div>
   </div>
@@ -109,12 +111,12 @@
         </div>
       </div>
       <div class="composer">
+        <div class="row" style="gap:10px" data-mat="mat-chip-listbox (choix unique, facultatif)"><span class="choice-label">Groupe concerné (facultatif)</span><div class="chips"><span class="chip" data-mat="mat-chip-option">Aucun</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Reconversion, groupe discret</span><span class="chip" data-mat="mat-chip-option">Jeunes motivés, déjà initiés</span></div></div>
         <div class="composer-row">
-          <div class="field" style="width:280px" data-mat="mat-form-field appearance=outline + mat-select"><div class="field-box"><label>Groupe concerné (facultatif)</label><span class="value">Reconversion, groupe discret</span><span class="mi s20 muted">arrow_drop_down</span></div></div>
           <div class="field grow" data-mat="mat-form-field appearance=outline"><div class="field-box textarea"><label>Votre question</label><span class="placeholder">Décrivez la situation : notion, groupe, temps disponible…</span></div></div>
           <button class="btn btn-flat send disabled" data-mat="mat-flat-button" aria-label="Envoyer"><span class="mi">send</span></button>
         </div>
-        <div class="hint" style="padding-left:306px"><span class="mi s18">privacy_tip</span> Ne citez aucun apprenant par son nom.</div>
+        <div class="hint" style="padding-left:14px"><span class="mi s18">privacy_tip</span> Ne citez aucun apprenant par son nom.</div>
       </div>
     </div>
   </div>
@@ -150,12 +152,12 @@
         </div>
       </div>
       <div class="composer">
+        <div class="row" style="gap:10px" data-mat="mat-chip-listbox (choix unique, facultatif)"><span class="choice-label">Groupe concerné (facultatif)</span><div class="chips"><span class="chip" data-mat="mat-chip-option">Aucun</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Reconversion, groupe discret</span><span class="chip" data-mat="mat-chip-option">Jeunes motivés, déjà initiés</span></div></div>
         <div class="composer-row">
-          <div class="field" style="width:280px" data-mat="mat-form-field appearance=outline + mat-select"><div class="field-box"><label>Groupe concerné (facultatif)</label><span class="value">Reconversion, groupe discret</span><span class="mi s20 muted">arrow_drop_down</span></div></div>
           <div class="field grow" data-mat="mat-form-field appearance=outline"><div class="field-box textarea"><label>Votre question</label><span class="placeholder">Une autre question ?</span></div></div>
           <button class="btn btn-flat send disabled" data-mat="mat-flat-button" aria-label="Envoyer"><span class="mi">send</span></button>
         </div>
-        <div class="hint" style="padding-left:306px"><span class="mi s18">privacy_tip</span> Ne citez aucun apprenant par son nom.</div>
+        <div class="hint" style="padding-left:14px"><span class="mi s18">privacy_tip</span> Ne citez aucun apprenant par son nom.</div>
       </div>
     </div>
   </div>

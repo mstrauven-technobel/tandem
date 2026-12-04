@@ -1,0 +1,241 @@
+{
+  "id": "dev-angular-routing",
+  "title": "Le routeur Angular",
+  "trainingCode": "DEV",
+  "module": "Angular",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-ANGULAR-ROUTING"],
+  "prerequisiteCompetencies": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-DI", "DEV-ANGULAR-SIGNALS"],
+  "objectives": [
+    "Définir des routes avec paramètres, routes enfants, redirections et page 404",
+    "Charger une partie de l'application à la demande",
+    "Naviguer par lien et depuis le code, et lire les paramètres de la route",
+    "Protéger la navigation avec des guards et préparer les données avec des resolvers",
+    "Tester une navigation avec RouterTestingHarness"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-routing",
+      "kind": "INTRODUCTION",
+      "title": "Pourquoi un routeur ?",
+      "content": "Une application Angular est une **application monopage** : le navigateur charge une seule page HTML, puis Angular remplace des morceaux d'écran. Sans routeur, l'adresse ne change pas : impossible de partager le lien d'une fiche, d'utiliser le bouton « Précédent » ou de mettre une page en favori.\n\nLe **routeur** (`@angular/router`) associe chaque adresse à un composant, sans recharger la page. Il repose sur trois éléments :\n- les **routes** : quelle URL affiche quel composant ;\n- les **outlets** : où l'afficher dans le template ;\n- les **liens** : comment naviguer.\n\nCe support suit le chapitre « Routing » de la documentation officielle (angular.dev, Angular 22) : définition des routes, chargement différé, navigation, lecture des paramètres, redirections, guards, resolvers, événements, transitions et tests.\n\nLes ressources de route et les « error boundaries » du routeur, en developer preview, ne sont pas traitées.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-define-routes",
+      "kind": "CONCEPT",
+      "title": "Définir les routes",
+      "notion": "définition des routes",
+      "content": "```ts\n// app.routes.ts\nexport const routes: Routes = [\n  { path: '', component: Home, title: 'Accueil' },\n  { path: 'trainings', component: TrainingList, title: 'Formations' },\n  { path: 'trainings/new', component: TrainingForm, title: 'Nouvelle formation' },\n  { path: 'trainings/:code', component: TrainingDetail, title: 'Formation' },\n  { path: '**', component: NotFound, title: 'Page introuvable' },\n];\n\n// app.config.ts\nexport const appConfig: ApplicationConfig = {\n  providers: [provideRouter(routes)],\n};\n```\n\n- `path` : le chemin, sans `/` au début. `''` est la racine.\n- `:code` est un **paramètre** : `/trainings/ng-01` affiche `TrainingDetail` avec `code = 'ng-01'`.\n- `**` (joker) capte toutes les adresses inconnues : la page 404.\n- `title` met à jour le titre de l'onglet ; la documentation insiste sur ce point pour l'accessibilité.\n\nLe routeur prend la **première route qui correspond** : on les range de la plus précise à la plus générale, le joker toujours en dernier.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "concept-route-options",
+      "kind": "CONCEPT",
+      "title": "Données, fournisseurs et routes enfants",
+      "notion": "options d'une route",
+      "content": "Une route accepte d'autres propriétés :\n\n```ts\n{\n  path: 'admin',\n  component: AdminLayout,\n  data: { section: 'administration' },\n  providers: [AdminStore],\n  children: [\n    { path: '', component: AdminHome },\n    { path: 'users', component: UserList },\n  ],\n}\n```\n\n- `data` : des valeurs fixes attachées à la route, lisibles par le composant (identifiant de suivi, section du menu).\n- `providers` : des services propres à cette partie de l'application. Ils sont visibles par les composants, guards et resolvers de la route et de ses enfants (chapitre Injection de dépendances).\n- `children` : des **routes enfants**. `/admin/users` affiche `AdminLayout`, et `UserList` à l'intérieur. Le composant parent doit avoir son propre `<router-outlet />`.\n\n`title` peut aussi être une fonction (`ResolveFn<string>`) pour construire un titre à partir des paramètres. Pour changer le format de tous les titres (« Tandem – Formations »), on fournit une sous-classe de `TitleStrategy`.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-lazy-routes",
+      "kind": "CONCEPT",
+      "title": "Charger une route à la demande",
+      "notion": "chargement différé des routes",
+      "content": "Par défaut, les composants cités dans `component` sont inclus dans le fichier principal. Pour qu'une partie de l'application ne soit téléchargée qu'à la première visite :\n\n```ts\nexport const routes: Routes = [\n  { path: '', component: Home },\n  {\n    path: 'reports',\n    loadComponent: () => import('./reports/reports-page').then((m) => m.ReportsPage),\n  },\n  {\n    path: 'admin',\n    loadChildren: () => import('./admin/admin.routes').then((m) => m.ADMIN_ROUTES),\n  },\n];\n```\n\n- `loadComponent` charge **un composant** ; `loadChildren` charge **un tableau de routes** entier.\n- Si le fichier exporte par défaut (`export default`), on écrit simplement `() => import('./reports/reports-page')`.\n- Le chargeur s'exécute dans un contexte d'injection : il peut appeler `inject()`, par exemple pour choisir un composant selon une option.\n\nRecommandation de la documentation : chargement immédiat pour la page d'accueil, différé pour le reste. Attention aux chargements différés imbriqués, qui s'enchaînent en cascade.\n\n`withPreloading(PreloadAllModules)` dans `provideRouter` télécharge les routes différées en arrière-plan, une fois l'application démarrée.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "concept-router-outlet",
+      "kind": "CONCEPT",
+      "title": "Afficher la route : router-outlet",
+      "notion": "router-outlet",
+      "content": "`<router-outlet />` marque l'endroit où le routeur affiche le composant de la route active. On importe `RouterOutlet` (et souvent `RouterLink`) dans le composant :\n\n```ts\n@Component({\n  selector: 'app-root',\n  imports: [RouterOutlet, RouterLink],\n  template: `\n    <nav><a routerLink=\"/trainings\">Formations</a></nav>\n    <main><router-outlet /></main>\n  `,\n})\nexport class App {}\n```\n\n- Le composant routé est inséré **à côté** de l'outlet, qui reste dans le DOM.\n- Chaque niveau de routes enfants a besoin d'un outlet dans le composant parent.\n- Des **outlets nommés** affichent plusieurs routes en même temps : `<router-outlet name=\"panel\" />`, et la route précise `outlet: 'panel'`. Le nom par défaut est `primary`.\n- L'outlet émet `activate` et `deactivate` quand un composant arrive ou part.\n\nL'input `routerOutletData` transmet une valeur aux composants affichés, qui la lisent comme un signal avec `inject(ROUTER_OUTLET_DATA)`.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "concept-router-link",
+      "kind": "CONCEPT",
+      "title": "Naviguer avec des liens : routerLink",
+      "notion": "routerLink",
+      "content": "`routerLink` remplace `href` : la navigation se fait sans recharger la page.\n\n```html\n<a routerLink=\"/trainings\">Toutes les formations</a>\n<a [routerLink]=\"['/trainings', training().code]\">Détail</a>\n<a routerLink=\"sessions\">Sessions</a>          <!-- relatif à la route courante -->\n<a routerLink=\"../\">Retour</a>\n```\n\n- Avec `/` au début, le chemin est **absolu** ; sans, il est **relatif** à la route courante.\n- La forme tableau construit un chemin avec des valeurs dynamiques : chaque élément est un segment.\n\n`RouterLinkActive` ajoute une classe quand le lien correspond à la page affichée :\n\n```html\n<a routerLink=\"/trainings\"\n   routerLinkActive=\"is-active\"\n   ariaCurrentWhenActive=\"page\"\n   [routerLinkActiveOptions]=\"{ exact: true }\">Formations</a>\n```\n\n- Par défaut, un lien est actif aussi sur les pages enfants (`/trainings/ng-01`) ; `exact: true` limite à l'adresse exacte.\n- `routerLinkActive` seul ne pose **pas** `aria-current` : il faut `ariaCurrentWhenActive` pour les lecteurs d'écran.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "concept-programmatic-navigation",
+      "kind": "CONCEPT",
+      "title": "Naviguer depuis le code",
+      "notion": "navigation programmatique",
+      "content": "Après une action (enregistrer, se connecter), on navigue avec le service `Router` :\n\n```ts\nexport class TrainingForm {\n  private readonly router = inject(Router);\n  private readonly route = inject(ActivatedRoute);\n\n  async save() {\n    const code = await this.api.create(this.form());\n    this.router.navigate(['..', code], { relativeTo: this.route });\n  }\n\n  showPage(page: number) {\n    this.router.navigate([], { queryParams: { page }, queryParamsHandling: 'merge' });\n  }\n}\n```\n\n- `navigate(commandes, options)` prend un tableau comme `routerLink`. Pour un chemin relatif, `relativeTo` indique la route de départ ; les `..` se placent dans le premier élément.\n- `navigateByUrl('/trainings?page=2')` prend une adresse complète.\n- `queryParams` ajoute des paramètres de requête (`?page=2`) ; `queryParamsHandling: 'merge'` conserve ceux déjà présents.\n- `replaceUrl: true` remplace l'entrée de l'historique au lieu d'en ajouter une (le bouton « Précédent » ne revient pas sur le formulaire).\n\nLes deux méthodes renvoient une promesse : `true` si la navigation a réussi.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-read-route-state",
+      "kind": "CONCEPT",
+      "title": "Lire les paramètres avec ActivatedRoute",
+      "notion": "ActivatedRoute",
+      "content": "`ActivatedRoute` donne l'état de la route qui a affiché le composant :\n\n```ts\nexport class TrainingDetail {\n  private readonly route = inject(ActivatedRoute);\n\n  readonly code = toSignal(\n    this.route.paramMap.pipe(map((params) => params.get('code') ?? '')),\n    { initialValue: '' },\n  );\n}\n```\n\n| Propriété | Contenu |\n|---|---|\n| `paramMap`, `params` | paramètres du chemin (`:code`) |\n| `queryParamMap`, `queryParams` | paramètres après `?` |\n| `fragment` | partie après `#` |\n| `data` | `data` de la route et valeurs des resolvers |\n| `snapshot` | une **photo** de ces valeurs au moment de l'arrivée |\n\nCes propriétés sont des Observables RxJS ; `toSignal` (`@angular/core/rxjs-interop`) les transforme en signaux.\n\n`snapshot` ne se met **pas** à jour. Si on passe de `/trainings/a` à `/trainings/b`, Angular réutilise le même composant : une valeur lue dans le snapshot reste « a » (voir le piège).\n\nLa méthode la plus simple est souvent la liaison des inputs (section suivante).",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-component-input-binding",
+      "kind": "CONCEPT",
+      "title": "Recevoir les paramètres comme inputs",
+      "notion": "liaison des inputs de route",
+      "content": "Avec `withComponentInputBinding()`, le routeur transmet les paramètres directement aux **inputs** du composant :\n\n```ts\nexport const appConfig: ApplicationConfig = {\n  providers: [provideRouter(routes, withComponentInputBinding())],\n};\n\n// route : { path: 'trainings/:code', component: TrainingDetail }\nexport class TrainingDetail {\n  readonly code = input.required<string>();   // paramètre :code\n  readonly tab = input<string>();             // ?tab=sessions\n  readonly training = computed(() => this.store.find(this.code()));\n}\n```\n\nUn input reçoit la valeur de même nom, avec cet ordre de priorité :\n1. données des resolvers et `data` de la route ;\n2. paramètres du chemin ;\n3. paramètres de requête.\n\nComme ce sont des signaux, tout se met à jour quand l'utilisateur passe d'une formation à l'autre, sans abonnement.\n\nOptions : `withComponentInputBinding({ queryParams: false })` ignore les paramètres de requête.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-redirects",
+      "kind": "CONCEPT",
+      "title": "Rediriger une adresse",
+      "notion": "redirection de route",
+      "content": "```ts\nexport const routes: Routes = [\n  { path: '', redirectTo: '/trainings', pathMatch: 'full' },\n  { path: 'courses/:code', redirectTo: 'trainings/:code' },\n  {\n    path: 'go/:slug',\n    redirectTo: ({ params }) => (params['slug'] === 'home' ? '/' : `/pages/${params['slug']}`),\n  },\n];\n```\n\n- `redirectTo` remplace l'adresse ; les paramètres (`:code`) sont repris.\n- `pathMatch: 'full'` : la redirection ne s'applique qu'à l'adresse exacte. Par défaut (`'prefix'`), elle s'applique à toute adresse qui **commence** par le chemin.\n- `redirectTo` peut être une fonction : elle reçoit les paramètres et renvoie une adresse ou un `UrlTree` (éventuellement via une promesse).\n\n`RedirectCommand` redirige pendant une navigation : un guard ou un resolver le **renvoie**, un composant routé le **lance** depuis son constructeur :\n\n```ts\nreturn new RedirectCommand(inject(Router).parseUrl('/not-found')); // guard, resolver\nthrow new RedirectCommand(this.router.parseUrl('/not-found'));     // composant\n```",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "concept-route-guards",
+      "kind": "CONCEPT",
+      "title": "Protéger une route : les guards",
+      "notion": "guard de route",
+      "content": "Un **guard** est une fonction qui décide si la navigation peut continuer.\n\n```ts\nexport const authGuard: CanActivateFn = () => {\n  const auth = inject(AuthStore);\n  return auth.isLoggedIn() || inject(Router).parseUrl('/login');\n};\n\nexport const unsavedChangesGuard: CanDeactivateFn<TrainingForm> = (component) =>\n  !component.isDirty() || confirm('Quitter sans enregistrer ?');\n\n// routes\n{ path: 'trainings/new', component: TrainingForm,\n  canActivate: [authGuard], canDeactivate: [unsavedChangesGuard] }\n```\n\n| Type | Question |\n|---|---|\n| `CanActivateFn` | peut-on entrer sur cette route ? |\n| `CanActivateChildFn` | peut-on entrer sur ses routes enfants ? |\n| `CanDeactivateFn<T>` | peut-on quitter ce composant ? |\n| `CanMatchFn` | cette route doit-elle être prise en compte ? Sinon, le routeur essaie la suivante |\n\nValeurs de retour : `true`/`false`, un `UrlTree` ou un `RedirectCommand` pour rediriger, ou une promesse ou un Observable de ces valeurs.\n\nAvertissement de la documentation : un guard côté navigateur **ne protège pas les données**. Le serveur doit toujours vérifier les droits.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-guards-behavior",
+      "kind": "CONCEPT",
+      "title": "Comportement des guards",
+      "notion": "exécution des guards",
+      "content": "**Plusieurs guards** dans un tableau démarrent dans l'ordre mais s'exécutent **en même temps**. La navigation continue seulement si tous renvoient `true`. Sinon, c'est le premier résultat différent de `true`, dans l'ordre du tableau, qui l'emporte. Un guard ne doit donc jamais dépendre du travail d'un autre : la logique commune va dans un service.\n\n**Rediriger** : renvoyer `router.parseUrl('/login')` plutôt que `false` suivi d'un `router.navigate(...)`. La redirection fait alors partie de la navigation en cours.\n\n**Observable vide** : un guard qui renvoie un Observable terminé sans valeur fait échouer la navigation (`EmptyError`). Ajouter `defaultIfEmpty(false)`.\n\n**`CanMatchFn`** sert à choisir entre plusieurs routes de même chemin :\n\n```ts\n{ path: 'dashboard', component: ManagerDashboard, canMatch: [() => inject(AuthStore).role() === 'manager'] },\n{ path: 'dashboard', component: TrainerDashboard },\n```\n\n`ng generate guard auth` crée un guard ; le fichier se termine par `-guard.ts`.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-route-resolvers",
+      "kind": "CONCEPT",
+      "title": "Charger les données avant l'affichage : les resolvers",
+      "notion": "resolver",
+      "content": "Un **resolver** récupère des données **avant** l'affichage de la route :\n\n```ts\nexport const trainingResolver: ResolveFn<Training> = (route) =>\n  inject(TrainingApi).getByCode(route.paramMap.get('code')!);\n\n// routes\n{ path: 'trainings/:code', component: TrainingDetail, resolve: { training: trainingResolver } }\n\n// composant, avec withComponentInputBinding()\nexport class TrainingDetail {\n  readonly training = input.required<Training>();\n}\n```\n\n- La valeur arrive dans `ActivatedRoute.data`, ou directement dans l'input de même nom.\n- La navigation **attend** le resolver : l'écran ne change pas pendant ce temps. Afficher un indicateur avec `router.currentNavigation()`.\n- Les resolvers s'exécutent du parent vers l'enfant, l'un après l'autre : chaque niveau ajoute de l'attente.\n- En cas d'erreur, la navigation échoue (`NavigationError`). On la traite globalement avec `withNavigationErrorHandler(...)`, ou dans le resolver en renvoyant un `RedirectCommand`.\n\nConseils de la documentation : resolvers légers, erreurs gérées, données typées.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "concept-router-events",
+      "kind": "CONCEPT",
+      "title": "Les événements de navigation",
+      "notion": "événements du routeur",
+      "content": "Chaque navigation produit une suite d'**événements**, observables via `router.events` :\n\n1. `NavigationStart`\n2. `RoutesRecognized` : la route est trouvée\n3. `GuardsCheckStart` / `GuardsCheckEnd`\n4. `ResolveStart` / `ResolveEnd`\n5. **un seul** événement de fin : `NavigationEnd` (succès), `NavigationCancel` (guard refusé, redirection), `NavigationError` (erreur) ou `NavigationSkipped` (rien à faire)\n\n```ts\nexport class Analytics {\n  constructor() {\n    inject(Router).events\n      .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())\n      .subscribe((e) => track(e.urlAfterRedirects));\n  }\n}\n```\n\n- Ce type `Event` vient de `@angular/router` ; ce n'est pas l'événement du DOM.\n- `takeUntilDestroyed()` arrête l'abonnement à la destruction.\n- Pour une barre de chargement, `router.currentNavigation()` (un signal) suffit, sans écouter les événements.\n- `withDebugTracing()` affiche tous les événements dans la console pendant le développement.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-router-features",
+      "kind": "CONCEPT",
+      "title": "Configurer le routeur",
+      "notion": "options de provideRouter",
+      "content": "`provideRouter(routes, ...fonctionnalités)` accepte des options sous forme de fonctions `withXxx()` :\n\n| Fonction | Effet |\n|---|---|\n| `withComponentInputBinding()` | paramètres transmis aux inputs |\n| `withPreloading(PreloadAllModules)` | précharge les routes différées |\n| `withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })` | restaure la position de défilement |\n| `withViewTransitions()` | anime le passage d'une page à l'autre |\n| `withHashLocation()` | adresses de la forme `/#/trainings` |\n| `withNavigationErrorHandler(fn)` | traite les erreurs de navigation |\n| `withRouterConfig({ ... })` | réglages fins (`onSameUrlNavigation`, `paramsInheritanceStrategy`…) |\n\n**Transitions** : `withViewTransitions()` utilise l'API du navigateur `startViewTransition`. Les animations CSS (`::view-transition-old`, `::view-transition-new`) se déclarent dans les **styles globaux**, car l'encapsulation des composants les bloque. Le routeur ne respecte pas seul `prefers-reduced-motion` : l'application doit passer la transition (`skipTransition()`) pour ces utilisateurs.\n\nLes adresses classiques (`/trainings`) demandent `<base href=\"/\">` dans `index.html`.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "concept-router-testing",
+      "kind": "CONCEPT",
+      "title": "Tester la navigation",
+      "notion": "RouterTestingHarness",
+      "content": "`RouterTestingHarness` (`@angular/router/testing`) navigue pour de vrai dans un test, avec la vraie configuration de routes :\n\n```ts\nit('shows the training code from the URL', async () => {\n  TestBed.configureTestingModule({\n    providers: [\n      provideRouter([{ path: 'trainings/:code', component: TrainingDetail }],\n        withComponentInputBinding()),\n    ],\n  });\n  const harness = await RouterTestingHarness.create();\n\n  await harness.navigateByUrl('/trainings/ng-01', TrainingDetail);\n\n  expect(harness.routeNativeElement?.textContent).toContain('ng-01');\n});\n```\n\n- `navigateByUrl(url, Composant)` renvoie l'instance du composant affiché.\n- `routeNativeElement` donne l'élément rendu.\n\nBonnes pratiques de la documentation : ne pas simuler le `Router` lui-même ; préférer de faux services aux simulations ; tester aussi les chemins d'erreur et les refus des guards ; toujours attendre la navigation (`await`).\n\nLe chapitre Tests revient sur `TestBed`.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "pitfall-route-order",
+      "kind": "PITFALL",
+      "title": "Routes mal ordonnées",
+      "content": "```ts\nexport const routes: Routes = [\n  { path: '**', component: NotFound },\n  { path: 'trainings/:code', component: TrainingDetail },\n  { path: 'trainings/new', component: TrainingForm },\n];\n```\n\nDeux erreurs :\n- le joker `**` est en premier : il capte **toutes** les adresses, et l'application n'affiche que la page 404 ;\n- `trainings/:code` est avant `trainings/new` : `/trainings/new` est compris comme une formation de code « new ».\n\nLe routeur s'arrête à la **première** route qui correspond. Ordre correct : les chemins fixes, puis ceux à paramètres, puis le joker.\n\n```ts\n{ path: 'trainings/new', component: TrainingForm },\n{ path: 'trainings/:code', component: TrainingDetail },\n{ path: '**', component: NotFound },\n```",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "pitfall-redirect-prefix",
+      "kind": "PITFALL",
+      "title": "Redirection sans pathMatch: 'full'",
+      "content": "```ts\n{ path: '', redirectTo: '/trainings' }\n```\n\nPar défaut, une redirection utilise `pathMatch: 'prefix'` : elle s'applique à toute adresse qui **commence** par le chemin. Or toutes les adresses commencent par le chemin vide. Résultat : chaque navigation est redirigée vers `/trainings`.\n\nCorrection :\n\n```ts\n{ path: '', redirectTo: '/trainings', pathMatch: 'full' }\n```\n\nMême prudence pour une ancienne adresse : `{ path: 'news', redirectTo: 'blog' }` envoie aussi `/news/article` vers `/blog/article`. C'est parfois voulu ; sinon, ajouter `pathMatch: 'full'`.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "pitfall-stale-snapshot",
+      "kind": "PITFALL",
+      "title": "Lire le snapshot une seule fois",
+      "content": "```ts\nexport class TrainingDetail implements OnInit {\n  private readonly route = inject(ActivatedRoute);\n  protected code = '';\n\n  ngOnInit() {\n    this.code = this.route.snapshot.paramMap.get('code') ?? '';\n  }\n}\n```\n\nSur la fiche de `ng-01`, un lien « Formation suivante » mène à `/trainings/ng-02`. L'adresse change, mais l'écran affiche toujours `ng-01`. Raison : la route reste la même, donc Angular **réutilise** le composant ; `ngOnInit` ne repasse pas et le snapshot n'est pas relu.\n\nCorrections :\n- `withComponentInputBinding()` et `code = input.required<string>()` : l'input change à chaque navigation ;\n- ou `toSignal(this.route.paramMap...)`, qui suit les changements.\n\nLe snapshot ne convient qu'aux valeurs qui ne changent jamais tant que le composant est affiché.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-guard-as-security",
+      "kind": "PITFALL",
+      "title": "Compter sur un guard pour la sécurité",
+      "content": "```ts\n{ path: 'admin', component: AdminPage, canActivate: [adminGuard] }\n```\n\nLe guard empêche d'**afficher** la page. Mais tout le code de l'application est téléchargé dans le navigateur, et l'utilisateur peut le modifier ou appeler l'API directement avec un outil comme `curl`. Si l'API renvoie la liste des utilisateurs à quiconque la demande, le guard ne protège rien.\n\nLa documentation est explicite : ne jamais compter sur les guards du navigateur comme seul contrôle d'accès.\n\nRègle : chaque route de l'API vérifie l'identité et les droits côté serveur. Les guards servent au **confort** : ne pas montrer un écran inutilisable, rediriger vers la connexion.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "ex-app-routes",
+      "kind": "EXERCISE",
+      "title": "Les routes d'un catalogue",
+      "number": "Ex. NG6.1",
+      "difficulty": 1,
+      "durationMin": 20,
+      "content": "Écrire la configuration des routes d'un catalogue de formations :\n- `/` redirige vers `/trainings` ;\n- `/trainings` affiche la liste, titre « Formations » ;\n- `/trainings/new` affiche le formulaire de création ;\n- `/trainings/:code` affiche la fiche ;\n- toute autre adresse affiche une page 404.\n\nAjouter la configuration de l'application, avec les paramètres transmis aux inputs, et le template du composant racine avec un menu et l'outlet.",
+      "solution": "```ts\nexport const routes: Routes = [\n  { path: '', redirectTo: '/trainings', pathMatch: 'full' },\n  { path: 'trainings', component: TrainingList, title: 'Formations' },\n  { path: 'trainings/new', component: TrainingForm, title: 'Nouvelle formation' },\n  { path: 'trainings/:code', component: TrainingDetail, title: 'Formation' },\n  { path: '**', component: NotFound, title: 'Page introuvable' },\n];\n\nexport const appConfig: ApplicationConfig = {\n  providers: [provideRouter(routes, withComponentInputBinding())],\n};\n```\n\n```html\n<nav>\n  <a routerLink=\"/trainings\" routerLinkActive=\"is-active\" ariaCurrentWhenActive=\"page\">Formations</a>\n  <a routerLink=\"/trainings/new\">Créer</a>\n</nav>\n<router-outlet />\n```\n\nPoints d'attention : `pathMatch: 'full'`, `new` avant `:code`, joker en dernier.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "ex-detail-navigation",
+      "kind": "EXERCISE",
+      "title": "Fiche et navigation",
+      "number": "Ex. NG6.2",
+      "difficulty": 2,
+      "durationMin": 25,
+      "content": "La fiche `TrainingDetail` reçoit le paramètre `:code`. Un service `TrainingStore` expose un signal `trainings` (liste triée) et une méthode `find(code)`.\n\n1. Afficher le libellé de la formation à partir du code.\n2. Ajouter des liens « Précédente » et « Suivante » vers les fiches voisines, masqués aux extrémités.\n3. Vérifier qu'en cliquant sur « Suivante », l'écran se met bien à jour.\n4. Ajouter un bouton « Supprimer » qui, après suppression, revient à la liste sans laisser la fiche dans l'historique.",
+      "solution": "```ts\nexport class TrainingDetail {\n  readonly code = input.required<string>();\n  private readonly store = inject(TrainingStore);\n  private readonly router = inject(Router);\n\n  protected readonly training = computed(() => this.store.find(this.code()));\n  private readonly index = computed(() =>\n    this.store.trainings().findIndex((t) => t.code === this.code()));\n  protected readonly previous = computed(() => this.store.trainings()[this.index() - 1]);\n  protected readonly next = computed(() => this.store.trainings()[this.index() + 1]);\n\n  protected async remove() {\n    await this.store.remove(this.code());\n    this.router.navigate(['/trainings'], { replaceUrl: true });\n  }\n}\n```\n\n```html\n<h1>{{ training()?.label }}</h1>\n@if (previous(); as p) { <a [routerLink]=\"['/trainings', p.code]\">Précédente</a> }\n@if (next(); as n) { <a [routerLink]=\"['/trainings', n.code]\">Suivante</a> }\n<button (click)=\"remove()\">Supprimer</button>\n```\n\nL'input `code` change à chaque navigation : tout le reste suit grâce aux `computed`.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "ex-guards",
+      "kind": "EXERCISE",
+      "title": "Protéger la création",
+      "number": "Ex. NG6.3",
+      "difficulty": 2,
+      "durationMin": 30,
+      "content": "1. Écrire un guard `authGuard` qui laisse passer un utilisateur connecté (`AuthStore.isLoggedIn()`, un signal) et redirige les autres vers `/login?returnUrl=…`, avec l'adresse demandée.\n2. Écrire un guard `unsavedChangesGuard` qui demande confirmation avant de quitter `TrainingForm` si son signal `isDirty()` est vrai.\n3. Les brancher sur la route `/trainings/new`.\n4. Expliquer pourquoi ces guards ne suffisent pas à sécuriser la création.",
+      "solution": "```ts\nexport const authGuard: CanActivateFn = (route, state) => {\n  if (inject(AuthStore).isLoggedIn()) return true;\n  return inject(Router).createUrlTree(['/login'], {\n    queryParams: { returnUrl: state.url },\n  });\n};\n\nexport const unsavedChangesGuard: CanDeactivateFn<TrainingForm> = (form) =>\n  !form.isDirty() || confirm('Des modifications ne sont pas enregistrées. Quitter ?');\n\n{\n  path: 'trainings/new',\n  component: TrainingForm,\n  canActivate: [authGuard],\n  canDeactivate: [unsavedChangesGuard],\n}\n```\n\n`state.url` est l'adresse demandée ; on renvoie un `UrlTree` au lieu de naviguer soi-même.\n\nCes guards sont du confort : l'API de création doit elle-même refuser une requête sans identité valide.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "ex-lazy-admin",
+      "kind": "EXERCISE",
+      "title": "Une zone d'administration différée",
+      "number": "Ex. NG6.4",
+      "difficulty": 3,
+      "durationMin": 40,
+      "content": "Créer une zone `/admin` :\n1. chargée à la demande, avec ses propres routes dans `admin.routes.ts` ;\n2. invisible pour les non-managers : la route ne doit même pas être prise en compte (et son code pas téléchargé) ;\n3. un service `AdminStore` réservé à cette zone ;\n4. une page `/admin/trainings/:code` dont la formation est chargée **avant** l'affichage ;\n5. un composant `AdminLayout` avec un menu et un outlet pour les pages enfants.",
+      "solution": "```ts\n// app.routes.ts\n{\n  path: 'admin',\n  canMatch: [() => inject(AuthStore).role() === 'manager'],\n  loadChildren: () => import('./admin/admin.routes').then((m) => m.ADMIN_ROUTES),\n}\n\n// admin/admin.routes.ts\nexport const ADMIN_ROUTES: Routes = [\n  {\n    path: '',\n    component: AdminLayout,\n    providers: [AdminStore],\n    children: [\n      { path: 'trainings', component: AdminTrainingList },\n      {\n        path: 'trainings/:code',\n        component: AdminTrainingEdit,\n        resolve: { training: adminTrainingResolver },\n      },\n    ],\n  },\n];\n\nexport const adminTrainingResolver: ResolveFn<Training> = (route) =>\n  inject(AdminStore).load(route.paramMap.get('code')!);\n```\n\n`canMatch` refusé : le routeur passe à la route suivante (le joker) et ne télécharge pas le code. `AdminStore` est fourni par la route : visible du resolver et des pages enfants seulement.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-DI"]
+    },
+    {
+      "id": "convention-routes",
+      "kind": "CONVENTION",
+      "title": "Organiser les routes",
+      "content": "- Routes de l'application dans `app.routes.ts` ; chaque zone fonctionnelle a son fichier `xxx.routes.ts`, chargé avec `loadChildren`.\n- Seule la page d'accueil est chargée immédiatement ; tout le reste est différé.\n- Chemins en minuscules et kebab-case, au pluriel pour les collections : `/trainings`, `/trainings/:code`.\n- Chaque route a un `title`.\n- Ordre : chemins fixes, chemins à paramètres, joker `**` en dernier.\n- Toute redirection depuis `''` porte `pathMatch: 'full'`.\n- `withComponentInputBinding()` est toujours activé ; les paramètres sont lus par des `input()`, pas par `snapshot`.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "convention-guards-resolvers",
+      "kind": "CONVENTION",
+      "title": "Écrire guards et resolvers",
+      "content": "- Uniquement des fonctions (`CanActivateFn`, `ResolveFn`…), une par fichier : `auth-guard.ts`, `training-resolver.ts`.\n- Un guard redirige en renvoyant un `UrlTree`, jamais avec `navigate` suivi de `false`.\n- Un guard ne fait qu'une vérification ; la logique (qui est connecté, quel rôle) vit dans un service.\n- Un resolver ne charge que les données indispensables à l'affichage ; le reste est chargé par le composant, avec un état de chargement.\n- Toute règle d'accès vérifiée par un guard l'est aussi par l'API.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING"]
+    },
+    {
+      "id": "summary-routing",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- `provideRouter(routes)` ; une route = `path` + `component` (ou `loadComponent` / `loadChildren`) ; la première qui correspond l'emporte.\n- `:param` pour une valeur, `**` pour la 404, `redirectTo` avec `pathMatch: 'full'` depuis la racine.\n- `<router-outlet />` affiche la route ; un outlet par niveau de routes enfants.\n- `routerLink` (absolu avec `/`, relatif sans), `routerLinkActive` + `ariaCurrentWhenActive`.\n- `router.navigate([...], { relativeTo, queryParams })` et `navigateByUrl`.\n- Paramètres : `withComponentInputBinding()` + `input()` ; éviter `snapshot` pour une valeur qui change.\n- Guards : `CanActivateFn`, `CanActivateChildFn`, `CanDeactivateFn`, `CanMatchFn` ; jamais la seule sécurité.\n- Resolvers : données avant l'affichage, au prix d'une attente.\n- Un seul événement de fin par navigation : `NavigationEnd`, `Cancel`, `Error` ou `Skipped`.",
+      "competencyCodes": ["DEV-ANGULAR-ROUTING", "DEV-ANGULAR-SIGNALS"]
+    }
+  ]
+}

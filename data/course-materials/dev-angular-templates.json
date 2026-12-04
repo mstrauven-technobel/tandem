@@ -1,0 +1,249 @@
+{
+  "id": "dev-angular-templates",
+  "title": "Les templates Angular",
+  "trainingCode": "DEV",
+  "module": "Angular",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-ANGULAR-TEMPLATES"],
+  "prerequisiteCompetencies": ["DEV-ANGULAR-COMPONENTS", "DEV-ANGULAR-SIGNALS"],
+  "objectives": [
+    "Lier du texte, des propriétés, des attributs, des classes, des styles et des événements",
+    "Utiliser @if, @for avec un track adapté et @switch exhaustif",
+    "Formater des valeurs avec les pipes intégrés et écrire un pipe pur",
+    "Utiliser ng-template, ng-container, @let et les variables de référence",
+    "Différer une partie de la page avec @defer et ses déclencheurs"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-templates",
+      "kind": "INTRODUCTION",
+      "title": "Le rôle du template",
+      "content": "Le **template** est la partie HTML d'un composant. Angular y ajoute sa propre syntaxe pour afficher des valeurs, réagir aux événements, répéter ou masquer des éléments.\n\nCe support suit le chapitre « Templates » de la documentation officielle (angular.dev, Angular 22) :\n- les liaisons : texte, propriétés, attributs, classes, styles, événements, liaison bidirectionnelle ;\n- le flux de contrôle : `@if`, `@for`, `@switch` ;\n- les pipes, intégrés et personnalisés ;\n- `ng-template`, `ng-container` et les variables de template ;\n- le chargement différé avec `@defer` ;\n- ce qu'une expression de template peut et ne peut pas contenir.\n\nLa projection de contenu (`ng-content`) est traitée dans le chapitre Composants.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES", "DEV-ANGULAR-COMPONENTS"]
+    },
+    {
+      "id": "concept-template-basics",
+      "kind": "CONCEPT",
+      "title": "Un template n'est pas tout à fait du HTML",
+      "notion": "bases du template",
+      "content": "Un template s'écrit dans la propriété `template` ou dans un fichier `.html`. Quelques différences avec le HTML classique :\n\n- les commentaires `<!-- -->` ne sont pas rendus dans la page ;\n- un composant peut se fermer seul : `<app-avatar />` ;\n- les crochets `[ ]` et les parenthèses `( )` sur un attribut ont un sens particulier (liaisons) ;\n- le caractère `@` ouvre un bloc (`@if`, `@for`…). Pour l'afficher, on écrit `&#64;` ou `&commat;` ;\n- la balise `<script>` n'est pas acceptée ;\n- les espaces inutiles entre les éléments sont **supprimés à la compilation**, et les suites d'espaces dans un texte sont réduites à un seul. L'option `preserveWhitespaces: true` les garde, mais la documentation la déconseille (plus de nœuds, rendu plus lent). L'entité `&ngsp;` force un espace.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "concept-text-property-binding",
+      "kind": "CONCEPT",
+      "title": "Afficher une valeur et lier une propriété",
+      "notion": "liaison de propriété",
+      "content": "**Interpolation** : `{{ expression }}` affiche une valeur dans le texte. `null` et `undefined` s'affichent comme une chaîne vide.\n\n```html\n<h2>{{ training().label }}</h2>\n<img src=\"{{ photoUrl() }}\" alt=\"Photo de {{ name() }}\" />\n```\n\n**Liaison de propriété** : `[propriété]=\"expression\"` écrit dans une propriété du DOM ou dans l'input d'un composant.\n\n```html\n<button [disabled]=\"isSaving()\">Enregistrer</button>\n<app-training-card [label]=\"training().label\" />\n```\n\n**Liaison d'attribut** : certains attributs HTML n'ont pas de propriété DOM. On utilise `[attr.nom]`, qui appelle `setAttribute` ; la valeur `null` ou `undefined` **retire** l'attribut.\n\n```html\n<td [attr.colspan]=\"columns()\">…</td>\n<button [aria-label]=\"closeLabel()\">×</button>\n```\n\nUne interpolation dans un attribut (`alt=\"Photo de {{ name() }}\"`) est en fait une liaison de propriété.\n\nPour que l'affichage suive les changements, la valeur lue doit être un **signal** (ou un input).",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-class-style-binding",
+      "kind": "CONCEPT",
+      "title": "Lier des classes et des styles",
+      "notion": "liaison de classe et de style",
+      "content": "**Une classe** selon une condition :\n\n```html\n<li [class.is-full]=\"seatsLeft() === 0\">…</li>\n```\n\n**Plusieurs classes** avec `[class]`, qui accepte une chaîne (`'card highlighted'`), un tableau de chaînes ou un objet `{ nomDeClasse: condition }`.\n\n**Un style** avec son unité :\n\n```html\n<div [style.width.px]=\"barWidth()\"></div>\n<p [style.color]=\"hasError() ? 'red' : null\"></p>\n```\n\n`[style]` accepte aussi une chaîne ou un objet `{ propriété: valeur }`.\n\nRègle importante : pour `[class]` et `[style]`, Angular compare tableaux et objets **par référence**. Modifier l'objet existant ne change rien à l'écran : il faut en créer un nouveau.\n\nL'ordre des classes dans l'élément n'est pas garanti.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-event-binding",
+      "kind": "CONCEPT",
+      "title": "Écouter un événement",
+      "notion": "liaison d'événement",
+      "content": "`(événement)=\"instruction\"` exécute du code quand l'événement se produit. `$event` contient l'événement natif du navigateur.\n\n```html\n<button (click)=\"save()\">Enregistrer</button>\n<input (input)=\"query.set($any($event.target).value)\" />\n```\n\n**Filtrer une touche** : on ajoute la touche et ses modificateurs (`alt`, `control`, `meta`, `shift`) au nom de l'événement.\n\n```html\n<input (keyup.enter)=\"search()\" (keydown.shift.enter)=\"newLine()\" />\n```\n\n`keyup.enter` se base sur la valeur de la touche, qui dépend de la disposition du clavier ; `keydown.code.KeyA` se base sur la touche physique.\n\nPour empêcher le comportement par défaut (envoi d'un formulaire, suivi d'un lien), la documentation recommande d'appeler `$event.preventDefault()` explicitement.\n\nÉcouter `window` ou `document` se fait sur l'élément hôte, avec `host` (chapitre Composants).",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "concept-two-way-binding",
+      "kind": "CONCEPT",
+      "title": "La liaison bidirectionnelle",
+      "notion": "liaison bidirectionnelle",
+      "content": "`[(cible)]=\"valeur\"` combine une liaison de propriété et un événement : la valeur descend vers l'élément, et chaque modification remonte. La documentation l'appelle « banane dans une boîte ».\n\n**Sur un champ de formulaire natif**, avec `ngModel` (importer `FormsModule` depuis `@angular/forms`) :\n\n```ts\n@Component({\n  selector: 'app-search',\n  imports: [FormsModule],\n  template: `<input [(ngModel)]=\"query\" /> <p>Recherche : {{ query() }}</p>`,\n})\nexport class Search {\n  protected readonly query = signal('');\n}\n```\n\n**Sur un composant**, l'enfant déclare un `model()` et le parent écrit `[(nom)]` :\n\n```html\n<app-quantity [(value)]=\"quantity\" />\n```\n\nDans les deux cas, lier un signal modifiable garde le parent à jour. Les formulaires complets sont traités dans le chapitre Formulaires.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-if-block",
+      "kind": "CONCEPT",
+      "title": "Afficher selon une condition : @if",
+      "notion": "@if",
+      "content": "```html\n@if (user(); as u) {\n  <p>Bonjour {{ u.firstName }}</p>\n} @else if (isLoading()) {\n  <p>Chargement…</p>\n} @else {\n  <a routerLink=\"/login\">Se connecter</a>\n}\n```\n\n- `@if` affiche son bloc si la condition est vraie ; les éléments du bloc sont **créés et détruits** à chaque changement, pas simplement cachés.\n- `@else if` et `@else` sont facultatifs.\n- `; as u` donne un nom au résultat de la condition. Pratique pour lire une seule fois un signal et profiter du type non nul dans le bloc.\n\nPour seulement cacher un élément sans le détruire, on lie un style ou une classe (`[class.hidden]`).",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "concept-for-block",
+      "kind": "CONCEPT",
+      "title": "Répéter des éléments : @for",
+      "notion": "@for",
+      "content": "```html\n<ul>\n  @for (t of trainings(); track t.code; let i = $index) {\n    <li [class.odd]=\"$odd\">{{ i + 1 }}. {{ t.label }}</li>\n  } @empty {\n    <li>Aucune formation.</li>\n  }\n</ul>\n```\n\n- `track` est **obligatoire** : il dit à Angular comment reconnaître un élément d'une mise à jour à l'autre, pour réutiliser son DOM au lieu de le recréer. On choisit un identifiant unique (`t.code`, `t.id`) ; `$index` convient à une liste qui ne change pas ; l'élément lui-même (`track t`) est le dernier recours, nettement plus lent.\n- Variables disponibles : `$index`, `$count`, `$first`, `$last`, `$even`, `$odd`. On peut les renommer : `let i = $index, isLast = $last`.\n- `@empty` (facultatif) s'affiche quand la liste est vide.\n- `@for` accepte tout objet itérable. Il n'y a ni `break` ni `continue` : on filtre la liste avant, dans un `computed`.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-switch-block",
+      "kind": "CONCEPT",
+      "title": "Choisir parmi plusieurs cas : @switch",
+      "notion": "@switch",
+      "content": "```html\n@switch (status) {\n  @case ('draft') { <span>Brouillon</span> }\n  @case ('sent') { <span>Envoyé</span> }\n  @case ('validated') @case ('archived') { <span>Terminé</span> }\n  @default { <span>Inconnu</span> }\n}\n```\n\n- La comparaison utilise `===`.\n- Il n'y a **pas de passage au cas suivant** (pas de `break` à écrire). Plusieurs `@case` peuvent partager un même bloc.\n- Sans correspondance ni `@default`, rien n'est affiché.\n\n**Vérification exhaustive** : `@default never;` demande au compilateur de vérifier que tous les cas d'un type union sont traités. Si on ajoute une valeur au type sans l'ajouter au template, la compilation échoue.\n\nCette vérification ne fonctionne que sur une variable, pas sur un appel comme `status()`. On passe par `@let` :\n\n```html\n@let s = status();\n@switch (s) {\n  @case ('draft') { … }\n  @case ('sent') { … }\n  @default never;\n}\n```",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-builtin-pipes",
+      "kind": "CONCEPT",
+      "title": "Formater avec les pipes",
+      "notion": "pipe",
+      "content": "Un **pipe** transforme une valeur pour l'affichage, sans la modifier :\n\n```html\n<p>{{ startDate() | date: 'dd/MM/yyyy' }}</p>\n<p>{{ price() | currency: 'EUR' }}</p>\n<p>{{ label() | uppercase | slice: 0 : 20 }}</p>\n```\n\n- Les arguments suivent le nom, séparés par `:`.\n- On peut enchaîner les pipes : ils s'appliquent de gauche à droite.\n- Le pipe est prioritaire sur le ternaire, mais pas sur `+`, `&&`, `??`… En cas de doute, mettre des parenthèses.\n\nPipes fournis par `@angular/common`, à importer dans `imports` : `DatePipe`, `CurrencyPipe`, `DecimalPipe`, `PercentPipe`, `UpperCasePipe`, `LowerCasePipe`, `TitleCasePipe`, `SlicePipe`, `KeyValuePipe`, `AsyncPipe`, `I18nPluralPipe`, `I18nSelectPipe`, et `JsonPipe` pour le débogage seulement.\n\nDans le code TypeScript, on n'injecte pas un pipe : on utilise les fonctions équivalentes `formatDate`, `formatCurrency`, `formatNumber`, `formatPercent`.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "concept-custom-pipe",
+      "kind": "CONCEPT",
+      "title": "Écrire son propre pipe",
+      "notion": "pipe personnalisé",
+      "content": "```ts\nimport { Pipe, PipeTransform } from '@angular/core';\n\n@Pipe({ name: 'duration' })\nexport class DurationPipe implements PipeTransform {\n  transform(minutes: number): string {\n    const hours = Math.floor(minutes / 60);\n    const rest = minutes % 60;\n    return rest === 0 ? `${hours} h` : `${hours} h ${rest}`;\n  }\n}\n```\n\n```html\n<p>{{ 90 | duration }}</p> <!-- 1 h 30 -->\n```\n\n- Le nom du pipe est en camelCase, sans tiret ; la classe se termine par `Pipe`.\n- `transform` reçoit la valeur, puis les arguments éventuels.\n\nUn pipe est **pur** par défaut : Angular ne le recalcule que si la valeur reçue change de référence. C'est rapide, mais une modification à l'intérieur d'un tableau ou d'un objet n'est pas vue.\n\n`pure: false` le rend impur : il est recalculé à chaque vérification. La documentation met en garde contre son coût et conseille de le nommer avec `Impure`.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "concept-ng-template",
+      "kind": "CONCEPT",
+      "title": "Déclarer un fragment : ng-template",
+      "notion": "ng-template",
+      "content": "`<ng-template>` déclare un morceau de template qui **n'est pas affiché** tant qu'on ne le demande pas.\n\n```html\n<ng-template #emptyState let-label=\"label\">\n  <p>Aucun(e) {{ label }} pour le moment.</p>\n</ng-template>\n\n@if (trainings().length === 0) {\n  <ng-container *ngTemplateOutlet=\"emptyState; context: { label: 'formation' }\" />\n}\n```\n\n- `#emptyState` donne un nom au fragment (une `TemplateRef`).\n- `NgTemplateOutlet` (`@angular/common`) affiche le fragment à cet endroit. La documentation conseille de le placer sur un `ng-container`.\n- `context` transmet des valeurs ; `let-label=\"label\"` les récupère dans le fragment.\n- Les liaisons du fragment sont évaluées dans le composant **qui le déclare**.\n\nCôté code, on récupère un fragment avec `viewChild<TemplateRef<unknown>>('emptyState')` et on l'affiche avec `ViewContainerRef.createEmbeddedView(template, contexte)`.\n\nC'est la solution pour qu'un composant affiche un contenu du parent **quand il le décide**.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "concept-ng-container",
+      "kind": "CONCEPT",
+      "title": "Regrouper sans élément : ng-container",
+      "notion": "ng-container",
+      "content": "`<ng-container>` regroupe des éléments ou porte une directive **sans ajouter d'élément au DOM**.\n\n```html\n<ng-container *ngTemplateOutlet=\"row; context: { $implicit: t }\" />\n<ng-container *ngComponentOutlet=\"widget()\" />\n```\n\nUsages prévus par la documentation :\n- porter `ngTemplateOutlet` ou `ngComponentOutlet` ;\n- porter une directive structurelle ;\n- porter une directive qui fournit une valeur à ses descendants.\n\nCe qui ne fonctionne **pas** sur un `ng-container`, puisqu'il n'y a pas d'élément :\n- les classes et les styles, statiques ou liés ;\n- les écouteurs d'événements du DOM ;\n- les attributs statiques ; une liaison d'attribut `[attr.x]` provoque une erreur.\n\nLes liaisons de propriété ne fonctionnent que pour les inputs d'une directive.\n\nAvec `@if` et `@for`, on n'a plus besoin de `ng-container` pour grouper : le bloc lui-même ne crée aucun élément.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "concept-template-variables",
+      "kind": "CONCEPT",
+      "title": "Les variables de template : @let et #ref",
+      "notion": "variables de template",
+      "content": "**`@let`** déclare une variable calculée dans le template :\n\n```html\n@let user = currentUser();\n@let fullName = user.firstName + ' ' + user.lastName;\n<h2>{{ fullName }}</h2>\n```\n\n- une seule variable par `@let`, terminé par `;` ;\n- en **lecture seule** : on ne peut pas l'affecter dans un événement ;\n- recalculée automatiquement, comme une liaison ;\n- utilisable seulement après sa déclaration, dans la vue et ses blocs enfants.\n\n**`#ref`** nomme un élément, un composant ou un `ng-template` :\n\n```html\n<input #search />\n<button (click)=\"find(search.value)\">Chercher</button>\n\n<app-player #player />\n<button (click)=\"player.play()\">Lecture</button>\n```\n\nPour référencer une directive, elle doit déclarer `exportAs` : `<form #f=\"ngForm\">`.\n\nUn bloc enfant peut lire les variables du parent ; l'inverse est à éviter. On ne déclare jamais deux fois le même nom.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "concept-defer-blocks",
+      "kind": "CONCEPT",
+      "title": "Charger plus tard : @defer",
+      "notion": "@defer",
+      "content": "`@defer` place les composants, directives et pipes de son bloc dans un **fichier JavaScript séparé**, chargé seulement quand c'est utile. La page initiale est plus légère.\n\n```html\n@defer {\n  <app-comments [trainingId]=\"id()\" />\n} @placeholder (minimum 300ms) {\n  <p>Commentaires</p>\n} @loading (after 100ms; minimum 500ms) {\n  <p>Chargement des commentaires…</p>\n} @error {\n  <p>Impossible de charger les commentaires.</p>\n}\n```\n\n| Bloc | Affiché | Option |\n|---|---|---|\n| `@placeholder` | avant le déclenchement | `minimum` : durée d'affichage minimale |\n| `@loading` | pendant le chargement | `after` : délai avant affichage ; `minimum` |\n| `@error` | si le chargement échoue | — |\n\nTous sont facultatifs. Leur propre contenu est chargé immédiatement.\n\nPour être différé, un composant doit être **autonome** et ne pas être utilisé ailleurs dans le même fichier, ni par une requête `viewChild`.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "concept-defer-triggers",
+      "kind": "CONCEPT",
+      "title": "Déclencher un @defer",
+      "notion": "déclencheurs de @defer",
+      "content": "Sans précision, le bloc se charge quand le navigateur est inactif (`on idle`). Les déclencheurs :\n\n| Déclencheur | Charge quand |\n|---|---|\n| `on idle` | le navigateur n'a plus rien à faire (défaut) |\n| `on viewport` | le placeholder entre dans l'écran |\n| `on interaction` | clic ou touche sur le placeholder |\n| `on hover` | survol ou focus du placeholder |\n| `on immediate` | tout de suite après le rendu |\n| `on timer(2s)` | après un délai |\n| `when condition` | la condition devient vraie (une seule fois) |\n\nOn en combine plusieurs avec `;` : le premier qui survient l'emporte. `viewport`, `interaction` et `hover` peuvent viser un autre élément : `on viewport(footer)`.\n\n**Préchargement** : `prefetch` télécharge le code plus tôt, sans l'afficher.\n\n```html\n@defer (on interaction; prefetch on idle) { <app-editor /> }\n```\n\nCôté serveur (SSR), seul le placeholder est rendu ; les déclencheurs s'activent dans le navigateur.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "concept-expression-syntax",
+      "kind": "CONCEPT",
+      "title": "Ce qu'une expression peut contenir",
+      "notion": "syntaxe des expressions",
+      "content": "Une expression de template ressemble à du JavaScript, avec des limites.\n\n**Accepté** : littéraux (chaînes, nombres, tableaux, objets, gabarits `` `…` ``), opérateurs arithmétiques et de comparaison, `&&`, `||`, `!`, `??`, ternaire, `typeof`, `in`, `instanceof`, décomposition `...`, fonctions fléchées d'une expression.\n\n**Spécifique à Angular** : le pipe `|`, et `?.`. Depuis Angular 22, `?.` renvoie `undefined`, comme en JavaScript (et non plus `null`).\n\n**Refusé** : `new`, les déclarations (`let`, `const`, `function`), la déstructuration, l'opérateur virgule, les opérateurs binaires bit à bit.\n\n**Globales** : seules `undefined` et `$any` existent. `Math`, `Number`, `parseInt` ou `Date` **ne sont pas accessibles** : on passe par une propriété du composant, un `computed` ou un pipe.\n\nLes affectations (`=`, `++`, `??=`) ne sont permises que dans un écouteur d'événement : `(click)=\"count = count + 1\"`.\n\nLes noms sont lus sur le composant (`this` implicite). Une variable de template du même nom masque la propriété ; `this.nom` permet de lever l'ambiguïté.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "pitfall-track-by-object",
+      "kind": "PITFALL",
+      "title": "track sur l'objet entier",
+      "content": "```html\n@for (t of trainings(); track t) { <app-training-card [training]=\"t\" /> }\n```\n\nQuand la liste est rechargée depuis l'API, chaque formation est un **nouvel objet**, même si rien n'a changé. Avec `track t`, Angular ne reconnaît plus aucun élément : il détruit et recrée toutes les cartes. Résultat : clignotement, perte du focus et de la position de défilement, lenteur sur une longue liste.\n\nCorrection : suivre un identifiant stable.\n\n```html\n@for (t of trainings(); track t.code) { … }\n```\n\n`track $index` ne convient qu'à une liste fixe : si on insère un élément en tête, tous les indices changent.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "pitfall-method-call-in-template",
+      "kind": "PITFALL",
+      "title": "Appeler une méthode coûteuse dans le template",
+      "content": "```html\n<p>Total : {{ computeTotal() }}</p>\n```\n\n```ts\ncomputeTotal() {\n  return this.lines.reduce((sum, l) => sum + l.price * l.quantity, 0);\n}\n```\n\nUne méthode ordinaire est rappelée **à chaque vérification** du composant, même si rien n'a changé. Sur une longue liste ou dans un `@for`, l'application ralentit.\n\nCorrections :\n- une valeur dérivée → un `computed`, recalculé seulement quand ses dépendances changent : `total = computed(() => …)` puis `{{ total() }}` ;\n- une mise en forme réutilisable → un pipe pur.\n\nLire un signal (`{{ total() }}`) n'a pas ce problème : c'est une simple lecture de valeur mise en cache.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "pitfall-defer-loaded-eagerly",
+      "kind": "PITFALL",
+      "title": "Un @defer qui ne diffère rien",
+      "content": "Le bloc `@defer` est bien écrit, mais le composant arrive quand même dans le fichier principal. Causes fréquentes :\n- le même composant est aussi utilisé **hors** du bloc dans le même template ;\n- une requête `viewChild(Comments)` le référence dans la classe ;\n- il est importé via un fichier « baril » (`index.ts` qui réexporte tout le dossier) au lieu de son propre fichier ;\n- il n'est pas autonome (déclaré dans un NgModule).\n\nAutre déception : en développement, le rechargement à chaud (HMR) télécharge tous les blocs d'avance. Pour observer les déclencheurs, lancer `ng serve --no-hmr`.\n\nEnfin, ne pas différer ce qui est visible au premier affichage : le contenu « saute » quand il arrive.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "pitfall-ng-container-class",
+      "kind": "PITFALL",
+      "title": "Mettre une classe sur ng-container",
+      "content": "```html\n<ng-container class=\"highlight\" (click)=\"select()\">\n  <span>{{ t.label }}</span>\n</ng-container>\n```\n\nRien ne se passe : `ng-container` ne crée aucun élément, donc il n'y a ni classe à appliquer ni élément à écouter. Angular ignore la classe et l'écouteur sans prévenir.\n\nCorrection : utiliser un vrai élément (`<span>`, `<div>`) dès qu'on a besoin d'un style, d'une classe ou d'un événement. `ng-container` sert uniquement à grouper ou à porter une directive.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "ex-training-list-template",
+      "kind": "EXERCISE",
+      "title": "Liste des formations",
+      "number": "Ex. NG3.1",
+      "difficulty": 1,
+      "durationMin": 20,
+      "content": "Le composant possède un signal `trainings` de type `{ code: string; label: string; seatsLeft: number }[]`.\n\nÉcrire le template qui :\n1. affiche une liste numérotée à partir de 1 ;\n2. ajoute la classe `is-full` aux formations sans place libre, et le texte « Complet » ;\n3. affiche « Aucune formation disponible. » si la liste est vide.",
+      "solution": "```html\n<ul>\n  @for (t of trainings(); track t.code; let i = $index) {\n    <li [class.is-full]=\"t.seatsLeft === 0\">\n      {{ i + 1 }}. {{ t.label }}\n      @if (t.seatsLeft === 0) {\n        <strong>Complet</strong>\n      }\n    </li>\n  } @empty {\n    <li>Aucune formation disponible.</li>\n  }\n</ul>\n```\n\nPoints d'attention : `track t.code` plutôt que `track t` ; `$index` commence à 0, d'où `i + 1`.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "ex-status-switch",
+      "kind": "EXERCISE",
+      "title": "Statut exhaustif",
+      "number": "Ex. NG3.2",
+      "difficulty": 2,
+      "durationMin": 25,
+      "content": "Une demande d'inscription a un statut de type `'draft' | 'sent' | 'accepted' | 'refused'`, exposé par un signal `status`.\n\n1. Afficher un badge différent pour chaque statut avec `@switch`.\n2. Faire en sorte que la compilation **échoue** si un nouveau statut est ajouté au type sans être traité.\n3. Ajouter `'cancelled'` au type et constater l'erreur.",
+      "solution": "```html\n@let s = status();\n@switch (s) {\n  @case ('draft') { <span class=\"badge\">Brouillon</span> }\n  @case ('sent') { <span class=\"badge info\">Envoyée</span> }\n  @case ('accepted') { <span class=\"badge ok\">Acceptée</span> }\n  @case ('refused') { <span class=\"badge ko\">Refusée</span> }\n  @default never;\n}\n```\n\n`@default never;` exige que tous les cas soient couverts. Il ne fonctionne pas sur `status()` directement : il faut passer par une variable, d'où `@let`.\n\nAprès l'ajout de `'cancelled'`, le compilateur signale que ce cas n'est pas traité ; on ajoute un `@case ('cancelled')`.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "ex-duration-pipe",
+      "kind": "EXERCISE",
+      "title": "Un pipe de durée",
+      "number": "Ex. NG3.3",
+      "difficulty": 2,
+      "durationMin": 25,
+      "content": "Écrire un pipe `duration` qui transforme un nombre de minutes en texte :\n- `45` → `45 min` ;\n- `60` → `1 h` ;\n- `135` → `2 h 15`.\n\nAjouter un argument facultatif `long` qui écrit `2 heures 15 minutes`.\n\nL'utiliser dans un template et expliquer pourquoi il est pur.",
+      "solution": "```ts\n@Pipe({ name: 'duration' })\nexport class DurationPipe implements PipeTransform {\n  transform(minutes: number, format: 'short' | 'long' = 'short'): string {\n    const h = Math.floor(minutes / 60);\n    const m = minutes % 60;\n    if (format === 'long') {\n      const hours = h > 0 ? `${h} heure${h > 1 ? 's' : ''}` : '';\n      const mins = m > 0 ? `${m} minute${m > 1 ? 's' : ''}` : '';\n      return [hours, mins].filter(Boolean).join(' ');\n    }\n    if (h === 0) return `${m} min`;\n    return m === 0 ? `${h} h` : `${h} h ${m}`;\n  }\n}\n```\n\n```html\n{{ block.durationMin | duration }} – {{ block.durationMin | duration: 'long' }}\n```\n\nIl est pur : même nombre, même texte, sans effet de bord. Angular ne le recalcule que si le nombre change.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "ex-defer-comments",
+      "kind": "EXERCISE",
+      "title": "Différer une section lourde",
+      "number": "Ex. NG3.4",
+      "difficulty": 3,
+      "durationMin": 35,
+      "content": "La page d'une formation affiche en bas une section `<app-reviews>` (avis des anciens apprenants) qui embarque une grosse bibliothèque de graphiques.\n\n1. Ne charger cette section que lorsqu'elle approche de l'écran.\n2. Précharger son code quand le navigateur est inactif.\n3. Afficher un titre en attendant, « Chargement… » seulement si le chargement dépasse 150 ms, et un message en cas d'échec.\n4. Vérifier dans l'onglet Réseau du navigateur qu'un fichier séparé est téléchargé.",
+      "solution": "```html\n@defer (on viewport; prefetch on idle) {\n  <app-reviews [trainingCode]=\"code()\" />\n} @placeholder {\n  <h2>Avis des apprenants</h2>\n} @loading (after 150ms; minimum 500ms) {\n  <p>Chargement…</p>\n} @error {\n  <p>Les avis ne sont pas disponibles.</p>\n}\n```\n\n- `on viewport` observe le placeholder : il doit contenir **un seul** élément racine (ici le `<h2>`).\n- `minimum 500ms` évite un clignotement si le chargement est juste au-dessus de 150 ms.\n- Pour l'étape 4 : lancer `ng serve --no-hmr`, sinon tout est téléchargé d'avance ; vérifier aussi que `Reviews` n'est importé que dans ce composant, sans fichier baril.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "convention-template-logic",
+      "kind": "CONVENTION",
+      "title": "Garder des templates simples",
+      "content": "- Flux de contrôle avec les blocs `@if`, `@for`, `@switch` ; pas de `*ngIf` ni de `*ngFor` dans le nouveau code.\n- `track` sur un identifiant métier (`code`, `id`), jamais sur l'objet entier.\n- Une expression de template tient sur une ligne. Au-delà, ou dès qu'il y a un calcul, on crée un `computed` dans la classe.\n- Pas d'appel de méthode ordinaire pour afficher une valeur ; seuls les signaux et les pipes sont appelés dans l'affichage.\n- `@let` sert à éviter de répéter une lecture, pas à déplacer de la logique dans le template.\n- Dates et montants passent par un pipe (`date`, `currency`), jamais par une chaîne construite à la main.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES", "DEV-ANGULAR-SIGNALS"]
+    },
+    {
+      "id": "convention-template-structure",
+      "kind": "CONVENTION",
+      "title": "Organiser un template",
+      "content": "- Fichier `.html` séparé dès que le template dépasse 10 lignes.\n- Un fragment répété dans plusieurs pages devient un composant ; un fragment répété dans le même template devient un `ng-template`.\n- `ng-container` uniquement pour porter une directive, jamais pour un style ou un événement.\n- Chaque `@defer` a un `@placeholder` de la taille du contenu final, pour éviter que la page saute.\n- Les pipes personnalisés vivent dans un dossier `pipes/`, un par fichier, nommé comme le génère le CLI : `duration-pipe.ts`.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES"]
+    },
+    {
+      "id": "summary-templates",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- `{{ }}` affiche, `[prop]` lie une propriété ou un input, `[attr.x]` un attribut, `(event)` écoute, `[( )]` fait les deux.\n- `[class.x]`, `[style.x.px]` ; objets et tableaux comparés par référence.\n- `@if` / `@else`, `@for` avec `track` obligatoire et `@empty`, `@switch` sans passage au cas suivant, `@default never;` pour l'exhaustivité.\n- Pipes : purs par défaut, enchaînables, avec arguments après `:`.\n- `ng-template` déclare sans afficher, `ngTemplateOutlet` affiche ; `ng-container` groupe sans élément.\n- `@let` en lecture seule, `#ref` pour nommer un élément.\n- `@defer` + `@placeholder` / `@loading` / `@error`, déclenché par `idle`, `viewport`, `interaction`…, avec `prefetch`.\n- Pas de `new`, de `Math` ni de déclaration dans une expression : on calcule dans la classe.",
+      "competencyCodes": ["DEV-ANGULAR-TEMPLATES", "DEV-ANGULAR-SIGNALS"]
+    }
+  ]
+}

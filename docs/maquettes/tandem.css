@@ -281,3 +281,19 @@ p { margin: 0; line-height: 1.45; }
 .badge-version { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: var(--surface-container-high); color: var(--on-surface-variant); }
 .kbd { font-family: ui-monospace, monospace; font-size: 13px; background: var(--surface-container); padding: 1px 6px; border-radius: 4px; }
 .accent-bar { height: 4px; width: 56px; background: var(--tb-orange); border-radius: 2px; margin-top: 10px; }
+
+/* ---------- Règle d'affichage des choix ----------
+   6 options au plus : chips (mat-chip-listbox) ou bascules (mat-button-toggle-group).
+   Plus de 6 options : liste déroulante (mat-select), avec cases à cocher si le choix est multiple. */
+.choice { display: flex; flex-direction: column; gap: 6px; }
+.choice-label { font-size: 13px; color: var(--on-surface-variant); }
+.choice-label.invalid { color: var(--error); }
+.chip.add { border-style: dashed; color: var(--primary); }
+.select-panel {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; background: var(--surface);
+  border-radius: var(--radius-s); box-shadow: 0 4px 16px rgba(12, 60, 86, .22); padding: 6px 0; max-height: 300px; overflow: hidden;
+}
+.select-panel .option { height: 44px; padding: 0 16px; display: flex; align-items: center; gap: 12px; font-size: 15px; }
+.select-panel .option.active { background: var(--surface-container-high); }
+.select-panel .option .muted { margin-left: auto; font-size: 13px; }
+.status-chip { height: 26px; font-size: 13px; }

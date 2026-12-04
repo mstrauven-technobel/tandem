@@ -4,6 +4,7 @@
 - **Statut :** accepté ; à mettre à jour au fil des incréments (colonne « État »).
 - **Sources :** [récapitulatif](recap-copilote-pedagogique.md) (cas d'application CA1 à CA14, CA26, CA29 à CA31), [ADR](adr/README.md).
 - **Révision :** 2026-12-04, nouvelles générations (capsule, exercices, fiche méthode autonome), import des PDF, validation du formateur avant l'export, questionnaire apprenant en V1 ([ADR-0005](adr/0005-ingestion-documents-pdf.md), [ADR-0006](adr/0006-parcours-generation.md)). Les numéros existants ne changent pas : les nouveaux incréments ont un suffixe ou un numéro à la suite.
+- **Révision :** 2026-12-04, après relecture du code existant : n° 4c (schémas Zod des générations), n° 5c précisé (deux tables de sources, retrait logique), n° 9d (garde-fous dans l'indexeur), `packages/untrusted-content` au n° 9c ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04), [ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-04)).
 
 ## Principes
 
@@ -41,9 +42,10 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 | 3 | Schémas Zod du support et de la fiche méthode (`packages/schemas`) | CA6 | Un support d'exemple est validé, un support invalide est rejeté | Fait |
 | 4a | Schéma Zod de la sortie du plan et des paramètres ; le domaine `LessonPlan` importe ses types de `@tandem/schemas` | CA2 | Les tests du domaine passent sans modification | Fait |
 | 4b | Schémas Zod : profil de groupe, persona, profil formateur | CA4, CA13 | Seuil des minorités et valeurs fermées testés | Fait |
+| 4c | Schémas Zod des générations : `GenerationKind` à 4 valeurs (`METHOD` → `TEACHING_METHOD`), `GenerationStatus`, `ViolationLocation`, erreurs restantes `{ rule, location }`, `ReviewNote` ; `LessonPlanProposal.content` → `days` ; dans `apps/api`, `LessonPlanViolation` → `GenerationViolation` avec `location` structurée et message jamais stocké ([ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-04)) | CA3, CA5 | Les tests du domaine passent avec `location` ; une position avec du texte ou un entier inférieur à 1 est refusée par Zod | À faire |
 | 5a | Prisma 7 + SQLite : référentiel, formateurs, méthodes, groupes ; première migration | CA12 | Les migrations s'appliquent sur une base temporaire ; clés étrangères vérifiées | Fait |
 | 5b | Prisma : supports, versions de supports, plans et leurs sources ; migration | CA7, CA9 | Une nouvelle version de support ne remplace pas l'ancienne ; un plan cite ses versions | Fait |
-| 5c | Prisma : `lesson_plans` → `generations` (`GenerationKind` à 4 valeurs, `METHOD` → `TEACHING_METHOD`, statut, avis du juge, `validated_at`), `generation_sources` (support **ou** document importé), `reference_documents` ; migration qui reprend les `CHECK` et le trigger, plus le trigger « génération validée figée » ([ADR-0005](adr/0005-ingestion-documents-pdf.md), [ADR-0006](adr/0006-parcours-generation.md)) | CA5, CA29 | Les contraintes et triggers sont testés ; une génération `APPROVED` refuse toute modification | À faire |
+| 5c | Prisma : `lesson_plans` → `generations` (`GenerationKind` à 4 valeurs, `METHOD` → `TEACHING_METHOD`, statut, avis du juge, `validated_at`, `CHECK` « clé de cache vide si rejetée »), `lesson_plan_sources` → `generation_material_sources`, nouvelle table `generation_document_sources` (document, page), `reference_documents` (avec `deleted_at`) ; migration qui reprend les `CHECK` et le trigger de purge, plus le trigger « génération validée figée » limité au contenu ([ADR-0005](adr/0005-ingestion-documents-pdf.md), [ADR-0006](adr/0006-parcours-generation.md), révisions du 2026-12-04) | CA5, CA29 | Les contraintes et triggers sont testés ; une génération `APPROVED` refuse toute modification de son contenu mais accepte la purge de son groupe et sa suppression ; une génération rejetée sans clé vidée est refusée ; une source citée ne peut pas être supprimée | À faire |
 | 6 | Jeu de données minimal **écrit à la main** : 2 supports, 5 fiches méthode, 3 personas, 2 formateurs ; amorçage de la base (seed) | — | Toutes les données passent la validation Zod et l'amorçage les charge | Fait |
 
 ## Lot 2 — RAG
@@ -52,9 +54,10 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 |---|---|---|---|---|
 | 7 | Embeddings locaux (Transformers.js, multilingual-e5-small) sous Windows et Node 24 | — | Test de dimension et de similarité | Fait |
 | 8 | `compose.yaml` ChromaDB, port `VectorStore`, adaptateur et faux | — | Recherche réussie sur un index de test | Fait |
-| 9a | Indexation des supports : validation, contrôle des 512 tokens, découpage, embeddings, versions (SQLite et ChromaDB) ; commande `npm run index` | CA6, CA7 | Après modification, seule la version courante est trouvée | À relire |
-| 9b | Indexation et recherche des fiches méthode (collection `teaching_methods`) | — | Une fiche est retrouvée par son objectif et son public | À relire |
-| 9c | Import d'un PDF : port `DocumentExtractor` (unpdf), contrôles (signature, taille, pages, chiffrement, texte absent), caractères invisibles retirés, formules suspectes signalées, empreinte, découpage hors canevas sans troncature, collection `reference_documents` ; un PDF piégé dans les fixtures de test | CA29 | Un PDF piégé est indexé avec sa page signalée ; le même PDF n'est pas réindexé ; aucun morceau ne dépasse 512 tokens | À faire |
+| 9a | Indexation des supports : validation, contrôle des 512 tokens, découpage, embeddings, versions (SQLite et ChromaDB) ; commande `npm run index` | CA6, CA7 | Après modification, seule la version courante est trouvée | Fait |
+| 9b | Indexation et recherche des fiches méthode (collection `teaching_methods`) | — | Une fiche est retrouvée par son objectif et son public | Fait |
+| 9c | Import d'un PDF : package `packages/untrusted-content` (caractères invisibles retirés, formules suspectes repérées, encadrement `<document>`), port `DocumentExtractor` (unpdf) dans l'API, contrôles (signature, taille, pages, chiffrement, texte absent), empreinte, découpage hors canevas sans troncature dans `tools/indexer`, collection `reference_documents` ; un PDF piégé dans les fixtures de test | CA29 | Un PDF piégé est indexé avec sa page signalée ; le même PDF n'est pas réindexé ; aucun morceau ne dépasse 512 tokens | À faire |
+| 9d | Garde-fous dans l'indexeur des supports et des fiches : `removeInvisibleCharacters` sur chaque chaîne avant Zod, avertissement sur les formules suspectes, puis tokens et empreinte ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04)) | CA6 | Un support piégé (fixture de test) est indexé sans ses caractères invisibles, avec un avertissement ; les empreintes des supports de `data/` ne changent pas | À faire |
 | 10 | Jeu d'évaluation du RAG (environ 15 questions) et mesure du rappel | — | Score affiché ; proposer `/notion-doc` RAG | À faire |
 
 ## Lot 3 — Premier workflow et première démo
@@ -81,7 +84,7 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
-| 23 | Écran d'import d'un PDF (titre, formation, avertissement sur la licence, pages signalées) et suppression d'un document (SQLite et ChromaDB) | CA29 | Un PDF importé apparaît dans la liste ; sa suppression le retire de la recherche | À faire |
+| 23 | Écran d'import d'un PDF (titre, formation, avertissement sur la licence, pages signalées) et retrait logique d'un document (morceaux retirés de ChromaDB, puis `deleted_at`), avec la liste des générations qui le citent ; réimport qui réactive | CA29 | Un PDF importé apparaît dans la liste ; son retrait le sort de la recherche sans casser les générations qui le citent ; le réimporter le réactive | À faire |
 | 24 | Capsule sur le parcours commun : passages du PDF et des supports, public standard ou adapté, une source par section | CA30 | Une capsule sans profil est standard, avec profil adaptée ; chaque section cite une page | À faire |
 | 25 | Exercices par niveaux sur le parcours commun : niveaux 0 à 3 du référentiel selon le profil, bonus, corrigés « à vérifier » posés par le code | CA31 | Un niveau manquant est corrigé ; les corrigés passent à « vérifié » à la validation | À faire |
 
@@ -156,7 +159,8 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 | n° 12 | Les unions discriminées Zod deviennent `oneOf` en JSON Schema : vérifier que les sorties structurées d'Anthropic l'acceptent, sinon passer à `z.union` (les objets stricts gardent les blocs exclusifs) | Vérifié dans l'incrément |
 | n° 12 | Clé API Anthropic et plafond de dépense | Configuration (`.env`), [ADR-0001](adr/0001-choix-sdk-llm.md) |
 | n° 19 | Canal principal : hybride actuel (A) ou étendu (B) | ADR via `/adr` |
-| n° 5c | Renommer aussi dans `apps/api` : `LessonPlanViolation` → `GenerationViolation` (glossaire) ; le domaine `LessonPlan` garde son nom (c'est le contenu d'une génération de type plan) | Noté dans l'incrément |
+| n° 4c | Renommer aussi dans `apps/api` : `LessonPlanViolation` → `GenerationViolation` (glossaire) ; le domaine `LessonPlan` garde son nom (c'est le contenu d'une génération de type plan) | Noté dans l'incrément |
+| n° 9c et 9d | `packages/untrusted-content` : nouveau package sans dépendance, créé au n° 9c, réutilisé par l'indexeur (n° 9d) et le serveur MCP (n° 19 et 20, encadrement des résultats) | Décidé ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04)) |
 | n° 9c | unpdf : dépendance acceptée ([ADR-0005](adr/0005-ingestion-documents-pdf.md)), installée dans l'incrément ; vérifier la version du jour et le lockfile | Accord du dev (obtenu) |
 | n° 9c et 23 | Route d'import : taille limitée dès la réception, fichier en mémoire jamais écrit ni journalisé, accès limité aux formations du formateur | Tests dans l'incrément |
 | n° 13 | Extraits encadrés par `<document source="…">`, `<` et `>` échappés : remplace le délimiteur JSON prévu pour les supports (ligne « n° 13 et 15 (prompts) ») par une règle unique pour tout contenu non fiable (`.claude/rules/llm.md`) | Tests dans l'incrément |

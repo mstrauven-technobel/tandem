@@ -66,6 +66,16 @@ describe('seed data', () => {
     expect(() => loadSeedData(dir)).toThrow(/teaching-methods\.json is invalid/);
   });
 
+  it('removes the invisible characters of the teaching method cards, as the indexer does', () => {
+    const methods = JSON.parse(readFileSync(join(dataDir, 'teaching-methods.json'), 'utf8')) as {
+      name: string;
+    }[];
+    methods[0]!.name = `${methods[0]!.name}\u200B\u{E0041}`;
+    const dir = dataWith('teaching-methods.json', JSON.stringify(methods));
+
+    expect(loadSeedData(dir).teachingMethods).toEqual(loadSeedData(dataDir).teachingMethods);
+  });
+
   it('names the file that is not valid JSON', () => {
     const dir = dataWith('trainings.json', '[{ "code": "DEV", ');
 

@@ -14,6 +14,7 @@ import {
   loadTeachingMethods,
   TEACHING_METHODS_FILE,
 } from './load-data.js';
+import { courseMaterialWarnings, teachingMethodWarnings } from './suspicious-phrase-warnings.js';
 
 // The same database as the other scripts, which run from packages/db (`file:./dev.db` there).
 // A relative DATABASE_URL would be read from tools/indexer, not packages/db: give an absolute path.
@@ -21,8 +22,16 @@ const url =
   process.env.DATABASE_URL ??
   `file:${join(import.meta.dirname, '..', '..', '..', 'packages', 'db', 'dev.db')}`;
 
+// Invisible characters removed, then Zod (load-data.ts); then the warnings, the tokens and the
+// fingerprint, in the order of ADR-0005.
 const materials = loadCourseMaterials(COURSE_MATERIALS_DIR);
 const methods = loadTeachingMethods(TEACHING_METHODS_FILE);
+for (const message of [
+  ...materials.flatMap(courseMaterialWarnings),
+  ...teachingMethodWarnings(methods),
+]) {
+  console.warn(`Warning: ${message}`);
+}
 const embedder = await createLocalEmbedder();
 const countPassageTokens = (text: string): number => embedder.countPassageTokens(text);
 

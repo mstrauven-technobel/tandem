@@ -18,6 +18,7 @@
     "@tandem/db": "*",
     "@tandem/embeddings": "*",
     "@tandem/schemas": "*",
+    "@tandem/untrusted-content": "*",
     "@tandem/vector-store": "*",
     "zod": "^4.6.7"
   },

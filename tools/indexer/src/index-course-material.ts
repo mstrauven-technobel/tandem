@@ -5,6 +5,7 @@ import type { PrismaClient } from '@tandem/db';
 import { MAX_TOKENS } from '@tandem/embeddings';
 import type { CourseMaterial, CourseMaterialSection } from '@tandem/schemas';
 import { textToEmbed, type IndexedSection, type VectorStore } from '@tandem/vector-store';
+import { checkNoInvisibleCharacters } from './check-cleaned.js';
 
 export interface CourseMaterialIndexerDependencies {
   prisma: PrismaClient;
@@ -123,6 +124,7 @@ export async function indexCourseMaterial(
   material: CourseMaterial,
   { prisma, vectorStore, countPassageTokens }: CourseMaterialIndexerDependencies,
 ): Promise<IndexOutcome> {
+  checkNoInvisibleCharacters(material, material.id);
   checkCourseMaterialTokens(material, countPassageTokens);
   await checkReferences(material, prisma);
 

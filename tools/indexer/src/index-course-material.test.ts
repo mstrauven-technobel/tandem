@@ -189,6 +189,15 @@ describe('indexCourseMaterial', () => {
     ).rejects.toThrow(/unknown training NET \(seed the database first/);
   });
 
+  it('refuses a material that was not cleaned (called without the loader), and writes nothing', async () => {
+    await expect(indexCourseMaterial(material(1, 'La boucle\u200B while.'), deps)).rejects.toThrow(
+      /dev-loops: contains invisible characters, clean it first/,
+    );
+
+    expect(await prisma.courseMaterial.count()).toBe(0);
+    expect(await vectorStore.searchSections(question, { trainingCode: 'DEV' }, 10)).toEqual([]);
+  });
+
   it('refuses a section over the token limit, naming it, and writes nothing', async () => {
     const tooLong = material(1, 'mot '.repeat(600));
 

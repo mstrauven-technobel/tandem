@@ -62,6 +62,16 @@ describe('indexTeachingMethods', () => {
     expect(await vectorStore.searchTeachingMethods('quiz', {}, 10)).toEqual([]);
   });
 
+  it('refuses a card that was not cleaned (called without the loader), and writes nothing', async () => {
+    const trapped = { ...methods[0]!, name: `${methods[0]!.name}\u200B` };
+
+    await expect(indexTeachingMethods([trapped, ...methods.slice(1)], deps)).rejects.toThrow(
+      /contains invisible characters, clean it first/,
+    );
+
+    expect(await vectorStore.searchTeachingMethods('quiz', {}, 10)).toEqual([]);
+  });
+
   it('refuses an empty catalogue, which would wipe the index', async () => {
     await indexTeachingMethods(methods, deps);
 

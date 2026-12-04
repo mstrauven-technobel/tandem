@@ -16,6 +16,7 @@ import {
   type Training,
 } from '@tandem/schemas';
 import { parseJsonFile as parseFile, parseJsonValue as parseValue } from '@tandem/schemas/files';
+import { removeInvisibleCharactersDeep } from '@tandem/untrusted-content';
 import { z } from 'zod';
 
 /** The `data/` folder at the root of the repository. */
@@ -62,9 +63,11 @@ export function loadSeedData(dataDir: string): SeedData {
   const data: SeedData = {
     trainings: parseFile(z.array(TrainingSchema), join(dataDir, 'trainings.json')),
     competencies: parseFile(z.array(CompetencySchema), join(dataDir, 'competencies.json')),
+    // The same cleaning as the indexer (ADR-0005): the name stored here is the one ChromaDB has.
     teachingMethods: parseFile(
       z.array(TeachingMethodSchema),
       join(dataDir, 'teaching-methods.json'),
+      removeInvisibleCharactersDeep,
     ),
     trainers: parseTrainers(join(dataDir, 'trainers.json')),
     personas: parseFile(z.array(GroupPersonaSchema), join(dataDir, 'personas.json')),

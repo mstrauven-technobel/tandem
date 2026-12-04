@@ -24,3 +24,34 @@ const INVISIBLE_CHARACTERS =
 export function removeInvisibleCharacters(text: string): string {
   return text.replace(INVISIBLE_CHARACTERS, '');
 }
+
+/**
+ * The template nests about 6 levels (catalogue > card > guidedVersion > steps > step > text): 20
+ * leaves room for the templates to come, and still stops a file built to exhaust the call stack.
+ */
+export const MAX_JSON_DEPTH = 20;
+
+/**
+ * Removes the invisible characters of every string of a parsed JSON value, at any depth up to
+ * MAX_JSON_DEPTH. Keys are left as they are: the strict schemas refuse any unknown key, a hidden
+ * character included. Called before Zod, like `removeInvisibleCharacters`.
+ * @throws Error if the value is nested deeper than MAX_JSON_DEPTH.
+ */
+export function removeInvisibleCharactersDeep(value: unknown, depth = 0): unknown {
+  if (depth > MAX_JSON_DEPTH) {
+    throw new Error(`nested deeper than ${MAX_JSON_DEPTH} levels`);
+  }
+  if (typeof value === 'string') return removeInvisibleCharacters(value);
+  if (Array.isArray(value)) {
+    return value.map((item: unknown) => removeInvisibleCharactersDeep(item, depth + 1));
+  }
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        removeInvisibleCharactersDeep(item, depth + 1),
+      ]),
+    );
+  }
+  return value;
+}

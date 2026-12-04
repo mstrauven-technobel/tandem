@@ -41,6 +41,8 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Type de génération (`TEACHING_METHOD`, `LESSON_PLAN`, `CAPSULE`, `EXERCISES`) | `GenerationKind` |
 | Statut d'une génération (en attente, validée, rejetée) | `GenerationStatus` |
 | Règle violée (résultat de la validation, toute génération) | `GenerationViolation` (remplace `LessonPlanViolation`, encore présent dans `apps/api` jusqu'au renommage) |
+| Position d'une règle violée (jour, bloc, section, exercice ; entiers) | `ViolationLocation` |
+| Source d'une génération : version de support / page d'un document importé | `GenerationMaterialSource` / `GenerationDocumentSource` |
 | Avis du juge LLM (non bloquant) | `ReviewNote` |
 | Capsule de cours | `Capsule` |
 | Série d'exercices / exercice | `ExerciseSet` / `Exercise` |

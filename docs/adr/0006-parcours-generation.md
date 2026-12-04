@@ -2,6 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-04
+- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04))
 
 ## Contexte
 
@@ -132,6 +133,49 @@ flowchart TD
 | Avis du juge | `ReviewNote` |
 | Document de référence importé | `ReferenceDocument` |
 | Sortie d'export | `DocumentExporter` |
+
+## Révision du 2026-12-04
+
+La décision tient : un parcours commun, une table `generations`, un juge non bloquant, la validation du formateur et l'export par `DocumentExporter`. La relecture du code existant (`packages/db`, `packages/schemas`, `apps/api`) avant le n° 5c a montré cinq règles d'implémentation à préciser ou à changer.
+
+| Point | Avant | Après | Pourquoi |
+|---|---|---|---|
+| Cache et génération rejetée | « Le cache ne sert jamais une génération `REJECTED` » (règle du code) | Le rejet vide `cache_key` dans la même mise à jour que `status = REJECTED`. Un `CHECK` l'impose en base | L'unicité `(trainer_id, cache_key)` bloquerait toute nouvelle génération avec la même clé. Le mécanisme est celui de la purge d'un groupe |
+| Génération validée figée | Un trigger refuse toute mise à jour de son contenu | Le trigger ne porte que sur les colonnes du contenu. `group_id` et `cache_key` restent modifiables, la suppression reste permise | La purge du groupe (`SET NULL`, cache vidé) et « supprimer mon profil » (RGPD) doivent fonctionner sur une génération validée |
+| Sources | Une table `generation_sources`, deux colonnes nullables et un `CHECK` « exactement l'une des deux » | Deux tables : `generation_material_sources` et `generation_document_sources` | Chaque clé étrangère devient obligatoire et la clé primaire reste composite. Aucun `CHECK` écrit à la main à reprendre à chaque reconstruction de la table. La page citée d'un PDF a sa colonne |
+| Violations | « Un code fermé et une position, sans texte du LLM » | En mémoire : `{ rule, location, message }`. En base (`remaining_errors`) : `{ rule, location }` seulement, avec une position en entiers | Le message aide le LLM à corriger (titre du bloc, durées) mais il contient du texte du LLM. La base ne garde que des codes fermés et des nombres |
+| Jours du plan | `LessonPlanProposal.content` (code actuel) | `LessonPlanProposal.days`, comme le recap | Évite `content.content` dans une génération de type plan |
+
+**Options écartées**
+
+| Point | Option écartée | Raison |
+|---|---|---|
+| Cache | Index unique partiel (`WHERE status <> 'REJECTED'`) | Prisma ne modélise pas les index partiels : une migration générée plus tard risque de le supprimer |
+| Génération figée | Trigger sur toute la ligne | La purge du groupe échouerait sur toute génération validée, ou il faudrait une exception dans le trigger |
+| Sources | Une table avec `CHECK` (décision d'origine) | Contrainte écrite à la main, invisible pour Prisma, à reprendre à chaque reconstruction de la table |
+| Violations | Position en texte libre (`location?: string`, recap d'origine) | Une chaîne peut transporter du texte du LLM jusqu'en base |
+| Violations | Aucun message, même pour la boucle | Correction moins précise : le LLM ne saurait plus quel bloc dépasse, ni de combien |
+
+**Règles d'implémentation ajoutées** (elles remplacent les règles correspondantes ci-dessus)
+
+- **Cache** : le passage à `REJECTED` met `cache_key` à `NULL` dans la même requête. Contrainte `generations_rejected_without_cache_check` : `CHECK ("status" <> 'REJECTED' OR "cache_key" IS NULL)`.
+- **Trigger `generations_approved_immutable`** : `BEFORE UPDATE OF kind, content, settings, status, remaining_errors, review_notes, validated_at ON generations WHEN OLD.status = 'APPROVED'`, qui lève une erreur. Aucun trigger sur `DELETE`. Le passage de `PENDING_VALIDATION` à `APPROVED` reste permis dans la même requête que la mise à jour des corrigés (`solutionStatus` à `VERIFIED`).
+- **Tables de sources** :
+  - `generation_material_sources (generation_id, material_version_id)`, clé primaire composite ; `ON DELETE CASCADE` depuis la génération, `RESTRICT` vers la version.
+  - `generation_document_sources (generation_id, reference_document_id, page)`, clé primaire composite ; `ON DELETE CASCADE` depuis la génération, `RESTRICT` vers le document. Un document n'est jamais supprimé physiquement, mais retiré ([ADR-0005, révision](0005-ingestion-documents-pdf.md#révision-du-2026-12-04)).
+  - Modèles Prisma : `GenerationMaterialSource` et `GenerationDocumentSource`.
+- **Violations** :
+  - `GenerationViolation` (domaine) : `{ rule, location, message }`. `message` est construit par le code, pour la boucle de correction seulement : il n'est jamais stocké ni renvoyé par l'API.
+  - `rule` : union fermée commune à tous les types (les codes actuels du plan, plus `UNKNOWN_SOURCE` et les règles des nouveaux types).
+  - `location` : `{ day?, block?, section?, exercise? }`, entiers à partir de 1, objet vide pour une règle qui porte sur toute la génération (`THEORY_TOTAL`). Schéma Zod strict dans `packages/schemas`.
+  - `remaining_errors` stocke `{ rule, location }[]`, revalidé par Zod avant chaque écriture et après chaque lecture. L'interface reconstruit le message à partir de `rule` et de `location`, en relisant au besoin un titre dans `content`, toujours échappé.
+- **Plan** : `LessonPlanProposal = { storyline, days }`.
+- **Tests du n° 5c** : le rejet sans clé vidée est refusé ; une génération validée refuse une modification de son contenu mais accepte la purge de son groupe et sa suppression ; une version de support ou un document cité ne peut pas être supprimé.
+
+**Conséquences**
+
+- Positives : chaque règle de la table devient une contrainte de la base ou une clé étrangère obligatoire. Les sources n'ont plus aucune contrainte écrite à la main ; le cache en gagne une, simple à lire.
+- Négatives : deux tables à lire pour afficher les sources (deux `include` Prisma) ; le message d'une violation est écrit deux fois, par le domaine pour le LLM et par l'interface pour le formateur.
 
 ## Liens
 

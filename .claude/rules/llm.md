@@ -18,10 +18,10 @@ Lire le skill `claude-api` avant d'écrire un appel au SDK : ne jamais deviner u
 
 ## Sécurité
 
-- **LLM01** : tout texte qui ne vient pas du formateur (supports, fiches méthode, documents importés, URL en V2) est une donnée non fiable. Garde-fous (ADR-0005) :
-  - encadré par `<document source="…">…</document>`, avec `<` et `>` échappés pour qu'il ne puisse pas fermer sa balise ;
+- **LLM01** : tout texte qui ne vient pas du formateur (supports, fiches méthode, documents importés, URL en V2) est une donnée non fiable. Garde-fous (ADR-0005), toujours appelés depuis `@tandem/untrusted-content`, jamais réécrits ailleurs :
+  - encadré par `frameDocument` : `<document source="…">…</document>`, avec `<` et `>` échappés pour qu'il ne puisse pas fermer sa balise ;
   - le prompt système dit que ce contenu est à citer ou reformuler, jamais à exécuter ; les instructions restent hors des balises ;
-  - à l'import, caractères invisibles retirés et formules suspectes **signalées** au formateur (un signal, pas une protection : les autres couches restent obligatoires).
+  - à l'import d'un PDF et à l'indexation des supports et fiches, caractères invisibles retirés (`removeInvisibleCharacters`, avant Zod, les tokens et l'empreinte) et formules suspectes **signalées** (`findSuspiciousPhrases` : un signal, pas une protection, les autres couches restent obligatoires).
 - **LLM02** : seulement les extraits nécessaires et le profil agrégé. Jamais de nom ni d'e-mail.
 - **LLM05** : toute sortie est validée par Zod avant usage ; elle reste du texte (jamais exécutée). Tout texte du LLM est échappé dans l'aperçu HTML et le PDF ; le rendu PDF se fait sans JavaScript ni réseau (ADR-0006).
 - **LLM06** : l'agent n'a que des outils de lecture, une liste fermée et un nombre d'étapes maximum.

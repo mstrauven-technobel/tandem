@@ -386,11 +386,12 @@ Generation {
   status: GenerationStatus           // PENDING_VALIDATION, APPROVED (figée) ou REJECTED
   groupId: string | null             // optionnel dès la création (proposition standard) ; null après la purge du groupe
   groupProfileVersion: number | null // version du profil utilisée (ADR-0003) ; obligatoire si groupId est renseigné
-  cacheKey: string | null            // unique par formateur ; null après la purge du groupe ; jamais servi si REJECTED
+  cacheKey: string | null            // unique par formateur ; null après la purge du groupe et au rejet (CHECK)
   settings: LessonPlanSettings | GenerationSettings
   content: TeachingMethodProposal | LessonPlanProposal | CapsuleProposal | ExerciseSet   // JSON, union discriminée sur kind
-  sources: ({ materialId: string; version: number } | { referenceDocumentId: string; page: number })[]
-  validation: { valid: boolean; attempts: number; remainingErrors: { rule: GenerationViolationRule; location?: string }[] }   // codes fermés : message recalculé à l'affichage
+  sources: ({ materialId: string; version: number } | { referenceDocumentId: string; page: number })[]   // deux tables (ADR-0006, révision)
+  validation: { valid: boolean; attempts: number; remainingErrors: { rule: GenerationViolationRule; location: ViolationLocation }[] }   // codes fermés et entiers : message recalculé à l'affichage
+  // ViolationLocation = { day?: number; block?: number; section?: number; exercise?: number }, entiers à partir de 1 ; {} pour toute la génération
   reviewNotes: { criterion: ReviewCriterion; location: string; explanation: string }[]  // avis du juge, non bloquants, affichés échappés
   createdAt: Date
   validatedAt: Date | null
@@ -491,9 +492,10 @@ erDiagram
   COMPETENCIES ||--o{ GROUP_COMPETENCY_LEVELS : mesure
   TRAINERS ||--o{ GENERATIONS : genere
   LEARNER_GROUPS |o--o{ GENERATIONS : concerne
-  GENERATIONS ||--o{ GENERATION_SOURCES : cite
-  MATERIAL_VERSIONS |o--o{ GENERATION_SOURCES : "est citee"
-  REFERENCE_DOCUMENTS |o--o{ GENERATION_SOURCES : "est cite"
+  GENERATIONS ||--o{ GENERATION_MATERIAL_SOURCES : cite
+  MATERIAL_VERSIONS ||--o{ GENERATION_MATERIAL_SOURCES : "est citee"
+  GENERATIONS ||--o{ GENERATION_DOCUMENT_SOURCES : cite
+  REFERENCE_DOCUMENTS ||--o{ GENERATION_DOCUMENT_SOURCES : "est cite"
   TRAININGS ||--o{ REFERENCE_DOCUMENTS : documente
   TRAININGS {
     string code PK
@@ -581,21 +583,24 @@ erDiagram
     int group_profile_version "ADR-0003 ; CHECK : renseignee si group_id l'est"
     string kind "TEACHING_METHOD, LESSON_PLAN, CAPSULE, EXERCISES"
     string status "PENDING_VALIDATION, APPROVED, REJECTED"
-    string cache_key "nullable ; unique avec trainer_id"
+    string cache_key "nullable ; unique avec trainer_id ; CHECK : null si REJECTED"
     json settings
-    json content "trigger : non modifiable si APPROVED"
+    json content "trigger : contenu non modifiable si APPROVED"
     boolean valid
     int attempts
-    json remaining_errors "codes fermes rule, location"
+    json remaining_errors "rule ferme, location en entiers"
     json review_notes "avis du juge"
     datetime created_at
     datetime validated_at "nullable"
   }
-  GENERATION_SOURCES {
-    int id PK
-    string generation_id FK
-    int material_version_id FK "nullable, index"
-    string reference_document_id FK "nullable, index ; CHECK : un seul des deux"
+  GENERATION_MATERIAL_SOURCES {
+    string generation_id PK, FK "CASCADE"
+    int material_version_id PK, FK "RESTRICT, index"
+  }
+  GENERATION_DOCUMENT_SOURCES {
+    string generation_id PK, FK "CASCADE"
+    string reference_document_id PK, FK "RESTRICT, index"
+    int page PK
   }
   REFERENCE_DOCUMENTS {
     string id PK "UUID"
@@ -607,6 +612,7 @@ erDiagram
     string owner
     string confidentiality
     datetime created_at
+    datetime deleted_at "nullable : retrait logique"
   }
 ```
 
@@ -617,14 +623,14 @@ erDiagram
 - **Supports versionnés, jamais écrasés** : une nouvelle version est une nouvelle ligne de `MATERIAL_VERSIONS`. Un trigger refuse toute modification d'une version ; une version citée par une génération ne peut pas être supprimée (RESTRICT). Le slug d'un support ne peut pas être renommé (`ON UPDATE RESTRICT`) : il fait partie des identifiants des morceaux ChromaDB. Numéros de version et version courante : `CHECK >= 1`.
 - **Une compétence est visée ou supposée par une version, jamais les deux** : `kind` ne fait pas partie de la clé de `MATERIAL_COMPETENCIES`.
 - **Purge d'un groupe** : `GENERATIONS.group_id` passe à `null` (`SET NULL`), et un trigger vide aussi `cache_key` (la clé peut être calculée à partir du groupe). La génération reste comme ressource pédagogique, sans lien avec le groupe, et n'est plus servie par le cache. Une contrainte `CHECK` impose `group_profile_version` dès que `group_id` est renseigné.
-- **Cache par formateur** : `cache_key` est unique avec `trainer_id`, jamais pour toute la base : le cache ne sert jamais la génération d'un autre formateur, ni une génération rejetée.
-- **Génération validée, figée** : un trigger refuse toute modification du contenu d'une génération `APPROVED` ; tant qu'elle est `PENDING_VALIDATION`, le formateur peut la modifier (revalidée par Zod et les règles déterministes) ([ADR-0006](adr/0006-parcours-generation.md)).
-- **Une source, un seul type** : une ligne de `GENERATION_SOURCES` pointe soit vers une version de support, soit vers un document importé ; une contrainte `CHECK` l'impose.
-- **Documents importés** : l'empreinte SHA-256 est unique (le même PDF n'est jamais indexé deux fois) ; le fichier n'est pas conservé, seul son texte découpé est dans ChromaDB ([ADR-0005](adr/0005-ingestion-documents-pdf.md)).
+- **Cache par formateur** : `cache_key` est unique avec `trainer_id`, jamais pour toute la base : le cache ne sert jamais la génération d'un autre formateur. Le rejet vide `cache_key`, et une contrainte `CHECK` l'impose : une génération rejetée n'est jamais servie et ne bloque pas une nouvelle génération avec la même clé ([ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-04)).
+- **Génération validée, figée** : un trigger refuse toute modification du **contenu** d'une génération `APPROVED` (`kind`, `content`, `settings`, `status`, `remaining_errors`, `review_notes`, `validated_at`). `group_id` et `cache_key` restent modifiables, pour la purge du groupe, et la suppression reste permise. Tant qu'elle est `PENDING_VALIDATION`, le formateur peut la modifier (revalidée par Zod et les règles déterministes) ([ADR-0006](adr/0006-parcours-generation.md)).
+- **Deux tables de sources** : `GENERATION_MATERIAL_SOURCES` (version de support) et `GENERATION_DOCUMENT_SOURCES` (page d'un document importé). Chaque clé étrangère est obligatoire, sans `CHECK` écrit à la main ; une source citée ne peut pas être supprimée (RESTRICT).
+- **Documents importés** : l'empreinte SHA-256 est unique (le même PDF n'est jamais indexé deux fois) ; le fichier n'est pas conservé, seul son texte découpé est dans ChromaDB. Un document n'est jamais supprimé mais **retiré** : ses morceaux quittent ChromaDB et `deleted_at` est renseigné ; réimporter le même fichier le réactive ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04)).
 - **Suppression d'un formateur** : `GENERATIONS.trainer_id` est en RESTRICT. L'API supprime d'abord ses générations et ses groupes, puis le formateur, dans une même transaction (pas d'anonymisation).
-- **Erreurs restantes** : `remaining_errors` ne contient que des codes fermés (`{ rule, location }`), aucun texte écrit par le LLM ; le message est recalculé à l'affichage. Les avis du juge (`review_notes`) contiennent du texte du LLM : ils sont toujours affichés échappés et n'ont aucun effet sur le parcours.
+- **Erreurs restantes** : `remaining_errors` ne contient qu'un code fermé et une position en entiers (`{ rule, location }`), aucun texte écrit par le LLM. Le message de la violation sert seulement à la boucle de correction ; il est recalculé à l'affichage. Les avis du juge (`review_notes`) contiennent du texte du LLM : ils sont toujours affichés échappés et n'ont aucun effet sur le parcours.
 - **Contraintes écrites à la main** : Prisma ne modélise ni les `CHECK` ni les triggers. Ils sont ajoutés dans les migrations et testés ; une migration qui reconstruit une de ces tables doit les reprendre.
-- **Index sur les clés étrangères** (SQLite ne les crée pas automatiquement) : un index sur chaque clé étrangère qui n'est pas en tête d'une clé primaire, dont `COMPETENCIES(training_code)`, `LEARNER_GROUPS(trainer_id)`, `GENERATIONS(group_id)`, `GENERATION_SOURCES(generation_id, material_version_id, reference_document_id)`, `REFERENCE_DOCUMENTS(training_code)` ; `GENERATIONS(trainer_id)` est couvert par l'index unique `(trainer_id, cache_key)`.
+- **Index sur les clés étrangères** (SQLite ne les crée pas automatiquement) : un index sur chaque clé étrangère qui n'est pas en tête d'une clé primaire, dont `COMPETENCIES(training_code)`, `LEARNER_GROUPS(trainer_id)`, `GENERATIONS(group_id)`, `GENERATION_MATERIAL_SOURCES(material_version_id)`, `GENERATION_DOCUMENT_SOURCES(reference_document_id)`, `REFERENCE_DOCUMENTS(training_code)` ; `GENERATIONS(trainer_id)` est couvert par l'index unique `(trainer_id, cache_key)`.
 - **Réglages SQLite** : `PRAGMA foreign_keys = ON` (désactivé par défaut, indispensable à l'intégrité référentielle) et `PRAGMA journal_mode = WAL` (lectures pendant les écritures).
 - **Prérequis** : directs en V1 ; prérequis indirects possibles plus tard par une requête récursive (`WITH RECURSIVE`).
 - **Hors V1** : `ORGANIZATIONS`, `organization_id` et `email` (V3), retours d'expérience (bonus). La source du profil de groupe est en V1 (`sources`, ADR-0003).
@@ -688,7 +694,7 @@ En V1, les requêtes SQLite prennent moins d'une milliseconde. **Le LLM représe
 | CA26 | Formateur | A fait remplir le questionnaire apprenant | Import du fichier de réponses → lecture des seules colonnes connues → agrégation en mémoire avec seuil → fusion (formateur > test > questionnaire) | Profil de groupe enrichi, aucune réponse individuelle conservée | P1 ([ADR-0003, révision](adr/0003-sources-profil-groupe.md)) |
 | CA27 | Formateur | Veut réutiliser une description de groupe | Enregistrement d'un persona personnalisé à partir d'un profil | Persona proposé lors des prochaines créations de profil | Bonus |
 | CA28 | Formateur | Veut adapter le questionnaire apprenant | Modification du modèle (questions fermées, liées aux données minimales) | Questionnaire adapté, toujours importable | V2 |
-| CA29 | Formateur | Importe un PDF de documentation officielle | Signature, taille et pages vérifiées → texte extrait → caractères invisibles retirés → formules suspectes signalées → empreinte → découpage hors canevas → indexation `reference_documents` ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | Document disponible pour les capsules et l'agent ; pages suspectes montrées au formateur ; même PDF jamais indexé deux fois | P1 |
+| CA29 | Formateur | Importe un PDF de documentation officielle | Signature, taille et pages vérifiées → texte extrait → caractères invisibles retirés → formules suspectes signalées → empreinte → découpage hors canevas → indexation `reference_documents` ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | Document disponible pour les capsules et l'agent ; pages suspectes montrées au formateur ; même PDF jamais indexé deux fois, sauf s'il a été retiré : il est alors réactivé ; un document retiré quitte la recherche, ses générations gardent leur source ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04)) | P1 |
 | CA30 | Formateur | Veut une capsule de cours sur une notion | **Workflow** : profil (optionnel) → passages du PDF importé et des supports → capsule JSON → validation (chaque section cite une source) → correction | Capsule reformulée pour le groupe, ou standard sans profil, avec ses sources page par page | P1 |
 | CA31 | Formateur | Veut des exercices sur une notion | **Workflow** : profil (optionnel) → supports → exercices JSON → validation (un exercice par niveau présent dans le groupe, ou de 0 à 3 sans profil, plus un bonus) → correction | Exercices par niveau du référentiel et un bonus ; chaque corrigé marqué « à vérifier » jusqu'à la validation du formateur | P1 |
 | CA32 | Formateur | Veut exporter ailleurs qu'en PDF | Choix d'une sortie disponible au moment de l'export (PPTX, Google Drive ou OneDrive) ; OAuth par formateur | Génération validée exportée vers la sortie choisie | V2 |
@@ -915,6 +921,8 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Type de génération (`TEACHING_METHOD`, `LESSON_PLAN`, `CAPSULE`, `EXERCISES`) | `GenerationKind` |
 | Statut d'une génération (en attente, validée, rejetée) | `GenerationStatus` |
 | Règle violée (résultat de la validation, toute génération) | `GenerationViolation` (remplace `LessonPlanViolation`) |
+| Position d'une règle violée (jour, bloc, section, exercice) | `ViolationLocation` |
+| Source d'une génération : version de support / page d'un document importé | `GenerationMaterialSource` / `GenerationDocumentSource` |
 | Avis du juge LLM (non bloquant) | `ReviewNote` |
 | Capsule de cours | `Capsule` |
 | Série d'exercices / exercice | `ExerciseSet` / `Exercise` |
@@ -1098,7 +1106,7 @@ flowchart LR
 
 | Risque | Règle | Où la placer | Version |
 |---|---|---|---|
-| **LLM01 Injection de prompt** | Tout texte qui ne vient pas du formateur (supports, fiches méthode, PDF importés) est une donnée, jamais une instruction (injection indirecte) | Import : caractères invisibles retirés, formules suspectes signalées. Prompts du workflow, du juge et de l'agent : extraits encadrés par `<document>`, balises échappées ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | V1 |
+| **LLM01 Injection de prompt** | Tout texte qui ne vient pas du formateur (supports, fiches méthode, PDF importés) est une donnée, jamais une instruction (injection indirecte) | Import des PDF et indexation des supports et fiches : caractères invisibles retirés, formules suspectes signalées. Garde-fous écrits une fois dans `packages/untrusted-content`. Prompts du workflow, du juge et de l'agent : extraits encadrés par `<document>`, balises échappées ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | V1 |
 | **LLM02 Divulgation d'informations sensibles** | Seuls les extraits nécessaires et le profil agrégé sont envoyés, sans nom ni e-mail | Workflow : construction du prompt ; données minimales | V1 |
 | **LLM04 Empoisonnement des données** | Seuls des supports validés par un humain sont indexés | Pipeline d'indexation : étape de validation (import libre en V2) | V1 / V2 |
 | **LLM05 Mauvaise gestion des sorties** | Sortie du LLM validée par un schéma, affichée comme du texte, jamais comme du HTML | API : Zod sur la sortie ; aperçu et PDF construits par le code, texte échappé ; Puppeteer sans JavaScript ni réseau. Front : interpolation Angular (échappement automatique), jamais `bypassSecurityTrust` | V1 |

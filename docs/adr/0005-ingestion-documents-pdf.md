@@ -2,6 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-04
+- **Révision :** 2026-12-04, retrait logique d'un document, garde-fous appliqués à l'indexation des supports et des fiches, package `packages/untrusted-content` (voir [Révision du 2026-12-04](#révision-du-2026-12-04))
 
 ## Contexte
 
@@ -91,6 +92,54 @@ Ils s'appliquent à **tout texte qui arrive dans un prompt sans venir du formate
 - **Recherche** : `search_reference_documents(query, trainingCode, documentId?)`, fonction interne de l'API, partagée entre le workflow de la capsule et l'agent. Pas d'outil MCP.
 - **Route d'import** : taille limitée dès la réception (avant lecture complète), type vérifié par la signature, réponse avec le nombre de morceaux et les pages signalées.
 - **Règle LLM** : ajouter la section « Garde-fous » ci-dessus à `.claude/rules/llm.md`, pour qu'elle s'applique à chaque incrément.
+
+## Révision du 2026-12-04
+
+La décision tient : unpdf derrière `DocumentExtractor`, contrôles à l'import, découpage hors canevas sans troncature, collection `reference_documents` hors MCP. Trois points restaient ouverts ou se révèlent trop coûteux tels qu'écrits.
+
+| Point | Avant | Après | Pourquoi |
+|---|---|---|---|
+| Suppression d'un document | Suppression manuelle (SQLite et ChromaDB) | **Retrait logique** : morceaux retirés de ChromaDB, ligne gardée avec `deleted_at` ; réimporter le même fichier le réactive | Une génération qui cite le document garde sa source (LLM09, `RESTRICT`, [ADR-0006](0006-parcours-generation.md#révision-du-2026-12-04)), et le formateur peut quand même retirer un document cité |
+| Garde-fous sur les supports et les fiches | « S'appliquent à tout texte non fiable », sans dire où ni quand | L'indexeur retire les caractères invisibles et avertit des formules suspectes, **avant** la validation Zod, le contrôle des tokens et l'empreinte | Le texte indexé, compté et haché est exactement celui qui partira dans un prompt |
+| Emplacement des garde-fous | Non précisé | Nouveau package **`packages/untrusted-content`** : nettoyage, repérage, encadrement | Trois processus en ont besoin : l'indexeur, l'API et le serveur MCP |
+
+**Options pour l'emplacement**
+
+| Critère | A. `tools/indexer` | B. `packages/schemas` (`.transform` dans `TextSchema`) | **C. `packages/untrusted-content`** |
+|---|---|---|---|
+| Utilisateurs | Indexeur et API (déjà prévu) | Tous | Indexeur, API, serveur MCP |
+| Serveur MCP (encadrement des résultats de ses outils) | Dépendrait de tout l'indexeur (Prisma, embeddings) | Possible | Oui, sans rien d'autre |
+| Effet sur le reste | Aucun | Le JSON Schema envoyé au LLM ne peut plus être dérivé (transformations) ; le repérage n'est pas une validation | Un package de plus dans la structure cible |
+| Coût | Aucun | Faible, mais effets de bord | Environ 30 minutes (`package.json`, `tsconfig`, Vitest) |
+| Explication au jury | « Un outil dont l'API dépend » | « Le schéma modifie les données » | « Les garde-fous du contenu non fiable, en un seul endroit » |
+
+Même règle que pour les ports : ce qu'utilisent plusieurs processus vit dans un package (`.claude/rules/architecture.md`). Ce n'est pas un port : il n'y a aucun remplacement prévu, ce sont des fonctions pures.
+
+**Règles d'implémentation ajoutées**
+
+- **`packages/untrusted-content`** (`@tandem/untrusted-content`) : fonctions pures, sans dépendance, testées avec les fixtures piégées.
+  - `removeInvisibleCharacters(text)` : retire une liste **fermée**, U+200B à U+200D, U+2060, U+FEFF, U+202A à U+202E et U+2066 à U+2069. Retirer U+200D casse les emojis composés : c'est accepté.
+  - `findSuspiciousPhrases(text)` : renvoie les formules repérées. Un signal, jamais un refus.
+  - `frameDocument(source, text)` : encadre par `<document source="…">…</document>`, avec `<` et `>` échappés, dans la source comme dans le texte.
+- **Découpage des PDF** : dans `tools/indexer`, avec le contrôle des tokens et les embeddings ; l'API l'appelle après `DocumentExtractor`. Le port `DocumentExtractor` reste dans le module `course-materials` de l'API, son seul utilisateur.
+- **Ordre dans l'indexeur (supports et fiches)** : lecture du JSON → `removeInvisibleCharacters` sur chaque chaîne → validation Zod → `findSuspiciousPhrases` → contrôle des 512 tokens → empreinte → indexation. Le nettoyage passe avant Zod : un texte fait uniquement de caractères invisibles devient vide, et Zod le refuse.
+- **Formules suspectes dans un support ou une fiche** : avertissement dans la sortie de la commande (support, section), sans blocage ni métadonnée `flagged` en V1. Ce sont des données écrites à la main : le dev corrige le fichier.
+- **Retrait d'un document** :
+  - colonne `deleted_at` (nullable) dans `reference_documents` ;
+  - d'abord retirer les morceaux de ChromaDB, puis renseigner `deleted_at`. Si la seconde étape échoue, le document n'est plus cherchable mais reste affiché, et le retrait peut être relancé sans risque ;
+  - la liste des documents et la recherche ignorent les documents retirés ;
+  - aucune suppression physique de la ligne en V1.
+- **Réimport** : même empreinte et document actif → `ALREADY_INDEXED` ; même empreinte et document retiré → `deleted_at` remis à `NULL` et réindexation sous le même `id` (`REACTIVATED`). Les métadonnées d'origine (titre, formation, `owner`) sont gardées.
+- **Avertissement au retrait** : l'interface indique les générations qui citent le document et rappelle que leur contenu reste exportable. Pour un problème de licence, le formateur doit aussi rejeter ou supprimer ces générations.
+
+**Conséquences**
+
+- Positives : les garde-fous sont écrits une fois et utilisés partout ; le serveur MCP encadre ses résultats comme les workflows ; un document cité peut être retiré sans perdre la trace des sources.
+- Négatives et risques :
+  - un package de plus à présenter ;
+  - les lignes des documents retirés s'accumulent (métadonnées seulement, sans texte) ;
+  - le retrait ne retire rien des générations déjà produites ;
+  - un support existant qui contiendrait des caractères invisibles change d'empreinte : l'indexeur refusera alors son numéro de version actuel, il faudra incrémenter la version du fichier.
 
 ## Liens
 

@@ -41,6 +41,7 @@ packages/schemas    Schémas Zod du canevas, partagés par tous
 packages/db         Schéma Prisma, migrations, client, amorçage (seed)
 packages/embeddings Embeddings locaux (multilingual-e5-small, Transformers.js), hors ligne
 packages/vector-store Port VectorStore, adaptateur ChromaDB et faux (partagés par l'API, le serveur MCP et l'indexeur)
+packages/untrusted-content Garde-fous du contenu non fiable : nettoyage, repérage, encadrement <document> (ADR-0005)
 data                Données fictives écrites à la main (JSON validé par les schémas Zod)
 models              Modèle d'embeddings téléchargé (non versionné)
 tools/data-generator  Génération des données fictives (LLM)

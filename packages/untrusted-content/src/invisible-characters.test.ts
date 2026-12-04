@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { removeInvisibleCharacters } from './invisible-characters.js';
+import {
+  MAX_JSON_DEPTH,
+  removeInvisibleCharacters,
+  removeInvisibleCharactersDeep,
+} from './invisible-characters.js';
 
 // Every character of the closed list (ADR-0005), written as escapes: invisible in the source too.
 const CLOSED_LIST = [
@@ -82,4 +86,56 @@ describe('removeInvisibleCharacters', () => {
   it('turns a text made only of invisible characters into an empty string (Zod then refuses it)', () => {
     expect(removeInvisibleCharacters(CLOSED_LIST.join(''))).toBe('');
   });
+});
+
+/** `levels` arrays nested in one another, around `text`. */
+const nested = (levels: number, text: string): unknown => {
+  let value: unknown = text;
+  for (let level = 0; level < levels; level++) value = [value];
+  return value;
+};
+
+describe('removeInvisibleCharactersDeep', () => {
+  it('cleans every string of objects and arrays, at any depth', () => {
+    expect(
+      removeInvisibleCharactersDeep({
+        title: 'Les\u200B boucles',
+        sections: [{ content: '\uFEFFTexte', notions: ['for\u2060'] }],
+      }),
+    ).toEqual({ title: 'Les boucles', sections: [{ content: 'Texte', notions: ['for'] }] });
+  });
+
+  it('keeps numbers, booleans and null as they are', () => {
+    expect(removeInvisibleCharactersDeep({ version: 2, valid: true, url: null })).toEqual({
+      version: 2,
+      valid: true,
+      url: null,
+    });
+  });
+
+  it('leaves the keys as they are (the strict schemas refuse an unknown key)', () => {
+    expect(removeInvisibleCharactersDeep({ 'tit\u200Ble': 'x' })).toEqual({ 'tit\u200Ble': 'x' });
+  });
+
+  it('keeps a "__proto__" key as an own property, without touching the prototype', () => {
+    const cleaned = removeInvisibleCharactersDeep(JSON.parse('{"__proto__": {"polluted": true}}'));
+
+    expect(Object.keys(cleaned as object)).toEqual(['__proto__']);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it(`accepts a value nested ${MAX_JSON_DEPTH} levels deep`, () => {
+    expect(removeInvisibleCharactersDeep(nested(MAX_JSON_DEPTH, 'a\u200Bb'))).toEqual(
+      nested(MAX_JSON_DEPTH, 'ab'),
+    );
+  });
+
+  it.each([MAX_JSON_DEPTH + 1, 10_000])(
+    'refuses a value nested %i levels deep, with a clear error rather than a stack overflow',
+    (levels) => {
+      expect(() => removeInvisibleCharactersDeep(nested(levels, 'a'))).toThrow(
+        `nested deeper than ${MAX_JSON_DEPTH} levels`,
+      );
+    },
+  );
 });

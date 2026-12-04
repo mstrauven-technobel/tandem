@@ -14,12 +14,26 @@ export function parseJsonValue<T>(schema: z.ZodType<T>, file: string, value: unk
   return result.data;
 }
 
-export function parseJsonFile<T>(schema: z.ZodType<T>, file: string): T {
+/**
+ * `prepare` runs between JSON.parse and Zod: the indexer and the seed pass
+ * `removeInvisibleCharactersDeep` (ADR-0005), so that Zod validates the cleaned text. Passed in
+ * rather than imported: this package stays free of the guardrails it does not need.
+ */
+export function parseJsonFile<T>(
+  schema: z.ZodType<T>,
+  file: string,
+  prepare: (json: unknown) => unknown = (json) => json,
+): T {
   let json: unknown;
   try {
     json = JSON.parse(readFileSync(file, 'utf8'));
   } catch (error) {
     throw new Error(`${file} is not valid JSON: ${(error as Error).message}`, { cause: error });
+  }
+  try {
+    json = prepare(json);
+  } catch (error) {
+    throw new Error(`${file} is invalid: ${(error as Error).message}`, { cause: error });
   }
   return parseJsonValue(schema, file, json);
 }

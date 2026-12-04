@@ -7,13 +7,24 @@ import { DatabaseSync } from 'node:sqlite';
 
 const migrationsDir = join(import.meta.dirname, '..', '..', 'prisma', 'migrations');
 
-export function applyMigrations(file: string): void {
+/**
+ * Folder names of the migrations to apply, both bounds included. A test that checks how a migration
+ * copies existing rows applies the migrations before it, inserts rows, then applies the rest.
+ */
+export interface MigrationRange {
+  from?: string;
+  to?: string;
+}
+
+export function applyMigrations(file: string, { from, to }: MigrationRange = {}): void {
   const db = new DatabaseSync(file);
   try {
+    // The folder names start with a timestamp: sorting them gives the order Prisma applies them in.
     const migrations = readdirSync(migrationsDir, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
-      .sort();
+      .sort()
+      .filter((name) => (from === undefined || name >= from) && (to === undefined || name <= to));
     for (const migration of migrations) {
       db.exec(readFileSync(join(migrationsDir, migration, 'migration.sql'), 'utf8'));
     }

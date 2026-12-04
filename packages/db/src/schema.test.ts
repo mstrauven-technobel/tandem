@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   GenerationKindSchema,
+  GenerationStatusSchema,
   LowMediumHighSchema,
   MaterialCompetencyKindSchema,
   MethodComfortLevelSchema,
@@ -15,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPrismaClient } from './client.js';
 import {
   GenerationKind,
+  GenerationStatus,
   MaterialCompetencyKind,
   MethodComfortLevel,
   MethodExclusionReason,
@@ -61,7 +63,7 @@ const allLevels = (level0: number) => ({
   unknown: 0,
 });
 
-const newPlan = (trainerId: string, cacheKey: string) => ({
+const newGeneration = (trainerId: string, cacheKey: string) => ({
   trainerId,
   kind: GenerationKind.LESSON_PLAN,
   cacheKey,
@@ -70,7 +72,34 @@ const newPlan = (trainerId: string, cacheKey: string) => ({
   valid: true,
   attempts: 1,
   remainingErrors: [],
+  reviewNotes: [],
 });
+
+/** Creates a generation, then approves it the way the trainer will (a second update). */
+async function newApprovedGeneration(trainerId: string, cacheKey: string, groupId?: string) {
+  const generation = await db().generation.create({
+    data: {
+      ...newGeneration(trainerId, cacheKey),
+      ...(groupId && { groupId, groupProfileVersion: 1 }),
+    },
+  });
+  return db().generation.update({
+    where: { id: generation.id },
+    data: { status: GenerationStatus.APPROVED, validatedAt: new Date() },
+  });
+}
+
+// Prisma reports a trigger abort as P2003 ("foreign key"), but keeps SQLite's own message.
+const approvedImmutableError = {
+  meta: {
+    driverAdapterError: {
+      cause: {
+        originalCode: 'SQLITE_CONSTRAINT_TRIGGER',
+        originalMessage: 'approved generations are immutable',
+      },
+    },
+  },
+};
 
 /** Creates a material with its first version and returns that version. */
 async function newMaterial(id: string) {
@@ -374,14 +403,14 @@ describe('course materials', () => {
   });
 });
 
-describe('lesson plans', () => {
+describe('generations', () => {
   it('still cites the version it was built from after the material moves to a new one (CA9)', async () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
     const first = await newMaterial('dev-conditions');
-    const plan = await db().lessonPlan.create({
+    const generation = await db().generation.create({
       data: {
-        ...newPlan(trainer.id, 'cites-versions'),
-        sources: { create: [{ materialVersionId: first.id }] },
+        ...newGeneration(trainer.id, 'cites-versions'),
+        materialSources: { create: [{ materialVersionId: first.id }] },
       },
     });
 
@@ -398,13 +427,15 @@ describe('lesson plans', () => {
       data: { currentVersion: 2 },
     });
 
-    const stored = await db().lessonPlan.findUniqueOrThrow({
-      where: { id: plan.id },
-      include: { sources: { include: { materialVersion: { include: { material: true } } } } },
+    const stored = await db().generation.findUniqueOrThrow({
+      where: { id: generation.id },
+      include: {
+        materialSources: { include: { materialVersion: { include: { material: true } } } },
+      },
     });
     expect(stored.id).toMatch(UUID_V4);
     expect(
-      stored.sources.map(({ materialVersion }) => ({
+      stored.materialSources.map(({ materialVersion }) => ({
         materialId: materialVersion.materialId,
         citedVersion: materialVersion.version,
         currentVersion: materialVersion.material.currentVersion,
@@ -412,13 +443,13 @@ describe('lesson plans', () => {
     ).toEqual([{ materialId: 'dev-conditions', citedVersion: 1, currentVersion: 2 }]);
   });
 
-  it('refuses to delete a material version that a plan cites', async () => {
+  it('refuses to delete a material version that a generation cites', async () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
     const version = await newMaterial('dev-strings');
-    await db().lessonPlan.create({
+    await db().generation.create({
       data: {
-        ...newPlan(trainer.id, 'cited-version'),
-        sources: { create: [{ materialVersionId: version.id }] },
+        ...newGeneration(trainer.id, 'cited-version'),
+        materialSources: { create: [{ materialVersionId: version.id }] },
       },
     });
 
@@ -427,72 +458,166 @@ describe('lesson plans', () => {
     });
   });
 
-  it('refuses to delete a trainer who still has lesson plans', async () => {
+  it('refuses to delete a trainer who still has generations', async () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
-    await db().lessonPlan.create({ data: newPlan(trainer.id, 'trainer-with-plan') });
+    await db().generation.create({ data: newGeneration(trainer.id, 'trainer-with-generation') });
 
     await expect(db().trainer.delete({ where: { id: trainer.id } })).rejects.toMatchObject({
       code: 'P2003',
     });
   });
 
-  it('keeps the plan without its group link or cache key when the group is purged', async () => {
+  it('keeps the generation without its group link or cache key when the group is purged', async () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
     const group = await db().learnerGroup.create({ data: newGroup(trainer.id) });
-    const plan = await db().lessonPlan.create({
-      data: { ...newPlan(trainer.id, 'purged-group'), groupId: group.id, groupProfileVersion: 1 },
+    const generation = await db().generation.create({
+      data: {
+        ...newGeneration(trainer.id, 'purged-group'),
+        groupId: group.id,
+        groupProfileVersion: 1,
+      },
     });
 
     await db().learnerGroup.delete({ where: { id: group.id } });
 
-    await expect(db().lessonPlan.findUnique({ where: { id: plan.id } })).resolves.toMatchObject({
+    await expect(
+      db().generation.findUnique({ where: { id: generation.id } }),
+    ).resolves.toMatchObject({
       groupId: null,
       cacheKey: null,
       groupProfileVersion: 1,
     });
   });
 
-  it('refuses a plan linked to a group without the profile version (CHECK constraint)', async () => {
+  it('refuses a generation linked to a group without the profile version (CHECK constraint)', async () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
     const group = await db().learnerGroup.create({ data: newGroup(trainer.id) });
 
     await expect(
-      db().lessonPlan.create({ data: { ...newPlan(trainer.id, 'no-version'), groupId: group.id } }),
+      db().generation.create({
+        data: { ...newGeneration(trainer.id, 'no-version'), groupId: group.id },
+      }),
     ).rejects.toThrow(/CHECK constraint failed/);
   });
 
-  it('refuses two plans with the same cache key for the same trainer', async () => {
+  it('refuses two generations with the same cache key for the same trainer', async () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
-    await db().lessonPlan.create({ data: newPlan(trainer.id, 'same-key') });
+    await db().generation.create({ data: newGeneration(trainer.id, 'same-key') });
 
     await expect(
-      db().lessonPlan.create({ data: newPlan(trainer.id, 'same-key') }),
+      db().generation.create({ data: newGeneration(trainer.id, 'same-key') }),
     ).rejects.toMatchObject({ code: 'P2002' });
   });
 
   it('accepts the same cache key for two trainers (the cache never crosses trainers)', async () => {
     const first = await db().trainer.create({ data: newTrainer() });
     const second = await db().trainer.create({ data: newTrainer() });
-    await db().lessonPlan.create({ data: newPlan(first.id, 'shared-key') });
+    await db().generation.create({ data: newGeneration(first.id, 'shared-key') });
 
     await expect(
-      db().lessonPlan.create({ data: newPlan(second.id, 'shared-key') }),
+      db().generation.create({ data: newGeneration(second.id, 'shared-key') }),
     ).resolves.toMatchObject({ trainerId: second.id });
   });
 
-  it('deletes the sources of a plan together with the plan', async () => {
+  it('deletes the sources of a generation together with it', async () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
     const version = await newMaterial('dev-objects');
-    const plan = await db().lessonPlan.create({
+    const generation = await db().generation.create({
       data: {
-        ...newPlan(trainer.id, 'deleted-plan'),
-        sources: { create: [{ materialVersionId: version.id }] },
+        ...newGeneration(trainer.id, 'deleted-generation'),
+        materialSources: { create: [{ materialVersionId: version.id }] },
       },
     });
 
-    await db().lessonPlan.delete({ where: { id: plan.id } });
+    await db().generation.delete({ where: { id: generation.id } });
 
-    expect(await db().lessonPlanSource.count({ where: { planId: plan.id } })).toBe(0);
+    expect(
+      await db().generationMaterialSource.count({ where: { generationId: generation.id } }),
+    ).toBe(0);
+  });
+
+  it('starts pending validation, without a validation date', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+
+    await expect(
+      db().generation.create({ data: newGeneration(trainer.id, 'pending') }),
+    ).resolves.toMatchObject({ status: GenerationStatus.PENDING_VALIDATION, validatedAt: null });
+  });
+
+  it('refuses a rejected generation that keeps its cache key (CHECK constraint)', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const generation = await db().generation.create({
+      data: newGeneration(trainer.id, 'rejected-with-key'),
+    });
+
+    await expect(
+      db().generation.update({
+        where: { id: generation.id },
+        data: { status: GenerationStatus.REJECTED },
+      }),
+    ).rejects.toThrow(/CHECK constraint failed/);
+  });
+
+  it('lets the same inputs be generated again once the generation is rejected', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const generation = await db().generation.create({
+      data: newGeneration(trainer.id, 'rejected-key'),
+    });
+
+    await db().generation.update({
+      where: { id: generation.id },
+      data: { status: GenerationStatus.REJECTED, cacheKey: null },
+    });
+
+    await expect(
+      db().generation.create({ data: newGeneration(trainer.id, 'rejected-key') }),
+    ).resolves.toMatchObject({ cacheKey: 'rejected-key' });
+  });
+
+  it('refuses to modify the content of an approved generation (trigger)', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const generation = await newApprovedGeneration(trainer.id, 'approved-content');
+
+    await expect(
+      db().generation.update({ where: { id: generation.id }, data: { content: { days: [] } } }),
+    ).rejects.toMatchObject(approvedImmutableError);
+  });
+
+  it('refuses to reject an approved generation (trigger)', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const generation = await newApprovedGeneration(trainer.id, 'approved-status');
+
+    await expect(
+      db().generation.update({
+        where: { id: generation.id },
+        data: { status: GenerationStatus.REJECTED, cacheKey: null },
+      }),
+    ).rejects.toMatchObject(approvedImmutableError);
+  });
+
+  it('still purges the group of an approved generation', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const group = await db().learnerGroup.create({ data: newGroup(trainer.id) });
+    const generation = await newApprovedGeneration(trainer.id, 'approved-purged', group.id);
+
+    await db().learnerGroup.delete({ where: { id: group.id } });
+
+    await expect(
+      db().generation.findUnique({ where: { id: generation.id } }),
+    ).resolves.toMatchObject({
+      status: GenerationStatus.APPROVED,
+      groupId: null,
+      cacheKey: null,
+    });
+  });
+
+  it('still deletes an approved generation', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const generation = await newApprovedGeneration(trainer.id, 'approved-deleted');
+
+    await db().generation.delete({ where: { id: generation.id } });
+
+    expect(await db().generation.count({ where: { id: generation.id } })).toBe(0);
   });
 });
 
@@ -501,6 +626,7 @@ describe('closed values', () => {
     expect(Object.values(Participation)).toEqual(LowMediumHighSchema.options);
     expect(Object.values(MaterialCompetencyKind)).toEqual(MaterialCompetencyKindSchema.options);
     expect(Object.values(GenerationKind)).toEqual(GenerationKindSchema.options);
+    expect(Object.values(GenerationStatus)).toEqual(GenerationStatusSchema.options);
     expect(Object.values(MethodComfortLevel)).toEqual(MethodComfortLevelSchema.options);
     expect(Object.values(MethodExclusionReason)).toEqual(MethodExclusionReasonSchema.options);
   });

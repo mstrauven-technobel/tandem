@@ -29,7 +29,7 @@ Monolithe modulaire NestJS, hexagonal **là où un remplacement est prévu**, DD
 
 ## Ports
 
-**Un port = un remplacement prévu dans la feuille de route.** Ports V1 : `LlmProvider`, `VectorStore`, `GroupProfileSource`, `DocumentExtractor`, `PdfRenderer`, `IdentityProvider`. Ne pas en créer d'autre sans ADR.
+**Un port = un remplacement prévu dans la feuille de route.** Ports V1 : `LlmProvider`, `VectorStore`, `GroupProfileSource`, `DocumentExtractor` (unpdf, ADR-0005), `DocumentExporter` (PDF en V1, remplace `PdfRenderer`, ADR-0006), `IdentityProvider`. Ne pas en créer d'autre sans ADR.
 
 - Un port parle **métier** : aucun type de bibliothèque (`Anthropic.*`, Chroma, Prisma) dans sa signature.
 - Un seul adaptateur par port en V1. Chaque port a un faux (*fake*) pour les tests.

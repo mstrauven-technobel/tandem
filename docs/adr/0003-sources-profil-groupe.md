@@ -2,6 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-11-30
+- **Révision :** 2026-12-04, profil optionnel pour toutes les générations, import du questionnaire apprenant en V1, questionnaire commanditaire en V2 (voir [Révision du 2026-12-04](#révision-du-2026-12-04))
 
 ## Contexte
 
@@ -76,8 +77,26 @@ Les [entretiens du 30/11/2026](../entretiens/synthese.md) (2 formateurs externes
 - **Modèle de questionnaire :** questions fermées, correspondant aux codes du référentiel et aux valeurs du profil. Un en-tête informe les apprenants de l'usage des réponses. Pas de questions sur les « styles d'apprentissage » (théorie réfutée).
 - **À vérifier lors de l'implémentation de l'import :** si le questionnaire passe par Microsoft Forms sur le compte Technobel, l'option qui enregistre le nom des répondants doit être désactivée.
 
+## Révision du 2026-12-04
+
+La décision d'origine tient : persona qui préremplit une saisie à cocher, priorité formateur > test > questionnaire, CV abandonné. Le périmètre de la V1 change (nouvelles générations : capsule, exercices, méthode autonome ; voir [ADR-0006](0006-parcours-generation.md)) et ajuste trois points.
+
+| Point | Avant | Après | Pourquoi |
+|---|---|---|---|
+| Profil de groupe | Point de départ de toute proposition | **Optionnel pour toutes les générations** : sans groupe, la proposition est standard | Un formateur peut préparer une capsule ou des exercices avant de connaître son groupe (le niveau se découvre en cours de route, entretiens) |
+| Import du questionnaire apprenant | Bonus, sinon V2 | **V1** | Il fait partie des trois façons de décrire un groupe demandées pour la V1 |
+| Questionnaire commanditaire | Absent | **V2** | Nouvelle source : ses données (attentes, objectifs du commanditaire) et sa place dans la priorité des sources sont à définir en V2 |
+
+**Règles d'implémentation ajoutées**
+
+- **Sans groupe :** `groupId` et `groupProfileVersion` valent `null`, la détection des écarts de prérequis renvoie une liste vide, et le prompt indique « aucun profil : proposition standard ». La règle « version du profil obligatoire dès qu'un groupe est renseigné » ne change pas.
+- **Stockage de la version du profil :** la règle « `LessonPlan` stocke la version du profil » s'applique désormais à la table des générations (`Generation`, [ADR-0006](0006-parcours-generation.md)).
+- **Import du questionnaire en V1 :** les règles d'import ci-dessus (traitement en mémoire, colonnes connues seulement, seuil des minorités, aucun stockage individuel) s'appliquent sans changement. L'adaptateur d'import du port `GroupProfileSource` passe en V1.
+- **Questionnaire commanditaire (V2) :** un nouvel adaptateur de `GroupProfileSource` et une nouvelle valeur de `GroupProfileSourceKind`, décidés par une révision de cet ADR le moment venu.
+
 ## Liens
 
+- [ADR-0006 — Parcours d'une génération](0006-parcours-generation.md) : table des générations, profil optionnel
 - [Synthèse des entretiens](../entretiens/synthese.md)
 - [Récapitulatif du projet](../recap-copilote-pedagogique.md) : sections « Données », « Modèle de données et RGPD », « Ports prévus », cas d'usage CA4, CA18 et CA20
 - [ADR-0001 — SDK d'accès au LLM](0001-choix-sdk-llm.md) : même règle « un port = un remplacement prévu »

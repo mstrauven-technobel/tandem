@@ -37,8 +37,16 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Rappel du fil conducteur (dans une séquence) | `StorylineHook` |
 | Notion (enseignée dans un bloc de théorie, revue dans un récap) | `notion` |
 | Proposition de plan (sortie du LLM, avant validation) | `LessonPlanProposal` |
-| Règle violée (résultat de la validation) | `LessonPlanViolation` |
-| Type de génération enregistrée (fiche méthode ou plan) | `GenerationKind` |
+| Génération enregistrée (fiche méthode, plan, capsule ou exercices, ADR-0006) | `Generation` |
+| Type de génération (`TEACHING_METHOD`, `LESSON_PLAN`, `CAPSULE`, `EXERCISES`) | `GenerationKind` |
+| Statut d'une génération (en attente, validée, rejetée) | `GenerationStatus` |
+| Règle violée (résultat de la validation, toute génération) | `GenerationViolation` (remplace `LessonPlanViolation`, encore présent dans `apps/api` jusqu'au renommage) |
+| Avis du juge LLM (non bloquant) | `ReviewNote` |
+| Capsule de cours | `Capsule` |
+| Série d'exercices / exercice | `ExerciseSet` / `Exercise` |
+| Statut d'un corrigé (à vérifier, vérifié) | `SolutionStatus` |
+| Document de référence importé (PDF, ADR-0005) | `ReferenceDocument` |
+| Sortie d'export (port) | `DocumentExporter` |
 | Rôle d'une compétence dans un support (visée ou prérequise) | `MaterialCompetencyKind` |
 | Écart de prérequis | `PrerequisiteGap` |
 | Organisation propriétaire | `Organization` |

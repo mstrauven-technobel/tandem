@@ -2,6 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-01
+- **Révision :** 2026-12-04, portée précisée : la décision vaut pour les supports au format du canevas et les fiches méthode, pas pour les documents importés (voir [Révision du 2026-12-04](#révision-du-2026-12-04))
 
 ## Contexte
 
@@ -110,8 +111,23 @@ Précisions apportées en implémentant l'indexation, sans changer la décision.
 | Bornes des fiches | `.max()` sur le nom, le principe, chaque élément de liste et le nombre d'étapes et d'éléments | La fiche entière part dans le prompt, pas seulement son texte vectorisé (LLM10) |
 | Solution d'un exercice | Comptée en tokens comme un passage, même limite de 512 | Elle n'est pas vectorisée mais accompagne sa section vers le LLM |
 
+## Révision du 2026-12-04
+
+La décision ne change pas pour les supports et les fiches méthode. Un troisième corpus arrive en V1 : les **documents de référence importés** (PDF d'une documentation officielle, pour les capsules ; [ADR-0005](0005-ingestion-documents-pdf.md)). Ils n'ont pas de canevas : on ne peut ni les découper en sections typées ni refuser un passage trop long, puisque personne ne peut le réécrire.
+
+| Règle | Supports et fiches méthode (cet ADR) | Documents importés (ADR-0005) |
+|---|---|---|
+| Unité de découpage | Section typée du canevas | Paragraphes d'une page, regroupés |
+| Passage de plus de 512 tokens | **Refusé**, avec un message | **Redécoupé** (paragraphes, puis phrases) |
+| Troncature silencieuse | Jamais | Jamais |
+| Collection ChromaDB | `course_materials`, `teaching_methods` | `reference_documents` |
+| Exposé par le serveur MCP | Oui (`course_materials`) | Non |
+
+Ce n'est pas le passage à l'option C (sous-découpage des supports) : les supports gardent le refus.
+
 ## Liens
 
+- [ADR-0005 — Ingestion de documents PDF](0005-ingestion-documents-pdf.md) : découpage des documents importés
 - [Récapitulatif du projet](../recap-copilote-pedagogique.md) : sections « Données », « Serveur MCP », « Performance et optimisation » (réindexation par section), jeu d'évaluation
 - [Découpage de la V1](../decoupage-v1.md) : incréments n° 3 (schémas), n° 7 (embeddings), n° 9 (indexation), n° 10 (évaluation)
 - [ADR-0002 — Version du SDK MCP](0002-version-sdk-mcp.md) : la ressource `template://course-material` expose ce canevas

@@ -55,7 +55,7 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 
 Source : github.com/DietrichGebert/ponytail, `skills/ponytail/SKILL.md`, commit `df9e899` (licence MIT, voir `LICENSE`). Copié et relu à la main ; ne pas mettre à jour sans relecture.
 
-- **Les ADR priment.** Une décision prise dans `docs/adr/` n'est pas du code « pour plus tard ». En particulier, un port de la feuille de route (`LlmProvider`, `VectorStore`, `GroupProfileSource`, `DocumentExtractor`, `PdfRenderer`, `IdentityProvider`) est voulu : ne pas proposer de le supprimer. Pour remettre un ADR en cause, le dire explicitement et proposer un nouvel ADR, ne pas le contourner dans le code.
+- **Les ADR priment.** Une décision prise dans `docs/adr/` n'est pas du code « pour plus tard ». En particulier, un port de la feuille de route (`LlmProvider`, `VectorStore`, `GroupProfileSource`, `DocumentExtractor`, `DocumentExporter`, `IdentityProvider`) est voulu : ne pas proposer de le supprimer. Pour remettre un ADR en cause, le dire explicitement et proposer un nouvel ADR, ne pas le contourner dans le code.
 - **La documentation fait partie de la demande** : les docs de notion (`docs/notions/`) et les ADR ne sont jamais « coupés ».
 - **Niveau par défaut : `full`.** `ultra` seulement quand le dev le demande, pendant le challenge d'une analyse.
 - Écrire la ligne de fin (ce qui a été sauté ou non vérifié) en français.

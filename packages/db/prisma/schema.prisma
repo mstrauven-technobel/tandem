@@ -238,9 +238,13 @@ model MaterialCompetency {
   @@map("material_competencies")
 }
 
+/// SQLite stores enums as TEXT: changing these values needs no SQL (`migrate:check` stays clean).
+/// The table itself becomes `generations` in increment 5c.
 enum GenerationKind {
-  METHOD
+  TEACHING_METHOD
   LESSON_PLAN
+  CAPSULE
+  EXERCISES
 }
 
 /// A generated method card or lesson plan, kept for the preview, the PDF and the history.
@@ -270,8 +274,8 @@ model LessonPlan {
   valid               Boolean
   attempts            Int
   /// Rule violations left after the last correction (CA3), shown again from the history.
-  /// Closed codes only, `{ rule, day? }`: no text written by the LLM is kept; the message is
-  /// rebuilt when displayed.
+  /// `{ rule, location }[]` (`RemainingErrorSchema`): a closed code and positions, no text written
+  /// by the LLM is kept; the message is rebuilt when displayed.
   remainingErrors     Json               @map("remaining_errors")
   createdAt           DateTime           @default(now()) @map("created_at")
   sources             LessonPlanSource[]

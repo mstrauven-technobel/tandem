@@ -11,7 +11,7 @@ const validProposal = (): LessonPlanProposal => ({
     context: 'Les apprenants construisent l’application de réservation d’une agence de voyage.',
     hooks: [{ day: 1, sequence: 1, text: 'Retour à l’agence de voyage.' }],
   },
-  content: [
+  days: [
     {
       day: 1,
       blocks: [
@@ -44,45 +44,45 @@ describe('LessonPlanProposalSchema', () => {
 
   it('leaves durations to the domain rules: a 0 min block has a valid shape', () => {
     const proposal = validProposal();
-    proposal.content[0]!.blocks[2] = { kind: 'PRACTICE', title: 'Exercice', durationMin: 0 };
+    proposal.days[0]!.blocks[2] = { kind: 'PRACTICE', title: 'Exercice', durationMin: 0 };
 
     expect(LessonPlanProposalSchema.safeParse(proposal).success).toBe(true);
   });
 
   it('rejects a block of an unknown kind', () => {
     const proposal = validProposal();
-    proposal.content[0]!.blocks[2] = { kind: 'LUNCH', title: 'Midi', durationMin: 60 } as never;
+    proposal.days[0]!.blocks[2] = { kind: 'LUNCH', title: 'Midi', durationMin: 60 } as never;
 
-    expect(issuesOf(proposal)).toEqual(['content.0.blocks.2.kind']);
+    expect(issuesOf(proposal)).toEqual(['days.0.blocks.2.kind']);
   });
 
   it('rejects an activity without its code', () => {
     const proposal = validProposal();
-    proposal.content[0]!.blocks[0] = {
+    proposal.days[0]!.blocks[0] = {
       kind: 'ACTIVITY',
       title: 'Brise-glace',
       durationMin: 15,
     } as never;
 
-    expect(issuesOf(proposal)).toEqual(['content.0.blocks.0.activityCode']);
+    expect(issuesOf(proposal)).toEqual(['days.0.blocks.0.activityCode']);
   });
 
   it('rejects notions on a practice block', () => {
     const proposal = validProposal();
-    proposal.content[0]!.blocks[2] = {
+    proposal.days[0]!.blocks[2] = {
       kind: 'PRACTICE',
       title: 'Exercice',
       durationMin: 30,
       notions: ['boucle for'],
     } as never;
 
-    expect(issuesOf(proposal)).toEqual(['content.0.blocks.2']);
+    expect(issuesOf(proposal)).toEqual(['days.0.blocks.2']);
   });
 
   it('rejects a proposal without a storyline', () => {
-    const { content } = validProposal();
+    const { days } = validProposal();
 
-    expect(issuesOf({ content })).toEqual(['storyline']);
+    expect(issuesOf({ days })).toEqual(['storyline']);
   });
 });
 

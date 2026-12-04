@@ -390,7 +390,7 @@ Generation {
   settings: LessonPlanSettings | GenerationSettings
   content: TeachingMethodProposal | LessonPlanProposal | CapsuleProposal | ExerciseSet   // JSON, union discriminée sur kind
   sources: ({ materialId: string; version: number } | { referenceDocumentId: string; page: number })[]   // deux tables (ADR-0006, révision)
-  validation: { valid: boolean; attempts: number; remainingErrors: { rule: GenerationViolationRule; location: ViolationLocation }[] }   // codes fermés et entiers : message recalculé à l'affichage
+  validation: { valid: boolean; attempts: number; remainingErrors: RemainingError[] }   // RemainingError = { rule: GenerationViolationRule; location: ViolationLocation }   // codes fermés et entiers : message recalculé à l'affichage
   // ViolationLocation = { day?: number; block?: number; section?: number; exercise?: number }, entiers à partir de 1 ; {} pour toute la génération
   reviewNotes: { criterion: ReviewCriterion; location: string; explanation: string }[]  // avis du juge, non bloquants, affichés échappés
   createdAt: Date
@@ -922,6 +922,7 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Statut d'une génération (en attente, validée, rejetée) | `GenerationStatus` |
 | Règle violée (résultat de la validation, toute génération) | `GenerationViolation` (remplace `LessonPlanViolation`) |
 | Position d'une règle violée (jour, bloc, section, exercice) | `ViolationLocation` |
+| Erreur restante (règle violée enregistrée, sans message : `{ rule, location }`) | `RemainingError` |
 | Source d'une génération : version de support / page d'un document importé | `GenerationMaterialSource` / `GenerationDocumentSource` |
 | Avis du juge LLM (non bloquant) | `ReviewNote` |
 | Capsule de cours | `Capsule` |

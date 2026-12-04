@@ -68,13 +68,10 @@ export type Storyline = z.infer<typeof StorylineSchema>;
 
 export const LessonPlanProposalSchema = z.strictObject({
   storyline: StorylineSchema,
-  content: z.array(LessonDaySchema),
+  /** `days`, not `content`: the stored generation already has a `content` column holding all this. */
+  days: z.array(LessonDaySchema),
 });
 export type LessonPlanProposal = z.infer<typeof LessonPlanProposalSchema>;
-
-/** What a stored generation is: a teaching method card or a lesson plan (`lesson_plans.kind`). */
-export const GenerationKindSchema = z.enum(['METHOD', 'LESSON_PLAN']);
-export type GenerationKind = z.infer<typeof GenerationKindSchema>;
 
 export const MAX_DAY_LENGTH_MIN = 600;
 

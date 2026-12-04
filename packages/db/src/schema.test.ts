@@ -66,7 +66,7 @@ const newPlan = (trainerId: string, cacheKey: string) => ({
   kind: GenerationKind.LESSON_PLAN,
   cacheKey,
   settings: { maxTheoryBlockMin: 45 },
-  content: { storyline: { context: 'Agence de voyage', hooks: [] }, content: [] },
+  content: { storyline: { context: 'Agence de voyage', hooks: [] }, days: [] },
   valid: true,
   attempts: 1,
   remainingErrors: [],

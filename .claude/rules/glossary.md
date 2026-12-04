@@ -40,8 +40,9 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Génération enregistrée (fiche méthode, plan, capsule ou exercices, ADR-0006) | `Generation` |
 | Type de génération (`TEACHING_METHOD`, `LESSON_PLAN`, `CAPSULE`, `EXERCISES`) | `GenerationKind` |
 | Statut d'une génération (en attente, validée, rejetée) | `GenerationStatus` |
-| Règle violée (résultat de la validation, toute génération) | `GenerationViolation` (remplace `LessonPlanViolation`, encore présent dans `apps/api` jusqu'au renommage) |
+| Règle violée (résultat de la validation, toute génération) | `GenerationViolation` (remplace `LessonPlanViolation`) |
 | Position d'une règle violée (jour, bloc, section, exercice ; entiers) | `ViolationLocation` |
+| Erreur restante (règle violée enregistrée, sans message : `{ rule, location }`) | `RemainingError` |
 | Source d'une génération : version de support / page d'un document importé | `GenerationMaterialSource` / `GenerationDocumentSource` |
 | Avis du juge LLM (non bloquant) | `ReviewNote` |
 | Capsule de cours | `Capsule` |

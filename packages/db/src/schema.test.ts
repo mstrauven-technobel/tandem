@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  ConfidentialitySchema,
   GenerationKindSchema,
   GenerationStatusSchema,
   LowMediumHighSchema,
@@ -15,6 +16,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPrismaClient } from './client.js';
 import {
+  Confidentiality,
   GenerationKind,
   GenerationStatus,
   MaterialCompetencyKind,
@@ -100,6 +102,16 @@ const approvedImmutableError = {
     },
   },
 };
+
+const newDocument = (fingerprint: string) => ({
+  trainingCode: 'DEV',
+  title: 'Documentation officielle',
+  fingerprint,
+  pageCount: 12,
+  flaggedPages: [],
+  owner: 'TECHNOBEL',
+  confidentiality: Confidentiality.PUBLIC,
+});
 
 /** Creates a material with its first version and returns that version. */
 async function newMaterial(id: string) {
@@ -621,12 +633,123 @@ describe('generations', () => {
   });
 });
 
+describe('reference documents', () => {
+  it('generates the document id as a UUID and starts active', async () => {
+    const document = await db().referenceDocument.create({ data: newDocument('fp-new') });
+
+    expect(document.id).toMatch(UUID_V4);
+    expect(document.deletedAt).toBeNull();
+  });
+
+  it('refuses two documents with the same fingerprint (a file is indexed once)', async () => {
+    await db().referenceDocument.create({ data: newDocument('fp-same') });
+
+    await expect(
+      db().referenceDocument.create({ data: newDocument('fp-same') }),
+    ).rejects.toMatchObject({ code: 'P2002' });
+  });
+
+  it('cites several pages of the same document in one generation', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const document = await db().referenceDocument.create({ data: newDocument('fp-pages') });
+
+    const generation = await db().generation.create({
+      data: {
+        ...newGeneration(trainer.id, 'cites-pages'),
+        documentSources: {
+          create: [
+            { referenceDocumentId: document.id, page: 3 },
+            { referenceDocumentId: document.id, page: 7 },
+          ],
+        },
+      },
+      include: { documentSources: { orderBy: { page: 'asc' } } },
+    });
+
+    expect(generation.documentSources.map(({ page }) => page)).toEqual([3, 7]);
+  });
+
+  it('refuses to delete a document that a generation cites (it is withdrawn instead)', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const document = await db().referenceDocument.create({ data: newDocument('fp-cited') });
+    await db().generation.create({
+      data: {
+        ...newGeneration(trainer.id, 'cited-document'),
+        documentSources: { create: [{ referenceDocumentId: document.id, page: 1 }] },
+      },
+    });
+
+    await expect(
+      db().referenceDocument.delete({ where: { id: document.id } }),
+    ).rejects.toMatchObject({ code: 'P2003' });
+  });
+
+  it('refuses to change the id of a cited document (it is in the ChromaDB chunk ids)', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const document = await db().referenceDocument.create({ data: newDocument('fp-renamed') });
+    await db().generation.create({
+      data: {
+        ...newGeneration(trainer.id, 'renamed-document'),
+        documentSources: { create: [{ referenceDocumentId: document.id, page: 1 }] },
+      },
+    });
+
+    await expect(
+      db().referenceDocument.update({ where: { id: document.id }, data: { id: randomUUID() } }),
+    ).rejects.toThrow();
+    expect(await db().referenceDocument.count({ where: { id: document.id } })).toBe(1);
+  });
+
+  it('keeps the source of a generation when its document is withdrawn', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const document = await db().referenceDocument.create({ data: newDocument('fp-withdrawn') });
+    const generation = await db().generation.create({
+      data: {
+        ...newGeneration(trainer.id, 'withdrawn-document'),
+        documentSources: { create: [{ referenceDocumentId: document.id, page: 2 }] },
+      },
+    });
+
+    await db().referenceDocument.update({
+      where: { id: document.id },
+      data: { deletedAt: new Date() },
+    });
+
+    const stored = await db().generation.findUniqueOrThrow({
+      where: { id: generation.id },
+      include: { documentSources: { include: { referenceDocument: true } } },
+    });
+    expect(stored.documentSources).toHaveLength(1);
+    expect(stored.documentSources[0]).toMatchObject({ page: 2, referenceDocumentId: document.id });
+    expect(stored.documentSources[0]?.referenceDocument.deletedAt).toBeInstanceOf(Date);
+  });
+
+  it('deletes the document sources of a generation together with it', async () => {
+    const trainer = await db().trainer.create({ data: newTrainer() });
+    const document = await db().referenceDocument.create({ data: newDocument('fp-deleted') });
+    const generation = await db().generation.create({
+      data: {
+        ...newGeneration(trainer.id, 'deleted-with-documents'),
+        documentSources: { create: [{ referenceDocumentId: document.id, page: 1 }] },
+      },
+    });
+
+    await db().generation.delete({ where: { id: generation.id } });
+
+    expect(
+      await db().generationDocumentSource.count({ where: { generationId: generation.id } }),
+    ).toBe(0);
+    expect(await db().referenceDocument.count({ where: { id: document.id } })).toBe(1);
+  });
+});
+
 describe('closed values', () => {
   it('lists exactly the values of the Zod schemas', () => {
     expect(Object.values(Participation)).toEqual(LowMediumHighSchema.options);
     expect(Object.values(MaterialCompetencyKind)).toEqual(MaterialCompetencyKindSchema.options);
     expect(Object.values(GenerationKind)).toEqual(GenerationKindSchema.options);
     expect(Object.values(GenerationStatus)).toEqual(GenerationStatusSchema.options);
+    expect(Object.values(Confidentiality)).toEqual(ConfidentialitySchema.options);
     expect(Object.values(MethodComfortLevel)).toEqual(MethodComfortLevelSchema.options);
     expect(Object.values(MethodExclusionReason)).toEqual(MethodExclusionReasonSchema.options);
   });

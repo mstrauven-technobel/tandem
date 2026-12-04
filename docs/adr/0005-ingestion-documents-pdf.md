@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-04
-- **Révision :** 2026-12-04, retrait logique d'un document, garde-fous appliqués à l'indexation des supports et des fiches, package `packages/untrusted-content` (voir [Révision du 2026-12-04](#révision-du-2026-12-04))
+- **Révision :** 2026-12-04, retrait logique d'un document, garde-fous appliqués à l'indexation des supports et des fiches, package `packages/untrusted-content`, caractères d'étiquette Unicode ajoutés à la liste fermée (voir [Révision du 2026-12-04](#révision-du-2026-12-04))
 
 ## Contexte
 
@@ -118,7 +118,9 @@ Même règle que pour les ports : ce qu'utilisent plusieurs processus vit dans u
 **Règles d'implémentation ajoutées**
 
 - **`packages/untrusted-content`** (`@tandem/untrusted-content`) : fonctions pures, sans dépendance, testées avec les fixtures piégées.
-  - `removeInvisibleCharacters(text)` : retire une liste **fermée**, U+200B à U+200D, U+2060, U+FEFF, U+202A à U+202E et U+2066 à U+2069. Retirer U+200D casse les emojis composés : c'est accepté.
+  - `removeInvisibleCharacters(text)` : retire une liste **fermée**, U+200B à U+200D, U+2060, U+FEFF, U+202A à U+202E, U+2066 à U+2069 et U+E0000 à U+E007F. Retirer U+200D casse les emojis composés, et retirer U+E0000 à U+E007F casse les drapeaux de l'Écosse, de l'Angleterre et du pays de Galles : c'est accepté.
+    - *Ajout du 2026-12-04 (audit de sécurité du n° 9c)* : les caractères d'étiquette U+E0000 à U+E007F recopient chacun un caractère ASCII. Ils ne s'affichent pas, mais le LLM les lit : une consigne entière peut s'y cacher (« ASCII smuggling »), ce qui est plus grave qu'un mot coupé. Les autres candidats relevés par l'audit ne sont **pas** ajoutés : U+00AD, U+2061 à U+2064 et U+061C coupent au plus un mot, que `findSuspiciousPhrases` repère quand même (il retire toute la classe `Cf` du texte qu'il analyse) ; les sélecteurs de variante peuvent cacher des données, mais U+FE0F sert à l'affichage de nombreux emojis. À revoir si l'import par URL (V2) ou un incident le demande.
+    - Le repérage normalise son texte plus largement que le nettoyage (toute la classe `Cf`, la ponctuation) : ce texte sert seulement à la recherche, il n'est ni stocké ni envoyé.
   - `findSuspiciousPhrases(text)` : renvoie les formules repérées. Un signal, jamais un refus.
   - `frameDocument(source, text)` : encadre par `<document source="…">…</document>`, avec `<` et `>` échappés, dans la source comme dans le texte.
 - **Découpage des PDF** : dans `tools/indexer`, avec le contrôle des tokens et les embeddings ; l'API l'appelle après `DocumentExtractor`. Le port `DocumentExtractor` reste dans le module `course-materials` de l'API, son seul utilisateur.

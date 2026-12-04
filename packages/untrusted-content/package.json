@@ -1,0 +1,14 @@
+{
+  "name": "@tandem/untrusted-content",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Guardrails for untrusted text (ADR-0005): invisible characters removed, suspicious phrases flagged, <document> framing",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  }
+}

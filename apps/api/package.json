@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@tandem/schemas": "*"
+    "@tandem/schemas": "*",
+    "unpdf": "2.2.3"
   }
 }

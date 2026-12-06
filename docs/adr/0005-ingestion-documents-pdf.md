@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-04
-- **Révision :** 2026-12-04, retrait logique d'un document, garde-fous appliqués à l'indexation des supports et des fiches, package `packages/untrusted-content`, caractères d'étiquette Unicode ajoutés à la liste fermée (voir [Révision du 2026-12-04](#révision-du-2026-12-04))
+- **Révision :** 2026-12-04, retrait logique d'un document, garde-fous appliqués à l'indexation des supports et des fiches, package `packages/untrusted-content`, caractères d'étiquette Unicode ajoutés à la liste fermée (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-06, lecture dans un `worker_thread`, limite de texte, PDF interdits de copie refusés, contrôles purs dans le cas d'usage (voir [Révision du 2026-12-06](#révision-du-2026-12-06))
 
 ## Contexte
 
@@ -142,6 +142,79 @@ Même règle que pour les ports : ce qu'utilisent plusieurs processus vit dans u
   - les lignes des documents retirés s'accumulent (métadonnées seulement, sans texte) ;
   - le retrait ne retire rien des générations déjà produites ;
   - un support existant qui contiendrait des caractères invisibles change d'empreinte : l'indexeur refusera alors son numéro de version actuel, il faudra incrémenter la version du fichier.
+
+## Révision du 2026-12-06
+
+La décision tient : unpdf derrière `DocumentExtractor`. L'écriture de l'adaptateur (n° 9c, 2/3) et ses deux relectures (code et sécurité) ont montré quatre écarts entre ce que l'ADR promettait et ce que le code pouvait tenir.
+
+Faits vérifiés le 06/12/2026, sur Node 24.21 et le PDF.js 6.5.438 fourni par unpdf 2.2.3 :
+
+- PDF.js lit dans le fil d'exécution de l'appelant et ne lui rend jamais la main pendant la lecture d'une page. Une minuterie ne peut donc pas l'interrompre : un délai de 0 ms a laissé passer 150 pages.
+- Un `worker_thread` avec `resourceLimits` (64 Mo) est arrêté proprement quand son tas JavaScript déborde (`ERR_WORKER_OUT_OF_MEMORY`), et le processus principal continue. **Mais 1 000 Mo de `Uint8Array` y sont alloués sans erreur** : les tampons binaires sont hors du tas, et ne sont pas comptés.
+- Node 24 lance un worker écrit en `.ts` sans compilation, si le fichier n'utilise que des types effaçables.
+- `getPermissions()` renvoie `null` pour un PDF non chiffré, sinon l'ensemble des droits accordés (impression, copie, modification…). Un PDF protégé seulement contre la copie s'ouvre sans mot de passe : il était accepté jusqu'ici.
+- PDF.js écarte déjà de lui-même le texte placé hors de la page.
+
+| Point | Avant | Après | Pourquoi |
+|---|---|---|---|
+| Durée et mémoire | « Durée d'extraction limitée », vérifiée entre deux pages dans le fil de l'API | Lecture dans un **`worker_thread`** : tas limité par `resourceLimits`, vrai minuteur de 10 s côté API qui arrête le worker (`terminate()`) | Une page piégée (bombe de décompression) figeait toute l'API et pouvait épuiser sa mémoire (OWASP A04, LLM10) |
+| Quantité de texte | Aucune limite (200 pages ne bornent pas le texte) | **1 000 000 de caractères** au plus, contrôlés pendant la lecture : nouveau code `TOO_MUCH_TEXT` | Chaque caractère est découpé, transformé en embedding et stocké : le coût suit la quantité de texte, pas le nombre de pages (LLM10) |
+| PDF chiffré | Refusé s'il demande un mot de passe | Refusé aussi s'il **interdit la copie** : nouveau code `COPY_NOT_ALLOWED` | Reformuler un document dont l'auteur interdit la copie contourne sa volonté sans que personne le voie |
+| Place des contrôles | Tous dans l'adaptateur | Les contrôles **purs** dans le cas d'usage ; ceux qui ont besoin de la lecture en cours dans l'adaptateur | Un second adaptateur n'a pas à y penser, et un faux ne peut pas renvoyer ce que le vrai refuse |
+
+**Options pour la durée et la mémoire**
+
+| Critère | A. Rester dans le fil de l'API (risque accepté) | **B. `worker_thread`** | C. Processus enfant (`fork`) |
+|---|---|---|---|
+| L'API reste disponible pendant un import | Non | Oui | Oui |
+| Durée réellement bornée | Non (entre deux pages seulement) | Oui (`terminate()`) | Oui (`kill()`) |
+| Tas JavaScript borné | Non | Oui (`resourceLimits`) | Oui (`--max-old-space-size`) |
+| Tampons binaires bornés | Non | Non : seulement par la durée | Non : seulement par la durée |
+| Coût | Aucun | Un fichier de worker, quelques dizaines de ms par import (non mesuré) | Un processus Node par import, échange par IPC |
+| Explication au jury | « On sait, on accepte » | « Un fil à part, qu'on peut couper » | Idem B, plus lourd |
+
+C n'apporte rien de plus que B ici : aucune des deux ne borne les tampons binaires, et un dépassement du tas n'arrête déjà pas le processus avec B.
+
+**Options pour les PDF chiffrés**
+
+| Critère | A. Refuser tout PDF chiffré | **B. Refuser si la copie est interdite** |
+|---|---|---|
+| PDF chiffré qui autorise la copie | Refusé sans raison de droits | Accepté |
+| Correspond à la volonté de l'auteur | Au-delà | Exactement |
+| Code | `if (permissions !== null)` | `if (permissions !== null && !permissions.has(COPY))` |
+
+Le droit « copie pour l'accessibilité » ne suffit pas : Tandem reformule le contenu, ce n'est pas un usage d'accessibilité. Ces droits ne sont pas une protection technique (PDF.js les ignore) : les respecter est un choix de Tandem.
+
+**Règles d'implémentation ajoutées**
+
+- **Erreurs fermées** : `NOT_A_PDF`, `FILE_TOO_LARGE`, `TOO_MANY_PAGES`, `TOO_MUCH_TEXT`, `ENCRYPTED`, `COPY_NOT_ALLOWED`, `NO_TEXT`, `TIMEOUT`. Le message de l'erreur est son code, jamais un détail de la bibliothèque ni un morceau du fichier.
+- **Limites** (`DOCUMENT_LIMITS`) : 20 Mo, 200 pages, 1 000 000 de caractères, 10 s pour toute la lecture (démarrage du worker compris), 64 Mo de tas pour le worker.
+- **Worker** :
+  - un worker par import, arrêté à la fin dans tous les cas (succès, erreur, délai dépassé) ;
+  - le fichier du worker n'importe qu'`unpdf` et n'utilise que des types effaçables, pour que Node 24 le lance sans compilation ;
+  - il reçoit les octets et les limites, et renvoie soit les pages, soit un code fermé ; jamais une erreur brute ;
+  - les octets sont **transférés** (`transferList`) sur une copie, l'appelant garde les siens ;
+  - une sortie inattendue du worker (mémoire dépassée, plantage) devient `TIMEOUT` côté API, sans détail ;
+  - le chemin du fichier du worker (`.ts` en développement, `.js` après le build) sera réglé au câblage NestJS.
+- **Dans l'adaptateur (avec la bibliothèque)** : nombre de pages avant l'extraction, `ENCRYPTED` et `COPY_NOT_ALLOWED` à l'ouverture, `TOO_MUCH_TEXT` pendant la lecture (cumul après chaque page), `TIMEOUT`.
+- **Dans le cas d'usage (contrôles purs du domaine)** : `checkPdfFile` (taille puis signature) **avant** d'appeler le port, ce qui évite de lancer un worker pour un fichier qui n'est pas un PDF ; `checkHasText` et `pagesWithoutText` **après**. Le cas d'usage arrive au n° 9c (3/3) : d'ici là, ces fonctions restent testées dans le domaine et aucune route ne les contourne.
+- **Journaux** : PDF.js est réglé sur `verbosity: ERRORS`, car ses avertissements citent des morceaux du fichier.
+- **Suivi de PDF.js** : unpdf embarque sa propre copie de PDF.js, que `npm audit` et Dependabot ne voient pas. Surveiller les alertes de sécurité de mozilla/pdf.js et mettre unpdf à jour en conséquence ; sa version est figée (`2.2.3`).
+
+**Justification n° 1 corrigée.** L'adaptateur n'appelle plus `extractText` : il parcourt lui-même les pages pour contrôler le nombre de pages avant l'extraction, puis la quantité de texte et les droits. « Deux appels » n'est donc plus vrai. unpdf garde son intérêt sur pdfjs-dist : PDF.js prêt à l'emploi sous Node, sans worker PDF.js à configurer ni dépendance native.
+
+**Conséquences**
+
+- Positives :
+  - l'API reste disponible pendant un import piégé, et la durée annoncée est vraiment tenue ;
+  - le coût de l'indexation est borné par une limite claire ;
+  - la volonté de l'auteur d'un PDF est respectée ;
+  - les contrôles purs ne dépendent plus de l'adaptateur choisi.
+- Négatives et risques :
+  - **la mémoire n'est bornée qu'en partie** : pendant 10 s au plus, une bombe de décompression peut allouer beaucoup de tampons binaires. Avec un import à la fois (route du n° 9c, 3/3), le risque est limité à une machine ralentie ;
+  - un worker à démarrer à chaque import, et un fichier de plus à expliquer ;
+  - un PDF légitime très dense (plus de 1 000 000 de caractères) est refusé : il faut le découper. La limite est à revoir après la mesure du temps des embeddings au n° 9c (3/3) ;
+  - des documentations officielles interdisent la copie : elles ne pourront pas servir de source à une capsule.
 
 ## Liens
 

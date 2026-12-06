@@ -1,0 +1,69 @@
+// What the import of a PDF checks before and after the extraction of its text (ADR-0005), whatever
+// the library behind the DocumentExtractor port. Pure: no I/O, no PDF library.
+
+/** Closed list (ADR-0005): the interface turns each code into a message for the trainer. */
+export const DOCUMENT_EXTRACTION_ERROR_CODES = [
+  'NOT_A_PDF',
+  'FILE_TOO_LARGE',
+  'TOO_MANY_PAGES',
+  'ENCRYPTED',
+  'NO_TEXT',
+  'TIMEOUT',
+] as const;
+export type DocumentExtractionErrorCode = (typeof DOCUMENT_EXTRACTION_ERROR_CODES)[number];
+
+/** The message is the code: never a detail of the library nor a part of the file. */
+export class DocumentExtractionError extends Error {
+  constructor(readonly code: DocumentExtractionErrorCode) {
+    super(code);
+    this.name = 'DocumentExtractionError';
+  }
+}
+
+export interface DocumentLimits {
+  maxBytes: number;
+  maxPages: number;
+  /** For the whole reading: opening the file and extracting every page. */
+  timeoutMs: number;
+}
+
+/** ADR-0005: 20 MB and 200 pages at most. The duration is ours: 10 s for a 200-page PDF. */
+export const DOCUMENT_LIMITS: DocumentLimits = {
+  maxBytes: 20 * 1024 * 1024,
+  maxPages: 200,
+  timeoutMs: 10_000,
+};
+
+/** `%PDF-`, as bytes: compared one by one, no text decoding. */
+const PDF_SIGNATURE = [0x25, 0x50, 0x44, 0x46, 0x2d];
+
+/**
+ * Checked before the library reads anything: the extension or the announced type prove nothing,
+ * the first bytes do. Strict on purpose: a file with bytes before its signature is refused.
+ */
+export function checkPdfFile(bytes: Uint8Array, { maxBytes }: DocumentLimits): void {
+  if (bytes.length > maxBytes) throw new DocumentExtractionError('FILE_TOO_LARGE');
+  const isPdf = PDF_SIGNATURE.every((byte, index) => bytes[index] === byte);
+  if (!isPdf) throw new DocumentExtractionError('NOT_A_PDF');
+}
+
+/** Read from the page tree, before any page is extracted: a 1000-page file is never processed. */
+export function checkPageCount(pageCount: number, { maxPages }: DocumentLimits): void {
+  if (pageCount > maxPages) throw new DocumentExtractionError('TOO_MANY_PAGES');
+}
+
+/**
+ * A scanned PDF (images without a text layer) gives no text: refused with a clear code, OCR is out
+ * of scope. Some empty pages are fine (a cover, a blank page), not all of them.
+ */
+export function checkHasText(pageTexts: readonly string[]): void {
+  if (pageTexts.every((text) => text.trim() === '')) throw new DocumentExtractionError('NO_TEXT');
+}
+
+/**
+ * The pages (from 1) whose text is empty: an image, a scan or a diagram that the extraction does
+ * not read. The import keeps the document but tells the trainer which pages were left out.
+ */
+export function pagesWithoutText(pages: readonly { page: number; text: string }[]): number[] {
+  return pages.filter(({ text }) => text.trim() === '').map(({ page }) => page);
+}

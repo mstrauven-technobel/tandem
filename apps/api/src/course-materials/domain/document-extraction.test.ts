@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import {
+  checkHasText,
+  checkPageCount,
+  checkPdfFile,
+  DOCUMENT_LIMITS,
+  type DocumentLimits,
+  pagesWithoutText,
+} from './document-extraction.js';
+
+const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
+const limits: DocumentLimits = { maxBytes: 100, maxPages: 3, timeoutMs: 1000 };
+
+describe('DOCUMENT_LIMITS', () => {
+  it('follows ADR-0005: 20 MB and 200 pages', () => {
+    expect(DOCUMENT_LIMITS.maxBytes).toBe(20 * 1024 * 1024);
+    expect(DOCUMENT_LIMITS.maxPages).toBe(200);
+  });
+});
+
+describe('checkPdfFile', () => {
+  it('accepts a file that starts with the PDF signature', () => {
+    expect(() => checkPdfFile(bytes('%PDF-1.7\n…'), limits)).not.toThrow();
+  });
+
+  it.each([
+    ['a text file', 'Bonjour'],
+    ['an empty file', ''],
+    ['a file shorter than the signature', '%PD'],
+    ['bytes before the signature', ' %PDF-1.7'],
+    ['a lower-case signature', '%pdf-1.7'],
+  ])('refuses %s (NOT_A_PDF)', (_case, content) => {
+    expect(() => checkPdfFile(bytes(content), limits)).toThrow(
+      expect.objectContaining({ code: 'NOT_A_PDF' }),
+    );
+  });
+
+  it('accepts a file of exactly the maximum size', () => {
+    expect(() => checkPdfFile(bytes(`%PDF-${'x'.repeat(95)}`), limits)).not.toThrow();
+  });
+
+  it('refuses a file one byte over the maximum size (FILE_TOO_LARGE), before the signature', () => {
+    expect(() => checkPdfFile(bytes('x'.repeat(101)), limits)).toThrow(
+      expect.objectContaining({ code: 'FILE_TOO_LARGE' }),
+    );
+  });
+});
+
+describe('checkPageCount', () => {
+  it('accepts the maximum number of pages', () => {
+    expect(() => checkPageCount(3, limits)).not.toThrow();
+  });
+
+  it('refuses one page more (TOO_MANY_PAGES)', () => {
+    expect(() => checkPageCount(4, limits)).toThrow(
+      expect.objectContaining({ code: 'TOO_MANY_PAGES' }),
+    );
+  });
+});
+
+describe('checkHasText', () => {
+  it('accepts a document where only some pages are empty', () => {
+    expect(() => checkHasText(['', 'Les boucles', '  '])).not.toThrow();
+  });
+
+  it('refuses a document whose pages are all empty or blank (NO_TEXT)', () => {
+    expect(() => checkHasText(['', ' \n\t'])).toThrow(expect.objectContaining({ code: 'NO_TEXT' }));
+  });
+});
+
+describe('pagesWithoutText', () => {
+  it('gives the numbers of the empty or blank pages, in order', () => {
+    const pages = [
+      { page: 1, text: '' },
+      { page: 2, text: 'Les boucles' },
+      { page: 3, text: ' \n' },
+    ];
+
+    expect(pagesWithoutText(pages)).toEqual([1, 3]);
+  });
+
+  it('gives an empty list when every page has text', () => {
+    expect(pagesWithoutText([{ page: 1, text: 'Texte' }])).toEqual([]);
+  });
+});

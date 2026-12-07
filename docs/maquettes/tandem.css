@@ -297,3 +297,28 @@ p { margin: 0; line-height: 1.45; }
 .select-panel .option.active { background: var(--surface-container-high); }
 .select-panel .option .muted { margin-left: auto; font-size: 13px; }
 .status-chip { height: 26px; font-size: 13px; }
+
+/* ---------- Assistant : mat-fab + panneau latéral (mat-sidenav position="end") ---------- */
+.toolbar .status-chip { margin-left: 4px; }
+.fab {
+  position: absolute; right: 28px; bottom: 28px; z-index: 4; height: 56px; padding: 0 20px 0 16px;
+  border: 0; border-radius: var(--radius-l); background: var(--tb-orange); color: var(--tb-deep);
+  font: inherit; font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; gap: 10px;
+  box-shadow: 0 4px 14px rgba(12, 60, 86, .3); cursor: pointer;
+}
+.shell.with-panel { grid-template-columns: 280px 1fr 480px; }
+.assistant {
+  border-left: 1px solid var(--outline-variant); background: var(--surface-container-low);
+  display: flex; flex-direction: column; min-width: 0; min-height: 0;
+}
+.assistant-head { height: 64px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 20px; border-bottom: 1px solid var(--outline-variant); background: var(--surface); }
+.assistant-head .title { font-size: 18px; font-weight: 600; flex: 1; }
+.assistant-body { flex: 1; min-height: 0; overflow: hidden; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; }
+.assistant-foot { flex: none; padding: 12px 20px 16px; border-top: 1px solid var(--outline-variant); background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+
+/* ---------- Grandes cartes de choix (mat-card dans un mat-radio-group) ---------- */
+.pick-card { cursor: pointer; }
+.pick-card.selected { border: 2px solid var(--primary); background: var(--primary-container); }
+.pick-card .facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.expansion.open .expansion-header { border-bottom: 1px solid var(--outline-variant); }
+.expansion-header .summary { font-weight: 400; color: var(--on-surface-variant); font-size: 14px; margin-left: auto; margin-right: 8px; text-align: right; }

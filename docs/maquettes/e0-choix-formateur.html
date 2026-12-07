@@ -32,9 +32,10 @@
       <div class="grid c2" style="width:780px">
         <div class="card" data-mat="mat-card appearance=outlined">
           <div class="card-header" data-mat="mat-card-header">
-            <div class="avatar" data-mat="mat-card-avatar"><span class="mi">code</span></div>
-            <div><div class="card-title">Formateur Dev (démo)</div><div class="card-subtitle">Développeur d'applications</div></div>
+            <div class="avatar" data-mat="mat-card-avatar">CL</div>
+            <div class="grow"><div class="card-title">Camille Lambert</div><div class="card-subtitle">2 formations</div></div><span class="chip status-chip" data-mat="mat-chip">démo</span>
           </div>
+          <div class="chips" data-mat="mat-chip-set"><span class="chip info" data-mat="mat-chip"><span class="mi">code</span>DEV · Développeur d'applications</span><span class="chip info" data-mat="mat-chip"><span class="mi">lan</span>NET · Technicien réseaux</span></div>
           <div data-mat="mat-card-content">
             <div class="small muted">Préférences de plan</div>
             <p>Journée 7 h · théorie max 45 min · pause toutes les 90 min</p>
@@ -43,9 +44,10 @@
         </div>
         <div class="card" data-mat="mat-card appearance=outlined">
           <div class="card-header" data-mat="mat-card-header">
-            <div class="avatar teal" data-mat="mat-card-avatar"><span class="mi">lan</span></div>
-            <div><div class="card-title">Formateur Réseaux (démo)</div><div class="card-subtitle">Technicien réseaux</div></div>
+            <div class="avatar teal" data-mat="mat-card-avatar">JD</div>
+            <div class="grow"><div class="card-title">Julien Dumont</div><div class="card-subtitle">1 formation</div></div><span class="chip status-chip" data-mat="mat-chip">démo</span>
           </div>
+          <div class="chips" data-mat="mat-chip-set"><span class="chip info" data-mat="mat-chip"><span class="mi">lan</span>NET · Technicien réseaux</span></div>
           <div data-mat="mat-card-content">
             <div class="small muted">Préférences de plan</div>
             <p>Journée 7 h 30 · théorie max 60 min · pause toutes les 100 min</p>
@@ -56,7 +58,7 @@
       <p class="small muted">Aucun mot de passe en V1. En V3, la connexion passera par le SSO de Technobel.</p>
     </div>
   </div>
-  <p class="frame-note">Choix RGPD : la carte n'affiche ni l'aisance par méthode ni les exclusions. Elles ne sont visibles que du formateur connecté (E2).</p>
+  <p class="frame-note">Noms vraisemblables mais fictifs, marqués « démo » pour ne pas être pris pour de vrais formateurs ; le nom n'est jamais envoyé au LLM. Un formateur peut donner plusieurs formations (table TrainerTraining) : Camille Lambert donne DEV et NET. À reporter dans data/trainers.json (incrément séparé). Choix RGPD : la carte n'affiche ni l'aisance par méthode ni les exclusions. Elles ne sont visibles que du formateur connecté (E2).</p>
 </section>
 
 <section class="frame-wrap">

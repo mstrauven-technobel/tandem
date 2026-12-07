@@ -1,16 +1,20 @@
 // Builds the shared app shell (mat-sidenav + mat-toolbar) around each
 // <div class="shell" data-active="..." data-title="..."> so pages only hold screen content.
+// An <aside class="assistant"> inside the shell becomes the right-hand panel
+// (mat-sidenav position="end"); without it, the shell shows the mat-fab that opens it.
 (function () {
   const NAV = [
     ['accueil', 'home', 'Accueil'],
     ['demande', 'add_circle', 'Nouvelle demande'],
-    ['question', 'forum', 'Question libre'],
     ['groupes', 'groups', 'Groupes'],
     ['supports', 'library_books', 'Supports de cours'],
   ];
 
   function buildShell(shell) {
     const active = shell.dataset.active;
+    const panel = shell.querySelector(':scope > .assistant');
+    if (panel) panel.remove();
+
     const content = document.createElement('div');
     content.className = 'content';
     content.setAttribute('data-mat', 'router-outlet');
@@ -28,12 +32,20 @@
       `<div class="grow"></div><div class="sidenav-footer">V1 · données fictives</div></nav>` +
       `<div class="main" data-mat="mat-sidenav-content">` +
       `<header class="toolbar" data-mat="mat-toolbar">` +
-      `<button class="icon-btn" data-mat="mat-icon-button"><span class="mi">menu</span></button>` +
       `<span class="title">${shell.dataset.title || ''}</span><span class="spacer"></span>` +
-      `<span class="who">Formateur Dev (démo)</span>` +
+      `<span class="who">Camille Lambert</span><span class="chip status-chip" data-mat="mat-chip">démo</span>` +
       `<button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]"><span class="mi">account_circle</span></button>` +
       `</header></div>`;
     shell.querySelector('.main').appendChild(content);
+
+    if (panel) {
+      shell.classList.add('with-panel');
+      panel.setAttribute('data-mat', 'mat-sidenav position="end" mode="side"');
+      shell.appendChild(panel);
+    } else if (shell.dataset.fab !== 'none') {
+      shell.insertAdjacentHTML('beforeend',
+        `<button class="fab" data-mat="button mat-fab extended"><span class="mi">forum</span>Demander à Tandem</button>`);
+    }
   }
 
   function setupAnnotations() {

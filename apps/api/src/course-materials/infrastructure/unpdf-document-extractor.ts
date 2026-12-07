@@ -60,6 +60,9 @@ export class UnpdfDocumentExtractor implements DocumentExtractor {
         resourceLimits: { maxOldGenerationSizeMb: limits.maxHeapMb },
         // No environment (so no secret) and no console: nothing of the file reaches the logs.
         env: {},
+        // Run by Node alone (ADR-0008), without the loader of tsx that the API starts with: with no
+        // environment, tsx would write its cache into a folder named "undefined".
+        execArgv: [],
         stdout: true,
         stderr: true,
       });

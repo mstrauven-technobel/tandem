@@ -11,17 +11,11 @@ import {
   NotFoundException,
   Post,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { Test } from '@nestjs/testing';
-import { PrismaClient } from '@tandem/db';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { AppModule } from './app.module.js';
-import type { AppConfig } from './config/app-config.js';
-import { configureApp } from './configure-app.js';
-import { IDENTITY_PROVIDER } from './identity/identity-provider.js';
 import { FakeIdentityProvider } from './identity/testing/fake-identity-provider.js';
 import { createTemporaryDatabase, type TemporaryDatabase } from './testing/temporary-database.js';
+import { startTestApp } from './testing/test-app.js';
 
 const ProbeBody = z.object({ trainingCode: z.enum(['DEV', 'NET']) });
 
@@ -50,27 +44,14 @@ let webOrigin: string;
 
 beforeAll(async () => {
   database = createTemporaryDatabase();
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule],
+  ({ app, url, webOrigin } = await startTestApp({
+    prisma: database.prisma,
     controllers: [ProbeController],
-  })
-    .overrideProvider(PrismaClient)
-    .useValue(database.prisma)
-    .overrideProvider(IDENTITY_PROVIDER)
-    .useValue(
-      new FakeIdentityProvider({
-        trainerId: '0b6c3c1e-8f2a-4d7e-9a51-2f4d6b8c1a3e',
-        displayName: 'Alice Martin',
-      }),
-    )
-    .compile();
-  app = moduleRef.createNestApplication({ logger: false });
-  configureApp(app);
-  await app.listen(0, '127.0.0.1');
-  url = await app.getUrl();
-  webOrigin = app.get<ConfigService<AppConfig, true>>(ConfigService).get('WEB_ORIGIN', {
-    infer: true,
-  });
+    identityProvider: new FakeIdentityProvider({
+      trainerId: '0b6c3c1e-8f2a-4d7e-9a51-2f4d6b8c1a3e',
+      displayName: 'Alice Martin',
+    }),
+  }));
 });
 
 afterAll(async () => {

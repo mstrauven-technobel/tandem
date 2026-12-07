@@ -1,0 +1,219 @@
+// POST /reference-documents through the real AppModule: guards, multer, Zod, the use case and a
+// real SQLite database; the PDF reader and ChromaDB are the fakes (testing/test-app.ts).
+import type { INestApplication } from '@nestjs/common';
+import { FakeVectorStore } from '@tandem/vector-store';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import type { TrainerIdentity } from '../../identity/identity-provider.js';
+import {
+  createTemporaryDatabase,
+  type TemporaryDatabase,
+} from '../../testing/temporary-database.js';
+import { startTestApp } from '../../testing/test-app.js';
+import type { DocumentExtractor, ExtractedDocument } from '../application/document-extractor.js';
+import { DOCUMENT_LIMITS } from '../domain/document-extraction.js';
+import { FakeDocumentExtractor } from '../testing/fake-document-extractor.js';
+
+const ALICE: TrainerIdentity = {
+  trainerId: '0b6c3c1e-8f2a-4d7e-9a51-2f4d6b8c1a3e',
+  displayName: 'Alice Martin',
+};
+
+let database: TemporaryDatabase;
+let vectorStore: FakeVectorStore;
+let app: INestApplication;
+let url: string;
+let webOrigin: string;
+/** Changed by each test: the app calls whichever is current. */
+let extractor: DocumentExtractor;
+let trainer: TrainerIdentity | undefined;
+
+beforeAll(async () => {
+  database = createTemporaryDatabase();
+  await database.prisma.training.create({ data: { code: 'DEV', label: 'Développeur' } });
+  vectorStore = new FakeVectorStore();
+  ({ app, url, webOrigin } = await startTestApp({
+    prisma: database.prisma,
+    vectorStore,
+    documentExtractor: { extract: (bytes) => extractor.extract(bytes) },
+    identityProvider: { identify: () => Promise.resolve(trainer) },
+  }));
+});
+
+beforeEach(() => {
+  extractor = FakeDocumentExtractor.withPages('Les boucles', 'La boucle while');
+  trainer = ALICE;
+});
+
+afterAll(async () => {
+  await app.close();
+  await database.remove();
+});
+
+let fileCount = 0;
+/** A different PDF each time (its fingerprint too), unless the content is given. */
+const pdf = (content = `document ${++fileCount}`): Blob =>
+  new Blob([new TextEncoder().encode(`%PDF-1.4 ${content}`)]);
+
+interface Upload {
+  fields?: Record<string, string>;
+  files?: Blob[];
+  origin?: string | null;
+}
+
+const upload = ({ fields, files = [pdf()], origin = webOrigin }: Upload = {}) => {
+  const form = new FormData();
+  const values = fields ?? {
+    title: 'Documentation officielle de JavaScript',
+    trainingCode: 'DEV',
+    confidentiality: 'PUBLIC',
+  };
+  for (const [name, value] of Object.entries(values)) form.append(name, value);
+  for (const file of files) form.append('file', file, 'doc.pdf');
+  return fetch(`${url}/reference-documents`, {
+    method: 'POST',
+    headers: origin === null ? {} : { origin },
+    body: form,
+  });
+};
+
+/** An extractor that waits until the test lets it answer. */
+function pausedExtractor(document: ExtractedDocument) {
+  let release = (): void => undefined;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  let started = (): void => undefined;
+  const hasStarted = new Promise<void>((resolve) => (started = resolve));
+  const paused: DocumentExtractor = {
+    async extract() {
+      started();
+      await released;
+      return document;
+    },
+  };
+  return { paused, release, hasStarted };
+}
+
+describe('POST /reference-documents', () => {
+  it('imports the PDF, owned by the organization of V1, and answers what the trainer must see', async () => {
+    const response = await upload();
+
+    expect(response.status).toBe(201);
+    const result = (await response.json()) as { status: string; documentId: string };
+    expect(result).toEqual({
+      status: 'IMPORTED',
+      documentId: expect.stringMatching(/^[0-9a-f-]{36}$/) as unknown,
+      pageCount: 2,
+      chunkCount: 2,
+      flaggedPages: [],
+      pagesWithoutText: [],
+    });
+    await expect(
+      database.prisma.referenceDocument.findUniqueOrThrow({ where: { id: result.documentId } }),
+    ).resolves.toMatchObject({
+      owner: 'TECHNOBEL',
+      confidentiality: 'PUBLIC',
+      trainingCode: 'DEV',
+    });
+    await expect(
+      vectorStore.searchReferenceChunks(
+        '',
+        { trainingCode: 'DEV', documentId: result.documentId },
+        10,
+      ),
+    ).resolves.toHaveLength(2);
+  });
+
+  it('answers 200, not 201, for a file already indexed', async () => {
+    const file = pdf('same file');
+    await upload({ files: [file] });
+
+    const response = await upload({ files: [file] });
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ status: 'ALREADY_INDEXED' });
+  });
+
+  it('refuses a file that is not a PDF (415, NOT_A_PDF)', async () => {
+    const response = await upload({ files: [new Blob(['<html>'])] });
+
+    expect(response.status).toBe(415);
+    await expect(response.json()).resolves.toEqual({ statusCode: 415, errorCode: 'NOT_A_PDF' });
+  });
+
+  it('turns a refusal of the reader into its closed code (422, ENCRYPTED)', async () => {
+    extractor = new FakeDocumentExtractor('ENCRYPTED');
+
+    const response = await upload();
+
+    expect(response.status).toBe(422);
+    await expect(response.json()).resolves.toEqual({ statusCode: 422, errorCode: 'ENCRYPTED' });
+  });
+
+  it('stops a file over 20 MB while it arrives (413)', async () => {
+    const tooLarge = new Blob([new Uint8Array(DOCUMENT_LIMITS.maxBytes + 1)]);
+
+    const response = await upload({ files: [tooLarge] });
+
+    expect(response.status).toBe(413);
+  });
+
+  it('refuses a request without a file, or with two', async () => {
+    await expect(upload({ files: [] })).resolves.toHaveProperty('status', 400);
+    await expect(upload({ files: [pdf(), pdf()] })).resolves.toHaveProperty('status', 400);
+  });
+
+  it('refuses a training the schemas do not know, or a field it does not expect', async () => {
+    const fields = { title: 'Doc', trainingCode: 'DEV', confidentiality: 'PUBLIC' };
+
+    await expect(upload({ fields: { ...fields, trainingCode: 'COBOL' } })).resolves.toHaveProperty(
+      'status',
+      400,
+    );
+    await expect(upload({ fields: { ...fields, owner: 'OTHER' } })).resolves.toHaveProperty(
+      'status',
+      400,
+    );
+    await expect(upload({ fields: { ...fields, title: '   ' } })).resolves.toHaveProperty(
+      'status',
+      400,
+    );
+  });
+
+  it('refuses a trainer without a session (401), and a forged request (403)', async () => {
+    await expect(upload({ origin: 'http://localhost:5000' })).resolves.toHaveProperty(
+      'status',
+      403,
+    );
+    trainer = undefined;
+    await expect(upload()).resolves.toHaveProperty('status', 401);
+  });
+
+  it('runs one import at a time (429, IMPORT_IN_PROGRESS), then accepts the next one', async () => {
+    const { paused, release, hasStarted } = pausedExtractor({
+      pageCount: 1,
+      pages: [{ page: 1, text: 'Les boucles' }],
+    });
+    extractor = paused;
+    const first = upload();
+    await hasStarted;
+
+    const second = await upload();
+
+    expect(second.status).toBe(429);
+    await expect(second.json()).resolves.toEqual({
+      statusCode: 429,
+      errorCode: 'IMPORT_IN_PROGRESS',
+    });
+    release();
+    await expect(first).resolves.toHaveProperty('status', 201);
+    extractor = FakeDocumentExtractor.withPages('Les boucles');
+    await expect(upload()).resolves.toHaveProperty('status', 201);
+  });
+
+  it('accepts a new import after a refused one', async () => {
+    extractor = new FakeDocumentExtractor('NO_TEXT');
+    await expect(upload()).resolves.toHaveProperty('status', 422);
+
+    extractor = FakeDocumentExtractor.withPages('Les boucles');
+    await expect(upload()).resolves.toHaveProperty('status', 201);
+  });
+});

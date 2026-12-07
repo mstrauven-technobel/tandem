@@ -1,15 +1,9 @@
 // The routes /session and both guards, through the real AppModule and a real SQLite database
-// (ADR-0007), on a free port of 127.0.0.1.
-import 'reflect-metadata';
+// (ADR-0007), on a free port of 127.0.0.1 (testing/test-app.ts).
 import type { INestApplication } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { Test } from '@nestjs/testing';
-import { PrismaClient } from '@tandem/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../app.module.js';
-import type { AppConfig } from '../config/app-config.js';
-import { configureApp } from '../configure-app.js';
 import { createTemporaryDatabase, type TemporaryDatabase } from '../testing/temporary-database.js';
+import { startTestApp } from '../testing/test-app.js';
 
 let database: TemporaryDatabase;
 let app: INestApplication;
@@ -27,17 +21,7 @@ beforeAll(async () => {
       breakEveryMin: 90,
     },
   }));
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-    .overrideProvider(PrismaClient)
-    .useValue(database.prisma)
-    .compile();
-  app = moduleRef.createNestApplication({ logger: false });
-  configureApp(app);
-  await app.listen(0, '127.0.0.1');
-  url = await app.getUrl();
-  webOrigin = app.get<ConfigService<AppConfig, true>>(ConfigService).get('WEB_ORIGIN', {
-    infer: true,
-  });
+  ({ app, url, webOrigin } = await startTestApp({ prisma: database.prisma }));
 });
 
 afterAll(async () => {

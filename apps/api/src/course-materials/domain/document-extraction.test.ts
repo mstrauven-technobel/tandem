@@ -1,20 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkCopyAllowed,
   checkHasText,
   checkPageCount,
   checkPdfFile,
+  checkTextLength,
   DOCUMENT_LIMITS,
   type DocumentLimits,
   pagesWithoutText,
 } from './document-extraction.js';
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
-const limits: DocumentLimits = { maxBytes: 100, maxPages: 3, timeoutMs: 1000 };
+const limits: DocumentLimits = {
+  maxBytes: 100,
+  maxPages: 3,
+  maxTextLength: 10,
+  timeoutMs: 1000,
+  maxHeapMb: 64,
+};
 
 describe('DOCUMENT_LIMITS', () => {
-  it('follows ADR-0005: 20 MB and 200 pages', () => {
-    expect(DOCUMENT_LIMITS.maxBytes).toBe(20 * 1024 * 1024);
-    expect(DOCUMENT_LIMITS.maxPages).toBe(200);
+  it('follows ADR-0005: 20 MB, 200 pages, 1 000 000 characters, 10 s, 64 MB of heap', () => {
+    expect(DOCUMENT_LIMITS).toEqual({
+      maxBytes: 20 * 1024 * 1024,
+      maxPages: 200,
+      maxTextLength: 1_000_000,
+      timeoutMs: 10_000,
+      maxHeapMb: 64,
+    });
   });
 });
 
@@ -54,6 +67,30 @@ describe('checkPageCount', () => {
   it('refuses one page more (TOO_MANY_PAGES)', () => {
     expect(() => checkPageCount(4, limits)).toThrow(
       expect.objectContaining({ code: 'TOO_MANY_PAGES' }),
+    );
+  });
+});
+
+describe('checkCopyAllowed', () => {
+  it('accepts a PDF that allows copying', () => {
+    expect(() => checkCopyAllowed(true)).not.toThrow();
+  });
+
+  it('refuses a PDF whose author forbids copying (COPY_NOT_ALLOWED)', () => {
+    expect(() => checkCopyAllowed(false)).toThrow(
+      expect.objectContaining({ code: 'COPY_NOT_ALLOWED' }),
+    );
+  });
+});
+
+describe('checkTextLength', () => {
+  it('accepts exactly the maximum number of characters', () => {
+    expect(() => checkTextLength(10, limits)).not.toThrow();
+  });
+
+  it('refuses one character more (TOO_MUCH_TEXT)', () => {
+    expect(() => checkTextLength(11, limits)).toThrow(
+      expect.objectContaining({ code: 'TOO_MUCH_TEXT' }),
     );
   });
 });

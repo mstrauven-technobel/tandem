@@ -1,5 +1,6 @@
 // The real AppModule and configureApp, with a controller written for the test: the socket is real
-// (a free port on 127.0.0.1), no route of Tandem is needed.
+// (a free port on 127.0.0.1), no route of Tandem is needed. The session is the fake one: the
+// identity has its own tests (identity/session.test.ts).
 import 'reflect-metadata';
 import {
   Body,
@@ -12,11 +13,15 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
+import { PrismaClient } from '@tandem/db';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { AppModule } from './app.module.js';
 import type { AppConfig } from './config/app-config.js';
 import { configureApp } from './configure-app.js';
+import { IDENTITY_PROVIDER } from './identity/identity-provider.js';
+import { FakeIdentityProvider } from './identity/testing/fake-identity-provider.js';
+import { createTemporaryDatabase, type TemporaryDatabase } from './testing/temporary-database.js';
 
 const ProbeBody = z.object({ trainingCode: z.enum(['DEV', 'NET']) });
 
@@ -38,15 +43,27 @@ class ProbeController {
   }
 }
 
+let database: TemporaryDatabase;
 let app: INestApplication;
 let url: string;
 let webOrigin: string;
 
 beforeAll(async () => {
+  database = createTemporaryDatabase();
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
     controllers: [ProbeController],
-  }).compile();
+  })
+    .overrideProvider(PrismaClient)
+    .useValue(database.prisma)
+    .overrideProvider(IDENTITY_PROVIDER)
+    .useValue(
+      new FakeIdentityProvider({
+        trainerId: '0b6c3c1e-8f2a-4d7e-9a51-2f4d6b8c1a3e',
+        displayName: 'Alice Martin',
+      }),
+    )
+    .compile();
   app = moduleRef.createNestApplication({ logger: false });
   configureApp(app);
   await app.listen(0, '127.0.0.1');
@@ -56,12 +73,15 @@ beforeAll(async () => {
   });
 });
 
-afterAll(() => app.close());
+afterAll(async () => {
+  await app.close();
+  await database.remove();
+});
 
 const postJson = (body: unknown) =>
   fetch(`${url}/probe`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', origin: webOrigin },
     body: JSON.stringify(body),
   });
 

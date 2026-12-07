@@ -55,5 +55,6 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Écart de prérequis | `PrerequisiteGap` |
 | Organisation propriétaire | `Organization` |
 | Formateur / préférences | `Trainer` / `TrainerPreferences` |
+| Identité du formateur courant (session, ADR-0009) | `TrainerIdentity` (`{ trainerId, displayName }`) |
 | Aisance par méthode | `MethodComfort` |
 | Question libre | `OpenQuestion` |

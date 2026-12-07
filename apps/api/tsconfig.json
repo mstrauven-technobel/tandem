@@ -4,5 +4,5 @@
     "types": ["node", "multer"],
     "experimentalDecorators": true
   },
-  "include": ["src"]
+  "include": ["src", "vitest.config.ts"]
 }

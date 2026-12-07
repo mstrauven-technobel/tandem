@@ -1,5 +1,6 @@
 // The configuration of the API, read from the environment (and `.env`, never versioned) and checked
 // once at start: the API refuses to start on a missing or invalid value (ADR-0008).
+import { join } from 'node:path';
 import { z } from 'zod';
 import { DOCUMENT_LIMITS } from '../course-materials/domain/document-extraction.js';
 
@@ -9,15 +10,33 @@ import { DOCUMENT_LIMITS } from '../course-materials/domain/document-extraction.
  */
 export const MIN_PDF_READER_HEAP_MB = 32;
 
+/** An HMAC key shorter than this is too easy to guess (ADR-0009). */
+export const MIN_SESSION_SECRET_LENGTH = 32;
+
+/**
+ * The same database as the other scripts, which run from packages/db (`file:./dev.db` there). A
+ * relative path would be read from apps/api: the default is absolute, as in tools/indexer.
+ */
+const DEFAULT_DATABASE_URL = `file:${join(import.meta.dirname, '..', '..', '..', '..', 'packages', 'db', 'dev.db')}`;
+
 export const AppConfigSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
-  /** The only origin allowed by CORS: the Angular front. */
-  WEB_ORIGIN: z.url({ protocol: /^https?$/ }).default('http://localhost:4200'),
+  /**
+   * The only origin allowed by CORS and by the origin guard: the Angular front. Kept as an origin
+   * (`http://localhost:4200`, no path, no trailing slash), as browsers send it in `Origin`.
+   */
+  WEB_ORIGIN: z
+    .url({ protocol: /^https?$/ })
+    .default('http://localhost:4200')
+    .transform((url) => new URL(url).origin),
   PDF_READER_MAX_HEAP_MB: z.coerce
     .number()
     .int()
     .min(MIN_PDF_READER_HEAP_MB)
     .default(DOCUMENT_LIMITS.maxHeapMb),
+  DATABASE_URL: z.string().startsWith('file:').default(DEFAULT_DATABASE_URL),
+  /** Signs the session cookie. Required, no default: a forgotten secret stops the API. */
+  SESSION_SECRET: z.string().min(MIN_SESSION_SECRET_LENGTH),
 });
 
 export type AppConfig = z.infer<typeof AppConfigSchema>;

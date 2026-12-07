@@ -1,13 +1,12 @@
 // Import of a reference document (ADR-0005): the trainer gives a PDF, Tandem checks it, extracts and
-// cleans its text, cuts it into chunks, indexes them in ChromaDB, then records the document in
-// `reference_documents`. Prisma is used directly, without a port (ADR-0007).
+// cleans its text, has it indexed (`IndexReferencePages`: chunks in ChromaDB), then records the
+// document in `reference_documents`. Prisma is used directly, without a port (ADR-0007).
 import { createHash, randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import type { PrismaClient } from '@tandem/db';
-import { chunkReferenceDocument, REFERENCE_CHUNK_TOKEN_BUDGET } from '@tandem/indexer';
 import type { Confidentiality, TrainingCode } from '@tandem/schemas';
-import { findSuspiciousPhrases, removeInvisibleCharacters } from '@tandem/untrusted-content';
-import { referenceChunkText, type VectorStore } from '@tandem/vector-store';
+import { removeInvisibleCharacters } from '@tandem/untrusted-content';
+import type { VectorStore } from '@tandem/vector-store';
 import { z } from 'zod';
 import {
   checkHasText,
@@ -16,7 +15,8 @@ import {
   type DocumentLimits,
   pagesWithoutText,
 } from '../domain/document-extraction.js';
-import type { DocumentExtractor, ExtractedPage } from './document-extractor.js';
+import type { DocumentExtractor } from './document-extractor.js';
+import type { IndexReferencePages, ReferenceIndexingResult } from './index-reference-pages.js';
 
 export interface ReferenceDocumentImport {
   /** The file as received: never written to disk nor kept, only its text is. */
@@ -51,19 +51,15 @@ const PageNumbersSchema = z.array(z.int().positive());
 export const fingerprintOf = (file: Uint8Array): string =>
   createHash('sha256').update(file).digest('hex');
 
-/** The pages where a suspicious phrase was found, counted from 1. */
-const pagesWithSuspiciousPhrases = (pages: readonly ExtractedPage[]): number[] =>
-  pages.filter(({ text }) => findSuspiciousPhrases(text).length > 0).map(({ page }) => page);
-
 export class ImportReferenceDocument {
   private readonly logger = new Logger(ImportReferenceDocument.name);
 
   constructor(
     private readonly prisma: PrismaClient,
     private readonly extractor: DocumentExtractor,
+    /** Only to remove the chunks of a failed import: the indexing itself goes through `indexPages`. */
     private readonly vectorStore: VectorStore,
-    /** `LocalEmbedder.countPassageTokens`; the tests pass a simpler counter. */
-    private readonly countPassageTokens: (text: string) => number,
+    private readonly indexPages: IndexReferencePages,
     private readonly limits: DocumentLimits = DOCUMENT_LIMITS,
   ) {}
 
@@ -101,47 +97,28 @@ export class ImportReferenceDocument {
       text: removeInvisibleCharacters(text),
     }));
     checkHasText(cleaned.map(({ text }) => text));
-    const pagesWithPhrases = pagesWithSuspiciousPhrases(cleaned);
 
     // Reimport of a withdrawn document: same id (its chunk ids and the generations that cite it
     // stay valid), its first title and confidentiality are kept. Its training and owner are those
     // of the request: the document was found by them.
     const documentId = known?.id ?? randomUUID();
-    const document = known
-      ? { ...request, title: known.title, confidentiality: known.confidentiality }
-      : request;
-    // The budget is counted on the text the model will read: the title, then the chunk.
-    const countTokens = (text: string): number =>
-      this.countPassageTokens(referenceChunkText({ documentTitle: document.title, content: text }));
-    const chunks = chunkReferenceDocument(cleaned, {
-      countTokens,
-      budget: REFERENCE_CHUNK_TOKEN_BUDGET,
-    }).map((chunk) => ({
-      documentId,
-      documentTitle: document.title,
-      page: chunk.page,
-      index: chunk.index,
-      // The chunk is searched too: cutting a "word" longer than the budget can bring a phrase to
-      // light that its page hid (letters glued in front of it).
-      flagged:
-        pagesWithPhrases.includes(chunk.page) || findSuspiciousPhrases(chunk.text).length > 0,
-      trainingCode: document.trainingCode,
-      owner: document.owner,
-      confidentiality: document.confidentiality,
-      content: chunk.text,
-    }));
-    // The trainer is shown every page with a flagged chunk, in order.
-    const flaggedPages = [
-      ...new Set(chunks.filter(({ flagged }) => flagged).map(({ page }) => page)),
-    ];
+    const title = known?.title ?? request.title;
+    const confidentiality = known?.confidentiality ?? request.confidentiality;
 
     // Indexed first, recorded after: a recorded document always has its chunks, so a new attempt
     // never stops at ALREADY_INDEXED on a document that cannot be found. If anything fails, the
     // chunks already sent are removed: none stays under an id that no row knows.
+    let indexed: ReferenceIndexingResult;
     try {
-      // Removed first: if the chunking changed since, no chunk of the former cut stays behind.
-      await this.vectorStore.removeReferenceDocument(documentId);
-      await this.vectorStore.indexReferenceChunks(chunks);
+      indexed = await this.indexPages({
+        documentId,
+        title,
+        trainingCode: request.trainingCode,
+        owner: request.owner,
+        confidentiality,
+        pages: cleaned,
+      });
+      const { flaggedPages } = indexed;
       if (known) {
         await this.prisma.referenceDocument.update({
           where: { id: known.id },
@@ -174,8 +151,8 @@ export class ImportReferenceDocument {
       status: known ? 'REACTIVATED' : 'IMPORTED',
       documentId,
       pageCount,
-      chunkCount: chunks.length,
-      flaggedPages,
+      chunkCount: indexed.chunkCount,
+      flaggedPages: indexed.flaggedPages,
       pagesWithoutText: pagesWithoutText(cleaned),
     };
   }

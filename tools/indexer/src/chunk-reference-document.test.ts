@@ -2,6 +2,7 @@ import { MAX_TOKENS } from '@tandem/embeddings';
 import { describe, expect, it } from 'vitest';
 import {
   chunkPage,
+  MAX_LINE_CHARACTERS,
   chunkReferenceDocument,
   REFERENCE_CHUNK_TOKEN_BUDGET,
 } from './chunk-reference-document.js';
@@ -126,6 +127,21 @@ describe('chunkPage', () => {
     // 3 + 5 + 1 + 5 + 1 + 5 = 20: three lines, the last one repeated in the next chunk.
     expect(chunks.slice(0, 2)).toEqual(['l0 a b\nl1 a b\nl2 a b', 'l2 a b\nl3 a b\nl4 a b']);
     expect(chunks.every((chunk) => titled(chunk) <= 20)).toBe(true);
+  });
+
+  it('cuts a line over the maximum length before counting it, without losing a character', () => {
+    const counted: number[] = [];
+    const countingCharacters = (text: string): number => {
+      counted.push(text.length);
+      return text.length;
+    };
+    // Two maximum lengths: cut in two before any count, then in halves to fit the budget.
+    const line = 'x'.repeat(MAX_LINE_CHARACTERS * 2);
+
+    const chunks = chunkPage(line, { countTokens: countingCharacters, budget: 500 });
+
+    expect(Math.max(...counted)).toBeLessThanOrEqual(MAX_LINE_CHARACTERS);
+    expect(chunks.join('')).toBe(line);
   });
 
   it('fails clearly when the chunks would be over what the model reads', () => {

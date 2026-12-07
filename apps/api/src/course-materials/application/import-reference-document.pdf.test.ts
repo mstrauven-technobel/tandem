@@ -11,7 +11,9 @@ import {
 } from '../../testing/temporary-database.js';
 import { UnpdfDocumentExtractor } from '../infrastructure/unpdf-document-extractor.js';
 import { buildPdf } from '../testing/build-pdf.js';
+import { DOCUMENT_LIMITS } from '../domain/document-extraction.js';
 import { ImportReferenceDocument } from './import-reference-document.js';
+import { indexReferencePages } from './index-reference-pages.js';
 
 const TITLE = 'Documentation officielle de JavaScript';
 
@@ -46,7 +48,12 @@ describe('ImportReferenceDocument, with a real PDF and the real model', () => {
       database.prisma,
       new UnpdfDocumentExtractor(),
       vectorStore,
-      (text) => embedder.countPassageTokens(text),
+      (indexing) =>
+        indexReferencePages(indexing, {
+          vectorStore,
+          countPassageTokens: (text) => embedder.countPassageTokens(text),
+          limits: DOCUMENT_LIMITS,
+        }),
     );
 
     const result = await importer.execute({

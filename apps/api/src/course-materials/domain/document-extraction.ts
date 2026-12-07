@@ -31,15 +31,19 @@ export interface DocumentLimits {
   timeoutMs: number;
   /** Memory of the reader: its JavaScript heap; binary buffers are bounded by the time only. */
   maxHeapMb: number;
+  /** Chunks of a document: each one is embedded, so they make the cost of an import. */
+  maxChunks: number;
 }
 
-/** ADR-0005, revision of 2026-12-06. */
+/** ADR-0005, revisions of 2026-12-06 and of 2026-12-07 (second one, `maxChunks`). */
 export const DOCUMENT_LIMITS: DocumentLimits = {
   maxBytes: 20 * 1024 * 1024,
   maxPages: 200,
   maxTextLength: 1_000_000,
   timeoutMs: 10_000,
   maxHeapMb: 64,
+  // About 70 s of embeddings on the development machine (measured on 2026-12-07).
+  maxChunks: 1_000,
 };
 
 /** `%PDF-`, as bytes: compared one by one, no text decoding. */
@@ -71,6 +75,17 @@ export function checkCopyAllowed(copyAllowed: boolean): void {
 /** The running total of the characters read so far, checked as the pages come. */
 export function checkTextLength(textLength: number, { maxTextLength }: DocumentLimits): void {
   if (textLength > maxTextLength) throw new DocumentExtractionError('TOO_MUCH_TEXT');
+}
+
+/**
+ * Checked once the text is cut, before the first embedding: a document too dense for its number of
+ * characters (thousands of one-letter lines) is refused at once, not after minutes of work.
+ */
+export function checkChunkCount(
+  chunkCount: number,
+  { maxChunks }: Pick<DocumentLimits, 'maxChunks'>,
+): void {
+  if (chunkCount > maxChunks) throw new DocumentExtractionError('TOO_MUCH_TEXT');
 }
 
 /**

@@ -28,6 +28,24 @@ const SENTENCE_END = /(?<=[.!?…])\s+/;
 const SPACES = /\s+/;
 
 /**
+ * A line longer than this is cut, by code points, before any count: the tokenizer of the model
+ * overflows the call stack on a line of about 300 000 characters (measured, ADR-0005, second
+ * revision of 2026-12-07). Far over one chunk, so a cut here never makes a chunk smaller.
+ */
+export const MAX_LINE_CHARACTERS = 10_000;
+
+/** The line in pieces of at most `MAX_LINE_CHARACTERS` code points; an emoji is never cut. */
+function cutLongLine(line: string): string[] {
+  if (line.length <= MAX_LINE_CHARACTERS) return [line];
+  const characters = Array.from(line);
+  const pieces: string[] = [];
+  for (let start = 0; start < characters.length; start += MAX_LINE_CHARACTERS) {
+    pieces.push(characters.slice(start, start + MAX_LINE_CHARACTERS).join(''));
+  }
+  return pieces;
+}
+
+/**
  * Paragraphs when the page has blank lines between blocks; lines otherwise. PDF.js marks the end
  * of each line, not the end of a paragraph, so most extracted pages only have lines.
  */
@@ -134,7 +152,9 @@ export function chunkPage(text: string, options: ChunkingOptions): string[] {
   const budget = tokenBudgetOf(options);
   const { units: pageUnits, separator } = units(text);
   const separatorCost = budget.separatorCost(separator);
-  const pieces = pageUnits.flatMap((unit) => splitToFit(budget.piece(unit), budget));
+  const pieces = pageUnits
+    .flatMap(cutLongLine)
+    .flatMap((unit) => splitToFit(budget.piece(unit), budget));
 
   const chunks: string[] = [];
   const close = (group: readonly Piece[]): void => {

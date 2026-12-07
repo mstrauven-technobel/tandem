@@ -8,6 +8,11 @@ import { createChromaVectorStore, type VectorStore } from '@tandem/vector-store'
 import type { AppConfig } from '../config/app-config.js';
 import { DOCUMENT_EXTRACTOR, type DocumentExtractor } from './application/document-extractor.js';
 import { ImportReferenceDocument } from './application/import-reference-document.js';
+import {
+  INDEX_REFERENCE_PAGES,
+  indexReferencePages,
+  type IndexReferencePages,
+} from './application/index-reference-pages.js';
 import { LOCAL_EMBEDDER, VECTOR_STORE } from './course-materials.tokens.js';
 import { DOCUMENT_LIMITS, type DocumentLimits } from './domain/document-extraction.js';
 import { UnpdfDocumentExtractor } from './infrastructure/unpdf-document-extractor.js';
@@ -41,22 +46,36 @@ const limitsFrom = (config: ConfigService<AppConfig, true>): DocumentLimits => (
       inject: [ConfigService],
     },
     {
+      // In the thread of the API for now: the worker of ADR-0005 (second revision of 2026-12-07)
+      // replaces this provider, nothing else.
+      provide: INDEX_REFERENCE_PAGES,
+      useFactory:
+        (vectorStore: VectorStore, embedder: LocalEmbedder): IndexReferencePages =>
+        (indexing) =>
+          indexReferencePages(indexing, {
+            vectorStore,
+            countPassageTokens: (text) => embedder.countPassageTokens(text),
+            limits: DOCUMENT_LIMITS,
+          }),
+      inject: [VECTOR_STORE, LOCAL_EMBEDDER],
+    },
+    {
       provide: ImportReferenceDocument,
       useFactory: (
         prisma: PrismaClient,
         extractor: DocumentExtractor,
         vectorStore: VectorStore,
-        embedder: LocalEmbedder,
+        indexPages: IndexReferencePages,
         config: ConfigService<AppConfig, true>,
       ) =>
-        new ImportReferenceDocument(
-          prisma,
-          extractor,
-          vectorStore,
-          (text) => embedder.countPassageTokens(text),
-          limitsFrom(config),
-        ),
-      inject: [PrismaClient, DOCUMENT_EXTRACTOR, VECTOR_STORE, LOCAL_EMBEDDER, ConfigService],
+        new ImportReferenceDocument(prisma, extractor, vectorStore, indexPages, limitsFrom(config)),
+      inject: [
+        PrismaClient,
+        DOCUMENT_EXTRACTOR,
+        VECTOR_STORE,
+        INDEX_REFERENCE_PAGES,
+        ConfigService,
+      ],
     },
   ],
 })

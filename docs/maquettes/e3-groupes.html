@@ -32,11 +32,11 @@
 
       <div class="col" style="gap:12px">
         <table class="table" data-mat="table[mat-table]">
-          <thead><tr data-mat="tr[mat-header-row]"><th>Groupe</th><th style="width:205px">Formation</th><th class="num" style="width:70px">Taille</th><th style="width:140px">Version du profil</th><th style="width:130px">Mis à jour le</th><th style="width:225px">Sources</th><th class="act"></th></tr></thead>
+          <thead><tr data-mat="tr[mat-header-row]"><th>Groupe</th><th style="width:230px">Session</th><th class="num" style="width:70px">Taille</th><th style="width:140px">Version du profil</th><th style="width:130px">Mis à jour le</th><th style="width:225px">Sources</th><th class="act"></th></tr></thead>
           <tbody>
             <tr data-mat="tr[mat-row]">
-              <td style="white-space:nowrap">Reconversion, groupe discret</td>
-              <td>Développeur d'applications</td>
+              <td style="white-space:nowrap"><div>DEV · 09/2026 → 03/2027</div><div class="small muted">Développeur d'applications · nom généré</div></td>
+              <td style="white-space:nowrap">07/09/2026 → 26/03/2027</td>
               <td class="num">12</td>
               <td><span class="badge-version">v3</span></td>
               <td>18/11/2026</td>
@@ -44,23 +44,32 @@
               <td class="act"><button class="icon-btn" data-mat="mat-icon-button" aria-label="Ouvrir le groupe"><span class="mi">chevron_right</span></button></td>
             </tr>
             <tr data-mat="tr[mat-row]">
-              <td style="white-space:nowrap">Jeunes motivés, déjà initiés</td>
-              <td>Développeur d'applications</td>
+              <td style="white-space:nowrap"><div>DEV · promo du soir</div><div class="small muted">Développeur d'applications · nom modifié</div></td>
+              <td style="white-space:nowrap">05/10/2026 → 30/04/2027</td>
               <td class="num">10</td>
               <td><span class="badge-version">v3</span></td>
               <td>30/11/2026</td>
               <td><span class="chips" style="flex-wrap:nowrap" data-mat="mat-chip-set"><span class="chip">Formateur</span><span class="chip">Test</span></span></td>
               <td class="act"><button class="icon-btn" aria-label="Ouvrir le groupe"><span class="mi">chevron_right</span></button></td>
             </tr>
+            <tr data-mat="tr[mat-row]">
+              <td style="white-space:nowrap"><div>NET · 11/2026 → 05/2027</div><div class="small muted">Technicien réseaux · nom généré</div></td>
+              <td style="white-space:nowrap">09/11/2026 → 28/05/2027</td>
+              <td class="num">14</td>
+              <td><span class="badge-version">v1</span></td>
+              <td>09/11/2026</td>
+              <td><span class="chips" style="flex-wrap:nowrap" data-mat="mat-chip-set"><span class="chip">Formateur</span></span></td>
+              <td class="act"><button class="icon-btn" aria-label="Ouvrir le groupe"><span class="mi">chevron_right</span></button></td>
+            </tr>
           </tbody>
         </table>
-        <div class="paginator" data-mat="mat-paginator"><span>Éléments par page : 10</span><span>1 – 2 sur 2</span><span><button class="icon-btn disabled"><span class="mi">chevron_left</span></button><button class="icon-btn disabled"><span class="mi">chevron_right</span></button></span></div>
+        <div class="paginator" data-mat="mat-paginator"><span>Éléments par page : 10</span><span>1 – 3 sur 3</span><span><button class="icon-btn disabled"><span class="mi">chevron_left</span></button><button class="icon-btn disabled"><span class="mi">chevron_right</span></button></span></div>
       </div>
 
       <div class="alert" data-mat="bandeau d'information (local)"><span class="mi s20">schedule</span><p><strong>Durée de conservation</strong>Un profil de groupe est conservé jusqu'à la fin de la session + 3 mois, puis supprimé. Il ne contient que des effectifs agrégés, aucune donnée individuelle.</p></div>
     </div>
   </div>
-  <p class="frame-note">Le formateur ne voit que les groupes de ses formations (DEV) : les deux personas DEV de data/personas.json. La version du profil augmente à chaque modification et est stockée dans chaque plan ; dates cohérentes avec E1 (le profil « Jeunes motivés » a changé après la fiche du 28/11, d'où son avertissement « Profil de groupe modifié »).</p>
+  <p class="frame-note">Camille Lambert ne voit que les groupes de ses formations (DEV et NET). Nom du groupe : généré à partir de valeurs fermées (code de formation + mois de début et de fin de session), modifiable, 40 caractères au plus ; « DEV · promo du soir » a été renommé par le formateur. Les dates de session servent déjà à la purge. Nouveau champ de LearnerGroup : à trancher par un ADR avant le code. La version du profil augmente à chaque modification et est stockée dans chaque plan ; dates cohérentes avec E1 (le profil « DEV · promo du soir » a changé après la fiche du 28/11, d'où son avertissement « Profil de groupe modifié »).</p>
 </section>
 
 <section class="frame-wrap">

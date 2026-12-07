@@ -43,18 +43,18 @@
     <table class="table screens">
       <thead><tr><th style="width:90px">#</th><th>Écran</th><th>États montrés</th></tr></thead>
       <tbody>
-        <tr><td>E0</td><td><a href="e0-choix-formateur.html">Choix du formateur</a></td><td>succès, vide</td></tr>
+        <tr><td>E0</td><td><a href="e0-choix-formateur.html">Choix du formateur</a></td><td>succès (formateur multi-formations), vide</td></tr>
         <tr><td>E1</td><td><a href="e1-accueil.html">Accueil</a></td><td>succès, vide</td></tr>
         <tr><td>E2</td><td><a href="e2-preferences.html">Préférences</a></td><td>succès, erreur, suppression du profil</td></tr>
         <tr><td>E3</td><td><a href="e3-groupes.html">Groupes</a></td><td>succès, vide</td></tr>
-        <tr><td>E4</td><td><a href="e4-profil-groupe.html">Profil de groupe</a></td><td>édition, succès, erreur</td></tr>
+        <tr><td>E4</td><td><a href="e4-profil-groupe.html">Profil de groupe</a></td><td>création en 3 étapes, édition, succès, erreur</td></tr>
         <tr><td>E5</td><td><a href="e5-nouvelle-demande.html">Nouvelle demande</a></td><td>4 types, 4 étapes du plan, erreur, variantes fiche méthode, capsule, exercices</td></tr>
         <tr><td>E6</td><td><a href="e6-generation.html">Génération en cours</a></td><td>chargement (2 variantes), erreur</td></tr>
         <tr><td>E7a</td><td><a href="e7a-fiche-methode.html">Résultat : fiche méthode</a></td><td>à valider (déroulé), validée (matière), écart de prérequis</td></tr>
         <tr><td>E7b</td><td><a href="e7b-apercu-plan.html">Aperçu du plan</a></td><td>à valider, règles violées, support modifié, validé et PDF exporté</td></tr>
         <tr><td>E7c</td><td><a href="e7c-capsule.html">Résultat : capsule de cours</a></td><td>reformulée pour le groupe, à valider</td></tr>
         <tr><td>E7d</td><td><a href="e7d-exercices.html">Résultat : exercices</a></td><td>corrigés en cours de vérification</td></tr>
-        <tr><td>E8</td><td><a href="e8-question-libre.html">Question libre</a></td><td>vide, chargement, erreur, succès</td></tr>
+        <tr><td>E8</td><td><a href="e8-question-libre.html">Demander à Tandem (panneau latéral)</a></td><td>fermé (bouton flottant), vide, chargement, erreur, succès</td></tr>
         <tr><td>E9</td><td><a href="e9-supports.html">Supports de cours</a></td><td>vide, indexation, erreur de validation, succès, documents de référence (PDF)</td></tr>
       </tbody>
     </table>
@@ -97,8 +97,11 @@
     <h2 class="h-section">Lire les maquettes</h2>
     <ul>
       <li>Sur chaque page, le bouton <strong>Afficher les composants</strong> étiquette chaque élément avec son composant Angular Material (<span class="kbd">mat-card</span>, <span class="kbd">mat-table</span>…).</li>
-      <li>Une étiquette <strong>(local)</strong> signale un besoin sans composant Angular Material : bandeau d'alerte, état vide, import de fichier, fil de conversation.</li>
+      <li>Une étiquette <strong>(local)</strong> signale un besoin sans composant Angular Material : bandeau d'alerte, état vide, import de fichier, fil de conversation, carte sélectionnable (mat-card + mat-radio-button).</li>
       <li>Le shell (sidenav + toolbar) est commun : <span class="kbd">shell.js</span> l'ajoute autour du contenu de chaque écran.</li>
+      <li>Le shell n'a pas de bouton de menu (burger) : sur un écran de 1440 px, le menu de gauche reste toujours visible.</li>
+      <li>Nom de groupe généré puis modifiable (E3, E4) : nouveau champ de <span class="kbd">LearnerGroup</span>, à trancher par un ADR avant le code.</li>
+      <li>Noms de formateurs fictifs (Camille Lambert, Julien Dumont) : <span class="kbd">data/trainers.json</span> reste à mettre à jour dans un incrément séparé.</li>
       <li>E6 variante B (étapes en direct) suppose que l'API pousse sa progression : décision d'architecture à trancher par un ADR.</li>
     </ul>
   </section>

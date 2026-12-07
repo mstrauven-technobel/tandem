@@ -47,7 +47,7 @@
 <section class="frame-wrap">
   <h2 class="frame-label">E5 — Nouvelle demande · étape 1 Type · <small>plan de cours sélectionné</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Nouvelle demande">
+    <div class="shell" data-active="demande" data-title="Nouvelle demande" data-fab="none">
       <div class="card wizard" data-mat="mat-stepper orientation=horizontal linear">
         <div class="stepper" data-mat="mat-step-header ×4">
           <div class="step active"><span class="num">1</span>Type</div><div class="step-line"></div>
@@ -90,7 +90,7 @@
               </div>
             </div>
           </div>
-          <p class="muted small">Pour une question sur votre situation (« mon groupe a décroché hier… »), utilisez plutôt <strong>Question libre</strong>.</p>
+          <p class="muted small">Pour une question sur votre situation (« mon groupe a décroché hier… »), utilisez plutôt <strong>Demander à Tandem</strong> (bouton en bas à droite).</p>
           <div class="actions end">
             <button class="btn btn-text" data-mat="mat-button (Annuler, retour à l'accueil)">Annuler</button>
             <button class="btn btn-flat" data-mat="mat-flat-button matStepperNext">Suivant<span class="mi s20">arrow_forward</span></button>
@@ -106,7 +106,7 @@
 <section class="frame-wrap">
   <h2 class="frame-label">E5 — Nouvelle demande · étape 2 Contexte · <small>rempli, écarts de prérequis détectés</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Nouvelle demande">
+    <div class="shell" data-active="demande" data-title="Nouvelle demande" data-fab="none">
       <div class="card wizard" data-mat="mat-stepper orientation=horizontal linear">
         <div class="stepper" data-mat="mat-step-header ×4">
           <div class="step done"><span class="num"><span class="mi s18">check</span></span>Type</div><div class="step-line"></div>
@@ -125,7 +125,7 @@
                 <div class="field-box"><label>Notion à enseigner *</label><span class="value">Répéter des instructions avec des boucles</span><span class="mi caret">arrow_drop_down</span></div>
                 <span class="hint" data-mat="mat-hint">Compétence DEV-LOOPS du référentiel · prérequis : variables, conditions</span>
               </div>
-              <div class="choice"><span class="choice-label">Groupe *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Reconversion, groupe discret <span class="badge-version">profil v3</span></span><span class="chip" data-mat="mat-chip-option">Jeunes motivés, déjà initiés</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="hint" style="padding:0" data-mat="mat-hint">12 apprenants · participation faible · profil modifié le 01/12/2026</span></div>
+              <div class="choice"><span class="choice-label">Groupe *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV · 09/2026 → 03/2027 <span class="badge-version">profil v3</span></span><span class="chip" data-mat="mat-chip-option">DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="hint" style="padding:0" data-mat="mat-hint">12 apprenants · participation faible · profil modifié le 01/12/2026</span></div>
             </div>
             <div class="alert warn" style="width:380px;flex:none" data-mat="bandeau d'information (local), role=status">
               <span class="mi">rule</span>
@@ -155,7 +155,7 @@
 <section class="frame-wrap">
   <h2 class="frame-label">E5 — Nouvelle demande · étape 2 Contexte · <small>erreur : groupe manquant</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Nouvelle demande">
+    <div class="shell" data-active="demande" data-title="Nouvelle demande" data-fab="none">
       <div class="card wizard" data-mat="mat-stepper orientation=horizontal linear">
         <div class="stepper" data-mat="mat-step-header ×4">
           <div class="step done"><span class="num"><span class="mi s18">check</span></span>Type</div><div class="step-line"></div>
@@ -173,7 +173,7 @@
               <div class="field-box"><label>Notion à enseigner *</label><span class="value">Répéter des instructions avec des boucles</span><span class="mi caret">arrow_drop_down</span></div>
               <span class="hint">Compétence DEV-LOOPS du référentiel · prérequis : variables, conditions</span>
             </div>
-            <div class="choice"><span class="choice-label invalid">Groupe *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip" data-mat="mat-chip-option">Reconversion, groupe discret</span><span class="chip" data-mat="mat-chip-option">Jeunes motivés, déjà initiés</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="error-text" style="padding:0" data-mat="mat-error">Choisissez le groupe pour lequel vous préparez la séance.</span></div>
+            <div class="choice"><span class="choice-label invalid">Groupe *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip" data-mat="mat-chip-option">DEV · 09/2026 → 03/2027</span><span class="chip" data-mat="mat-chip-option">DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="error-text" style="padding:0" data-mat="mat-error">Choisissez le groupe pour lequel vous préparez la séance.</span></div>
           </div>
           <div class="actions end">
             <button class="btn btn-text" data-mat="mat-button matStepperPrevious"><span class="mi s20">arrow_back</span>Retour</button>
@@ -190,7 +190,7 @@
 <section class="frame-wrap">
   <h2 class="frame-label">E5 — Nouvelle demande · étape 3 Paramètres · <small>préremplis, liste des activités ouverte</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Nouvelle demande">
+    <div class="shell" data-active="demande" data-title="Nouvelle demande" data-fab="none">
       <div class="card wizard" data-mat="mat-stepper orientation=horizontal linear">
         <div class="stepper" data-mat="mat-step-header ×4">
           <div class="step done"><span class="num"><span class="mi s18">check</span></span>Type</div><div class="step-line"></div>
@@ -265,7 +265,7 @@
 <section class="frame-wrap">
   <h2 class="frame-label">E5 — Nouvelle demande · étape 4 Récapitulatif · <small>prêt à générer</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Nouvelle demande">
+    <div class="shell" data-active="demande" data-title="Nouvelle demande" data-fab="none">
       <div class="card wizard" data-mat="mat-stepper orientation=horizontal linear">
         <div class="stepper" data-mat="mat-step-header ×4">
           <div class="step done"><span class="num"><span class="mi s18">check</span></span>Type</div><div class="step-line"></div>
@@ -278,7 +278,7 @@
           <div class="list" style="max-width:960px" data-mat="mat-list">
             <div class="summary-row" data-mat="mat-list-item"><span class="label">Type</span><span>Plan de cours</span><button class="icon-btn" data-mat="mat-icon-button (aller à l'étape 1)"><span class="mi s20">edit</span></button></div>
             <div class="summary-row" data-mat="mat-list-item"><span class="label">Notion</span><span>Répéter des instructions avec des boucles <span class="muted small">· DEV</span></span><button class="icon-btn"><span class="mi s20">edit</span></button></div>
-            <div class="summary-row" data-mat="mat-list-item"><span class="label">Groupe</span><span>Reconversion, groupe discret <span class="badge-version">profil v3</span> <span class="chip warn" style="height:26px;margin-left:8px" data-mat="mat-chip (statique)"><span class="mi">rule</span>2 écarts de prérequis</span></span><button class="icon-btn"><span class="mi s20">edit</span></button></div>
+            <div class="summary-row" data-mat="mat-list-item"><span class="label">Groupe</span><span>DEV · 09/2026 → 03/2027 <span class="badge-version">profil v3</span> <span class="chip warn" style="height:26px;margin-left:8px" data-mat="mat-chip (statique)"><span class="mi">rule</span>2 écarts de prérequis</span></span><button class="icon-btn"><span class="mi s20">edit</span></button></div>
             <div class="summary-row" data-mat="mat-list-item"><span class="label">Volume</span><span>180 min de théorie sur 1 jour <span class="origin request">demande</span></span><button class="icon-btn"><span class="mi s20">edit</span></button></div>
             <div class="summary-row" data-mat="mat-list-item"><span class="label">Contraintes</span><span>Journée de 420 min · blocs de théorie ≤ 45 min · pause toutes les 90 min <span class="origin">vos préférences</span></span><button class="icon-btn"><span class="mi s20">edit</span></button></div>
             <div class="summary-row" data-mat="mat-list-item"><span class="label">Activités imposées</span><span class="chips"><span class="chip selected" data-mat="mat-chip">Programmation en binôme</span><span class="chip selected" data-mat="mat-chip">Quiz de rappel · version guidée</span></span><button class="icon-btn"><span class="mi s20">edit</span></button></div>
@@ -302,7 +302,7 @@
 <section class="frame-wrap">
   <h2 class="frame-label">E5 — Nouvelle demande · Fiche méthode, étape 2/3 · <small>stepper réduit (pas d'étape Paramètres)</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Nouvelle demande">
+    <div class="shell" data-active="demande" data-title="Nouvelle demande" data-fab="none">
       <div class="card wizard" data-mat="mat-stepper orientation=horizontal linear">
         <div class="stepper" data-mat="mat-step-header ×3">
           <div class="step done"><span class="num"><span class="mi s18">check</span></span>Type · Fiche méthode</div><div class="step-line"></div>
@@ -321,7 +321,7 @@
                 <div class="field-box"><label>Notion à enseigner *</label><span class="value">Déclarer et utiliser des variables</span><span class="mi caret">arrow_drop_down</span></div>
                 <span class="hint">Compétence DEV-VARIABLES du référentiel · aucun prérequis</span>
               </div>
-              <div class="choice"><span class="choice-label">Groupe *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip" data-mat="mat-chip-option">Reconversion, groupe discret</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Jeunes motivés, déjà initiés <span class="badge-version">profil v3</span></span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="hint" style="padding:0" data-mat="mat-hint">10 apprenants · participation forte</span></div>
+              <div class="choice"><span class="choice-label">Groupe *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip" data-mat="mat-chip-option">DEV · 09/2026 → 03/2027</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV · promo du soir <span class="badge-version">profil v3</span></span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="hint" style="padding:0" data-mat="mat-hint">10 apprenants · participation forte</span></div>
             </div>
             <div class="alert ok" style="width:380px;flex:none" data-mat="bandeau d'information (local), role=status">
               <span class="mi">check_circle</span>
@@ -346,7 +346,7 @@
 <section class="frame-wrap">
   <h2 class="frame-label">E5 — Nouvelle demande · Capsule de cours, étape 2/3 · <small>document choisi, sans groupe (contenu standard)</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Nouvelle demande">
+    <div class="shell" data-active="demande" data-title="Nouvelle demande" data-fab="none">
       <div class="card wizard" data-mat="mat-stepper orientation=horizontal linear">
         <div class="stepper" data-mat="mat-step-header ×3">
           <div class="step done"><span class="num"><span class="mi s18">check</span></span>Type · Capsule de cours</div><div class="step-line"></div>
@@ -372,7 +372,7 @@
                 <div class="field-box"><label>Notion à enseigner *</label><span class="value">Gérer un état réactif avec les signaux</span><span class="mi caret">arrow_drop_down</span></div>
                 <span class="hint" data-mat="mat-hint">Compétence DEV-ANGULAR-SIGNALS du référentiel</span>
               </div>
-              <div class="choice"><span class="choice-label">Groupe (facultatif)</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Aucun · contenu standard</span><span class="chip" data-mat="mat-chip-option">Reconversion, groupe discret</span><span class="chip" data-mat="mat-chip-option">Jeunes motivés, déjà initiés</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="hint" style="padding:0" data-mat="mat-hint">Sans groupe, la capsule reste standard.</span></div>
+              <div class="choice"><span class="choice-label">Groupe (facultatif)</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Aucun · contenu standard</span><span class="chip" data-mat="mat-chip-option">DEV · 09/2026 → 03/2027</span><span class="chip" data-mat="mat-chip-option">DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="hint" style="padding:0" data-mat="mat-hint">Sans groupe, la capsule reste standard.</span></div>
             </div>
             <div class="alert" style="width:380px;flex:none" data-mat="bandeau d'information (local), role=status">
               <span class="mi">tune</span>
@@ -397,7 +397,7 @@
 <section class="frame-wrap">
   <h2 class="frame-label">E5 — Nouvelle demande · Exercices, étape 2/3 · <small>niveaux choisis</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Nouvelle demande">
+    <div class="shell" data-active="demande" data-title="Nouvelle demande" data-fab="none">
       <div class="card wizard" data-mat="mat-stepper orientation=horizontal linear">
         <div class="stepper" data-mat="mat-step-header ×3">
           <div class="step done"><span class="num"><span class="mi s18">check</span></span>Type · Exercices</div><div class="step-line"></div>
@@ -416,7 +416,7 @@
                 <div class="field-box"><label>Notion à enseigner *</label><span class="value">Répéter des instructions avec des boucles</span><span class="mi caret">arrow_drop_down</span></div>
                 <span class="hint" data-mat="mat-hint">Compétence DEV-LOOPS du référentiel · prérequis : variables, conditions</span>
               </div>
-              <div class="choice"><span class="choice-label">Groupe (facultatif)</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip" data-mat="mat-chip-option">Aucun · contenu standard</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Reconversion, groupe discret <span class="badge-version">profil v3</span></span><span class="chip" data-mat="mat-chip-option">Jeunes motivés, déjà initiés</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="hint" style="padding:0" data-mat="mat-hint">12 apprenants · niveaux 0 à 3 sur les boucles</span></div>
+              <div class="choice"><span class="choice-label">Groupe (facultatif)</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip" data-mat="mat-chip-option">Aucun · contenu standard</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV · 09/2026 → 03/2027 <span class="badge-version">profil v3</span></span><span class="chip" data-mat="mat-chip-option">DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="hint" style="padding:0" data-mat="mat-hint">12 apprenants · niveaux 0 à 3 sur les boucles</span></div>
               <div class="choice"><span class="choice-label">Niveaux *</span><div class="chips" data-mat="mat-chip-listbox multiple (required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Découverte</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Consolidation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Approfondissement</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Bonus</span></div><span class="hint" style="padding:0" data-mat="mat-hint">Le bonus s'adresse aux plus avancés.</span></div>
             </div>
             <div class="alert warn" style="width:380px;flex:none" data-mat="bandeau d'information (local), role=status">

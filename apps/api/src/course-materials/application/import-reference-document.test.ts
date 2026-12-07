@@ -171,6 +171,31 @@ describe('ImportReferenceDocument', () => {
     await expect(database.prisma.referenceDocument.count()).resolves.toBe(1);
   });
 
+  it('records the same file in another training as another document (IMPORTED)', async () => {
+    await database.prisma.training.create({ data: { code: 'NET', label: 'Technicien réseau' } });
+    const extractor = FakeDocumentExtractor.withPages('Les boucles');
+    const importer = importerWith(extractor);
+    const inDev = await importer.execute(request());
+
+    const inNet = await importer.execute(request({ trainingCode: 'NET' }));
+
+    expect(inNet).toMatchObject({ status: 'IMPORTED', chunkCount: 1 });
+    expect(inNet.documentId).not.toBe(inDev.documentId);
+    await expect(indexedChunks(inNet.documentId, 'NET')).resolves.toHaveLength(1);
+    await expect(indexedChunks(inDev.documentId)).resolves.toHaveLength(1);
+    expect(extractor.calls).toHaveLength(2);
+  });
+
+  it('keeps the same file of another owner apart (V3 partitioning)', async () => {
+    const importer = importerWith(FakeDocumentExtractor.withPages('Les boucles'));
+    const technobel = await importer.execute(request());
+
+    const other = await importer.execute(request({ owner: 'OTHER' }));
+
+    expect(other.status).toBe('IMPORTED');
+    expect(other.documentId).not.toBe(technobel.documentId);
+  });
+
   it('reactivates a withdrawn document under the same id, with its first title (REACTIVATED)', async () => {
     const extractor = FakeDocumentExtractor.withPages('Les boucles');
     const importer = importerWith(extractor);

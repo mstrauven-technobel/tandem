@@ -335,9 +335,9 @@ model ReferenceDocument {
   trainingCode    String                     @map("training_code")
   training        Training                   @relation(fields: [trainingCode], references: [code])
   title           String
-  /// SHA-256 of the file bytes: the same file is never indexed twice (`ALREADY_INDEXED`), and a
-  /// withdrawn one is reactivated under the same id (`REACTIVATED`).
-  fingerprint     String                     @unique
+  /// SHA-256 of the file bytes: the same file is never indexed twice in a training
+  /// (`ALREADY_INDEXED`), and a withdrawn one is reactivated under the same id (`REACTIVATED`).
+  fingerprint     String
   pageCount       Int                        @map("page_count")
   /// Pages where a suspicious phrase was found, shown to the trainer (ADR-0005, guardrails).
   flaggedPages    Json                       @map("flagged_pages")
@@ -350,6 +350,9 @@ model ReferenceDocument {
   deletedAt       DateTime?                  @map("deleted_at")
   citedBy         GenerationDocumentSource[]
 
+  /// Unique per owner and training, not in the whole base (ADR-0005, revision of 2026-12-07): the
+  /// same PDF can serve another training, and a trainer learns nothing of the files of the others.
+  @@unique([owner, trainingCode, fingerprint])
   @@index([trainingCode])
   @@map("reference_documents")
 }

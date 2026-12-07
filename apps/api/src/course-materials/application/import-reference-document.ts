@@ -5,7 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import type { PrismaClient } from '@tandem/db';
 import { chunkReferenceDocument, REFERENCE_CHUNK_TOKEN_BUDGET } from '@tandem/indexer';
-import { TrainingCodeSchema, type Confidentiality, type TrainingCode } from '@tandem/schemas';
+import type { Confidentiality, TrainingCode } from '@tandem/schemas';
 import { findSuspiciousPhrases, removeInvisibleCharacters } from '@tandem/untrusted-content';
 import { referenceChunkText, type VectorStore } from '@tandem/vector-store';
 import { z } from 'zod';
@@ -72,13 +72,23 @@ export class ImportReferenceDocument {
     checkPdfFile(request.file, this.limits);
 
     const fingerprint = fingerprintOf(request.file);
-    const known = await this.prisma.referenceDocument.findUnique({ where: { fingerprint } });
+    // Looked for in this training of this owner only (ADR-0005, revision of 2026-12-07): the same
+    // file in another training is another document, and its existence is never told.
+    const known = await this.prisma.referenceDocument.findUnique({
+      where: {
+        owner_trainingCode_fingerprint: {
+          owner: request.owner,
+          trainingCode: request.trainingCode,
+          fingerprint,
+        },
+      },
+    });
     if (known && known.deletedAt === null) {
       return {
         status: 'ALREADY_INDEXED',
         documentId: known.id,
         pageCount: known.pageCount,
-        // A JSON column: read back through its schema, as the training below.
+        // A JSON column: read back through its schema.
         flaggedPages: PageNumbersSchema.parse(known.flaggedPages),
       };
     }
@@ -94,16 +104,11 @@ export class ImportReferenceDocument {
     const flaggedPages = pagesWithSuspiciousPhrases(cleaned);
 
     // Reimport of a withdrawn document: same id (its chunk ids and the generations that cite it
-    // stay valid), its first title, training, owner and confidentiality are kept.
+    // stay valid), its first title and confidentiality are kept. Its training and owner are those
+    // of the request: the document was found by them.
     const documentId = known?.id ?? randomUUID();
-    // The training is a plain string in SQLite: read back through its schema.
     const document = known
-      ? {
-          title: known.title,
-          trainingCode: TrainingCodeSchema.parse(known.trainingCode),
-          owner: known.owner,
-          confidentiality: known.confidentiality,
-        }
+      ? { ...request, title: known.title, confidentiality: known.confidentiality }
       : request;
     // The budget is counted on the text the model will read: the title, then the chunk.
     const countTokens = (text: string): number =>

@@ -17,6 +17,10 @@ const ALICE: TrainerIdentity = {
   trainerId: '0b6c3c1e-8f2a-4d7e-9a51-2f4d6b8c1a3e',
   displayName: 'Alice Martin',
 };
+const BRUNO: TrainerIdentity = {
+  trainerId: '7d1e4f2a-3b5c-4e6d-8f9a-0b1c2d3e4f5a',
+  displayName: 'Bruno Lambert',
+};
 
 let database: TemporaryDatabase;
 let vectorStore: FakeVectorStore;
@@ -35,17 +39,22 @@ beforeAll(async () => {
       { code: 'NET', label: 'Technicien réseau' },
     ],
   });
-  // Alice teaches DEV only.
-  await database.prisma.trainer.create({
-    data: {
-      id: ALICE.trainerId,
-      displayName: ALICE.displayName,
-      maxTheoryBlockMin: 45,
-      dayLengthMin: 420,
-      breakEveryMin: 90,
-      trainings: { create: [{ trainingCode: 'DEV' }] },
-    },
-  });
+  // Alice teaches DEV only, Bruno NET only.
+  for (const [{ trainerId, displayName }, trainingCode] of [
+    [ALICE, 'DEV'],
+    [BRUNO, 'NET'],
+  ] as const) {
+    await database.prisma.trainer.create({
+      data: {
+        id: trainerId,
+        displayName,
+        maxTheoryBlockMin: 45,
+        dayLengthMin: 420,
+        breakEveryMin: 90,
+        trainings: { create: [{ trainingCode }] },
+      },
+    });
+  }
   vectorStore = new FakeVectorStore();
   ({ app, url, webOrigin } = await startTestApp({
     prisma: database.prisma,
@@ -71,19 +80,24 @@ const pdf = (content = `document ${++fileCount}`): Blob =>
   new Blob([new TextEncoder().encode(`%PDF-1.4 ${content}`)]);
 
 interface Upload {
-  fields?: Record<string, string>;
+  /** Over the fields of a valid import; `undefined` leaves a field out. */
+  fields?: Record<string, string | undefined>;
   files?: Blob[];
   origin?: string | null;
 }
 
 const upload = ({ fields, files = [pdf()], origin = webOrigin }: Upload = {}) => {
   const form = new FormData();
-  const values = fields ?? {
+  const values = {
     title: 'Documentation officielle de JavaScript',
     trainingCode: 'DEV',
     confidentiality: 'PUBLIC',
+    containsNoPersonalData: 'true',
+    ...fields,
   };
-  for (const [name, value] of Object.entries(values)) form.append(name, value);
+  for (const [name, value] of Object.entries(values)) {
+    if (value !== undefined) form.append(name, value);
+  }
   for (const file of files) form.append('file', file, 'doc.pdf');
   return fetch(`${url}/reference-documents`, {
     method: 'POST',
@@ -148,6 +162,34 @@ describe('POST /reference-documents', () => {
     await expect(response.json()).resolves.toMatchObject({ status: 'ALREADY_INDEXED' });
   });
 
+  it('imports a file already indexed in another training as a document of its own', async () => {
+    const file = pdf('shared file');
+    const inDev = await upload({ files: [file] });
+    const { documentId: devDocument } = (await inDev.json()) as { documentId: string };
+
+    trainer = BRUNO;
+    const inNet = await upload({ files: [file], fields: { trainingCode: 'NET' } });
+
+    expect(inNet.status).toBe(201);
+    const result = (await inNet.json()) as { status: string; documentId: string };
+    expect(result.status).toBe('IMPORTED');
+    // Nothing tells Bruno that the file exists in DEV.
+    expect(result.documentId).not.toBe(devDocument);
+  });
+
+  it('refuses an import without the attestation that the PDF holds no personal data', async () => {
+    const reader = FakeDocumentExtractor.withPages('Les boucles');
+    extractor = reader;
+
+    for (const containsNoPersonalData of [undefined, 'false', '']) {
+      await expect(upload({ fields: { containsNoPersonalData } })).resolves.toHaveProperty(
+        'status',
+        400,
+      );
+    }
+    expect(reader.calls).toHaveLength(0);
+  });
+
   it('refuses a file that is not a PDF (415, NOT_A_PDF)', async () => {
     const response = await upload({ files: [new Blob(['<html>'])] });
 
@@ -179,6 +221,9 @@ describe('POST /reference-documents', () => {
   });
 
   it('refuses a training the trainer does not teach (403, TRAINING_NOT_TAUGHT), before reading', async () => {
+    const reader = FakeDocumentExtractor.withPages('Les boucles');
+    extractor = reader;
+
     const response = await upload({
       fields: { title: 'Doc', trainingCode: 'NET', confidentiality: 'PUBLIC' },
     });
@@ -188,9 +233,8 @@ describe('POST /reference-documents', () => {
       statusCode: 403,
       errorCode: 'TRAINING_NOT_TAUGHT',
     });
-    await expect(
-      database.prisma.referenceDocument.count({ where: { trainingCode: 'NET' } }),
-    ).resolves.toBe(0);
+    // Nothing read, so nothing recorded nor indexed.
+    expect(reader.calls).toHaveLength(0);
   });
 
   it('removes the invisible characters of the title, and refuses a title made only of them', async () => {

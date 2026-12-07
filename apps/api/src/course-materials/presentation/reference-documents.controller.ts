@@ -33,6 +33,9 @@ const ImportReferenceDocumentBody = z.strictObject({
   title: z.string().transform(removeInvisibleCharacters).pipe(z.string().trim().min(1).max(200)),
   trainingCode: TrainingCodeSchema,
   confidentiality: ConfidentialitySchema,
+  // The trainer attests the PDF holds no personal data (ADR-0005, revision of 2026-12-07). A
+  // multipart field is text: the checkbox of the form sends "true". Required, never stored.
+  containsNoPersonalData: z.literal('true'),
 });
 
 /**
@@ -67,7 +70,7 @@ export class ReferenceDocumentsController {
     // Kept in memory (no `dest`), and stopped as soon as it is too large: multer counts the bytes
     // while they arrive, before the whole file is read.
     FileInterceptor('file', {
-      limits: { fileSize: DOCUMENT_LIMITS.maxBytes, files: 1, fields: 3, fieldSize: 1024 },
+      limits: { fileSize: DOCUMENT_LIMITS.maxBytes, files: 1, fields: 4, fieldSize: 1024 },
     }),
   )
   async import(
@@ -84,7 +87,13 @@ export class ReferenceDocumentsController {
     }
 
     try {
-      const result = await this.importer.execute({ file: file.buffer, ...body, owner: V1_OWNER });
+      const result = await this.importer.execute({
+        file: file.buffer,
+        title: body.title,
+        trainingCode: body.trainingCode,
+        confidentiality: body.confidentiality,
+        owner: V1_OWNER,
+      });
       // Nothing new for a file already indexed: 200, not 201.
       response.status(result.status === 'ALREADY_INDEXED' ? HttpStatus.OK : HttpStatus.CREATED);
       // A09: who imported what, never the title nor the text.

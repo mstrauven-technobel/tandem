@@ -1099,7 +1099,7 @@ flowchart LR
 | **A04 Conception non sécurisée** | Moindre privilège : l'agent et le serveur MCP n'ont que des outils de lecture | Domaine et serveur MCP : aucun outil d'écriture exposé | V1 |
 | **A05 Mauvaise configuration** | En-têtes de sécurité, CORS restreint au front, pas de messages d'erreur détaillés en production | API : Helmet, CORS NestJS, *exception filter* global | V1 |
 | **A06 Composants vulnérables** | Dépendances à jour et auditées | CI / projet : `npm audit`, Dependabot, versions figées (lockfile) | V1 |
-| **A07 Authentification défaillante** | Pas de mots de passe maison : SSO OIDC | API : `IdentityProvider` (simulé en V1), fournisseur OIDC en V3 | V3 |
+| **A07 Authentification défaillante** | Pas de mots de passe maison : SSO OIDC | API : `IdentityProvider` (simulé en V1 par un cookie de session signé, [ADR-0009](adr/0009-identite-simulee-cookie-signe.md)), fournisseur OIDC en V3 | V3 |
 | **A08 Intégrité des données et du logiciel** | Les supports importés sont validés contre le canevas avant indexation ; un PDF importé est vérifié (signature, taille, pages, chiffrement) avant extraction | Pipeline d'indexation : validation Zod, versionnage ; import des PDF : `DocumentExtractor` ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | V1 |
 | **A09 Journalisation et surveillance** | Journaliser les actions sensibles (import, suppression), sans prompts ni données de profil | API : *interceptor* de journalisation avec masquage | V1 |
 | **A10 SSRF** | Puppeteer ne rend que du HTML généré par l'app, sans accès réseau ni JavaScript externe | Module `export` : rendu à partir d'un modèle interne, requêtes externes bloquées | V1 |

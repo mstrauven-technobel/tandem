@@ -69,6 +69,16 @@ describe('UnpdfDocumentExtractor', () => {
     expect(file).toEqual(copy);
   });
 
+  it('leaves usable the bytes of a Buffer that shares its memory, as an upload gives', async () => {
+    const file = buildPdf(['Texte']);
+    const shared = Buffer.concat([Buffer.from('before'), file, Buffer.from('after')]);
+    const view = shared.subarray(6, 6 + file.length);
+
+    await expect(extractor.extract(view)).resolves.toMatchObject({ pageCount: 1 });
+    expect(shared.toString('latin1', 0, 6)).toBe('before');
+    expect(view).toEqual(Buffer.from(file));
+  });
+
   it('refuses a file without the PDF signature (NOT_A_PDF)', async () => {
     await expect(extractor.extract(new TextEncoder().encode('<html>'))).rejects.toEqual(
       withCode('NOT_A_PDF'),
@@ -106,9 +116,45 @@ describe('UnpdfDocumentExtractor', () => {
     await expect(extractor.extract(buildPdf(pages))).resolves.toMatchObject({ pageCount: 200 });
   });
 
-  it('refuses an encrypted document (ENCRYPTED)', async () => {
-    await expect(extractor.extract(buildPdf(['Secret'], { encrypted: true }))).rejects.toEqual(
-      withCode('ENCRYPTED'),
+  it('refuses a document that needs a password (ENCRYPTED)', async () => {
+    await expect(
+      extractor.extract(buildPdf(['Secret'], { encryption: 'unknown-password' })),
+    ).rejects.toEqual(withCode('ENCRYPTED'));
+  });
+
+  it('refuses a document whose author forbids copying, though it opens without password (COPY_NOT_ALLOWED)', async () => {
+    await expect(
+      extractor.extract(buildPdf(['Texte'], { encryption: 'copy-forbidden' })),
+    ).rejects.toEqual(withCode('COPY_NOT_ALLOWED'));
+  });
+
+  it('reads an encrypted document that allows copying and opens without password', async () => {
+    await expect(
+      extractor.extract(buildPdf(['Texte'], { encryption: 'copy-allowed' })),
+    ).resolves.toEqual({ pageCount: 1, pages: [{ page: 1, text: 'Texte' }] });
+  });
+
+  it('accepts exactly the maximum number of characters', async () => {
+    const short = new UnpdfDocumentExtractor({ ...DOCUMENT_LIMITS, maxTextLength: 10 });
+
+    await expect(short.extract(buildPdf(['12345', '12345']))).resolves.toMatchObject({
+      pageCount: 2,
+    });
+  });
+
+  it('refuses one long page over the maximum number of characters (TOO_MUCH_TEXT)', async () => {
+    const short = new UnpdfDocumentExtractor({ ...DOCUMENT_LIMITS, maxTextLength: 10 });
+
+    await expect(short.extract(buildPdf(['x'.repeat(5000)]))).rejects.toEqual(
+      withCode('TOO_MUCH_TEXT'),
+    );
+  });
+
+  it('refuses a document over the maximum number of characters (TOO_MUCH_TEXT)', async () => {
+    const short = new UnpdfDocumentExtractor({ ...DOCUMENT_LIMITS, maxTextLength: 10 });
+
+    await expect(short.extract(buildPdf(['12345', '123456']))).rejects.toEqual(
+      withCode('TOO_MUCH_TEXT'),
     );
   });
 
@@ -116,21 +162,37 @@ describe('UnpdfDocumentExtractor', () => {
     await expect(extractor.extract(buildPdf(['', '']))).rejects.toEqual(withCode('NO_TEXT'));
   });
 
-  it('stops between two pages once the time is over (TIMEOUT)', async () => {
-    // A clock that moves 1 ms at each reading: the start, the opening, then one tick per page.
-    let ticks = 0;
-    const clock = (): number => ticks++;
-    const hasty = new UnpdfDocumentExtractor({ ...DOCUMENT_LIMITS, timeoutMs: 4 }, clock);
-    const pages = Array.from({ length: 10 }, (_, index) => `Page ${index + 1}`);
+  it('stops a reading that takes longer than the limit (TIMEOUT)', async () => {
+    const hasty = new UnpdfDocumentExtractor({ ...DOCUMENT_LIMITS, timeoutMs: 1 });
 
-    await expect(hasty.extract(buildPdf(pages))).rejects.toEqual(withCode('TIMEOUT'));
-    // Start (0), opening (1), pages 1 to 3 (2 to 4): stopped after page 3, not at the end.
-    expect(ticks).toBe(5);
+    await expect(hasty.extract(buildPdf(['Texte']))).rejects.toEqual(withCode('TIMEOUT'));
+  });
+
+  it('stops a reader over its memory limit, without any detail (TIMEOUT)', async () => {
+    // 6 MB: enough to start the worker, not to load PDF.js (measured: out of memory up to 8 MB,
+    // read in full from 12 MB). Under about 3 MB, V8 cannot even start the worker and stops the
+    // whole process: the margin keeps this test on the safe side.
+    const cramped = new UnpdfDocumentExtractor({ ...DOCUMENT_LIMITS, maxHeapMb: 6 });
+
+    await expect(cramped.extract(buildPdf(['Texte']))).rejects.toEqual(withCode('TIMEOUT'));
+  });
+
+  it('leaves the API thread free while it reads', async () => {
+    // Before the worker, PDF.js held the thread: a 0 ms timer only fired after the last page.
+    let timerFired = false;
+    setTimeout(() => {
+      timerFired = true;
+    }, 0);
+    const pages = Array.from({ length: 200 }, (_, index) => `Page ${index + 1}`);
+
+    const firedBeforeTheEnd = extractor.extract(buildPdf(pages)).then(() => timerFired);
+
+    await expect(firedBeforeTheEnd).resolves.toBe(true);
   });
 
   it('gives the error code as message, never a detail of the library', async () => {
-    await expect(extractor.extract(buildPdf(['Secret'], { encrypted: true }))).rejects.toThrow(
-      /^ENCRYPTED$/,
-    );
+    await expect(
+      extractor.extract(buildPdf(['Secret'], { encryption: 'unknown-password' })),
+    ).rejects.toThrow(/^ENCRYPTED$/);
   });
 });

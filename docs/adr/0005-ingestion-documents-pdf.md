@@ -192,9 +192,11 @@ Le droit « copie pour l'accessibilité » ne suffit pas : Tandem reformule le c
 - **Worker** :
   - un worker par import, arrêté à la fin dans tous les cas (succès, erreur, délai dépassé) ;
   - le fichier du worker n'importe qu'`unpdf` et n'utilise que des types effaçables, pour que Node 24 le lance sans compilation ;
-  - il reçoit les octets et les limites, et renvoie soit les pages, soit un code fermé ; jamais une erreur brute ;
+  - *précisé le 2026-12-07, après la relecture du n° 9c (2b)* : le worker **lit**, l'adaptateur **décide**. Le worker reçoit les octets et la limite de texte. Il envoie `opened` (nombre de pages, droit de copier), attend le feu vert de l'adaptateur, puis envoie les pages une à une et enfin `done`, ou bien `failed` avec le **seul nom** de l'erreur de PDF.js, jamais son message. Il n'envoie jamais plus que la limite de texte plus un caractère : une page énorme ne traverse pas jusqu'à la mémoire de l'API. Toutes les règles (pages, droits, texte, `NO_TEXT`) sont appliquées par l'adaptateur avec les fonctions du domaine ;
+  - toute erreur signalée par le worker vient de la lecture du fichier : `PasswordException` donne `ENCRYPTED`, toute autre `NOT_A_PDF` ;
   - les octets sont **transférés** (`transferList`) sur une copie, l'appelant garde les siens ;
-  - une sortie inattendue du worker (mémoire dépassée, plantage) devient `TIMEOUT` côté API, sans détail ;
+  - un worker arrêté pour **mémoire dépassée** donne `TIMEOUT`, sans détail. *Précisé le 2026-12-07* : tout autre arrêt (fichier du worker introuvable, plantage, échec de la mise en place de PDF.js) est une erreur interne, sans détail, pour qu'un bug ne passe pas pour un PDF trop lent ;
+  - le worker n'a ni variables d'environnement (`env: {}`, donc aucun secret) ni console : ses sorties sont vidées sans être écrites ;
   - le chemin du fichier du worker (`.ts` en développement, `.js` après le build) sera réglé au câblage NestJS.
 - **Dans l'adaptateur (avec la bibliothèque)** : nombre de pages avant l'extraction, `ENCRYPTED` et `COPY_NOT_ALLOWED` à l'ouverture, `TOO_MUCH_TEXT` pendant la lecture (cumul après chaque page), `TIMEOUT`.
 - **Dans le cas d'usage (contrôles purs du domaine)** : `checkPdfFile` (taille puis signature) **avant** d'appeler le port, ce qui évite de lancer un worker pour un fichier qui n'est pas un PDF ; `checkHasText` et `pagesWithoutText` **après**. Le cas d'usage arrive au n° 9c (3/3) : d'ici là, ces fonctions restent testées dans le domaine et aucune route ne les contourne.
@@ -214,7 +216,8 @@ Le droit « copie pour l'accessibilité » ne suffit pas : Tandem reformule le c
   - **la mémoire n'est bornée qu'en partie** : pendant 10 s au plus, une bombe de décompression peut allouer beaucoup de tampons binaires. Avec un import à la fois (route du n° 9c, 3/3), le risque est limité à une machine ralentie ;
   - un worker à démarrer à chaque import, et un fichier de plus à expliquer ;
   - un PDF légitime très dense (plus de 1 000 000 de caractères) est refusé : il faut le découper. La limite est à revoir après la mesure du temps des embeddings au n° 9c (3/3) ;
-  - des documentations officielles interdisent la copie : elles ne pourront pas servir de source à une capsule.
+  - des documentations officielles interdisent la copie : elles ne pourront pas servir de source à une capsule ;
+  - *limite connue, ajoutée le 2026-12-07 (audit de sécurité du n° 9c, 2b)* : un PDF chiffré **sans** entrée `/P`, ou avec une entrée illisible, est vu par PDF.js comme sans restriction, donc accepté. Retirer `/P` d'un PDF chiffré en AES-256 suffit (la clé n'en dépend pas). Pas de correctif en V1 : le tester demande de fabriquer un chiffrement AES-256, et la règle n'est pas une protection (un outil de déchiffrement donne le même résultat). Correctif prévu si besoin : refuser un PDF chiffré (`getMetadata().info.EncryptFilterName`) dont les droits sont illisibles.
 
 ## Liens
 

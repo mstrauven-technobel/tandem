@@ -6,7 +6,9 @@ export const DOCUMENT_EXTRACTION_ERROR_CODES = [
   'NOT_A_PDF',
   'FILE_TOO_LARGE',
   'TOO_MANY_PAGES',
+  'TOO_MUCH_TEXT',
   'ENCRYPTED',
+  'COPY_NOT_ALLOWED',
   'NO_TEXT',
   'TIMEOUT',
 ] as const;
@@ -23,15 +25,21 @@ export class DocumentExtractionError extends Error {
 export interface DocumentLimits {
   maxBytes: number;
   maxPages: number;
-  /** For the whole reading: opening the file and extracting every page. */
+  /** Characters of the whole document: what the indexing will cut, embed and store. */
+  maxTextLength: number;
+  /** For the whole reading: starting the reader, opening the file and extracting every page. */
   timeoutMs: number;
+  /** Memory of the reader: its JavaScript heap; binary buffers are bounded by the time only. */
+  maxHeapMb: number;
 }
 
-/** ADR-0005: 20 MB and 200 pages at most. The duration is ours: 10 s for a 200-page PDF. */
+/** ADR-0005, revision of 2026-12-06. */
 export const DOCUMENT_LIMITS: DocumentLimits = {
   maxBytes: 20 * 1024 * 1024,
   maxPages: 200,
+  maxTextLength: 1_000_000,
   timeoutMs: 10_000,
+  maxHeapMb: 64,
 };
 
 /** `%PDF-`, as bytes: compared one by one, no text decoding. */
@@ -50,6 +58,19 @@ export function checkPdfFile(bytes: Uint8Array, { maxBytes }: DocumentLimits): v
 /** Read from the page tree, before any page is extracted: a 1000-page file is never processed. */
 export function checkPageCount(pageCount: number, { maxPages }: DocumentLimits): void {
   if (pageCount > maxPages) throw new DocumentExtractionError('TOO_MANY_PAGES');
+}
+
+/**
+ * The author of the PDF forbids copying its content: Tandem respects it, even if PDF.js could read
+ * the text. Copying "for accessibility" is not enough: a capsule rewrites the content.
+ */
+export function checkCopyAllowed(copyAllowed: boolean): void {
+  if (!copyAllowed) throw new DocumentExtractionError('COPY_NOT_ALLOWED');
+}
+
+/** The running total of the characters read so far, checked as the pages come. */
+export function checkTextLength(textLength: number, { maxTextLength }: DocumentLimits): void {
+  if (textLength > maxTextLength) throw new DocumentExtractionError('TOO_MUCH_TEXT');
 }
 
 /**

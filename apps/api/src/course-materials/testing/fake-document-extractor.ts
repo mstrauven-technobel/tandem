@@ -1,4 +1,4 @@
-// Fake of the DocumentExtractor port, for the use cases to come (n° 9c 3/3): returns the document
+// Fake of the DocumentExtractor port, for the use cases (ImportReferenceDocument): returns the document
 // or the error it was given, without reading any PDF. No contract test shared with the adapter
 // (testing.md): the fake reads nothing, its result is chosen by the test, so there is no behaviour
 // in common to check; the adapter has its own tests on real PDFs.

@@ -1,0 +1,115 @@
+// Import of a reference document (ADR-0005): the trainer gives a PDF, Tandem checks it, extracts and
+// cleans its text, and records it in `reference_documents`. Chunking and indexing in ChromaDB come
+// with n° 9c (3b), between the extraction and the record.
+// Prisma is used directly, without a port (ADR-0007).
+import { createHash, randomUUID } from 'node:crypto';
+import type { PrismaClient } from '@tandem/db';
+import type { Confidentiality } from '@tandem/schemas';
+import { findSuspiciousPhrases, removeInvisibleCharacters } from '@tandem/untrusted-content';
+import {
+  checkHasText,
+  checkPdfFile,
+  DOCUMENT_LIMITS,
+  type DocumentLimits,
+  pagesWithoutText,
+} from '../domain/document-extraction.js';
+import type { DocumentExtractor, ExtractedPage } from './document-extractor.js';
+
+export interface ReferenceDocumentImport {
+  /** The file as received: never written to disk nor kept, only its text is. */
+  file: Uint8Array;
+  title: string;
+  trainingCode: string;
+  /** An organization code, as for the course materials (V3 partitioning). */
+  owner: string;
+  confidentiality: Confidentiality;
+}
+
+/**
+ * What the trainer is shown. `flaggedPages`: a suspicious phrase was found there (a signal, the
+ * import goes on). `pagesWithoutText`: an image, a scan or a diagram the extraction does not read.
+ */
+export type ReferenceDocumentImportResult =
+  | {
+      status: 'IMPORTED' | 'REACTIVATED';
+      documentId: string;
+      pageCount: number;
+      flaggedPages: number[];
+      pagesWithoutText: number[];
+    }
+  /** Same file, still active: nothing is read again, so the pages without text are not known. */
+  | { status: 'ALREADY_INDEXED'; documentId: string; pageCount: number; flaggedPages: number[] };
+
+/** SHA-256 of the bytes of the file, as received: the same file always gives the same value. */
+export const fingerprintOf = (file: Uint8Array): string =>
+  createHash('sha256').update(file).digest('hex');
+
+/** The pages where a suspicious phrase was found, counted from 1. */
+const pagesWithSuspiciousPhrases = (pages: readonly ExtractedPage[]): number[] =>
+  pages.filter(({ text }) => findSuspiciousPhrases(text).length > 0).map(({ page }) => page);
+
+export class ImportReferenceDocument {
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly extractor: DocumentExtractor,
+    private readonly limits: DocumentLimits = DOCUMENT_LIMITS,
+  ) {}
+
+  async execute(request: ReferenceDocumentImport): Promise<ReferenceDocumentImportResult> {
+    // Size and signature first: a file that is not a PDF never reaches the reader (ADR-0005).
+    checkPdfFile(request.file, this.limits);
+
+    const fingerprint = fingerprintOf(request.file);
+    const known = await this.prisma.referenceDocument.findUnique({ where: { fingerprint } });
+    if (known && known.deletedAt === null) {
+      return {
+        status: 'ALREADY_INDEXED',
+        documentId: known.id,
+        pageCount: known.pageCount,
+        // A JSON column, written only by this use case, always as a list of page numbers.
+        flaggedPages: known.flaggedPages as number[],
+      };
+    }
+
+    const { pageCount, pages } = await this.extractor.extract(request.file);
+    // Cleaned before any check: a page made only of invisible characters is a page without text.
+    // The text counted, searched and (n° 9c, 3b) indexed is the one that will reach a prompt.
+    const cleaned = pages.map(({ page, text }) => ({
+      page,
+      text: removeInvisibleCharacters(text),
+    }));
+    checkHasText(cleaned.map(({ text }) => text));
+    const flaggedPages = pagesWithSuspiciousPhrases(cleaned);
+
+    // Reimport of a withdrawn document: same id (its chunk ids and the generations that cite it
+    // stay valid), its first title, training and owner are kept.
+    const documentId = known?.id ?? randomUUID();
+    if (known) {
+      await this.prisma.referenceDocument.update({
+        where: { id: known.id },
+        data: { deletedAt: null, pageCount, flaggedPages },
+      });
+    } else {
+      await this.prisma.referenceDocument.create({
+        data: {
+          id: documentId,
+          title: request.title,
+          trainingCode: request.trainingCode,
+          fingerprint,
+          pageCount,
+          flaggedPages,
+          owner: request.owner,
+          confidentiality: request.confidentiality,
+        },
+      });
+    }
+
+    return {
+      status: known ? 'REACTIVATED' : 'IMPORTED',
+      documentId,
+      pageCount,
+      flaggedPages,
+      pagesWithoutText: pagesWithoutText(cleaned),
+    };
+  }
+}

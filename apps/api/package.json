@@ -5,11 +5,15 @@
   "description": "Tandem API (NestJS modular monolith)",
   "type": "module",
   "scripts": {
+    "pretest": "npm run generate -w @tandem/db",
     "test": "vitest run",
+    "pretypecheck": "npm run generate -w @tandem/db",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@tandem/db": "*",
     "@tandem/schemas": "*",
+    "@tandem/untrusted-content": "*",
     "unpdf": "2.2.3"
   }
 }

@@ -9,9 +9,7 @@ import type {
 } from '../application/document-extractor.js';
 import {
   checkCopyAllowed,
-  checkHasText,
   checkPageCount,
-  checkPdfFile,
   checkTextLength,
   DOCUMENT_LIMITS,
   DocumentExtractionError,
@@ -53,8 +51,6 @@ export class UnpdfDocumentExtractor implements DocumentExtractor {
     const limits = this.limits;
 
     return new Promise((resolve, reject) => {
-      // Before any worker is started. Thrown here, it rejects the promise like every other error.
-      checkPdfFile(bytes, limits);
       // A copy, handed over to the worker (transferred, not copied again): the caller keeps its own.
       const copy = new Uint8Array(bytes);
       const input: ReaderInput = { bytes: copy, maxTextLength: limits.maxTextLength };
@@ -110,7 +106,6 @@ export class UnpdfDocumentExtractor implements DocumentExtractor {
               pages.push({ page: message.page, text: message.text });
               break;
             case 'done':
-              checkHasText(pages.map(({ text }) => text));
               finish(() => resolve({ pageCount, pages }));
               break;
             case 'failed':

@@ -54,10 +54,14 @@ describe('UnpdfDocumentExtractor', () => {
     });
   });
 
-  it('refuses a document made only of images (NO_TEXT)', async () => {
-    await expect(extractor.extract(buildPdf(['', ''], { imagePages: [1, 2] }))).rejects.toEqual(
-      withCode('NO_TEXT'),
-    );
+  it('returns the empty pages of a document made only of images: the import decides (NO_TEXT)', async () => {
+    await expect(extractor.extract(buildPdf(['', ''], { imagePages: [1, 2] }))).resolves.toEqual({
+      pageCount: 2,
+      pages: [
+        { page: 1, text: '' },
+        { page: 2, text: '' },
+      ],
+    });
   });
 
   it('leaves the bytes of the caller usable', async () => {
@@ -79,7 +83,7 @@ describe('UnpdfDocumentExtractor', () => {
     expect(view).toEqual(Buffer.from(file));
   });
 
-  it('refuses a file without the PDF signature (NOT_A_PDF)', async () => {
+  it('refuses a file that is not a PDF (NOT_A_PDF), read by the library', async () => {
     await expect(extractor.extract(new TextEncoder().encode('<html>'))).rejects.toEqual(
       withCode('NOT_A_PDF'),
     );
@@ -96,12 +100,6 @@ describe('UnpdfDocumentExtractor', () => {
     const broken = new TextEncoder().encode(pdf.replace(/\/Kids \[[^\]]*\]/, '/Kids 0'));
 
     await expect(extractor.extract(broken)).rejects.toEqual(withCode('NOT_A_PDF'));
-  });
-
-  it('refuses a file over the maximum size before reading it (FILE_TOO_LARGE)', async () => {
-    const small = new UnpdfDocumentExtractor({ ...DOCUMENT_LIMITS, maxBytes: 100 });
-
-    await expect(small.extract(buildPdf(['Texte']))).rejects.toEqual(withCode('FILE_TOO_LARGE'));
   });
 
   it('refuses a document over 200 pages (TOO_MANY_PAGES)', async () => {
@@ -156,10 +154,6 @@ describe('UnpdfDocumentExtractor', () => {
     await expect(short.extract(buildPdf(['12345', '123456']))).rejects.toEqual(
       withCode('TOO_MUCH_TEXT'),
     );
-  });
-
-  it('refuses a document without any text, like a scanned one (NO_TEXT)', async () => {
-    await expect(extractor.extract(buildPdf(['', '']))).rejects.toEqual(withCode('NO_TEXT'));
   });
 
   it('stops a reading that takes longer than the limit (TIMEOUT)', async () => {

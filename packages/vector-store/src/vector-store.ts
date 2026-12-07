@@ -1,5 +1,5 @@
-// The VectorStore port: indexes course material sections and teaching method cards, and finds
-// them by meaning.
+// The VectorStore port: indexes course material sections, teaching method cards and the chunks of
+// imported reference documents, and finds them by meaning.
 // It speaks business (sections, trainings, competencies): no ChromaDB type crosses it, so the
 // tests use the fake and a later store would only need a new adapter.
 import type {
@@ -73,6 +73,50 @@ export interface VectorStore {
     filter: TeachingMethodFilter,
     limit: number,
   ): Promise<TeachingMethodSearchResult[]>;
+  /** Adds the chunks, or replaces those already indexed under the same chunk id. */
+  indexReferenceChunks(chunks: readonly IndexedReferenceChunk[]): Promise<void>;
+  /** Removes every chunk of the document: before it is indexed again, or when it is withdrawn. */
+  removeReferenceDocument(documentId: string): Promise<void>;
+  /** The `limit` (a positive integer) closest chunks to the question, best first. */
+  searchReferenceChunks(
+    query: string,
+    filter: ReferenceChunkFilter,
+    limit: number,
+  ): Promise<ReferenceChunkSearchResult[]>;
+}
+
+/** One chunk of one page of an imported document (ADR-0005), cut by `chunkReferenceDocument`. */
+export interface IndexedReferenceChunk {
+  documentId: string;
+  documentTitle: string;
+  /** Counted from 1: the page the generation will cite. */
+  page: number;
+  /** Counted from 0 within the page. */
+  index: number;
+  /** A suspicious phrase was found on this page: shown with what cites it (ADR-0005). */
+  flagged: boolean;
+  trainingCode: TrainingCode;
+  /** Stored now, filtered on in V3 (access by organization). */
+  owner: string;
+  confidentiality: Confidentiality;
+  /** Cleaned text (invisible characters removed), returned as is for prompts. */
+  content: string;
+}
+
+export interface ReferenceChunkFilter {
+  /** Always required: a search never mixes trainings (LLM08, filter set by the server). */
+  trainingCode: TrainingCode;
+  /** Only this document, when the capsule is built from one. */
+  documentId?: string;
+}
+
+export interface ReferenceChunkSearchResult {
+  documentId: string;
+  page: number;
+  flagged: boolean;
+  content: string;
+  /** Same meaning as `SectionSearchResult.score`. */
+  score: number;
 }
 
 /** Every criterion is optional: a card must match all those given (`suitedFor`, ADR-0004). */
@@ -113,3 +157,20 @@ const GOAL_LABELS: Record<TeachingMethodGoal, string> = {
 /** Text of a card turned into a vector (ADR-0004): its name, then its principle and goals. */
 export const teachingMethodText = (method: TeachingMethod): string =>
   `${method.name}\n\n${method.principle}\n\nObjectifs : ${method.goals.map((goal) => GOAL_LABELS[goal]).join(', ')}`;
+
+/**
+ * Chunk id of an imported document (ADR-0005), also the source the LLM cites. Never parsed back:
+ * the document and the page are stored apart, in the metadata.
+ */
+export const referenceChunkId = (chunk: IndexedReferenceChunk): string =>
+  `${chunk.documentId}:p${chunk.page}#${chunk.index}`;
+
+/**
+ * Text turned into a vector: the title gives the chunk its context, as for a section. The chunk
+ * budget is counted on this text (`chunkReferenceDocument`), so it never exceeds what the model reads.
+ */
+export const referenceChunkText = ({
+  documentTitle,
+  content,
+}: Pick<IndexedReferenceChunk, 'documentTitle' | 'content'>): string =>
+  `${documentTitle}\n\n${content}`;

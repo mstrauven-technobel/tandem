@@ -15,7 +15,9 @@ export interface ExtractedDocument {
 
 export interface DocumentExtractor {
   /**
-   * Reads the file in memory, never on disk nor in the logs.
+   * Reads the file in memory, never on disk nor in the logs. The caller checks what needs no
+   * library (ADR-0005): size and signature before (`checkPdfFile`), some text after
+   * (`checkHasText`); the adapter checks what needs the reading (pages, rights, text, time).
    * @throws DocumentExtractionError with one of the closed codes of the domain.
    */
   extract(bytes: Uint8Array): Promise<ExtractedDocument>;

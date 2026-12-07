@@ -9,9 +9,7 @@ import type {
 } from '../application/document-extractor.js';
 import {
   checkCopyAllowed,
-  checkHasText,
   checkPageCount,
-  checkPdfFile,
   checkTextLength,
   DOCUMENT_LIMITS,
   DocumentExtractionError,
@@ -19,7 +17,7 @@ import {
 } from '../domain/document-extraction.js';
 import type { ReaderCommand, ReaderInput, ReaderMessage } from './pdf-reader.worker.js';
 
-// The .ts file, run as is by Node 24. Its path after the build is set when NestJS is wired.
+// The .ts file, run as is by Node 24: the API is not built in V1 (ADR-0008).
 const READER_FILE = new URL('./pdf-reader.worker.ts', import.meta.url);
 
 /**
@@ -53,8 +51,6 @@ export class UnpdfDocumentExtractor implements DocumentExtractor {
     const limits = this.limits;
 
     return new Promise((resolve, reject) => {
-      // Before any worker is started. Thrown here, it rejects the promise like every other error.
-      checkPdfFile(bytes, limits);
       // A copy, handed over to the worker (transferred, not copied again): the caller keeps its own.
       const copy = new Uint8Array(bytes);
       const input: ReaderInput = { bytes: copy, maxTextLength: limits.maxTextLength };
@@ -64,6 +60,9 @@ export class UnpdfDocumentExtractor implements DocumentExtractor {
         resourceLimits: { maxOldGenerationSizeMb: limits.maxHeapMb },
         // No environment (so no secret) and no console: nothing of the file reaches the logs.
         env: {},
+        // Run by Node alone (ADR-0008), without the loader of tsx that the API starts with: with no
+        // environment, tsx would write its cache into a folder named "undefined".
+        execArgv: [],
         stdout: true,
         stderr: true,
       });
@@ -110,7 +109,6 @@ export class UnpdfDocumentExtractor implements DocumentExtractor {
               pages.push({ page: message.page, text: message.text });
               break;
             case 'done':
-              checkHasText(pages.map(({ text }) => text));
               finish(() => resolve({ pageCount, pages }));
               break;
             case 'failed':

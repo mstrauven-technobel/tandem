@@ -1,3 +1,5 @@
+import { removeInvisibleCharacters } from './invisible-characters.js';
+
 /**
  * Phrases that try to give the LLM orders, in French and English. A signal for the trainer, never a
  * protection: a rewording or another language gets through (ADR-0005), the other guardrails stay.
@@ -26,9 +28,12 @@ const SUSPICIOUS_PHRASES: readonly { phrase: string; pattern: RegExp }[] = [
  * One form for many spellings. Broader than `removeInvisibleCharacters` on purpose: this text is
  * only searched, never stored nor sent, so it can lose every format character (`\p{Cf}`: soft
  * hyphen, direction marks…) and every punctuation mark (`system-prompt`) without harm.
+ * It starts with the cleaning itself, so the search never sees a character the cleaning removes:
+ * `\p{Cf}` covers neither the control characters nor the Hangul fillers. The tab and the line
+ * breaks, kept by the cleaning, still separate words.
  */
 function normalize(text: string): string {
-  return text
+  return removeInvisibleCharacters(text)
     .normalize('NFKD')
     .replace(/\p{M}|\p{Cf}/gu, '')
     .toLowerCase()

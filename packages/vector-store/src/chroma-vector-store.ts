@@ -5,9 +5,14 @@ import type { LocalEmbedder } from '@tandem/embeddings';
 import { TeachingMethodSchema, type TeachingMethod } from '@tandem/schemas';
 import {
   chunkId,
+  referenceChunkId,
+  referenceChunkText,
   teachingMethodText,
   textToEmbed,
+  type IndexedReferenceChunk,
   type IndexedSection,
+  type ReferenceChunkFilter,
+  type ReferenceChunkSearchResult,
   type SectionSearchFilter,
   type SectionSearchResult,
   type TeachingMethodFilter,
@@ -17,6 +22,8 @@ import {
 
 export const COURSE_MATERIALS_COLLECTION = 'course_materials';
 export const TEACHING_METHODS_COLLECTION = 'teaching_methods';
+/** Not exposed by the MCP server (ADR-0005): only the API reads it. */
+export const REFERENCE_DOCUMENTS_COLLECTION = 'reference_documents';
 
 /** Where compose.yaml publishes ChromaDB. */
 export const CHROMA_HOST = '127.0.0.1';
@@ -26,7 +33,7 @@ export interface ChromaVectorStoreOptions {
   embedder: LocalEmbedder;
   host?: string;
   port?: number;
-  /** Put before both collection names. Only the integration test sets it, to never touch the real index. */
+  /** Put before every collection name. Only the integration test sets it, to never touch the real index. */
   collectionPrefix?: string;
 }
 
@@ -68,6 +75,25 @@ const toMethodMetadata = ({ code, goals, suitedFor }: TeachingMethod): Metadata 
   groupSizeMax: suitedFor.groupSize.max,
 });
 
+/** The metadata stored with each chunk of an imported document (ADR-0005). */
+interface ReferenceChunkMetadata extends Metadata {
+  documentId: string;
+  page: number;
+  flagged: boolean;
+  trainingCode: string;
+  owner: string;
+  confidentiality: string;
+}
+
+const toReferenceMetadata = (chunk: IndexedReferenceChunk): ReferenceChunkMetadata => ({
+  documentId: chunk.documentId,
+  page: chunk.page,
+  flagged: chunk.flagged,
+  trainingCode: chunk.trainingCode,
+  owner: chunk.owner,
+  confidentiality: chunk.confidentiality,
+});
+
 /** ChromaDB refuses an `$and` or an `$or` with a single condition: that condition is used alone. */
 const combine = (operator: '$and' | '$or', conditions: Where[]): Where => {
   if (conditions.length === 1) return conditions[0]!;
@@ -86,6 +112,13 @@ const toWhere = (filter: SectionSearchFilter): Where => {
   }
   return combine('$and', conditions);
 };
+
+/** Same rule as the fake. */
+const toReferenceWhere = (filter: ReferenceChunkFilter): Where =>
+  combine('$and', [
+    { trainingCode: filter.trainingCode },
+    ...(filter.documentId === undefined ? [] : [{ documentId: filter.documentId }]),
+  ]);
 
 /** Same rule as the fake. No criterion: no `where` at all (ChromaDB refuses an empty one). */
 const toMethodWhere = (filter: TeachingMethodFilter): Where | undefined => {
@@ -152,6 +185,11 @@ export async function createChromaVectorStore({
   const methodCollection = await openCollection(
     client,
     collectionPrefix + TEACHING_METHODS_COLLECTION,
+    address,
+  );
+  const referenceCollection = await openCollection(
+    client,
+    collectionPrefix + REFERENCE_DOCUMENTS_COLLECTION,
     address,
   );
 
@@ -228,6 +266,42 @@ export async function createChromaVectorStore({
         // Validated again on the way out: what goes to the prompt must match the template.
         return {
           method: TeachingMethodSchema.parse(JSON.parse(row.document)),
+          score: 1 - row.distance,
+        };
+      });
+    },
+
+    async indexReferenceChunks(chunks) {
+      if (chunks.length === 0) return;
+      await referenceCollection.upsert({
+        ids: chunks.map(referenceChunkId),
+        embeddings: await embedder.embedPassages(chunks.map(referenceChunkText)),
+        metadatas: chunks.map(toReferenceMetadata),
+        documents: chunks.map((chunk) => chunk.content),
+      });
+    },
+
+    async removeReferenceDocument(documentId) {
+      await referenceCollection.delete({ where: { documentId } });
+    },
+
+    async searchReferenceChunks(query, filter, limit) {
+      const result = await referenceCollection.query<ReferenceChunkMetadata>({
+        queryEmbeddings: [await embedder.embedQuery(query)],
+        nResults: limit,
+        where: toReferenceWhere(filter),
+        include: ['metadatas', 'documents', 'distances'],
+      });
+
+      return result.rows()[0]!.map((row): ReferenceChunkSearchResult => {
+        if (!row.metadata || row.document == null || row.distance == null) {
+          throw new Error(`Incomplete reference chunk in ChromaDB: ${row.id}`);
+        }
+        return {
+          documentId: row.metadata.documentId,
+          page: row.metadata.page,
+          flagged: row.metadata.flagged,
+          content: row.document,
           score: 1 - row.distance,
         };
       });

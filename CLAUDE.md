@@ -27,7 +27,7 @@ Référence fonctionnelle et technique : [docs/recap-copilote-pedagogique.md](do
 
 ## Stack (V1)
 
-TypeScript · Node 24 LTS · Angular 20+ (Material) · NestJS 11 · SDK Anthropic (ADR-0001) · SDK MCP v2 (ADR-0002) · ChromaDB 1.x · embeddings locaux (Transformers.js, multilingual-e5-small) · SQLite + Prisma · Zod 4 · Puppeteer · Docker Compose (ChromaDB seulement).
+TypeScript · Node 24 LTS · Angular 20+ (Material) · NestJS 12 (ADR-0008) · SDK Anthropic (ADR-0001) · SDK MCP v2 (ADR-0002) · ChromaDB 1.x · embeddings locaux (Transformers.js, multilingual-e5-small) · SQLite + Prisma · Zod 4 · Puppeteer · Docker Compose (ChromaDB seulement).
 
 Aucune nouvelle dépendance sans l'accord du dev (et un ADR si elle est structurante).
 

@@ -606,7 +606,7 @@ erDiagram
     string id PK "UUID"
     string training_code FK
     string title
-    string fingerprint "SHA-256, unique"
+    string fingerprint "SHA-256, unique par owner et formation"
     int page_count
     json flagged_pages
     string owner
@@ -626,7 +626,7 @@ erDiagram
 - **Cache par formateur** : `cache_key` est unique avec `trainer_id`, jamais pour toute la base : le cache ne sert jamais la génération d'un autre formateur. Le rejet vide `cache_key`, et une contrainte `CHECK` l'impose : une génération rejetée n'est jamais servie et ne bloque pas une nouvelle génération avec la même clé ([ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-04)).
 - **Génération validée, figée** : un trigger refuse toute modification du **contenu** d'une génération `APPROVED` (`kind`, `content`, `settings`, `status`, `remaining_errors`, `review_notes`, `validated_at`). `group_id` et `cache_key` restent modifiables, pour la purge du groupe, et la suppression reste permise. Tant qu'elle est `PENDING_VALIDATION`, le formateur peut la modifier (revalidée par Zod et les règles déterministes) ([ADR-0006](adr/0006-parcours-generation.md)).
 - **Deux tables de sources** : `GENERATION_MATERIAL_SOURCES` (version de support) et `GENERATION_DOCUMENT_SOURCES` (page d'un document importé). Chaque clé étrangère est obligatoire, sans `CHECK` écrit à la main ; une source citée ne peut pas être supprimée (RESTRICT).
-- **Documents importés** : l'empreinte SHA-256 est unique (le même PDF n'est jamais indexé deux fois) ; le fichier n'est pas conservé, seul son texte découpé est dans ChromaDB. Un document n'est jamais supprimé mais **retiré** : ses morceaux quittent ChromaDB et `deleted_at` est renseigné ; réimporter le même fichier le réactive ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04)).
+- **Documents importés** : l'empreinte SHA-256 est unique par propriétaire et par formation (le même PDF n'est jamais indexé deux fois dans une formation, mais peut l'être dans une autre) ; le formateur atteste que le PDF ne contient pas de données personnelles ([ADR-0005, révision du 2026-12-07](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-07)) ; le fichier n'est pas conservé, seul son texte découpé est dans ChromaDB. Un document n'est jamais supprimé mais **retiré** : ses morceaux quittent ChromaDB et `deleted_at` est renseigné ; réimporter le même fichier le réactive ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04)).
 - **Suppression d'un formateur** : `GENERATIONS.trainer_id` est en RESTRICT. L'API supprime d'abord ses générations et ses groupes, puis le formateur, dans une même transaction (pas d'anonymisation).
 - **Erreurs restantes** : `remaining_errors` ne contient qu'un code fermé et une position en entiers (`{ rule, location }`), aucun texte écrit par le LLM. Le message de la violation sert seulement à la boucle de correction ; il est recalculé à l'affichage. Les avis du juge (`review_notes`) contiennent du texte du LLM : ils sont toujours affichés échappés et n'ont aucun effet sur le parcours.
 - **Contraintes écrites à la main** : Prisma ne modélise ni les `CHECK` ni les triggers. Ils sont ajoutés dans les migrations et testés ; une migration qui reconstruit une de ces tables doit les reprendre.
@@ -694,7 +694,7 @@ En V1, les requêtes SQLite prennent moins d'une milliseconde. **Le LLM représe
 | CA26 | Formateur | A fait remplir le questionnaire apprenant | Import du fichier de réponses → lecture des seules colonnes connues → agrégation en mémoire avec seuil → fusion (formateur > test > questionnaire) | Profil de groupe enrichi, aucune réponse individuelle conservée | P1 ([ADR-0003, révision](adr/0003-sources-profil-groupe.md)) |
 | CA27 | Formateur | Veut réutiliser une description de groupe | Enregistrement d'un persona personnalisé à partir d'un profil | Persona proposé lors des prochaines créations de profil | Bonus |
 | CA28 | Formateur | Veut adapter le questionnaire apprenant | Modification du modèle (questions fermées, liées aux données minimales) | Questionnaire adapté, toujours importable | V2 |
-| CA29 | Formateur | Importe un PDF de documentation officielle | Signature, taille et pages vérifiées → texte extrait → caractères invisibles retirés → formules suspectes signalées → empreinte → découpage hors canevas → indexation `reference_documents` ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | Document disponible pour les capsules et l'agent ; pages suspectes montrées au formateur ; même PDF jamais indexé deux fois, sauf s'il a été retiré : il est alors réactivé ; un document retiré quitte la recherche, ses générations gardent leur source ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04)) | P1 |
+| CA29 | Formateur | Importe un PDF de documentation officielle, en attestant qu'il ne contient pas de données personnelles | Signature, taille et pages vérifiées → texte extrait → caractères invisibles retirés → formules suspectes signalées → empreinte → découpage hors canevas → indexation `reference_documents` ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | Document disponible pour les capsules et l'agent ; pages suspectes montrées au formateur ; même PDF jamais indexé deux fois dans une formation, sauf s'il a été retiré : il est alors réactivé ; un document retiré quitte la recherche, ses générations gardent leur source ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04), [révision du 2026-12-07](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-07)) | P1 |
 | CA30 | Formateur | Veut une capsule de cours sur une notion | **Workflow** : profil (optionnel) → passages du PDF importé et des supports → capsule JSON → validation (chaque section cite une source) → correction | Capsule reformulée pour le groupe, ou standard sans profil, avec ses sources page par page | P1 |
 | CA31 | Formateur | Veut des exercices sur une notion | **Workflow** : profil (optionnel) → supports → exercices JSON → validation (un exercice par niveau présent dans le groupe, ou de 0 à 3 sans profil, plus un bonus) → correction | Exercices par niveau du référentiel et un bonus ; chaque corrigé marqué « à vérifier » jusqu'à la validation du formateur | P1 |
 | CA32 | Formateur | Veut exporter ailleurs qu'en PDF | Choix d'une sortie disponible au moment de l'export (PPTX, Google Drive ou OneDrive) ; OAuth par formateur | Génération validée exportée vers la sortie choisie | V2 |
@@ -929,11 +929,13 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Série d'exercices / exercice | `ExerciseSet` / `Exercise` |
 | Statut d'un corrigé (à vérifier, vérifié) | `SolutionStatus` |
 | Document de référence importé (PDF) | `ReferenceDocument` |
+| Morceau d'un document de référence, tel qu'indexé (ADR-0005) | `IndexedReferenceChunk` (identifiant : `referenceChunkId`, `{documentId}:p{page}#{index}`) |
 | Sortie d'export (port) | `DocumentExporter` |
 | Rôle d'une compétence dans un support (visée ou prérequise) | `MaterialCompetencyKind` |
 | Écart de prérequis | `PrerequisiteGap` |
 | Organisation propriétaire | `Organization` |
 | Formateur / préférences | `Trainer` / `TrainerPreferences` |
+| Identité du formateur courant (session, ADR-0009) | `TrainerIdentity` (`{ trainerId, displayName }`) |
 | Aisance par méthode | `MethodComfort` |
 | Question libre | `OpenQuestion` |
 
@@ -1005,7 +1007,7 @@ Briques du produit, selon les rôles MCP : l'**hôte** est l'application qui pil
 | ChromaDB | Service (conteneur Docker) | Base vectorielle |
 | SQLite | Bibliothèque / moteur | Base relationnelle |
 | Angular | Framework | Interface |
-| NestJS | Framework | API |
+| NestJS 12 | Framework | API ([ADR-0008](adr/0008-socle-nestjs.md)) |
 | SDK officiel Anthropic (`@anthropic-ai/sdk`) | Bibliothèque | Appels au modèle, sorties structurées, tool runner (outils définis avec Zod), streaming, cache de prompt |
 | SDK MCP officiel TypeScript | Bibliothèque | Serveur et client MCP |
 | Transformers.js | Bibliothèque | Exécution locale du modèle d'embeddings |
@@ -1098,7 +1100,7 @@ flowchart LR
 | **A04 Conception non sécurisée** | Moindre privilège : l'agent et le serveur MCP n'ont que des outils de lecture | Domaine et serveur MCP : aucun outil d'écriture exposé | V1 |
 | **A05 Mauvaise configuration** | En-têtes de sécurité, CORS restreint au front, pas de messages d'erreur détaillés en production | API : Helmet, CORS NestJS, *exception filter* global | V1 |
 | **A06 Composants vulnérables** | Dépendances à jour et auditées | CI / projet : `npm audit`, Dependabot, versions figées (lockfile) | V1 |
-| **A07 Authentification défaillante** | Pas de mots de passe maison : SSO OIDC | API : `IdentityProvider` (simulé en V1), fournisseur OIDC en V3 | V3 |
+| **A07 Authentification défaillante** | Pas de mots de passe maison : SSO OIDC | API : `IdentityProvider` (simulé en V1 par un cookie de session signé, [ADR-0009](adr/0009-identite-simulee-cookie-signe.md)), fournisseur OIDC en V3 | V3 |
 | **A08 Intégrité des données et du logiciel** | Les supports importés sont validés contre le canevas avant indexation ; un PDF importé est vérifié (signature, taille, pages, chiffrement) avant extraction | Pipeline d'indexation : validation Zod, versionnage ; import des PDF : `DocumentExtractor` ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | V1 |
 | **A09 Journalisation et surveillance** | Journaliser les actions sensibles (import, suppression), sans prompts ni données de profil | API : *interceptor* de journalisation avec masquage | V1 |
 | **A10 SSRF** | Puppeteer ne rend que du HTML généré par l'app, sans accès réseau ni JavaScript externe | Module `export` : rendu à partir d'un modèle interne, requêtes externes bloquées | V1 |

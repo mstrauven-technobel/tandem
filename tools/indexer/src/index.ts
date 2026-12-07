@@ -17,3 +17,9 @@ export {
   loadTeachingMethods,
   TEACHING_METHODS_FILE,
 } from './load-data.js';
+export {
+  chunkReferenceDocument,
+  REFERENCE_CHUNK_TOKEN_BUDGET,
+  type ChunkingOptions,
+  type ReferenceChunk,
+} from './chunk-reference-document.js';

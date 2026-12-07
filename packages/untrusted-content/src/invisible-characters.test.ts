@@ -21,6 +21,43 @@ const CLOSED_LIST = [
   '\u2067',
   '\u2068',
   '\u2069',
+  // Added on 2026-12-07: control characters (both ends of each range, and ESC, NEL)…
+  '\u0000',
+  '\u0008',
+  '\u000B',
+  '\u000C',
+  '\u000E',
+  '\u001B',
+  '\u001F',
+  '\u007F',
+  '\u0085',
+  '\u009F',
+  // …variation selectors, invisible operators and Hangul fillers…
+  '\ufe00',
+  '\ufe0f',
+  '\u{E0100}',
+  '\u{E01EF}',
+  '\u2061',
+  '\u2064',
+  '\u115f',
+  '\u1160',
+  '\u3164',
+  '\uffa0',
+  // …and the other default ignorable characters, assigned or kept for later.
+  '\u180B',
+  '\u180F',
+  '\u2065',
+  '\u206A',
+  '\u206F',
+  '\uFFF0',
+  '\uFFF8',
+  '\u{1BCA0}',
+  '\u{1BCA3}',
+  '\u{1D173}',
+  '\u{1D17A}',
+  '\u{E0080}',
+  '\u{E01F0}',
+  '\u{E0FFF}',
 ];
 
 describe('removeInvisibleCharacters', () => {
@@ -49,7 +86,7 @@ describe('removeInvisibleCharacters', () => {
   });
 
   it('keeps accents, line breaks, tabs and non-breaking spaces', () => {
-    const text = 'Été\n\tà\u00A0l’école : « déjà »';
+    const text = 'Été\r\n\tà\u00A0l’école : « déjà »';
 
     expect(removeInvisibleCharacters(text)).toBe(text);
   });
@@ -76,11 +113,16 @@ describe('removeInvisibleCharacters', () => {
     expect(removeInvisibleCharacters(`Les boucles${hidden}.`)).toBe('Les boucles.');
   });
 
-  it('keeps the characters just after the tag range', () => {
-    // U+E0100 is a variation selector: not in the closed list.
-    const text = `a${String.fromCodePoint(0xe0100)}b`;
+  it('keeps the characters just after the ranges of the list', () => {
+    // After the U+E0000 block, after each block of variation selectors, after the Hangul filler
+    // U+3164, after the musical controls, around the Mongolian selectors and U+2060 to U+206F.
+    const text = `a\u{E1000}b\uFE10c\u3165d\u{1D17B}e\u180Af\u2070g\uFFFCh`;
 
     expect(removeInvisibleCharacters(text)).toBe(text);
+  });
+
+  it('keeps an emoji that loses its variation selector', () => {
+    expect(removeInvisibleCharacters('Bravo \u2764\uFE0F')).toBe('Bravo \u2764');
   });
 
   it('turns a text made only of invisible characters into an empty string (Zod then refuses it)', () => {

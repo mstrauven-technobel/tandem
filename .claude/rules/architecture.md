@@ -19,8 +19,8 @@ Monolithe modulaire NestJS, hexagonal **là où un remplacement est prévu**, DD
   ```
   <module>/
     domain/          entités, objets valeur, règles ; ne dépend de RIEN (ni NestJS, ni Prisma, ni SDK)
-    application/     cas d'usage ; ports (interfaces) ; dépend du domaine
-    infrastructure/  adaptateurs qui implémentent les ports (Anthropic, ChromaDB, Prisma…)
+    application/     cas d'usage ; ports (interfaces) ; dépend du domaine ; utilise Prisma directement, sans port (ADR-0007)
+    infrastructure/  adaptateurs qui implémentent les ports (Anthropic, ChromaDB, unpdf…)
     presentation/    contrôleurs REST, DTO, pipes Zod
     <module>.module.ts  câblage : port → adaptateur (injection par jeton)
   ```

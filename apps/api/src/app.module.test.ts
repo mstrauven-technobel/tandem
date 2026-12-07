@@ -33,7 +33,8 @@ class ProbeController {
 
   @Get('crash')
   crash(): never {
-    throw new Error('SELECT * FROM trainers WHERE name = "Alice"');
+    // A message over several lines, as Prisma writes them, with the values it was given.
+    throw new Error('\nInvalid `prisma.trainer.create()` invocation:\n{ displayName: "Alice" }');
   }
 }
 

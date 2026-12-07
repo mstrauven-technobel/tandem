@@ -54,8 +54,18 @@ function splitToFit(text: string, fits: (text: string) => boolean): string[] {
         fits,
       );
   }
-  const middle = Math.ceil(text.length / 2);
-  return [...splitToFit(text.slice(0, middle), fits), ...splitToFit(text.slice(middle), fits)];
+  // By code points, not UTF-16 units: an emoji is never cut in two.
+  const characters = Array.from(text);
+  // One character that does not fit: only possible if the title alone fills the budget. An error
+  // rather than an endless recursion.
+  if (characters.length <= 1) {
+    throw new Error('The chunk budget leaves no room for a single character');
+  }
+  const middle = Math.ceil(characters.length / 2);
+  return [
+    ...splitToFit(characters.slice(0, middle).join(''), fits),
+    ...splitToFit(characters.slice(middle).join(''), fits),
+  ];
 }
 
 /** Groups pieces that each fit, in order, as long as the group fits. */

@@ -1,13 +1,14 @@
 // A real SQLite database (temporary, migrated), the fake DocumentExtractor and the fake VectorStore
 // (ADR-0007): no PDF is read and no model is loaded here, the adapters have their own tests.
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { createPrismaClient, type PrismaClient } from '@tandem/db';
-import { applyMigrations } from '@tandem/db/testing';
+import { Logger } from '@nestjs/common';
 import type { TrainingCode } from '@tandem/schemas';
 import { FakeVectorStore } from '@tandem/vector-store';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { countWords } from '../../testing/count-words.js';
+import {
+  createTemporaryDatabase,
+  type TemporaryDatabase,
+} from '../../testing/temporary-database.js';
 import { DOCUMENT_LIMITS, type DocumentLimits } from '../domain/document-extraction.js';
 import { FakeDocumentExtractor } from '../testing/fake-document-extractor.js';
 import {
@@ -16,38 +17,23 @@ import {
   type ReferenceDocumentImport,
 } from './import-reference-document.js';
 
-const tempDir = mkdtempSync(join(tmpdir(), 'tandem-import-'));
-const clients: PrismaClient[] = [];
-
-let prisma: PrismaClient;
+let database: TemporaryDatabase;
 let vectorStore: FakeVectorStore;
 
-beforeEach(async (context) => {
-  const file = join(tempDir, `${context.task.id}.db`);
-  applyMigrations(file);
-  prisma = createPrismaClient(`file:${file}`);
-  clients.push(prisma);
-  await prisma.training.create({ data: { code: 'DEV', label: 'Développeur' } });
+beforeEach(async () => {
+  database = createTemporaryDatabase();
+  await database.prisma.training.create({ data: { code: 'DEV', label: 'Développeur' } });
   vectorStore = new FakeVectorStore();
 });
 
-afterAll(async () => {
-  try {
-    await Promise.all(clients.map((client) => client.$disconnect()));
-  } finally {
-    rmSync(tempDir, { recursive: true, force: true });
-  }
-});
-
-/** One word, one token: enough to test the budget without the model. */
-const countWords = (text: string): number => text.split(/\s+/).filter((word) => word !== '').length;
+afterEach(() => database.remove());
 
 const importerWith = (
   extractor: FakeDocumentExtractor,
   limits: DocumentLimits = DOCUMENT_LIMITS,
   countPassageTokens = countWords,
 ): ImportReferenceDocument =>
-  new ImportReferenceDocument(prisma, extractor, vectorStore, countPassageTokens, limits);
+  new ImportReferenceDocument(database.prisma, extractor, vectorStore, countPassageTokens, limits);
 
 /** Every chunk of the document in the fake index (an empty query keeps them all). */
 const indexedChunks = (documentId: string, trainingCode: TrainingCode = 'DEV') =>
@@ -89,7 +75,7 @@ describe('ImportReferenceDocument', () => {
       pagesWithoutText: [],
     });
     await expect(
-      prisma.referenceDocument.findUniqueOrThrow({ where: { id: result.documentId } }),
+      database.prisma.referenceDocument.findUniqueOrThrow({ where: { id: result.documentId } }),
     ).resolves.toMatchObject({
       title: 'Documentation officielle de JavaScript',
       trainingCode: 'DEV',
@@ -150,7 +136,7 @@ describe('ImportReferenceDocument', () => {
     const result = await importerWith(extractor).execute(request());
 
     expect(result).toMatchObject({ status: 'IMPORTED', pagesWithoutText: [2], flaggedPages: [3] });
-    await expect(prisma.referenceDocument.findFirstOrThrow()).resolves.toMatchObject({
+    await expect(database.prisma.referenceDocument.findFirstOrThrow()).resolves.toMatchObject({
       flaggedPages: [3],
     });
   });
@@ -167,7 +153,7 @@ describe('ImportReferenceDocument', () => {
     const extractor = FakeDocumentExtractor.withPages(ZERO_WIDTH_SPACE, '');
 
     await expect(importerWith(extractor).execute(request())).rejects.toEqual(withCode('NO_TEXT'));
-    await expect(prisma.referenceDocument.count()).resolves.toBe(0);
+    await expect(database.prisma.referenceDocument.count()).resolves.toBe(0);
   });
 
   it('does not read again a file already imported (ALREADY_INDEXED)', async () => {
@@ -182,7 +168,7 @@ describe('ImportReferenceDocument', () => {
       flaggedPages: [1],
     });
     expect(extractor.calls).toHaveLength(1);
-    await expect(prisma.referenceDocument.count()).resolves.toBe(1);
+    await expect(database.prisma.referenceDocument.count()).resolves.toBe(1);
   });
 
   it('reactivates a withdrawn document under the same id, with its first title (REACTIVATED)', async () => {
@@ -191,7 +177,7 @@ describe('ImportReferenceDocument', () => {
     const first = await importer.execute(request());
     // A withdrawal: the chunks leave ChromaDB, then the row is marked (ADR-0005).
     await vectorStore.removeReferenceDocument(first.documentId);
-    await prisma.referenceDocument.update({
+    await database.prisma.referenceDocument.update({
       where: { id: first.documentId },
       data: { deletedAt: new Date() },
     });
@@ -202,7 +188,7 @@ describe('ImportReferenceDocument', () => {
       chunkCount: 1,
     });
     await expect(
-      prisma.referenceDocument.findUniqueOrThrow({ where: { id: first.documentId } }),
+      database.prisma.referenceDocument.findUniqueOrThrow({ where: { id: first.documentId } }),
     ).resolves.toMatchObject({ title: 'Documentation officielle de JavaScript', deletedAt: null });
     await expect(indexedChunks(first.documentId)).resolves.toHaveLength(1);
     expect(extractor.calls).toHaveLength(2);
@@ -211,7 +197,7 @@ describe('ImportReferenceDocument', () => {
   it('removes the chunks left from a former indexing before indexing again', async () => {
     const importer = importerWith(FakeDocumentExtractor.withPages('Les boucles'));
     const first = await importer.execute(request());
-    await prisma.referenceDocument.update({
+    await database.prisma.referenceDocument.update({
       where: { id: first.documentId },
       data: { deletedAt: new Date() },
     });
@@ -247,7 +233,7 @@ describe('ImportReferenceDocument', () => {
     await expect(
       vectorStore.searchReferenceChunks('', { trainingCode: 'NET' }, 1000),
     ).resolves.toEqual([]);
-    await expect(prisma.referenceDocument.count()).resolves.toBe(0);
+    await expect(database.prisma.referenceDocument.count()).resolves.toBe(0);
   });
 
   it('refuses a file that is not a PDF before reading it (NOT_A_PDF)', async () => {
@@ -272,6 +258,23 @@ describe('ImportReferenceDocument', () => {
     const extractor = new FakeDocumentExtractor('ENCRYPTED');
 
     await expect(importerWith(extractor).execute(request())).rejects.toEqual(withCode('ENCRYPTED'));
-    await expect(prisma.referenceDocument.count()).resolves.toBe(0);
+    await expect(database.prisma.referenceDocument.count()).resolves.toBe(0);
+  });
+  it('logs the id of a document whose chunks could not be removed, never its title', async () => {
+    // ChromaDB down: every removal fails, so the compensation fails too.
+    vectorStore.removeReferenceDocument = () => Promise.reject(new Error('ChromaDB is down'));
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    try {
+      await expect(
+        importerWith(FakeDocumentExtractor.withPages('Les boucles')).execute(request()),
+      ).rejects.toThrow('ChromaDB is down');
+
+      expect(logged).toHaveBeenCalledTimes(1);
+      const [message] = logged.mock.calls[0] ?? [];
+      expect(message).toMatch(/^Chunks of reference document [0-9a-f-]{36} may be left/);
+      expect(message).not.toContain('JavaScript');
+    } finally {
+      logged.mockRestore();
+    }
   });
 });

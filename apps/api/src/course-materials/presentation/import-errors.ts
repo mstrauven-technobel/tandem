@@ -24,3 +24,6 @@ export const toHttpException = ({ code }: DocumentExtractionError): HttpExceptio
 
 /** Another import is running: the trainer tries again in a moment (ADR-0005, one at a time). */
 export const IMPORT_IN_PROGRESS = 'IMPORT_IN_PROGRESS';
+
+/** The training is not one the current trainer teaches (A01). */
+export const TRAINING_NOT_TAUGHT = 'TRAINING_NOT_TAUGHT';

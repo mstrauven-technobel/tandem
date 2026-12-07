@@ -2,11 +2,13 @@
 // cleans its text, cuts it into chunks, indexes them in ChromaDB, then records the document in
 // `reference_documents`. Prisma is used directly, without a port (ADR-0007).
 import { createHash, randomUUID } from 'node:crypto';
+import { Logger } from '@nestjs/common';
 import type { PrismaClient } from '@tandem/db';
 import { chunkReferenceDocument, REFERENCE_CHUNK_TOKEN_BUDGET } from '@tandem/indexer';
 import { TrainingCodeSchema, type Confidentiality, type TrainingCode } from '@tandem/schemas';
 import { findSuspiciousPhrases, removeInvisibleCharacters } from '@tandem/untrusted-content';
 import { referenceChunkText, type VectorStore } from '@tandem/vector-store';
+import { z } from 'zod';
 import {
   checkHasText,
   checkPdfFile,
@@ -42,6 +44,9 @@ export type ReferenceDocumentImportResult =
   /** Same file, still active: nothing is read again, so the pages without text are not known. */
   | { status: 'ALREADY_INDEXED'; documentId: string; pageCount: number; flaggedPages: number[] };
 
+/** The JSON column `flagged_pages`: page numbers, counted from 1. */
+const PageNumbersSchema = z.array(z.int().positive());
+
 /** SHA-256 of the bytes of the file, as received: the same file always gives the same value. */
 export const fingerprintOf = (file: Uint8Array): string =>
   createHash('sha256').update(file).digest('hex');
@@ -51,6 +56,8 @@ const pagesWithSuspiciousPhrases = (pages: readonly ExtractedPage[]): number[] =
   pages.filter(({ text }) => findSuspiciousPhrases(text).length > 0).map(({ page }) => page);
 
 export class ImportReferenceDocument {
+  private readonly logger = new Logger(ImportReferenceDocument.name);
+
   constructor(
     private readonly prisma: PrismaClient,
     private readonly extractor: DocumentExtractor,
@@ -71,8 +78,8 @@ export class ImportReferenceDocument {
         status: 'ALREADY_INDEXED',
         documentId: known.id,
         pageCount: known.pageCount,
-        // A JSON column, written only by this use case, always as a list of page numbers.
-        flaggedPages: known.flaggedPages as number[],
+        // A JSON column: read back through its schema, as the training below.
+        flaggedPages: PageNumbersSchema.parse(known.flaggedPages),
       };
     }
 
@@ -143,8 +150,11 @@ export class ImportReferenceDocument {
         });
       }
     } catch (error) {
-      // Best effort: the error that matters is the first one, rethrown whatever happens here.
-      await this.vectorStore.removeReferenceDocument(documentId).catch(() => undefined);
+      // Best effort: the error that matters is the first one, rethrown whatever happens here. A
+      // failure is logged (the id only, A09): chunks may be left under an id no row knows.
+      await this.vectorStore.removeReferenceDocument(documentId).catch(() => {
+        this.logger.error(`Chunks of reference document ${documentId} may be left in the index`);
+      });
       throw error;
     }
 

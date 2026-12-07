@@ -1,8 +1,9 @@
 // Import of a reference document (ADR-0005): one PDF, received in memory, never written to disk.
 import {
+  BadRequestException,
   Body,
   Controller,
-  HttpException,
+  ForbiddenException,
   HttpStatus,
   Inject,
   Logger,
@@ -10,23 +11,26 @@ import {
   Res,
   UploadedFile,
   UseInterceptors,
-  BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ConfidentialitySchema, TrainingCodeSchema } from '@tandem/schemas';
+import { removeInvisibleCharacters } from '@tandem/untrusted-content';
 import { z } from 'zod';
 import { CurrentTrainer } from '../../identity/decorators.js';
 import type { TrainerIdentity } from '../../identity/identity-provider.js';
+import { TrainersService } from '../../trainers/trainers.service.js';
 import {
   ImportReferenceDocument,
   type ReferenceDocumentImportResult,
 } from '../application/import-reference-document.js';
 import { DOCUMENT_LIMITS, DocumentExtractionError } from '../domain/document-extraction.js';
-import { IMPORT_IN_PROGRESS, toHttpException } from './import-errors.js';
+import { TRAINING_NOT_TAUGHT, toHttpException } from './import-errors.js';
+import { ImportLockInterceptor } from './import-lock.interceptor.js';
 
 /** The fields sent with the file. A training the schemas do not know is refused here. */
 const ImportReferenceDocumentBody = z.strictObject({
-  title: z.string().trim().min(1).max(200),
+  // The title goes into the embedded text with the chunks: cleaned like them (ADR-0005).
+  title: z.string().transform(removeInvisibleCharacters).pipe(z.string().trim().min(1).max(200)),
   trainingCode: TrainingCodeSchema,
   confidentiality: ConfidentialitySchema,
 });
@@ -37,7 +41,12 @@ const ImportReferenceDocumentBody = z.strictObject({
  */
 const V1_OWNER = 'TECHNOBEL';
 
-/** The part of the Express response used here, without depending on Express types. */
+/** The file as multer keeps it in memory: only its bytes are used. */
+interface UploadedPdf {
+  buffer: Uint8Array;
+}
+
+/** The part of the Express response used here. */
 interface StatusResponse {
   status(code: number): unknown;
 }
@@ -45,19 +54,16 @@ interface StatusResponse {
 @Controller('reference-documents')
 export class ReferenceDocumentsController {
   private readonly logger = new Logger(ReferenceDocumentsController.name);
-  /**
-   * One import at a time for the whole API (ADR-0005): the PDF reader and the embeddings use the
-   * CPU and the memory of the machine. A flag is enough: Node runs one request handler at a time
-   * between two `await`.
-   */
-  private importing = false;
 
   constructor(
     @Inject(ImportReferenceDocument) private readonly importer: ImportReferenceDocument,
+    @Inject(TrainersService) private readonly trainers: TrainersService,
   ) {}
 
   @Post()
   @UseInterceptors(
+    // First: the lock, before anything is read.
+    ImportLockInterceptor,
     // Kept in memory (no `dest`), and stopped as soon as it is too large: multer counts the bytes
     // while they arrive, before the whole file is read.
     FileInterceptor('file', {
@@ -65,20 +71,18 @@ export class ReferenceDocumentsController {
     }),
   )
   async import(
-    @UploadedFile() file: Express.Multer.File | undefined,
+    @UploadedFile() file: UploadedPdf | undefined,
     @Body({ schema: ImportReferenceDocumentBody })
     body: z.infer<typeof ImportReferenceDocumentBody>,
     @CurrentTrainer() trainer: TrainerIdentity,
     @Res({ passthrough: true }) response: StatusResponse,
   ): Promise<ReferenceDocumentImportResult> {
     if (!file) throw new BadRequestException();
-    if (this.importing) {
-      throw new HttpException(IMPORT_IN_PROGRESS, HttpStatus.TOO_MANY_REQUESTS, {
-        errorCode: IMPORT_IN_PROGRESS,
-      });
+    // A trainer only adds documents to the trainings they teach (A01), before any reading.
+    if (!(await this.trainers.teaches(trainer.trainerId, body.trainingCode))) {
+      throw new ForbiddenException(TRAINING_NOT_TAUGHT, { errorCode: TRAINING_NOT_TAUGHT });
     }
 
-    this.importing = true;
     try {
       const result = await this.importer.execute({ file: file.buffer, ...body, owner: V1_OWNER });
       // Nothing new for a file already indexed: 200, not 201.
@@ -91,8 +95,6 @@ export class ReferenceDocumentsController {
     } catch (error) {
       if (error instanceof DocumentExtractionError) throw toHttpException(error);
       throw error;
-    } finally {
-      this.importing = false;
     }
   }
 }

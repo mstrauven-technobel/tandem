@@ -18,10 +18,7 @@ import {
 import { LOCAL_EMBEDDER, VECTOR_STORE } from '../course-materials/course-materials.tokens.js';
 import { FakeDocumentExtractor } from '../course-materials/testing/fake-document-extractor.js';
 import { IDENTITY_PROVIDER, type IdentityProvider } from '../identity/identity-provider.js';
-
-/** One word, one token: enough for the chunk budget without the model. */
-export const countWords = (text: string): number =>
-  text.split(/\s+/).filter((word) => word !== '').length;
+import { countWords } from './count-words.js';
 
 const wordCountingEmbedder: LocalEmbedder = {
   countPassageTokens: countWords,

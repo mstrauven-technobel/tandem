@@ -54,15 +54,15 @@ export class SessionController {
     @Body({ schema: OpenSessionBody }) body: z.infer<typeof OpenSessionBody>,
     @Res({ passthrough: true }) response: CookieResponse,
   ): Promise<void> {
-    const trainer = await this.trainers.findIdentity(body.trainerId);
+    const trainer = await this.trainers.findById(body.trainerId);
     if (!trainer) throw new UnauthorizedException();
-    response.cookie(SESSION_COOKIE, newSessionCookie(trainer.trainerId, Date.now()), {
+    response.cookie(SESSION_COOKIE, newSessionCookie(trainer.id, Date.now()), {
       ...this.cookieOptions,
       signed: true,
       maxAge: SESSION_DURATION_MS,
     });
     // A09: the id only, never the name nor the cookie.
-    this.logger.log(`Session opened for trainer ${trainer.trainerId}`);
+    this.logger.log(`Session opened for trainer ${trainer.id}`);
   }
 
   @Get()

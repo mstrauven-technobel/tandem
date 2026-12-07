@@ -64,6 +64,23 @@ describe('chunkPage', () => {
     expect(chunks.join('')).toBe('abcdefghij');
   });
 
+  it('never cuts an emoji in two', () => {
+    const byCharacters = { countTokens: (text: string) => Array.from(text).length, budget: 2 };
+    const text = String.fromCodePoint(0x1f600, 0x1f601, 0x1f602);
+
+    const chunks = chunkPage(text, byCharacters);
+
+    expect(chunks.join('')).toBe(text);
+    expect(chunks.every((chunk) => chunk.isWellFormed())).toBe(true);
+  });
+
+  it('fails clearly, instead of recursing forever, when not one character fits', () => {
+    // The title alone fills the budget: even one character is too much.
+    const titleTooLong = { countTokens: (text: string) => 10 + text.length, budget: 5 };
+
+    expect(() => chunkPage('ab', titleTooLong)).toThrow(/no room for a single character/);
+  });
+
   it('never goes over the budget and never loses a word, on a long page', () => {
     const lines = Array.from(
       { length: 40 },

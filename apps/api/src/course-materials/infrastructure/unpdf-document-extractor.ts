@@ -17,7 +17,7 @@ import {
 } from '../domain/document-extraction.js';
 import type { ReaderCommand, ReaderInput, ReaderMessage } from './pdf-reader.worker.js';
 
-// The .ts file, run as is by Node 24. Its path after the build is set when NestJS is wired.
+// The .ts file, run as is by Node 24: the API is not built in V1 (ADR-0008).
 const READER_FILE = new URL('./pdf-reader.worker.ts', import.meta.url);
 
 /**

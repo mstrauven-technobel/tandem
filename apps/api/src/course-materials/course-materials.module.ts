@@ -11,6 +11,8 @@ import { ImportReferenceDocument } from './application/import-reference-document
 import { LOCAL_EMBEDDER, VECTOR_STORE } from './course-materials.tokens.js';
 import { DOCUMENT_LIMITS, type DocumentLimits } from './domain/document-extraction.js';
 import { UnpdfDocumentExtractor } from './infrastructure/unpdf-document-extractor.js';
+import { TrainersModule } from '../trainers/trainers.module.js';
+import { ImportLock, ImportLockInterceptor } from './presentation/import-lock.interceptor.js';
 import { ReferenceDocumentsController } from './presentation/reference-documents.controller.js';
 
 /** The limits of ADR-0005, with the heap of the PDF reader taken from the configuration. */
@@ -20,8 +22,11 @@ const limitsFrom = (config: ConfigService<AppConfig, true>): DocumentLimits => (
 });
 
 @Module({
+  imports: [TrainersModule],
   controllers: [ReferenceDocumentsController],
   providers: [
+    ImportLock,
+    ImportLockInterceptor,
     // Loaded once at start, from models/ only (never the network); the API does not start without it.
     { provide: LOCAL_EMBEDDER, useFactory: () => createLocalEmbedder() },
     {

@@ -8,13 +8,15 @@ import { SESSION_COOKIE, sessionTrainerId } from './session-cookie.js';
  */
 export class SimulatedIdentityProvider implements IdentityProvider {
   constructor(
-    private readonly trainers: Pick<TrainersService, 'findIdentity'>,
+    private readonly trainers: Pick<TrainersService, 'findById'>,
     /** `Date.now` in the API; the tests pass a fixed clock. */
     private readonly now: () => number,
   ) {}
 
   async identify(request: IdentityRequest): Promise<TrainerIdentity | undefined> {
     const trainerId = sessionTrainerId(request.signedCookies[SESSION_COOKIE], this.now());
-    return trainerId === undefined ? undefined : this.trainers.findIdentity(trainerId);
+    if (trainerId === undefined) return undefined;
+    const trainer = await this.trainers.findById(trainerId);
+    return trainer && { trainerId: trainer.id, displayName: trainer.displayName };
   }
 }

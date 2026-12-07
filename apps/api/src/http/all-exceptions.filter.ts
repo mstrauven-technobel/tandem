@@ -13,16 +13,22 @@ import {
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 
-export interface ErrorBody {
+interface ErrorBody {
   statusCode: number;
   /** A closed code set by Tandem (`NOT_A_PDF`…), so that the front can tell the trainer why. */
   errorCode?: string;
 }
 
-/** The type of the error and its stack frames, without the first line, which holds the message. */
-const describe = (error: unknown): string =>
+/**
+ * The type of the error and its stack frames (`    at …`), nothing else: a message may span
+ * several lines (a Prisma error starts with a line break and copies its arguments).
+ */
+const describeWithoutMessage = (error: unknown): string =>
   error instanceof Error
-    ? [error.name, ...(error.stack?.split('\n').slice(1) ?? [])].join('\n')
+    ? [
+        error.name,
+        ...(error.stack?.split('\n').filter((line) => line.trimStart().startsWith('at ')) ?? []),
+      ].join('\n')
     : typeof error;
 
 @Catch()
@@ -35,7 +41,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const status =
       error instanceof HttpException ? error.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
     // A client error is expected and says nothing about the server: only the others are logged.
-    if (status >= 500) this.logger.error(describe(error));
+    if (status >= 500) this.logger.error(describeWithoutMessage(error));
 
     const body: ErrorBody = { statusCode: status };
     if (error instanceof HttpException && error.errorCode !== undefined) {

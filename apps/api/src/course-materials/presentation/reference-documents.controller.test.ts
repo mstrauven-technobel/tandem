@@ -29,7 +29,23 @@ let trainer: TrainerIdentity | undefined;
 
 beforeAll(async () => {
   database = createTemporaryDatabase();
-  await database.prisma.training.create({ data: { code: 'DEV', label: 'Développeur' } });
+  await database.prisma.training.createMany({
+    data: [
+      { code: 'DEV', label: 'Développeur' },
+      { code: 'NET', label: 'Technicien réseau' },
+    ],
+  });
+  // Alice teaches DEV only.
+  await database.prisma.trainer.create({
+    data: {
+      id: ALICE.trainerId,
+      displayName: ALICE.displayName,
+      maxTheoryBlockMin: 45,
+      dayLengthMin: 420,
+      breakEveryMin: 90,
+      trainings: { create: [{ trainingCode: 'DEV' }] },
+    },
+  });
   vectorStore = new FakeVectorStore();
   ({ app, url, webOrigin } = await startTestApp({
     prisma: database.prisma,
@@ -148,12 +164,47 @@ describe('POST /reference-documents', () => {
     await expect(response.json()).resolves.toEqual({ statusCode: 422, errorCode: 'ENCRYPTED' });
   });
 
-  it('stops a file over 20 MB while it arrives (413)', async () => {
+  it('stops a file over 20 MB while it arrives, with the closed code (413, FILE_TOO_LARGE)', async () => {
     const tooLarge = new Blob([new Uint8Array(DOCUMENT_LIMITS.maxBytes + 1)]);
 
     const response = await upload({ files: [tooLarge] });
 
     expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toEqual({
+      statusCode: 413,
+      errorCode: 'FILE_TOO_LARGE',
+    });
+    // The lock was released: the next import goes through.
+    await expect(upload()).resolves.toHaveProperty('status', 201);
+  });
+
+  it('refuses a training the trainer does not teach (403, TRAINING_NOT_TAUGHT), before reading', async () => {
+    const response = await upload({
+      fields: { title: 'Doc', trainingCode: 'NET', confidentiality: 'PUBLIC' },
+    });
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toEqual({
+      statusCode: 403,
+      errorCode: 'TRAINING_NOT_TAUGHT',
+    });
+    await expect(
+      database.prisma.referenceDocument.count({ where: { trainingCode: 'NET' } }),
+    ).resolves.toBe(0);
+  });
+
+  it('removes the invisible characters of the title, and refuses a title made only of them', async () => {
+    const zeroWidthSpace = String.fromCodePoint(0x200b);
+    const fields = { trainingCode: 'DEV', confidentiality: 'PUBLIC' };
+
+    const imported = await upload({ fields: { ...fields, title: `Java${zeroWidthSpace}Script` } });
+    const { documentId } = (await imported.json()) as { documentId: string };
+    await expect(
+      database.prisma.referenceDocument.findUniqueOrThrow({ where: { id: documentId } }),
+    ).resolves.toMatchObject({ title: 'JavaScript' });
+
+    const empty = await upload({ fields: { ...fields, title: zeroWidthSpace.repeat(3) } });
+    expect(empty.status).toBe(400);
   });
 
   it('refuses a request without a file, or with two', async () => {
@@ -203,6 +254,9 @@ describe('POST /reference-documents', () => {
       statusCode: 429,
       errorCode: 'IMPORT_IN_PROGRESS',
     });
+    // Refused before multer reads it: a file over the limit gets 429, not 413.
+    const tooLarge = new Blob([new Uint8Array(DOCUMENT_LIMITS.maxBytes + 1)]);
+    await expect(upload({ files: [tooLarge] })).resolves.toHaveProperty('status', 429);
     release();
     await expect(first).resolves.toHaveProperty('status', 201);
     extractor = FakeDocumentExtractor.withPages('Les boucles');

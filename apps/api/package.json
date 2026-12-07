@@ -12,8 +12,10 @@
   },
   "dependencies": {
     "@tandem/db": "*",
+    "@tandem/indexer": "*",
     "@tandem/schemas": "*",
     "@tandem/untrusted-content": "*",
+    "@tandem/vector-store": "*",
     "unpdf": "2.2.3"
   }
 }

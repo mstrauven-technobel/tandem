@@ -10,6 +10,7 @@ import {
   CHROMA_PORT,
   COURSE_MATERIALS_COLLECTION,
   createChromaVectorStore,
+  REFERENCE_DOCUMENTS_COLLECTION,
   TEACHING_METHODS_COLLECTION,
 } from './chroma-vector-store.js';
 import { describeVectorStoreContract } from './vector-store.contract.js';
@@ -23,7 +24,11 @@ describe('ChromaVectorStore', () => {
 
   afterAll(async () => {
     const client = new ChromaClient({ host: CHROMA_HOST, port: CHROMA_PORT, ssl: false });
-    for (const name of [COURSE_MATERIALS_COLLECTION, TEACHING_METHODS_COLLECTION]) {
+    for (const name of [
+      COURSE_MATERIALS_COLLECTION,
+      TEACHING_METHODS_COLLECTION,
+      REFERENCE_DOCUMENTS_COLLECTION,
+    ]) {
       await client.deleteCollection({ name: collectionPrefix + name });
     }
   });

@@ -3,7 +3,7 @@
 // same checks as the real store.
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { TeachingMethod } from '@tandem/schemas';
-import type { IndexedSection, VectorStore } from './vector-store.js';
+import type { IndexedReferenceChunk, IndexedSection, VectorStore } from './vector-store.js';
 
 // Short sections in the style of the seed materials (data/course-materials). The questions below
 // share words with the right section, so the fake (shared words) and ChromaDB (meaning) agree.
@@ -129,6 +129,55 @@ const pairProgramming = teachingMethod(
 );
 
 const passiveGroupQuestion = 'Comment faire participer un groupe passif qui doit pratiquer ?';
+
+/** A chunk of an imported document: only what the search reads changes from one to another. */
+const referenceChunk = (
+  documentId: string,
+  documentTitle: string,
+  page: number,
+  content: string,
+  overrides: Partial<IndexedReferenceChunk> = {},
+): IndexedReferenceChunk => ({
+  documentId,
+  documentTitle,
+  page,
+  index: 0,
+  flagged: false,
+  trainingCode: 'DEV',
+  owner: 'TECHNOBEL',
+  confidentiality: 'INTERNAL',
+  content,
+  ...overrides,
+});
+
+const jsLoops = referenceChunk(
+  'doc-js',
+  'Documentation JavaScript',
+  3,
+  'Une boucle while répète son bloc tant que la condition est vraie. Pour éviter une boucle infinie, le bloc doit modifier la condition.',
+);
+const jsArrays = referenceChunk(
+  'doc-js',
+  'Documentation JavaScript',
+  7,
+  'La méthode map crée un nouveau tableau en appliquant une fonction à chaque élément du tableau.',
+  { flagged: true },
+);
+const styleGuide = referenceChunk(
+  'doc-style',
+  'Guide de style',
+  2,
+  'Nommez les variables avec des mots complets et évitez les abréviations.',
+);
+const switchingGuide = referenceChunk(
+  'doc-net',
+  'Guide de commutation',
+  1,
+  'Une boucle de commutation apparaît quand deux liens relient les mêmes commutateurs sans Spanning Tree.',
+  { trainingCode: 'NET' },
+);
+
+const arrayQuestion = 'Comment créer un nouveau tableau avec map ?';
 
 export function describeVectorStoreContract(createStore: () => Promise<VectorStore>): void {
   let store: VectorStore;
@@ -320,6 +369,77 @@ export function describeVectorStoreContract(createStore: () => Promise<VectorSto
       const results = await store.searchTeachingMethods(passiveGroupQuestion, {}, 10);
 
       expect(codes(results)).toEqual(['LIVE_CODING', 'RETRIEVAL_QUIZ']);
+    });
+  });
+
+  describe('VectorStore contract: reference documents', () => {
+    beforeAll(async () => {
+      await store.indexReferenceChunks([jsLoops, jsArrays, styleGuide, switchingGuide]);
+    }, 60_000);
+
+    it('finds the chunk that answers the question first, with its document and page', async () => {
+      const results = await store.searchReferenceChunks(loopQuestion, { trainingCode: 'DEV' }, 3);
+
+      expect(results[0]).toMatchObject({
+        documentId: 'doc-js',
+        page: 3,
+        flagged: false,
+        content: jsLoops.content,
+      });
+    });
+
+    it('returns whether a suspicious phrase was found on the page', async () => {
+      const [result] = await store.searchReferenceChunks(
+        arrayQuestion,
+        { trainingCode: 'DEV', documentId: 'doc-js' },
+        1,
+      );
+
+      expect(result).toMatchObject({ page: 7, flagged: true });
+    });
+
+    it('never returns a chunk of another training', async () => {
+      const results = await store.searchReferenceChunks(loopQuestion, { trainingCode: 'NET' }, 10);
+
+      expect(results.map((result) => result.documentId)).toEqual(['doc-net']);
+    });
+
+    it('filters by document', async () => {
+      const results = await store.searchReferenceChunks(
+        loopQuestion,
+        { trainingCode: 'DEV', documentId: 'doc-style' },
+        10,
+      );
+
+      expect(results.map((result) => result.documentId)).toEqual(['doc-style']);
+    });
+
+    it('accepts an empty list of chunks', async () => {
+      await expect(store.indexReferenceChunks([])).resolves.toBeUndefined();
+    });
+
+    it('replaces a chunk indexed again under the same id', async () => {
+      const content = 'La boucle while teste sa condition avant chaque tour.';
+      await store.indexReferenceChunks([{ ...jsLoops, content }]);
+
+      const results = await store.searchReferenceChunks(
+        loopQuestion,
+        { trainingCode: 'DEV', documentId: 'doc-js' },
+        10,
+      );
+
+      expect(results.map((result) => result.content).sort()).toEqual(
+        [content, jsArrays.content].sort(),
+      );
+    });
+
+    // Last on purpose: it removes chunks the earlier tests search.
+    it('removes every chunk of a document, and only of that one', async () => {
+      await store.removeReferenceDocument('doc-js');
+
+      const results = await store.searchReferenceChunks(loopQuestion, { trainingCode: 'DEV' }, 10);
+
+      expect(results.map((result) => result.documentId)).toEqual(['doc-style']);
     });
   });
 }

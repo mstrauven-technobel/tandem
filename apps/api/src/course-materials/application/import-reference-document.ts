@@ -1,11 +1,12 @@
 // Import of a reference document (ADR-0005): the trainer gives a PDF, Tandem checks it, extracts and
-// cleans its text, and records it in `reference_documents`. Chunking and indexing in ChromaDB come
-// with n° 9c (3b), between the extraction and the record.
-// Prisma is used directly, without a port (ADR-0007).
+// cleans its text, cuts it into chunks, indexes them in ChromaDB, then records the document in
+// `reference_documents`. Prisma is used directly, without a port (ADR-0007).
 import { createHash, randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@tandem/db';
-import type { Confidentiality } from '@tandem/schemas';
+import { chunkReferenceDocument, REFERENCE_CHUNK_TOKEN_BUDGET } from '@tandem/indexer';
+import { TrainingCodeSchema, type Confidentiality, type TrainingCode } from '@tandem/schemas';
 import { findSuspiciousPhrases, removeInvisibleCharacters } from '@tandem/untrusted-content';
+import { referenceChunkText, type VectorStore } from '@tandem/vector-store';
 import {
   checkHasText,
   checkPdfFile,
@@ -19,7 +20,7 @@ export interface ReferenceDocumentImport {
   /** The file as received: never written to disk nor kept, only its text is. */
   file: Uint8Array;
   title: string;
-  trainingCode: string;
+  trainingCode: TrainingCode;
   /** An organization code, as for the course materials (V3 partitioning). */
   owner: string;
   confidentiality: Confidentiality;
@@ -34,6 +35,7 @@ export type ReferenceDocumentImportResult =
       status: 'IMPORTED' | 'REACTIVATED';
       documentId: string;
       pageCount: number;
+      chunkCount: number;
       flaggedPages: number[];
       pagesWithoutText: number[];
     }
@@ -52,6 +54,9 @@ export class ImportReferenceDocument {
   constructor(
     private readonly prisma: PrismaClient,
     private readonly extractor: DocumentExtractor,
+    private readonly vectorStore: VectorStore,
+    /** `LocalEmbedder.countPassageTokens`; the tests pass a simpler counter. */
+    private readonly countPassageTokens: (text: string) => number,
     private readonly limits: DocumentLimits = DOCUMENT_LIMITS,
   ) {}
 
@@ -73,7 +78,7 @@ export class ImportReferenceDocument {
 
     const { pageCount, pages } = await this.extractor.extract(request.file);
     // Cleaned before any check: a page made only of invisible characters is a page without text.
-    // The text counted, searched and (n° 9c, 3b) indexed is the one that will reach a prompt.
+    // The text counted, searched and indexed is the one that will reach a prompt.
     const cleaned = pages.map(({ page, text }) => ({
       page,
       text: removeInvisibleCharacters(text),
@@ -82,32 +87,72 @@ export class ImportReferenceDocument {
     const flaggedPages = pagesWithSuspiciousPhrases(cleaned);
 
     // Reimport of a withdrawn document: same id (its chunk ids and the generations that cite it
-    // stay valid), its first title, training and owner are kept.
+    // stay valid), its first title, training, owner and confidentiality are kept.
     const documentId = known?.id ?? randomUUID();
-    if (known) {
-      await this.prisma.referenceDocument.update({
-        where: { id: known.id },
-        data: { deletedAt: null, pageCount, flaggedPages },
-      });
-    } else {
-      await this.prisma.referenceDocument.create({
-        data: {
-          id: documentId,
-          title: request.title,
-          trainingCode: request.trainingCode,
-          fingerprint,
-          pageCount,
-          flaggedPages,
-          owner: request.owner,
-          confidentiality: request.confidentiality,
-        },
-      });
+    // The training is a plain string in SQLite: read back through its schema.
+    const document = known
+      ? {
+          title: known.title,
+          trainingCode: TrainingCodeSchema.parse(known.trainingCode),
+          owner: known.owner,
+          confidentiality: known.confidentiality,
+        }
+      : request;
+    // The budget is counted on the text the model will read: the title, then the chunk.
+    const countTokens = (text: string): number =>
+      this.countPassageTokens(referenceChunkText({ documentTitle: document.title, content: text }));
+    const chunks = chunkReferenceDocument(cleaned, {
+      countTokens,
+      budget: REFERENCE_CHUNK_TOKEN_BUDGET,
+    }).map((chunk) => ({
+      documentId,
+      documentTitle: document.title,
+      page: chunk.page,
+      index: chunk.index,
+      flagged: flaggedPages.includes(chunk.page),
+      trainingCode: document.trainingCode,
+      owner: document.owner,
+      confidentiality: document.confidentiality,
+      content: chunk.text,
+    }));
+
+    // Indexed first, recorded after: a recorded document always has its chunks, so a new attempt
+    // never stops at ALREADY_INDEXED on a document that cannot be found. If anything fails, the
+    // chunks already sent are removed: none stays under an id that no row knows.
+    try {
+      // Removed first: if the chunking changed since, no chunk of the former cut stays behind.
+      await this.vectorStore.removeReferenceDocument(documentId);
+      await this.vectorStore.indexReferenceChunks(chunks);
+      if (known) {
+        await this.prisma.referenceDocument.update({
+          where: { id: known.id },
+          data: { deletedAt: null, pageCount, flaggedPages },
+        });
+      } else {
+        await this.prisma.referenceDocument.create({
+          data: {
+            id: documentId,
+            title: request.title,
+            trainingCode: request.trainingCode,
+            fingerprint,
+            pageCount,
+            flaggedPages,
+            owner: request.owner,
+            confidentiality: request.confidentiality,
+          },
+        });
+      }
+    } catch (error) {
+      // Best effort: the error that matters is the first one, rethrown whatever happens here.
+      await this.vectorStore.removeReferenceDocument(documentId).catch(() => undefined);
+      throw error;
     }
 
     return {
       status: known ? 'REACTIVATED' : 'IMPORTED',
       documentId,
       pageCount,
+      chunkCount: chunks.length,
       flaggedPages,
       pagesWithoutText: pagesWithoutText(cleaned),
     };

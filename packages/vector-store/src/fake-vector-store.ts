@@ -4,9 +4,14 @@
 import type { TeachingMethod } from '@tandem/schemas';
 import {
   chunkId,
+  referenceChunkId,
+  referenceChunkText,
   teachingMethodText,
   textToEmbed,
+  type IndexedReferenceChunk,
   type IndexedSection,
+  type ReferenceChunkFilter,
+  type ReferenceChunkSearchResult,
   type SectionSearchFilter,
   type SectionSearchResult,
   type TeachingMethodFilter,
@@ -47,6 +52,8 @@ export class FakeVectorStore implements VectorStore {
   private readonly sections = new Map<string, IndexedSection>();
   /** Keyed by card code. */
   private readonly methods = new Map<string, TeachingMethod>();
+  /** Keyed by chunk id, like ChromaDB. */
+  private readonly referenceChunks = new Map<string, IndexedReferenceChunk>();
 
   indexSections(sections: readonly IndexedSection[]): Promise<void> {
     // A copy, like ChromaDB: changing the caller's object afterwards changes nothing here.
@@ -99,6 +106,40 @@ export class FakeVectorStore implements VectorStore {
       .map((method) => ({
         method: structuredClone(method),
         score: sharedWordsScore(query, teachingMethodText(method)),
+      }))
+      .sort((a, b) => b.score - a.score);
+    return Promise.resolve(results.slice(0, limit));
+  }
+
+  indexReferenceChunks(chunks: readonly IndexedReferenceChunk[]): Promise<void> {
+    for (const chunk of chunks) this.referenceChunks.set(referenceChunkId(chunk), { ...chunk });
+    return Promise.resolve();
+  }
+
+  removeReferenceDocument(documentId: string): Promise<void> {
+    for (const [id, chunk] of this.referenceChunks) {
+      if (chunk.documentId === documentId) this.referenceChunks.delete(id);
+    }
+    return Promise.resolve();
+  }
+
+  searchReferenceChunks(
+    query: string,
+    filter: ReferenceChunkFilter,
+    limit: number,
+  ): Promise<ReferenceChunkSearchResult[]> {
+    const results = [...this.referenceChunks.values()]
+      .filter(
+        (chunk) =>
+          chunk.trainingCode === filter.trainingCode &&
+          (filter.documentId === undefined || chunk.documentId === filter.documentId),
+      )
+      .map((chunk) => ({
+        documentId: chunk.documentId,
+        page: chunk.page,
+        flagged: chunk.flagged,
+        content: chunk.content,
+        score: sharedWordsScore(query, referenceChunkText(chunk)),
       }))
       .sort((a, b) => b.score - a.score);
     return Promise.resolve(results.slice(0, limit));

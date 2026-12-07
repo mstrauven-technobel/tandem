@@ -237,7 +237,7 @@ Faits vérifiés le 07/12/2026 :
 | Réimport sous une autre formation | Empreinte unique dans toute la base : `ALREADY_INDEXED` sur le document d'une autre formation | **Unicité sur `(owner, training_code, fingerprint)`** : le même PDF peut être importé dans chaque formation, comme un document distinct | Plus d'oracle sur les fichiers des autres formations ; un PDF Git sert en DEV comme en NET (A01) |
 | Empreinte partagée entre propriétaires (V3) | Un autre propriétaire pouvait réactiver un document qui n'est pas le sien | Réglé par la même unicité : `REACTIVATED` ne touche que le document du même propriétaire et de la même formation | Le cloisonnement de la V3 ne doit pas commencer par une fuite |
 | Morceaux orphelins | Si la compensation échoue, des morceaux restent dans ChromaDB, avec seulement un journal | La recherche ne garde que les morceaux des documents **actifs dans SQLite** | SQLite est la source de vérité ; ChromaDB n'est qu'un index |
-| Données personnelles dans un PDF | Rien | **Attestation obligatoire** du formateur à l'import (`containsNoPersonalData: true`) | Une documentation officielle n'en contient pas ; si un formateur se trompe de fichier, le retrait purge ses morceaux (RGPD, minimisation) |
+| Données personnelles dans un PDF | Rien | **Attestation obligatoire** du formateur à l'import (`containsNoPersonalData` égal à `'true'`) | Une documentation officielle n'en contient pas ; si un formateur se trompe de fichier, le retrait purge ses morceaux (RGPD, minimisation) |
 | Volume ChromaDB perdu | `ALREADY_INDEXED` alors qu'il n'y a plus aucun morceau | Inchangé : risque écrit, avec une procédure de reprise | Le volume ne se perd que par `docker compose down -v`, déjà interdit sans l'accord du dev |
 
 **Options pour le réimport sous une autre formation**
@@ -284,7 +284,7 @@ Les identifiants des morceaux contiennent déjà le `documentId` : deux imports 
   - même triplet et document actif → `ALREADY_INDEXED` ;
   - même triplet et document retiré → `REACTIVATED` ;
   - sinon → `IMPORTED`, même si le fichier existe dans une autre formation.
-- **Attestation** : le corps de `POST /reference-documents` exige `containsNoPersonalData: z.literal(true)` ; sinon 400. Elle n'est pas stockée : la route n'accepte pas un import sans elle. Le front affiche une case à cocher, décochée par défaut.
+- **Attestation** : le corps de `POST /reference-documents` exige `containsNoPersonalData: z.literal('true')` ; sinon 400. *Précisé le 2026-12-07* : la valeur est la chaîne `'true'`, pas le booléen, car un champ multipart arrive toujours en texte (la case cochée envoie `"true"`). Elle n'est pas stockée : la route n'accepte pas un import sans elle. Le front affiche une case à cocher, décochée par défaut.
 - **Recherche** (`search_reference_documents`, incrément à venir) : les résultats de ChromaDB sont filtrés par les `documentId` **actifs** dans SQLite (`deleted_at` nul). Un morceau orphelin ne sort jamais.
 - **Réponse `ALREADY_INDEXED`** : sans nombre de morceaux. La règle « réponse avec le nombre de morceaux » de la route d'import ne vaut que pour `IMPORTED` et `REACTIVATED`.
 - **Procédure de reprise après la perte du volume ChromaDB** : retirer chaque document, puis le réimporter. À écrire dans le README de l'API.

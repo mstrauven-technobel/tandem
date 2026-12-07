@@ -4,7 +4,12 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createLocalEmbedder, MAX_TOKENS, type LocalEmbedder } from './local-embedder.js';
+import {
+  createLocalEmbedder,
+  EMBEDDING_BATCH_SIZE,
+  MAX_TOKENS,
+  type LocalEmbedder,
+} from './local-embedder.js';
 import { EMBEDDING_DIMENSION } from './model.js';
 
 /** The vectors are normalized: their dot product is the cosine similarity. */
@@ -48,6 +53,24 @@ describe('createLocalEmbedder', () => {
     const question = await embedder.embedQuery('Pourquoi mon trunk mélange-t-il deux VLAN ?');
 
     expect(similarity(question, vlanVector!)).toBeGreaterThan(similarity(question, loopVector!));
+  });
+
+  it('keeps the order of the passages across batches, with the vectors of single calls', async () => {
+    // Two batches and a bit: the passages after the first batch must not shift.
+    const passages = Array.from(
+      { length: EMBEDDING_BATCH_SIZE * 2 + 1 },
+      (_, index) => `${index % 2 === 0 ? whileLoop : nativeVlan} (${index})`,
+    );
+
+    const vectors = await embedder.embedPassages(passages);
+
+    expect(vectors).toHaveLength(passages.length);
+    for (const index of [0, EMBEDDING_BATCH_SIZE, passages.length - 1]) {
+      const [alone] = await embedder.embedPassages([passages[index]!]);
+      // Not exactly 1: in a batch, the shorter texts are padded and the 8-bit model rounds a bit
+      // differently. A neighbour (the other excerpt) would be far lower.
+      expect(similarity(vectors[index]!, alone!)).toBeGreaterThan(0.99);
+    }
   });
 
   it('returns no vector for no passage', async () => {

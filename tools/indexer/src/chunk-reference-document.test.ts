@@ -96,6 +96,20 @@ describe('chunkPage', () => {
       [],
     );
   });
+
+  it('counts the tokens of each piece, not of the chunk grown so far', () => {
+    // 300 lines of 5 words: counting the growing chunk would tokenize each line many times.
+    const page = Array.from({ length: 300 }, (_, line) => `l${line} a b c d.`).join('\n');
+    let counted = 0;
+    const countingWords = (text: string): number => {
+      counted += text.length;
+      return countWords(text);
+    };
+
+    chunkPage(page, { countTokens: countingWords, budget: 100 });
+
+    expect(counted).toBeLessThan(3 * page.length);
+  });
 });
 
 describe('chunkReferenceDocument', () => {

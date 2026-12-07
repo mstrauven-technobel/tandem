@@ -39,19 +39,53 @@ function units(text: string): { units: string[]; separator: string } {
 }
 
 /**
+ * Tokens counted piece by piece, never on the text grown so far: a page is tokenized about once,
+ * not once per line added to a chunk. Exact because the tokenizer of the model first splits on
+ * white space: joined pieces give the tokens of each piece plus those of the separators (checked
+ * against the real model in apps/api).
+ */
+interface Measure {
+  /** Tokens a text adds to a chunk: those of the title and the prefix are counted once, in `room`. */
+  cost(text: string): number;
+  /** Tokens a separator adds between two pieces. */
+  separatorCost(separator: string): number;
+  /** Tokens left for the text of a chunk. */
+  room: number;
+}
+
+function measureOf({ countTokens, budget }: ChunkingOptions): Measure {
+  const overhead = countTokens('');
+  const cost = (text: string): number => countTokens(text) - overhead;
+  return {
+    cost,
+    separatorCost: (separator) => cost(`x${separator}x`) - 2 * cost('x'),
+    room: budget - overhead,
+  };
+}
+
+interface Piece {
+  text: string;
+  cost: number;
+}
+
+/** Tokens of pieces joined by a separator. */
+const groupCost = (group: readonly Piece[], gap: number): number =>
+  group.reduce((sum, piece) => sum + piece.cost, 0) + gap * Math.max(group.length - 1, 0);
+
+/**
  * Cuts a text that does not fit: between sentences, then between words, then in halves for a
  * "word" longer than the budget (a long URL, a hash). The pieces are grouped back as long as they
  * fit, so a long paragraph gives few chunks, not one per sentence.
  */
-function splitToFit(text: string, fits: (text: string) => boolean): string[] {
-  if (fits(text)) return [text];
+function splitToFit(text: string, measure: Measure): string[] {
+  if (measure.cost(text) <= measure.room) return [text];
   for (const boundary of [SENTENCE_END, SPACES]) {
     const pieces = text.split(boundary).filter((piece) => piece !== '');
     if (pieces.length > 1)
       return pack(
-        pieces.flatMap((piece) => splitToFit(piece, fits)),
+        pieces.flatMap((piece) => splitToFit(piece, measure)),
         ' ',
-        fits,
+        measure,
       );
   }
   // By code points, not UTF-16 units: an emoji is never cut in two.
@@ -63,48 +97,54 @@ function splitToFit(text: string, fits: (text: string) => boolean): string[] {
   }
   const middle = Math.ceil(characters.length / 2);
   return [
-    ...splitToFit(characters.slice(0, middle).join(''), fits),
-    ...splitToFit(characters.slice(middle).join(''), fits),
+    ...splitToFit(characters.slice(0, middle).join(''), measure),
+    ...splitToFit(characters.slice(middle).join(''), measure),
   ];
 }
 
 /** Groups pieces that each fit, in order, as long as the group fits. */
-function pack(pieces: readonly string[], separator: string, fits: (text: string) => boolean) {
-  const groups: string[] = [];
-  let current = '';
-  for (const piece of pieces) {
-    const joined = current === '' ? piece : `${current}${separator}${piece}`;
-    if (current !== '' && !fits(joined)) {
+function pack(texts: readonly string[], separator: string, measure: Measure): string[] {
+  const gap = measure.separatorCost(separator);
+  const groups: Piece[][] = [];
+  let current: Piece[] = [];
+  for (const text of texts) {
+    const piece = { text, cost: measure.cost(text) };
+    if (current.length > 0 && groupCost([...current, piece], gap) > measure.room) {
       groups.push(current);
-      current = piece;
-    } else {
-      current = joined;
-    }
-  }
-  if (current !== '') groups.push(current);
-  return groups;
-}
-
-/** The chunks of one page, in order. An empty page gives none. */
-export function chunkPage(text: string, { countTokens, budget }: ChunkingOptions): string[] {
-  const fits = (candidate: string): boolean => countTokens(candidate) <= budget;
-  const { units: pageUnits, separator } = units(text);
-  const pieces = pageUnits.flatMap((unit) => splitToFit(unit, fits));
-
-  const chunks: string[] = [];
-  let current: string[] = [];
-  for (const piece of pieces) {
-    if (current.length > 0 && !fits([...current, piece].join(separator))) {
-      chunks.push(current.join(separator));
-      // The last piece starts the next chunk too, so that an idea cut between two chunks is found
-      // whole in one of them. Dropped when it would not leave room for the new piece.
-      const last = current.at(-1) ?? '';
-      current = fits(`${last}${separator}${piece}`) ? [last, piece] : [piece];
+      current = [piece];
     } else {
       current.push(piece);
     }
   }
-  if (current.length > 0) chunks.push(current.join(separator));
+  if (current.length > 0) groups.push(current);
+  return groups.map((group) => group.map(({ text }) => text).join(separator));
+}
+
+/** The chunks of one page, in order. An empty page gives none. */
+export function chunkPage(text: string, options: ChunkingOptions): string[] {
+  const measure = measureOf(options);
+  const { units: pageUnits, separator } = units(text);
+  const gap = measure.separatorCost(separator);
+  const pieces = pageUnits
+    .flatMap((unit) => splitToFit(unit, measure))
+    .map((piece) => ({ text: piece, cost: measure.cost(piece) }));
+  const fits = (group: readonly Piece[]): boolean => groupCost(group, gap) <= measure.room;
+  const joined = (group: readonly Piece[]): string => group.map(({ text }) => text).join(separator);
+
+  const chunks: string[] = [];
+  let current: Piece[] = [];
+  for (const piece of pieces) {
+    if (current.length > 0 && !fits([...current, piece])) {
+      chunks.push(joined(current));
+      // The last piece starts the next chunk too, so that an idea cut between two chunks is found
+      // whole in one of them. Dropped when it would not leave room for the new piece.
+      const last = current.at(-1);
+      current = last && fits([last, piece]) ? [last, piece] : [piece];
+    } else {
+      current.push(piece);
+    }
+  }
+  if (current.length > 0) chunks.push(joined(current));
   return chunks;
 }
 

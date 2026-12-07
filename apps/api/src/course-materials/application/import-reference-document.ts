@@ -47,6 +47,12 @@ export type ReferenceDocumentImportResult =
 /** The JSON column `flagged_pages`: page numbers, counted from 1. */
 const PageNumbersSchema = z.array(z.int().positive());
 
+/**
+ * How long the removal of the chunks of a failed import is awaited: ChromaDB may accept the
+ * connection and never answer, and the import lock is held until the use case ends.
+ */
+export const COMPENSATION_WAIT_MS = 10_000;
+
 /** SHA-256 of the bytes of the file, as received: the same file always gives the same value. */
 export const fingerprintOf = (file: Uint8Array): string =>
   createHash('sha256').update(file).digest('hex');
@@ -61,6 +67,8 @@ export class ImportReferenceDocument {
     private readonly vectorStore: VectorStore,
     private readonly indexPages: IndexReferencePages,
     private readonly limits: DocumentLimits = DOCUMENT_LIMITS,
+    /** The tests lower it; the application keeps `COMPENSATION_WAIT_MS`. */
+    private readonly compensationWaitMs = COMPENSATION_WAIT_MS,
   ) {}
 
   async execute(request: ReferenceDocumentImport): Promise<ReferenceDocumentImportResult> {
@@ -139,11 +147,8 @@ export class ImportReferenceDocument {
         });
       }
     } catch (error) {
-      // Best effort: the error that matters is the first one, rethrown whatever happens here. A
-      // failure is logged (the id only, A09): chunks may be left under an id no row knows.
-      await this.vectorStore.removeReferenceDocument(documentId).catch(() => {
-        this.logger.error(`Chunks of reference document ${documentId} may be left in the index`);
-      });
+      // Best effort: the error that matters is the first one, rethrown whatever happens here.
+      await this.removeChunks(documentId);
       throw error;
     }
 
@@ -155,5 +160,26 @@ export class ImportReferenceDocument {
       flaggedPages: indexed.flaggedPages,
       pagesWithoutText: pagesWithoutText(cleaned),
     };
+  }
+
+  /**
+   * Removes the chunks of a failed import, waiting `compensationWaitMs` at most. A failure, or no
+   * answer in time, is logged (the id only, A09): chunks may be left under an id no row knows.
+   */
+  private async removeChunks(documentId: string): Promise<void> {
+    let giveUp: NodeJS.Timeout | undefined;
+    const removed = await Promise.race([
+      this.vectorStore.removeReferenceDocument(documentId).then(
+        () => true,
+        () => false,
+      ),
+      new Promise<false>(
+        (done) => (giveUp = setTimeout(() => done(false), this.compensationWaitMs)),
+      ),
+    ]);
+    clearTimeout(giveUp);
+    if (!removed) {
+      this.logger.error(`Chunks of reference document ${documentId} may be left in the index`);
+    }
   }
 }

@@ -1,6 +1,7 @@
 // The real AppModule on a free port of 127.0.0.1, with what must stay out of the tests replaced:
 // the database by a temporary one, ChromaDB by the fake VectorStore, the model by a word counter
-// (no network, no model to load, testing.md). The rest (guards, pipes, filter) is the real one.
+// (no network, no model to load, testing.md), the indexing worker by the same indexing run in the
+// thread, on that fake. The rest (guards, pipes, filter) is the real one.
 import 'reflect-metadata';
 import type { INestApplication, Type } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -15,7 +16,13 @@ import {
   DOCUMENT_EXTRACTOR,
   type DocumentExtractor,
 } from '../course-materials/application/document-extractor.js';
+import {
+  INDEX_REFERENCE_PAGES,
+  indexReferencePages,
+  type IndexReferencePages,
+} from '../course-materials/application/index-reference-pages.js';
 import { LOCAL_EMBEDDER, VECTOR_STORE } from '../course-materials/course-materials.tokens.js';
+import { DOCUMENT_LIMITS } from '../course-materials/domain/document-extraction.js';
 import { FakeDocumentExtractor } from '../course-materials/testing/fake-document-extractor.js';
 import { IDENTITY_PROVIDER, type IdentityProvider } from '../identity/identity-provider.js';
 import { countWords } from './count-words.js';
@@ -44,6 +51,14 @@ export interface TestApp {
 }
 
 export async function startTestApp(options: TestAppOptions): Promise<TestApp> {
+  const vectorStore = options.vectorStore ?? new FakeVectorStore();
+  // Never the worker: it would open the real ChromaDB (it is tested in test:integration).
+  const indexInThread: IndexReferencePages = (indexing) =>
+    indexReferencePages(indexing, {
+      vectorStore,
+      countPassageTokens: countWords,
+      limits: DOCUMENT_LIMITS,
+    });
   let builder = Test.createTestingModule({
     imports: [AppModule],
     controllers: options.controllers ?? [],
@@ -53,7 +68,9 @@ export async function startTestApp(options: TestAppOptions): Promise<TestApp> {
     .overrideProvider(LOCAL_EMBEDDER)
     .useValue(wordCountingEmbedder)
     .overrideProvider(VECTOR_STORE)
-    .useValue(options.vectorStore ?? new FakeVectorStore())
+    .useValue(vectorStore)
+    .overrideProvider(INDEX_REFERENCE_PAGES)
+    .useValue(indexInThread)
     .overrideProvider(DOCUMENT_EXTRACTOR)
     .useValue(options.documentExtractor ?? FakeDocumentExtractor.withPages('Les boucles'));
   if (options.identityProvider) {

@@ -10,7 +10,11 @@ import {
   createTemporaryDatabase,
   type TemporaryDatabase,
 } from '../../testing/temporary-database.js';
-import { DOCUMENT_LIMITS, type DocumentLimits } from '../domain/document-extraction.js';
+import {
+  DOCUMENT_LIMITS,
+  DocumentExtractionError,
+  type DocumentLimits,
+} from '../domain/document-extraction.js';
 import { FakeDocumentExtractor } from '../testing/fake-document-extractor.js';
 import { indexReferencePages } from './index-reference-pages.js';
 import {
@@ -301,6 +305,53 @@ describe('ImportReferenceDocument', () => {
       vectorStore.searchReferenceChunks('', { trainingCode: 'NET' }, 1000),
     ).resolves.toEqual([]);
     await expect(database.prisma.referenceDocument.count()).resolves.toBe(0);
+  });
+
+  it('removes the chunks already sent when the indexing fails, and rethrows its error (TIMEOUT)', async () => {
+    // As the worker past its time: some chunks are in the index, then the indexing gives up.
+    const importer = new ImportReferenceDocument(
+      database.prisma,
+      FakeDocumentExtractor.withPages('Les boucles', 'La boucle while'),
+      vectorStore,
+      async (indexing) => {
+        await indexReferencePages(indexing, {
+          vectorStore,
+          countPassageTokens: countWords,
+          limits: DOCUMENT_LIMITS,
+        });
+        throw new DocumentExtractionError('TIMEOUT');
+      },
+    );
+
+    await expect(importer.execute(request())).rejects.toEqual(withCode('TIMEOUT'));
+    await expect(
+      vectorStore.searchReferenceChunks('', { trainingCode: 'DEV' }, 1000),
+    ).resolves.toEqual([]);
+    await expect(database.prisma.referenceDocument.count()).resolves.toBe(0);
+  });
+
+  it('stops waiting for the removal of the chunks after a while, and still rethrows the first error', async () => {
+    // ChromaDB accepts the request and never answers: the import (and its lock) must still end.
+    vectorStore.removeReferenceDocument = () => new Promise(() => undefined);
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    try {
+      const importer = new ImportReferenceDocument(
+        database.prisma,
+        FakeDocumentExtractor.withPages('Les boucles'),
+        vectorStore,
+        () => Promise.reject(new DocumentExtractionError('TIMEOUT')),
+        DOCUMENT_LIMITS,
+        50,
+      );
+
+      await expect(importer.execute(request())).rejects.toEqual(withCode('TIMEOUT'));
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged.mock.calls[0]?.[0]).toMatch(
+        /^Chunks of reference document [0-9a-f-]{36} may be left/,
+      );
+    } finally {
+      logged.mockRestore();
+    }
   });
 
   it('refuses a file that is not a PDF before reading it (NOT_A_PDF)', async () => {

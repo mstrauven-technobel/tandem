@@ -1006,7 +1006,7 @@ Briques du produit, selon les rôles MCP : l'**hôte** est l'application qui pil
 | ChromaDB | Service (conteneur Docker) | Base vectorielle |
 | SQLite | Bibliothèque / moteur | Base relationnelle |
 | Angular | Framework | Interface |
-| NestJS | Framework | API |
+| NestJS 12 | Framework | API ([ADR-0008](adr/0008-socle-nestjs.md)) |
 | SDK officiel Anthropic (`@anthropic-ai/sdk`) | Bibliothèque | Appels au modèle, sorties structurées, tool runner (outils définis avec Zod), streaming, cache de prompt |
 | SDK MCP officiel TypeScript | Bibliothèque | Serveur et client MCP |
 | Transformers.js | Bibliothèque | Exécution locale du modèle d'embeddings |

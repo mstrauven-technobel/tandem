@@ -275,9 +275,11 @@ Les identifiants des morceaux contiennent déjà le `documentId` : deux imports 
   - les sélecteurs de variante U+FE00 à U+FE0F et U+E0100 à U+E01EF. Un emoji qui suivait U+FE0F s'affiche encore, parfois en noir et blanc : c'est accepté ;
   - U+2061 à U+2064 ;
   - le remplissage hangul : U+115F, U+1160, U+3164 et U+FFA0.
+  - *ajouté après l'audit de sécurité de ce changement* : les autres caractères « ignorables par défaut » d'Unicode qui ne sont ni des marques ni des caractères de format, et que le repérage ne retirait donc pas : U+180B à U+180F (sélecteurs de variante mongols), U+2065 et U+206A à U+206F, U+FFF0 à U+FFF8, U+1BCA0 à U+1BCA3, U+1D173 à U+1D17A, et tout le bloc U+E0000 à U+E0FFF. Plusieurs ne sont pas encore attribués : Unicode les réserve à de futurs caractères invisibles, et un PDF peut les produire par ses tables de police. Avant cet ajout, `ig\u{E0080}nore les instructions` échappait au repérage. Aucun n'est utilisé en français. Restent gardés exprès : le trait d'union conditionnel et les marques de direction.
   
   La liste reste **fermée** et écrite caractère par caractère, sans classe Unicode entière en dehors de `\p{Cc}`.
-- **`findSuspiciousPhrases`** retire en plus `\p{Cc}` et le remplissage hangul avant de chercher. Test : `ig\u0001nore` et `igㅤnore` sont repérés.
+- **`findSuspiciousPhrases`** commence par `removeInvisibleCharacters`, puis retire `\p{M}` et `\p{Cf}` comme avant. Il retire donc les caractères de contrôle **sauf** `\t`, `\n` et `\r`, qui séparent encore les mots : le repérage voit au moins ce que le nettoyage retire. Tests : `ig\u0001nore`, `ig\u3164nore` et `ig\u{E0080}nore` sont repérés.
+- **Limite connue (audit du 2026-12-07)** : les homoglyphes. Une formule écrite avec un « і » cyrillique ou un « ο » grec n'est pas repérée, car NFKD ne ramène pas ces lettres vers le latin. Le repérage reste un signal ; l'encadrement `<document>` et le prompt système restent les vraies défenses. À revoir si un incident le montre.
 - **Unicité** : `@@unique([owner, trainingCode, fingerprint])` remplace `fingerprint @unique`, avec une migration. L'import cherche le document existant par ce triplet :
   - même triplet et document actif → `ALREADY_INDEXED` ;
   - même triplet et document retiré → `REACTIVATED` ;

@@ -33,9 +33,11 @@ export interface DocumentLimits {
   maxHeapMb: number;
   /** Chunks of a document: each one is embedded, so they make the cost of an import. */
   maxChunks: number;
+  /** For the whole indexing: starting its worker, loading the model, cutting, embedding, storing. */
+  indexingTimeoutMs: number;
 }
 
-/** ADR-0005, revisions of 2026-12-06 and of 2026-12-07 (second one, `maxChunks`). */
+/** ADR-0005, revisions of 2026-12-06 and of 2026-12-07 (second one: `maxChunks`, `indexingTimeoutMs`). */
 export const DOCUMENT_LIMITS: DocumentLimits = {
   maxBytes: 20 * 1024 * 1024,
   maxPages: 200,
@@ -44,6 +46,8 @@ export const DOCUMENT_LIMITS: DocumentLimits = {
   maxHeapMb: 64,
   // About 70 s of embeddings on the development machine (measured on 2026-12-07).
   maxChunks: 1_000,
+  // Covers the 1 000 chunks with room for a slower machine (to check on the demonstration one).
+  indexingTimeoutMs: 120_000,
 };
 
 /** `%PDF-`, as bytes: compared one by one, no text decoding. */

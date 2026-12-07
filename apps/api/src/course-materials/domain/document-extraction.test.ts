@@ -19,10 +19,11 @@ const limits: DocumentLimits = {
   timeoutMs: 1000,
   maxHeapMb: 64,
   maxChunks: 2,
+  indexingTimeoutMs: 1000,
 };
 
 describe('DOCUMENT_LIMITS', () => {
-  it('follows ADR-0005: 20 MB, 200 pages, 1 000 000 characters, 10 s, 64 MB, 1 000 chunks', () => {
+  it('follows ADR-0005: 20 MB, 200 pages, 1 000 000 characters, 10 s, 64 MB, 1 000 chunks, 120 s', () => {
     expect(DOCUMENT_LIMITS).toEqual({
       maxBytes: 20 * 1024 * 1024,
       maxPages: 200,
@@ -30,6 +31,7 @@ describe('DOCUMENT_LIMITS', () => {
       timeoutMs: 10_000,
       maxHeapMb: 64,
       maxChunks: 1_000,
+      indexingTimeoutMs: 120_000,
     });
   });
 });

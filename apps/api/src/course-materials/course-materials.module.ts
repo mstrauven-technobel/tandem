@@ -10,11 +10,11 @@ import { DOCUMENT_EXTRACTOR, type DocumentExtractor } from './application/docume
 import { ImportReferenceDocument } from './application/import-reference-document.js';
 import {
   INDEX_REFERENCE_PAGES,
-  indexReferencePages,
   type IndexReferencePages,
 } from './application/index-reference-pages.js';
 import { LOCAL_EMBEDDER, VECTOR_STORE } from './course-materials.tokens.js';
 import { DOCUMENT_LIMITS, type DocumentLimits } from './domain/document-extraction.js';
+import { indexInWorker } from './infrastructure/index-in-worker.js';
 import { UnpdfDocumentExtractor } from './infrastructure/unpdf-document-extractor.js';
 import { TrainersModule } from '../trainers/trainers.module.js';
 import { ImportLock, ImportLockInterceptor } from './presentation/import-lock.interceptor.js';
@@ -45,20 +45,8 @@ const limitsFrom = (config: ConfigService<AppConfig, true>): DocumentLimits => (
         new UnpdfDocumentExtractor(limitsFrom(config)),
       inject: [ConfigService],
     },
-    {
-      // In the thread of the API for now: the worker of ADR-0005 (second revision of 2026-12-07)
-      // replaces this provider, nothing else.
-      provide: INDEX_REFERENCE_PAGES,
-      useFactory:
-        (vectorStore: VectorStore, embedder: LocalEmbedder): IndexReferencePages =>
-        (indexing) =>
-          indexReferencePages(indexing, {
-            vectorStore,
-            countPassageTokens: (text) => embedder.countPassageTokens(text),
-            limits: DOCUMENT_LIMITS,
-          }),
-      inject: [VECTOR_STORE, LOCAL_EMBEDDER],
-    },
+    // In a worker per import (ADR-0005, second revision of 2026-12-07): the API stays free meanwhile.
+    { provide: INDEX_REFERENCE_PAGES, useValue: indexInWorker({ limits: DOCUMENT_LIMITS }) },
     {
       provide: ImportReferenceDocument,
       useFactory: (

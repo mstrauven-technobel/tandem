@@ -101,7 +101,7 @@ export class ImportReferenceDocument {
       text: removeInvisibleCharacters(text),
     }));
     checkHasText(cleaned.map(({ text }) => text));
-    const flaggedPages = pagesWithSuspiciousPhrases(cleaned);
+    const pagesWithPhrases = pagesWithSuspiciousPhrases(cleaned);
 
     // Reimport of a withdrawn document: same id (its chunk ids and the generations that cite it
     // stay valid), its first title and confidentiality are kept. Its training and owner are those
@@ -121,12 +121,19 @@ export class ImportReferenceDocument {
       documentTitle: document.title,
       page: chunk.page,
       index: chunk.index,
-      flagged: flaggedPages.includes(chunk.page),
+      // The chunk is searched too: cutting a "word" longer than the budget can bring a phrase to
+      // light that its page hid (letters glued in front of it).
+      flagged:
+        pagesWithPhrases.includes(chunk.page) || findSuspiciousPhrases(chunk.text).length > 0,
       trainingCode: document.trainingCode,
       owner: document.owner,
       confidentiality: document.confidentiality,
       content: chunk.text,
     }));
+    // The trainer is shown every page with a flagged chunk, in order.
+    const flaggedPages = [
+      ...new Set(chunks.filter(({ flagged }) => flagged).map(({ page }) => page)),
+    ];
 
     // Indexed first, recorded after: a recorded document always has its chunks, so a new attempt
     // never stops at ALREADY_INDEXED on a document that cannot be found. If anything fails, the

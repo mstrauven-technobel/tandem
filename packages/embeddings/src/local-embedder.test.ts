@@ -23,6 +23,8 @@ const whileLoop =
   'La boucle while répète son bloc tant que la condition est vraie. Le bloc doit faire évoluer la condition, sinon la boucle ne s’arrête jamais.';
 const nativeVlan =
   'Le VLAN natif circule sans étiquette sur le trunk 802.1Q : il doit être identique aux deux extrémités du lien.';
+const applePie =
+  'Une tarte aux pommes demande une pâte brisée, des pommes en lamelles et un peu de sucre.';
 
 let embedder: LocalEmbedder;
 
@@ -55,22 +57,30 @@ describe('createLocalEmbedder', () => {
     expect(similarity(question, vlanVector!)).toBeGreaterThan(similarity(question, loopVector!));
   });
 
-  it('keeps the order of the passages across batches, with the vectors of single calls', async () => {
-    // Two batches and a bit: the passages after the first batch must not shift.
+  it('keeps the order of the passages across batches', async () => {
+    // Two batches and a bit. Three unrelated excerpts in turn: the first passage of each batch
+    // (0, 32, 64) is a different one, so a batch read twice or shifted is seen.
+    const excerpts = [whileLoop, nativeVlan, applePie];
     const passages = Array.from(
       { length: EMBEDDING_BATCH_SIZE * 2 + 1 },
-      (_, index) => `${index % 2 === 0 ? whileLoop : nativeVlan} (${index})`,
+      (_, index) => `${excerpts[index % excerpts.length]!} (${index})`,
     );
+    const checked = [0, EMBEDDING_BATCH_SIZE, EMBEDDING_BATCH_SIZE * 2];
 
     const vectors = await embedder.embedPassages(passages);
+    const alone = await Promise.all(
+      checked.map(async (index) => (await embedder.embedPassages([passages[index]!]))[0]!),
+    );
 
     expect(vectors).toHaveLength(passages.length);
-    for (const index of [0, EMBEDDING_BATCH_SIZE, passages.length - 1]) {
-      const [alone] = await embedder.embedPassages([passages[index]!]);
-      // Not exactly 1: in a batch, the shorter texts are padded and the 8-bit model rounds a bit
-      // differently. A neighbour (the other excerpt) would be far lower.
-      expect(similarity(vectors[index]!, alone!)).toBeGreaterThan(0.99);
-    }
+    // Not compared to 1: in a batch, the shorter texts are padded and the 8-bit model rounds a bit
+    // differently. Each vector must only be closer to its own passage than to the others.
+    checked.forEach((index, position) => {
+      const closest = alone
+        .map((vector) => similarity(vectors[index]!, vector))
+        .reduce((best, value, other, all) => (value > all[best]! ? other : best), 0);
+      expect(closest).toBe(position);
+    });
   });
 
   it('returns no vector for no passage', async () => {

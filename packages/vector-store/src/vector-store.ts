@@ -168,6 +168,8 @@ export const referenceChunkId = (chunk: IndexedReferenceChunk): string =>
 /**
  * Text turned into a vector: the title gives the chunk its context, as for a section. The chunk
  * budget is counted on this text (`chunkReferenceDocument`), so it never exceeds what the model reads.
+ * Keep a blank between the title and the chunk: the chunking adds up the tokens of its pieces, which
+ * only holds if the first word of a chunk cannot merge with the end of the title.
  */
 export const referenceChunkText = ({
   documentTitle,

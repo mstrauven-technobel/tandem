@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-04
-- **Révision :** 2026-12-04, retrait logique d'un document, garde-fous appliqués à l'indexation des supports et des fiches, package `packages/untrusted-content`, caractères d'étiquette Unicode ajoutés à la liste fermée (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-06, lecture dans un `worker_thread`, limite de texte, PDF interdits de copie refusés, contrôles purs dans le cas d'usage (voir [Révision du 2026-12-06](#révision-du-2026-12-06))
+- **Révision :** 2026-12-04, retrait logique d'un document, garde-fous appliqués à l'indexation des supports et des fiches, package `packages/untrusted-content`, caractères d'étiquette Unicode ajoutés à la liste fermée (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-06, lecture dans un `worker_thread`, limite de texte, PDF interdits de copie refusés, contrôles purs dans le cas d'usage (voir [Révision du 2026-12-06](#révision-du-2026-12-06)) ; 2026-12-07, liste fermée des caractères invisibles élargie, unicité par propriétaire et par formation, attestation d'absence de données personnelles, recherche limitée aux documents actifs (voir [Révision du 2026-12-07](#révision-du-2026-12-07))
 
 ## Contexte
 
@@ -218,6 +218,88 @@ Le droit « copie pour l'accessibilité » ne suffit pas : Tandem reformule le c
   - un PDF légitime très dense (plus de 1 000 000 de caractères) est refusé : il faut le découper. La limite est à revoir après la mesure du temps des embeddings au n° 9c (3/3) ;
   - des documentations officielles interdisent la copie : elles ne pourront pas servir de source à une capsule ;
   - *limite connue, ajoutée le 2026-12-07 (audit de sécurité du n° 9c, 2b)* : un PDF chiffré **sans** entrée `/P`, ou avec une entrée illisible, est vu par PDF.js comme sans restriction, donc accepté. Retirer `/P` d'un PDF chiffré en AES-256 suffit (la clé n'en dépend pas). Pas de correctif en V1 : le tester demande de fabriquer un chiffrement AES-256, et la règle n'est pas une protection (un outil de déchiffrement donne le même résultat). Correctif prévu si besoin : refuser un PDF chiffré (`getMetadata().info.EncryptFilterName`) dont les droits sont illisibles.
+
+## Révision du 2026-12-07
+
+La décision tient : unpdf derrière `DocumentExtractor`, garde-fous dans `packages/untrusted-content`, retrait logique. Les deux relectures de la route d'import (n° 9c, 3c), celle du code et celle de la sécurité, ont trouvé un contournement du repérage et cinq trous dans les règles de l'import.
+
+Faits vérifiés le 07/12/2026 :
+
+- `findSuspiciousPhrases` retire `\p{M}` et `\p{Cf}` avant de chercher, mais pas `\p{Cc}`. Avec `ig\u0001nore`, la formule n'est pas repérée.
+- Les sélecteurs de variante (U+FE00 à U+FE0F, U+E0100 à U+E01EF) sont des `\p{Mn}` : le repérage les retire déjà, mais pas le nettoyage. Ils peuvent donc cacher des données jusque dans le prompt. U+2061 à U+2064 sont des `\p{Cf}`.
+- Les caractères de remplissage hangul (U+115F, U+1160, U+3164, U+FFA0) ne s'affichent pas, mais sont classés comme des **lettres**. Ni le nettoyage ni le repérage ne les retirent.
+- Les 17 fichiers JSON de `data/` ne contiennent aucun de ces caractères : les empreintes des supports ne changent pas. L'empreinte d'un document importé se calcule sur les octets du fichier, elle ne dépend pas du nettoyage.
+- `reference_documents.fingerprint` est unique pour toute la base. Réimporter un PDF déjà indexé dans une autre formation renvoie `ALREADY_INDEXED` avec un document que le formateur ne peut pas utiliser, et lui apprend que ce fichier existe ailleurs.
+
+| Point | Avant | Après | Pourquoi |
+|---|---|---|---|
+| Caractères invisibles | Liste fermée de la révision du 2026-12-04 ; sélecteurs de variante « à revoir si incident » | Liste élargie : caractères de contrôle, sélecteurs de variante, U+2061 à U+2064, remplissage hangul ; le repérage retire aussi les caractères de contrôle et le remplissage hangul | La relecture a trouvé un contournement réel (`ig\u0001nore`) : c'est l'incident prévu (LLM01) |
+| Réimport sous une autre formation | Empreinte unique dans toute la base : `ALREADY_INDEXED` sur le document d'une autre formation | **Unicité sur `(owner, training_code, fingerprint)`** : le même PDF peut être importé dans chaque formation, comme un document distinct | Plus d'oracle sur les fichiers des autres formations ; un PDF Git sert en DEV comme en NET (A01) |
+| Empreinte partagée entre propriétaires (V3) | Un autre propriétaire pouvait réactiver un document qui n'est pas le sien | Réglé par la même unicité : `REACTIVATED` ne touche que le document du même propriétaire et de la même formation | Le cloisonnement de la V3 ne doit pas commencer par une fuite |
+| Morceaux orphelins | Si la compensation échoue, des morceaux restent dans ChromaDB, avec seulement un journal | La recherche ne garde que les morceaux des documents **actifs dans SQLite** | SQLite est la source de vérité ; ChromaDB n'est qu'un index |
+| Données personnelles dans un PDF | Rien | **Attestation obligatoire** du formateur à l'import (`containsNoPersonalData: true`) | Une documentation officielle n'en contient pas ; si un formateur se trompe de fichier, le retrait purge ses morceaux (RGPD, minimisation) |
+| Volume ChromaDB perdu | `ALREADY_INDEXED` alors qu'il n'y a plus aucun morceau | Inchangé : risque écrit, avec une procédure de reprise | Le volume ne se perd que par `docker compose down -v`, déjà interdit sans l'accord du dev |
+
+**Options pour le réimport sous une autre formation**
+
+| Critère | A. Garder l'empreinte unique | B. 409 sans détail | **C. Unicité par propriétaire et par formation** |
+|---|---|---|---|
+| Le formateur peut utiliser le PDF dans sa formation | Non | Non | Oui |
+| Révèle qu'un fichier existe ailleurs | Oui (`documentId`) | Oui (le code 409) | Non |
+| Prêt pour la V3 (plusieurs propriétaires) | Non | Non | Oui |
+| Coût | Aucun | Un code d'erreur | Une migration ; les morceaux d'un PDF importé dans deux formations sont indexés deux fois |
+
+Les identifiants des morceaux contiennent déjà le `documentId` : deux imports du même fichier ne se marchent pas dessus dans ChromaDB.
+
+**Options pour les données personnelles**
+
+| Critère | **A. Attestation obligatoire** | B. Détection (e-mails, téléphones) | C. Risque écrit seulement |
+|---|---|---|---|
+| Protection | Déclarative | Automatique, avec des faux positifs | Aucune |
+| Nouvelle donnée personnelle | Non (un booléen, non stocké) | Risque de la recopier dans les journaux ou les pages signalées | Non |
+| Coût | Un champ Zod et une case à cocher | Un nouveau repérage et ses tests | Aucun |
+| Explication au jury | « Le formateur s'engage, et le retrait purge » | « Un filtre, qui laisse passer des cas » | Faible devant une question RGPD |
+
+**Options pour le volume ChromaDB perdu**
+
+| Critère | A. Compter les morceaux à chaque `ALREADY_INDEXED`, réindexer s'il n'y en a aucun | **B. Risque écrit, avec une procédure de reprise** |
+|---|---|---|
+| Réparation | Automatique | Manuelle (retrait puis réimport) |
+| Coût | Une méthode de plus dans le port `VectorStore`, son faux et son contrat | Aucun |
+| Cause couverte | `down -v`, déjà interdit | Idem |
+
+**Règles d'implémentation ajoutées**
+
+- **`removeInvisibleCharacters`** retire aussi :
+  - les caractères de contrôle `\p{Cc}`, **sauf** `\t`, `\n` et `\r` ;
+  - les sélecteurs de variante U+FE00 à U+FE0F et U+E0100 à U+E01EF. Un emoji qui suivait U+FE0F s'affiche encore, parfois en noir et blanc : c'est accepté ;
+  - U+2061 à U+2064 ;
+  - le remplissage hangul : U+115F, U+1160, U+3164 et U+FFA0.
+  
+  La liste reste **fermée** et écrite caractère par caractère, sans classe Unicode entière en dehors de `\p{Cc}`.
+- **`findSuspiciousPhrases`** retire en plus `\p{Cc}` et le remplissage hangul avant de chercher. Test : `ig\u0001nore` et `igㅤnore` sont repérés.
+- **Unicité** : `@@unique([owner, trainingCode, fingerprint])` remplace `fingerprint @unique`, avec une migration. L'import cherche le document existant par ce triplet :
+  - même triplet et document actif → `ALREADY_INDEXED` ;
+  - même triplet et document retiré → `REACTIVATED` ;
+  - sinon → `IMPORTED`, même si le fichier existe dans une autre formation.
+- **Attestation** : le corps de `POST /reference-documents` exige `containsNoPersonalData: z.literal(true)` ; sinon 400. Elle n'est pas stockée : la route n'accepte pas un import sans elle. Le front affiche une case à cocher, décochée par défaut.
+- **Recherche** (`search_reference_documents`, incrément à venir) : les résultats de ChromaDB sont filtrés par les `documentId` **actifs** dans SQLite (`deleted_at` nul). Un morceau orphelin ne sort jamais.
+- **Réponse `ALREADY_INDEXED`** : sans nombre de morceaux. La règle « réponse avec le nombre de morceaux » de la route d'import ne vaut que pour `IMPORTED` et `REACTIVATED`.
+- **Procédure de reprise après la perte du volume ChromaDB** : retirer chaque document, puis le réimporter. À écrire dans le README de l'API.
+
+**Conséquences**
+
+- Positives :
+  - le contournement trouvé est fermé, et les cousins connus avec lui ;
+  - un formateur n'apprend rien sur les fichiers des formations qu'il n'enseigne pas ;
+  - le cloisonnement de la V3 part d'une unicité déjà correcte ;
+  - un orphelin dans ChromaDB n'a plus d'effet sur les générations.
+- Négatives et risques :
+  - les morceaux d'un PDF importé dans deux formations sont indexés deux fois ;
+  - l'attestation est déclarative : un formateur peut cocher sans vérifier ;
+  - la recherche fait une requête SQLite en plus ;
+  - après la perte du volume ChromaDB, les documents restent affichés comme indexés tant que le dev n'a pas appliqué la procédure ;
+  - **risque résiduel** : le texte qu'un PDF rend invisible (mode de rendu 3, texte blanc sur fond blanc) est extrait comme le reste. Le repérage des formules suspectes le couvre en partie ; l'encadrement `<document>` et le prompt système restent les vraies défenses (LLM01).
 
 ## Liens
 

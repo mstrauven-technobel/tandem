@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GroupPersonaSchema,
   GroupProfileSchema,
+  NewLearnerGroupSchema,
   toGroupPromptContext,
   type GroupPersona,
   type GroupProfile,
@@ -52,6 +53,21 @@ describe('GroupProfileSchema', () => {
       };
 
       expect(issuesOf(profile)).toEqual([]);
+    });
+
+    it('rejects a group of more than 50 learners, a typing error', () => {
+      const profile: GroupProfile = {
+        ...validProfile(),
+        size: 51,
+        backgrounds: [{ sector: 'IT', count: 51 }],
+        experience: [{ range: '0-2', count: 51 }],
+        competencies: [
+          { code: 'DEV-LOOPS', levels: { '0': 51, '1': 0, '2': 0, '3': 0, unknown: 0 } },
+        ],
+        softSkills: [],
+      };
+
+      expect(issuesOf(profile)).toEqual(['size']);
     });
 
     it('rejects a group of 4 learners, whose profile would describe individuals', () => {
@@ -279,5 +295,37 @@ describe('GroupPersonaSchema', () => {
     expect(issues.map((issue) => [issue.code, issue.path.join('.')])).toEqual([
       ['unrecognized_keys', 'profile'],
     ]);
+  });
+});
+
+describe('NewLearnerGroupSchema', () => {
+  const validNewGroup = () => ({
+    description: toGroupPromptContext(validProfile()),
+    endDate: '2027-03-31',
+  });
+
+  it('accepts a description and an end date', () => {
+    expect(NewLearnerGroupSchema.safeParse(validNewGroup()).success).toBe(true);
+  });
+
+  it('rejects an end date with a time or an impossible day', () => {
+    for (const endDate of ['2027-03-31T00:00:00Z', '2027-02-30', '31/03/2027']) {
+      expect(NewLearnerGroupSchema.safeParse({ ...validNewGroup(), endDate }).success).toBe(false);
+    }
+  });
+
+  it('rejects a persona id, which could carry free text until it is checked against the personas', () => {
+    expect(
+      NewLearnerGroupSchema.safeParse({ ...validNewGroup(), presetId: 'julie-dupont' }).success,
+    ).toBe(false);
+  });
+
+  it('rejects what the server sets: id, version and sources', () => {
+    const { groupId, version, sources } = validProfile();
+    const description = { ...validNewGroup().description, groupId, version, sources };
+
+    expect(NewLearnerGroupSchema.safeParse({ ...validNewGroup(), description }).success).toBe(
+      false,
+    );
   });
 });

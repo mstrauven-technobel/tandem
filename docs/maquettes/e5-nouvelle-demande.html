@@ -33,6 +33,8 @@
   .origin.request { background: var(--tertiary-container); color: var(--on-tertiary-container); }
   .alert ul { margin: 6px 0 0; padding-left: 20px; }
   .alert li { margin: 2px 0; }
+  .params { display: grid; grid-template-columns: 380px 1fr; gap: 40px; align-items: start; }
+  .param-head { height: 40px; display: flex; align-items: center; gap: 4px; }
 </style>
 </head>
 <body>
@@ -90,16 +92,14 @@
               </div>
             </div>
           </div>
-          <p class="muted small">Pour une question sur votre situation (« mon groupe a décroché hier… »), utilisez plutôt <strong>Demander à Tandem</strong> (bouton en bas à droite).</p>
           <div class="actions end">
-            <button class="btn btn-text" data-mat="mat-button (Annuler, retour à l'accueil)">Annuler</button>
             <button class="btn btn-flat" data-mat="mat-flat-button matStepperNext">Suivant<span class="mi s20">arrow_forward</span></button>
           </div>
         </div>
       </div>
     </div>
   </div>
-  <p class="frame-note">Quatre types, donc des bascules (6 options au plus). Le type est présélectionné si le formateur vient d'une carte de l'accueil (paramètre de route). Seul le plan de cours a une étape Paramètres (4 étapes) ; les trois autres types ont 3 étapes. Le stepper est linéaire : on ne saute pas une étape non valide. Chaque résultat s'ouvre en aperçu et doit être validé par le formateur avant l'export PDF.</p>
+  <p class="frame-note">Quatre types, donc des bascules (6 options au plus). Depuis une carte de l'accueil, E5 s'ouvre directement à l'étape 2 : le type est déjà choisi (paramètre de route) et l'étape 1 est cochée. Depuis le menu, E5 s'ouvre à l'étape 1. « Nouvelle demande » est dans le menu : pas de flèche retour ni de bouton Annuler, on quitte par le menu (avec confirmation si des valeurs ont été saisies). Seul le plan de cours a une étape Paramètres (4 étapes) ; les trois autres types ont 3 étapes. Le stepper est linéaire : on ne saute pas une étape non valide. Chaque résultat s'ouvre en aperçu et doit être validé par le formateur avant l'export PDF.</p>
 </section>
 
 <!-- ============ Étape 2 : Contexte ============ -->
@@ -120,12 +120,12 @@
           </div>
           <div class="row" style="align-items:flex-start;gap:32px">
             <div class="form-col grow">
-              <div class="choice"><span class="choice-label">Formation *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV — Développeur d'applications</span></div><span class="hint" style="padding:0" data-mat="mat-hint">Vos formations uniquement</span></div>
+              <div class="choice"><span class="choice-label">Formation *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV — Développeur d'applications</span></div></div>
               <div class="field" data-mat="mat-form-field appearance=outline + mat-select">
                 <div class="field-box"><label>Notion à enseigner *</label><span class="value">Répéter des instructions avec des boucles</span><span class="mi caret">arrow_drop_down</span></div>
-                <span class="hint" data-mat="mat-hint">Compétence DEV-LOOPS du référentiel · prérequis : variables, conditions</span>
+                <span class="hint" data-mat="mat-hint">Prérequis : variables, conditions</span>
               </div>
-              <div class="choice"><span class="choice-label">Groupe *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV · 09/2026 → 03/2027 <span class="badge-version">profil v3</span></span><span class="chip" data-mat="mat-chip-option">DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="hint" style="padding:0" data-mat="mat-hint">12 apprenants · participation faible · profil modifié le 01/12/2026</span></div>
+              <div class="choice"><span class="choice-label">Groupe *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV · 09/2026 → 03/2027</span><span class="chip" data-mat="mat-chip-option">DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div></div>
             </div>
             <div class="alert warn" style="width:380px;flex:none" data-mat="bandeau d'information (local), role=status">
               <span class="mi">rule</span>
@@ -134,7 +134,7 @@
                 <span>Une partie du groupe n'a pas encore le niveau 2 requis :</span>
                 <ul>
                   <li>Déclarer et utiliser des variables : 7 apprenants sur 12</li>
-                  <li>Écrire des conditions : 9 sur 12, et 1 niveau inconnu</li>
+                  <li>Écrire des conditions : 9 à 10 sur 12</li>
                 </ul>
                 <p style="margin-top:6px">Tandem en tiendra compte dans sa proposition.</p>
               </div>
@@ -148,7 +148,7 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">Les choix sont fermés (RGPD : aucune saisie libre). Formation et groupe ont peu d'options : chips, avec un raccourci « Nouveau groupe » vers E4. La notion (compétences du référentiel, plus de 6) reste une liste déroulante, filtrée par la formation ; le groupe aussi. Les écarts sont calculés par le code dès que notion et groupe sont choisis (règle : signalé dès qu'au moins un apprenant n'a pas le niveau requis ; niveau requis supposé = 2 dans cette maquette). Seuls des effectifs sont affichés, jamais de nom.</p>
+  <p class="frame-note">Les choix sont fermés (RGPD : aucune saisie libre). Formation et groupe ont peu d'options : chips, avec un raccourci « Nouveau groupe » vers E4. Le dernier groupe utilisé est présélectionné. La notion (compétences du référentiel, plus de 6) reste une liste déroulante, filtrée par la formation ; le groupe aussi. Les écarts sont calculés par le code dès que notion et groupe sont choisis (règle : signalé dès qu'au moins un apprenant n'a pas le niveau requis ; niveau requis supposé = 2 dans cette maquette). Seuls des effectifs sont affichés, jamais de nom. Un effectif sous 2 n'est jamais affiché seul : il est fondu dans une fourchette (« 9 à 10 sur 12 »).</p>
 </section>
 
 <!-- ============ Étape 2 : erreur ============ -->
@@ -168,10 +168,10 @@
             <h2 class="h-title">Pour quelle notion et quel groupe ?</h2>
           </div>
           <div class="form-col">
-            <div class="choice"><span class="choice-label">Formation *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV — Développeur d'applications</span></div><span class="hint" style="padding:0" data-mat="mat-hint">Vos formations uniquement</span></div>
+            <div class="choice"><span class="choice-label">Formation *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV — Développeur d'applications</span></div></div>
             <div class="field" data-mat="mat-form-field appearance=outline + mat-select">
               <div class="field-box"><label>Notion à enseigner *</label><span class="value">Répéter des instructions avec des boucles</span><span class="mi caret">arrow_drop_down</span></div>
-              <span class="hint">Compétence DEV-LOOPS du référentiel · prérequis : variables, conditions</span>
+              <span class="hint">Prérequis : variables, conditions</span>
             </div>
             <div class="choice"><span class="choice-label invalid">Groupe *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip" data-mat="mat-chip-option">DEV · 09/2026 → 03/2027</span><span class="chip" data-mat="mat-chip-option">DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="error-text" style="padding:0" data-mat="mat-error">Choisissez le groupe pour lequel vous préparez la séance.</span></div>
           </div>
@@ -199,46 +199,20 @@
           <div class="step"><span class="num">4</span>Récapitulatif</div>
         </div>
         <div class="step-body" data-mat="mat-step [stepControl]=settingsForm">
-          <div class="row" style="gap:32px;align-items:flex-start">
-            <div class="col grow" style="gap:16px;max-width:460px">
-              <h2 class="h-section">Volume à couvrir</h2>
-              <div class="grid c2" style="gap:16px">
-                <div class="field" data-mat="mat-form-field + input matInput type=number">
-                  <div class="field-box"><label>Théorie totale *</label><span class="value">180</span><span class="suffix" data-mat="matTextSuffix">min</span></div>
-                  <span class="hint" data-mat="mat-hint">Pratique et pauses en plus</span>
-                </div>
-                <div class="field" data-mat="mat-form-field + input matInput type=number">
-                  <div class="field-box"><label>Nombre de jours *</label><span class="value">1</span></div>
-                </div>
-              </div>
+          <div class="params">
+            <div class="col" style="gap:14px">
+              <div class="param-head"><h2 class="h-section">Volume</h2></div>
+              <div class="row" style="gap:16px"><div class="field" style="width:170px" data-mat="mat-form-field + input matInput"><div class="field-box"><label>Théorie totale *</label><span class="value">180</span><span class="suffix" data-mat="matTextSuffix">min</span></div></div><div class="field" style="width:170px" data-mat="mat-form-field + input matInput"><div class="field-box"><label>Nombre de jours *</label><span class="value">1</span></div></div></div>
             </div>
-            <div class="col grow" style="gap:16px">
-              <div class="row" style="justify-content:space-between">
-                <h2 class="h-section">Contraintes de la journée</h2>
-                <button class="btn btn-text" data-mat="mat-button"><span class="mi s20">restart_alt</span>Rétablir mes préférences</button>
-              </div>
-              <div class="grid c3" style="gap:16px">
-                <div class="field" data-mat="mat-form-field + input matInput type=number">
-                  <div class="field-box"><label>Durée de journée</label><span class="value">420</span><span class="suffix">min</span></div>
-                  <span class="hint" data-mat="mat-hint">Prérempli depuis vos préférences</span>
-                </div>
-                <div class="field" data-mat="mat-form-field + input matInput type=number">
-                  <div class="field-box"><label>Bloc de théorie max.</label><span class="value">45</span><span class="suffix">min</span></div>
-                  <span class="hint" data-mat="mat-hint">Prérempli depuis vos préférences</span>
-                </div>
-                <div class="field" data-mat="mat-form-field + input matInput type=number">
-                  <div class="field-box"><label>Pause toutes les</label><span class="value">90</span><span class="suffix">min</span></div>
-                  <span class="hint" data-mat="mat-hint">Prérempli depuis vos préférences</span>
-                </div>
-              </div>
+            <div class="col" style="gap:14px">
+              <div class="param-head"><h2 class="h-section">Contraintes</h2></div>
+              <p style="margin:0" data-mat="texte simple (résumé des préférences)">09:00 – 16:00 · théorie ≤ 45 min<br>Pauses : 1 × 15 min le matin · midi à 12:00 (1 h) · 1 × 15 min l'après-midi</p>
+              <div><button class="btn btn-text" style="padding-left:0" data-mat="mat-button (déplie les bascules de E2 pour cette demande)"><span class="mi s20">tune</span>Modifier pour cette demande</button></div>
             </div>
           </div>
           <div class="divider"></div>
           <div class="col" style="gap:12px;max-width:720px">
-            <div>
-              <h2 class="h-section">Activités imposées <span class="muted small" style="font-weight:400">(facultatif)</span></h2>
-              <p class="muted small" style="margin-top:2px">Le plan devra toutes les contenir.</p>
-            </div>
+            <h2 class="h-section">Activités imposées <span class="muted small" style="font-weight:400">(facultatif)</span></h2>
             <div class="field" style="position:relative" data-mat="mat-form-field appearance=outline + mat-select multiple">
               <div class="field-box focused"><label>Fiches méthode</label><span class="value">Programmation en binôme, Quiz de rappel</span><span class="mi caret">arrow_drop_up</span></div>
               <div class="select-panel" data-mat="mat-select panel (mat-option avec case à cocher)">
@@ -248,7 +222,7 @@
                 <div class="option" data-mat="mat-option"><span class="checkbox"><i></i></span>Réfléchir, partager à deux, mettre en commun</div>
               </div>
             </div>
-            <span class="hint" style="margin-top:188px" data-mat="mat-hint"><span class="mi s18" style="font-size:16px">visibility_off</span> 1 méthode que vous avez exclue n'est pas proposée.</span>
+            <div style="height:188px"></div>
           </div>
           <div class="actions end">
             <button class="btn btn-text" data-mat="mat-button matStepperPrevious"><span class="mi s20">arrow_back</span>Retour</button>
@@ -258,7 +232,7 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">Hiérarchie des paramètres : défauts Technobel &lt; préférences du formateur &lt; demande. Les trois contraintes sont préremplies depuis le profil (420 / 45 / 90 min) et modifiables pour cette demande seulement. Le catalogue des fiches méthode dépasse 6 entrées (10 à 15 prévues) : liste déroulante à cases à cocher. Elle ne propose jamais une méthode exclue (Escape game) ; une méthode « à découvrir » (Quiz de rappel) est annoncée en version guidée. Point ouvert : « Nombre de jours » n'existe pas dans <code>LessonPlanSettings</code> (théorie, journée, bloc max., pause, activités) — à trancher (champ à ajouter ou valeur déduite).</p>
+  <p class="frame-note">Hiérarchie des paramètres : défauts Technobel &lt; préférences du formateur &lt; demande. Les contraintes viennent des préférences : elles s'affichent en résumé, sans champ. « Modifier pour cette demande » déplie les mêmes bascules qu'en E2 (heures, bloc de théorie, pauses), valables pour cette demande seulement ; une fois modifiées, un lien « Rétablir mes préférences » apparaît. Le cas courant (garder ses préférences) ne demande donc aucune saisie. Le catalogue des fiches méthode dépasse 6 entrées (10 à 15 prévues) : liste déroulante à cases à cocher. Elle ne propose jamais une méthode exclue (Escape game) ; une méthode « à découvrir » (Quiz de rappel) est annoncée en version guidée. Point ouvert : « Nombre de jours » n'existe pas dans <code>LessonPlanSettings</code> (théorie, journée, bloc max., pause, activités) — à trancher (champ à ajouter ou valeur déduite).</p>
 </section>
 
 <!-- ============ Étape 4 : Récapitulatif ============ -->
@@ -276,17 +250,13 @@
         <div class="step-body" data-mat="mat-step">
           <h2 class="h-title">Vérifiez votre demande</h2>
           <div class="list" style="max-width:960px" data-mat="mat-list">
-            <div class="summary-row" data-mat="mat-list-item"><span class="label">Type</span><span>Plan de cours</span><button class="icon-btn" data-mat="mat-icon-button (aller à l'étape 1)"><span class="mi s20">edit</span></button></div>
-            <div class="summary-row" data-mat="mat-list-item"><span class="label">Notion</span><span>Répéter des instructions avec des boucles <span class="muted small">· DEV</span></span><button class="icon-btn"><span class="mi s20">edit</span></button></div>
-            <div class="summary-row" data-mat="mat-list-item"><span class="label">Groupe</span><span>DEV · 09/2026 → 03/2027 <span class="badge-version">profil v3</span> <span class="chip warn" style="height:26px;margin-left:8px" data-mat="mat-chip (statique)"><span class="mi">rule</span>2 écarts de prérequis</span></span><button class="icon-btn"><span class="mi s20">edit</span></button></div>
-            <div class="summary-row" data-mat="mat-list-item"><span class="label">Volume</span><span>180 min de théorie sur 1 jour <span class="origin request">demande</span></span><button class="icon-btn"><span class="mi s20">edit</span></button></div>
-            <div class="summary-row" data-mat="mat-list-item"><span class="label">Contraintes</span><span>Journée de 420 min · blocs de théorie ≤ 45 min · pause toutes les 90 min <span class="origin">vos préférences</span></span><button class="icon-btn"><span class="mi s20">edit</span></button></div>
-            <div class="summary-row" data-mat="mat-list-item"><span class="label">Activités imposées</span><span class="chips"><span class="chip selected" data-mat="mat-chip">Programmation en binôme</span><span class="chip selected" data-mat="mat-chip">Quiz de rappel · version guidée</span></span><button class="icon-btn"><span class="mi s20">edit</span></button></div>
-          </div>
-          <div class="alert" style="max-width:960px" data-mat="bandeau d'information (local)">
-            <span class="mi">info</span>
-            <div>Tandem cherche les passages des supports et les fiches méthode adaptées, génère le plan puis le vérifie avec les règles métier (jusqu'à 3 corrections). Comptez en général moins d'une minute.</div>
-          </div>
+            <div class="summary-row" data-mat="mat-list-item"><span class="label">Type</span><span>Plan de cours</span><button class="icon-btn" data-mat="mat-icon-button (aller à l'étape 1)" aria-label="Modifier : Type"><span class="mi s20">edit</span></button></div>
+            <div class="summary-row" data-mat="mat-list-item"><span class="label">Notion</span><span>Répéter des instructions avec des boucles <span class="muted small">· DEV</span></span><button class="icon-btn" aria-label="Modifier : Notion"><span class="mi s20">edit</span></button></div>
+            <div class="summary-row" data-mat="mat-list-item"><span class="label">Groupe</span><span>DEV · 09/2026 → 03/2027 <span class="chip warn" style="height:26px;margin-left:8px" data-mat="mat-chip (statique)"><span class="mi">rule</span>2 écarts de prérequis</span></span><button class="icon-btn" aria-label="Modifier : Groupe"><span class="mi s20">edit</span></button></div>
+            <div class="summary-row" data-mat="mat-list-item"><span class="label">Volume</span><span>180 min de théorie sur 1 jour</span><button class="icon-btn" aria-label="Modifier : Volume"><span class="mi s20">edit</span></button></div>
+            <div class="summary-row" data-mat="mat-list-item"><span class="label">Contraintes</span><span>09:00 – 16:00 · blocs de théorie ≤ 45 min · pauses : 1 × 15 min le matin, midi à 12:00 (1 h), 1 × 15 min l'après-midi</span><button class="icon-btn" aria-label="Modifier : Contraintes"><span class="mi s20">edit</span></button></div>
+            <div class="summary-row" data-mat="mat-list-item"><span class="label">Activités imposées</span><span class="chips"><span class="chip selected" data-mat="mat-chip">Programmation en binôme</span><span class="chip selected" data-mat="mat-chip">Quiz de rappel · version guidée</span></span><button class="icon-btn" aria-label="Modifier : Activités imposées"><span class="mi s20">edit</span></button></div>
+          </div>
           <div class="actions end">
             <button class="btn btn-text" data-mat="mat-button matStepperPrevious"><span class="mi s20">arrow_back</span>Retour</button>
             <button class="btn btn-flat" data-mat="mat-flat-button (Générer)"><span class="mi s20">auto_awesome</span>Générer</button>
@@ -295,7 +265,7 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">L'étiquette d'origine (vos préférences / demande) rend visible la hiérarchie des paramètres. Chaque crayon ramène à l'étape concernée (stepper linéaire, étapes déjà validées éditables). « Générer » envoie <code>POST /lesson-plans</code> puis ouvre E6.</p>
+  <p class="frame-note">Pas d'étiquette d'origine sur chaque ligne : seule une valeur qui s'écarte des préférences porterait « modifié pour cette demande ». Pas de bandeau sur le déroulé de la génération : E6 le montre. Chaque crayon ramène à l'étape concernée (stepper linéaire, étapes déjà validées éditables). « Générer » envoie <code>POST /lesson-plans</code> puis ouvre E6.</p>
 </section>
 
 <!-- ============ Variante Fiche méthode ============ -->
@@ -316,20 +286,12 @@
           </div>
           <div class="row" style="align-items:flex-start;gap:32px">
             <div class="form-col grow">
-              <div class="choice"><span class="choice-label">Formation *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV — Développeur d'applications</span></div><span class="hint" style="padding:0" data-mat="mat-hint">Vos formations uniquement</span></div>
+              <div class="choice"><span class="choice-label">Formation *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV — Développeur d'applications</span></div></div>
               <div class="field" data-mat="mat-form-field appearance=outline + mat-select">
                 <div class="field-box"><label>Notion à enseigner *</label><span class="value">Déclarer et utiliser des variables</span><span class="mi caret">arrow_drop_down</span></div>
-                <span class="hint">Compétence DEV-VARIABLES du référentiel · aucun prérequis</span>
               </div>
-              <div class="choice"><span class="choice-label">Groupe *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip" data-mat="mat-chip-option">DEV · 09/2026 → 03/2027</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV · promo du soir <span class="badge-version">profil v3</span></span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="hint" style="padding:0" data-mat="mat-hint">10 apprenants · participation forte</span></div>
-            </div>
-            <div class="alert ok" style="width:380px;flex:none" data-mat="bandeau d'information (local), role=status">
-              <span class="mi">check_circle</span>
-              <div>
-                <strong>Aucun écart de prérequis</strong>
-                Cette notion n'a pas de prérequis dans le référentiel.
-              </div>
-            </div>
+              <div class="choice"><span class="choice-label">Groupe *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip" data-mat="mat-chip-option">DEV · 09/2026 → 03/2027</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div></div>
+            </div>
           </div>
           <div class="actions end">
             <button class="btn btn-text" data-mat="mat-button matStepperPrevious"><span class="mi s20">arrow_back</span>Retour</button>
@@ -339,7 +301,7 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">Changer le type à l'étape 1 reconstruit le stepper : 3 étapes pour une fiche méthode (aucune durée à fournir), 4 pour un plan de cours. Le contexte saisi est conservé si le formateur revient changer le type.</p>
+  <p class="frame-note">Changer le type à l'étape 1 reconstruit le stepper : 3 étapes pour une fiche méthode (aucune durée à fournir), 4 pour un plan de cours. Le contexte saisi est conservé si le formateur revient changer le type. Pas de carte « Aucun écart » : sans problème, rien ne s'affiche.</p>
 </section>
 
 <!-- ============ Variante Capsule de cours ============ -->
@@ -367,20 +329,12 @@
                 </div>
                 <label class="btn btn-stroked" style="height:56px" data-mat="mat-stroked-button + input type=file natif (local)"><span class="mi s20">upload_file</span>Importer un PDF</label>
               </div>
-              <div class="choice"><span class="choice-label">Formation *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV — Développeur d'applications</span></div><span class="hint" style="padding:0" data-mat="mat-hint">Vos formations uniquement</span></div>
+              <div class="choice"><span class="choice-label">Formation *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV — Développeur d'applications</span></div></div>
               <div class="field" data-mat="mat-form-field appearance=outline + mat-select">
                 <div class="field-box"><label>Notion à enseigner *</label><span class="value">Gérer un état réactif avec les signaux</span><span class="mi caret">arrow_drop_down</span></div>
-                <span class="hint" data-mat="mat-hint">Compétence DEV-ANGULAR-SIGNALS du référentiel</span>
               </div>
-              <div class="choice"><span class="choice-label">Groupe (facultatif)</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Aucun · contenu standard</span><span class="chip" data-mat="mat-chip-option">DEV · 09/2026 → 03/2027</span><span class="chip" data-mat="mat-chip-option">DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="hint" style="padding:0" data-mat="mat-hint">Sans groupe, la capsule reste standard.</span></div>
-            </div>
-            <div class="alert" style="width:380px;flex:none" data-mat="bandeau d'information (local), role=status">
-              <span class="mi">tune</span>
-              <div>
-                <strong>Contenu standard</strong>
-                Choisissez un groupe pour que Tandem reformule la capsule selon son bagage (exemples tirés de ses secteurs, rythme adapté à son niveau).
-              </div>
-            </div>
+              <div class="choice"><span class="choice-label">Groupe (facultatif)</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Aucun · contenu standard</span><span class="chip" data-mat="mat-chip-option">DEV · 09/2026 → 03/2027</span><span class="chip" data-mat="mat-chip-option">DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div></div>
+            </div>
           </div>
           <div class="actions end">
             <button class="btn btn-text" data-mat="mat-button matStepperPrevious"><span class="mi s20">arrow_back</span>Retour</button>
@@ -390,7 +344,7 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">Le document de référence est un PDF indexé de façon durable dans sa propre collection ChromaDB (le canevas des supports ne s'y applique pas) : la liste déroulante se justifie car le nombre de documents grandit. Un PDF importé ici est validé (vrai PDF, taille et pages limitées, texte seul) puis indexé avant la génération. Le groupe est facultatif : « Aucun » donne une capsule standard. Les URL arrivent en V2.</p>
+  <p class="frame-note">Le document de référence est un PDF indexé de façon durable dans sa propre collection ChromaDB (le canevas des supports ne s'y applique pas) : la liste déroulante se justifie car le nombre de documents grandit. Un PDF importé ici est validé (vrai PDF, taille et pages limitées, texte seul) puis indexé avant la génération. Le groupe est facultatif : « Aucun » donne une capsule standard. La chip « Aucun · contenu standard » le dit : pas de carte d'explication en plus. Les URL arrivent en V2.</p>
 </section>
 
 <!-- ============ Variante Exercices ============ -->
@@ -411,21 +365,14 @@
           </div>
           <div class="row" style="align-items:flex-start;gap:32px">
             <div class="form-col grow">
-              <div class="choice"><span class="choice-label">Formation *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV — Développeur d'applications</span></div><span class="hint" style="padding:0" data-mat="mat-hint">Vos formations uniquement</span></div>
+              <div class="choice"><span class="choice-label">Formation *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV — Développeur d'applications</span></div></div>
               <div class="field" data-mat="mat-form-field appearance=outline + mat-select">
                 <div class="field-box"><label>Notion à enseigner *</label><span class="value">Répéter des instructions avec des boucles</span><span class="mi caret">arrow_drop_down</span></div>
-                <span class="hint" data-mat="mat-hint">Compétence DEV-LOOPS du référentiel · prérequis : variables, conditions</span>
+                <span class="hint" data-mat="mat-hint">Prérequis : variables, conditions</span>
               </div>
-              <div class="choice"><span class="choice-label">Groupe (facultatif)</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip" data-mat="mat-chip-option">Aucun · contenu standard</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV · 09/2026 → 03/2027 <span class="badge-version">profil v3</span></span><span class="chip" data-mat="mat-chip-option">DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div><span class="hint" style="padding:0" data-mat="mat-hint">12 apprenants · niveaux 0 à 3 sur les boucles</span></div>
+              <div class="choice"><span class="choice-label">Groupe (facultatif)</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip" data-mat="mat-chip-option">Aucun · contenu standard</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV · 09/2026 → 03/2027</span><span class="chip" data-mat="mat-chip-option">DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div></div>
               <div class="choice"><span class="choice-label">Niveaux *</span><div class="chips" data-mat="mat-chip-listbox multiple (required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Découverte</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Consolidation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Approfondissement</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Bonus</span></div><span class="hint" style="padding:0" data-mat="mat-hint">Le bonus s'adresse aux plus avancés.</span></div>
-            </div>
-            <div class="alert warn" style="width:380px;flex:none" data-mat="bandeau d'information (local), role=status">
-              <span class="mi">fact_check</span>
-              <div>
-                <strong>Corrigés à vérifier</strong>
-                Chaque corrigé sera marqué « à vérifier » : l'export PDF n'est possible qu'une fois tous les corrigés vérifiés et les exercices validés.
-              </div>
-            </div>
+            </div>
           </div>
           <div class="actions end">
             <button class="btn btn-text" data-mat="mat-button matStepperPrevious"><span class="mi s20">arrow_back</span>Retour</button>

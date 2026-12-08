@@ -4,10 +4,10 @@
 // (mat-sidenav position="end"); without it, the shell shows the mat-fab that opens it.
 (function () {
   const NAV = [
-    ['accueil', 'home', 'Accueil'],
-    ['demande', 'add_circle', 'Nouvelle demande'],
-    ['groupes', 'groups', 'Groupes'],
-    ['supports', 'library_books', 'Supports de cours'],
+    ['accueil', 'Accueil'],
+    ['demande', 'Nouvelle demande'],
+    ['groupes', 'Groupes'],
+    ['supports', 'Supports de cours'],
   ];
 
   function buildShell(shell) {
@@ -20,22 +20,33 @@
     content.setAttribute('data-mat', 'router-outlet');
     while (shell.firstChild) content.appendChild(shell.firstChild);
 
-    const nav = NAV.map(([key, icon, label]) =>
-      `<a class="nav-item${key === active ? ' active' : ''}" data-mat="a[mat-list-item]">` +
-      `<span class="mi">${icon}</span>${label}</a>`).join('');
+    const nav = NAV.map(([key, label]) =>
+      `<a class="nav-item${key === active ? ' active' : ''}" data-mat="a[mat-list-item]">${label}</a>`).join('');
+    // data-back: child page (not in the nav) -> back arrow before the title.
+    const back = shell.dataset.back
+      ? `<button class="icon-btn" data-mat="mat-icon-button (retour : ${shell.dataset.back})" aria-label="Retour"><span class="mi">arrow_back</span></button>`
+      : '';
+    // data-menu="open": shows the account mat-menu.
+    const menu = shell.dataset.menu === 'open'
+      ? `<div class="account-menu" data-mat="mat-menu">` +
+        `<div class="menu-header" data-mat="texte en tête du mat-menu">Camille Lambert</div>` +
+        `<div class="option" data-mat="button mat-menu-item"><span class="mi">tune</span>Mes préférences</div>` +
+        `<div class="option" data-mat="button mat-menu-item"><span class="mi">logout</span>Se déconnecter</div>` +
+        `<div class="divider" data-mat="mat-divider"></div>` +
+        `<div class="option danger" data-mat="button mat-menu-item"><span class="mi">person_remove</span>Supprimer mon profil</div></div>`
+      : '';
 
     shell.innerHTML =
       `<nav class="sidenav" data-mat="mat-sidenav">` +
       `<div class="brand"><div class="brand-name">Tandem<span class="dot">.</span></div>` +
-      `<div class="brand-sub">Copilote pédagogique</div></div>` +
+      `</div>` +
       `<div class="list" data-mat="mat-nav-list">${nav}</div>` +
-      `<div class="grow"></div><div class="sidenav-footer">V1 · données fictives</div></nav>` +
+      `<div class="grow"></div></nav>` +
       `<div class="main" data-mat="mat-sidenav-content">` +
       `<header class="toolbar" data-mat="mat-toolbar">` +
-      `<span class="title">${shell.dataset.title || ''}</span><span class="spacer"></span>` +
-      `<span class="who">Camille Lambert</span><span class="chip status-chip" data-mat="mat-chip">démo</span>` +
-      `<button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]"><span class="mi">account_circle</span></button>` +
-      `</header></div>`;
+      back + `<span class="title">${shell.dataset.title || ''}</span><span class="spacer"></span>` +
+      `<button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor] matTooltip" aria-label="Mon compte" title="Mon compte"><span class="mi">account_circle</span></button>` +
+      menu + `</header></div>`;
     shell.querySelector('.main').appendChild(content);
 
     if (panel) {

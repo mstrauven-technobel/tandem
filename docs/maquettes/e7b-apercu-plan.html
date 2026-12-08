@@ -25,6 +25,9 @@
   .table tr.row-err td:first-child { box-shadow: inset 4px 0 0 var(--error); }
   .table tr.row-break td { color: var(--on-surface-variant); }
   .hook { color: var(--tb-orange); }
+  .hook { vertical-align: middle; margin-left: 4px; }
+  /* Row under the pointer: its block menu shows (hidden on the other rows). */
+  .table tr.row-hover td { background: var(--surface-container-low); }
   .storyline { flex-direction: row; align-items: center; gap: 14px; padding: 10px 16px; }
   .storyline .avatar { width: 40px; height: 40px; }
   .rules { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
@@ -50,18 +53,11 @@
 <section class="frame-wrap">
   <h2 class="frame-label">E7b — Aperçu du plan · <small>succès (règles respectées, à valider)</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Aperçu du plan">
+    <div class="shell" data-active="demande" data-back="Accueil" data-title="Aperçu du plan">
       <div class="page-head">
-        <div class="row"><h1 class="h-title">Répéter des instructions avec des boucles</h1><span class="grow"></span><div class="actions">
-          <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">task_alt</span>Valider le plan</button>
-          <button class="btn btn-stroked" disabled data-mat="mat-stroked-button [disabled]"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button>
-          <button class="btn btn-text" data-mat="mat-button"><span class="mi s20">refresh</span>Régénérer</button>
-          <button class="btn btn-text" data-mat="mat-button"><span class="mi s20">tune</span>Modifier les paramètres</button>
-        </div></div>
+        <div class="row" style="gap:12px"><h1 class="h-title">Répéter des instructions avec des boucles</h1><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">task_alt</span>Valider</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
         <div class="chips">
-            <span class="muted">DEV · 09/2026 → 03/2027 · profil v3 · 2 jours · 4 h de théorie</span>
-            <span class="chip ok" data-mat="mat-chip"><span class="mi">check_circle</span>Règles respectées</span>
-            <span class="chip" data-mat="mat-chip">1 tentative</span>
+            <span class="muted">DEV · 09/2026 → 03/2027 · 2 jours · 4 h de théorie</span>
             <span class="chip warn" data-mat="mat-chip"><span class="mi">pending</span>À valider</span>
           </div>
       </div>
@@ -78,18 +74,18 @@
             <div class="tabs" data-mat="mat-tab-group"><span class="tab active" data-mat="mat-tab">Jour 1 · 6 h 45</span><span class="tab" data-mat="mat-tab">Jour 2 · 6 h 30</span></div>
             <table class="table dense" data-mat="table[mat-table]">
             <colgroup><col style="width:120px"><col style="width:118px"><col style="width:72px"><col><col style="width:190px"><col style="width:48px"></colgroup>
-            <thead><tr data-mat="tr[mat-header-row]"><th>Horaire</th><th>Type</th><th class="num">Durée</th><th>Notion / contenu</th><th>Méthode</th><th title="Rappel du fil conducteur">Fil</th></tr></thead>
+            <thead><tr data-mat="tr[mat-header-row]"><th>Horaire</th><th>Type</th><th class="num">Durée</th><th>Notion / contenu</th><th>Méthode</th><th aria-label="Actions sur le bloc"></th></tr></thead>
             <tbody>
-              <tr><td>09:00 – 09:45</td><td><span class="chip info" data-mat="mat-chip"><span class="mi">menu_book</span>Théorie</span></td><td class="num">45 min</td><td>boucle for</td><td>Live coding</td><td><span class="mi s20 hook" title="Afficher chaque article d'un ticket de caisse" data-mat="mat-icon [matTooltip]">route</span></td></tr>
+              <tr class="row-hover" data-mat="tr[mat-row] (survolée)"><td>09:00 – 09:45</td><td><span class="chip info" data-mat="mat-chip"><span class="mi">menu_book</span>Théorie</span></td><td class="num">45 min</td><td>boucle for <span class="mi s20 hook" title="Afficher chaque article d'un ticket de caisse" data-mat="mat-icon [matTooltip]">route</span></td><td>Live coding</td><td><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor] (visible au survol ou au focus de la ligne)" aria-label="Actions sur ce bloc"><span class="mi">more_vert</span></button></td></tr>
               <tr><td>09:45 – 10:15</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">30 min</td><td>Table de multiplication</td><td>Programmation en binôme</td><td></td></tr>
-              <tr class="row-break"><td>10:15 – 10:30</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td>—</td><td></td></tr>
+              <tr class="row-break"><td>10:15 – 10:30</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td></td><td></td></tr>
               <tr><td>10:30 – 11:00</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">30 min</td><td>boucle for : l'erreur de un</td><td>Live coding</td><td></td></tr>
               <tr><td>11:00 – 11:45</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">45 min</td><td>Corriger l'erreur de un</td><td>Programmation en binôme</td><td></td></tr>
               <tr><td>11:45 – 12:00</td><td><span class="chip"><span class="mi">replay</span>Récap</span></td><td class="num">15 min</td><td>boucle for</td><td>Quiz de rappel (guidée)</td><td></td></tr>
-              <tr class="row-break"><td>12:00 – 13:00</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">60 min</td><td>Pause de midi</td><td>—</td><td></td></tr>
-              <tr><td>13:00 – 13:45</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">45 min</td><td>boucle while</td><td>Live coding</td><td><span class="mi s20 hook" title="Compter les semaines avant l'objectif d'épargne de l'épicerie">route</span></td></tr>
+              <tr class="row-break"><td>12:00 – 13:00</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">60 min</td><td>Pause de midi</td><td></td><td></td></tr>
+              <tr><td>13:00 – 13:45</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">45 min</td><td>boucle while <span class="mi s20 hook" title="Compter les semaines avant l'objectif d'épargne de l'épicerie">route</span></td><td>Live coding</td><td></td></tr>
               <tr><td>13:45 – 14:30</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">45 min</td><td>Objectif d'épargne</td><td>Programmation en binôme</td><td></td></tr>
-              <tr class="row-break"><td>14:30 – 14:45</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td>—</td><td></td></tr>
+              <tr class="row-break"><td>14:30 – 14:45</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td></td><td></td></tr>
               <tr><td>14:45 – 15:30</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">45 min</td><td>Choisir entre for et while</td><td>Programmation en binôme</td><td></td></tr>
               <tr><td>15:30 – 15:45</td><td><span class="chip"><span class="mi">replay</span>Récap</span></td><td class="num">15 min</td><td>boucle for, boucle while</td><td>Quiz de rappel (guidée)</td><td></td></tr>
             </tbody>
@@ -100,57 +96,31 @@
           <div class="card side-card" data-mat="mat-card appearance=outlined">
             <div class="h-section">Sources</div>
             <div class="chips" data-mat="mat-chip-set">
-              <span class="chip info" data-mat="mat-chip"><span class="mi">library_books</span>Les boucles en JavaScript · v1</span>
+              <span class="chip info" data-mat="mat-chip"><span class="mi">library_books</span>Les boucles en JavaScript</span>
               <span class="chip" data-mat="mat-chip"><span class="mi">lightbulb</span>Live coding</span>
               <span class="chip" data-mat="mat-chip"><span class="mi">lightbulb</span>Programmation en binôme</span>
               <span class="chip" data-mat="mat-chip"><span class="mi">lightbulb</span>Quiz de rappel</span>
             </div>
           </div>
           <div class="card side-card" data-mat="mat-card appearance=outlined">
-            <div class="row" style="gap:8px"><div class="h-section grow">Validation</div><span class="chip ok" data-mat="mat-chip">10 / 10</span></div>
-            <div class="rules" data-mat="mat-list">
-              <div data-mat="mat-list-item"><span class="mi">check_circle</span>Théorie totale : 4 h demandées</div>
-              <div><span class="mi">check_circle</span>Fil conducteur rappelé chaque jour</div>
-              <div><span class="mi">check_circle</span>Aucun bloc de théorie &gt; 45 min</div>
-              <div><span class="mi">check_circle</span>Théorie et pratique alternent</div>
-              <div><span class="mi">check_circle</span>Une pause au moins toutes les 90 min</div>
-              <div><span class="mi">check_circle</span>Chaque récap après ses notions</div>
-              <div><span class="mi">check_circle</span>Activités imposées présentes (aucune)</div>
-              <div><span class="mi">check_circle</span>Journée ≤ 7 h</div>
-              <div><span class="mi">check_circle</span>Durées et jours bien numérotés</div>
-              <div><span class="mi">check_circle</span>Support cité avec sa version</div>
-            </div>
-          </div>
-          <div class="card side-card" data-mat="mat-card appearance=outlined">
-            <div class="row" style="gap:8px"><div class="h-section grow">Retour d'expérience</div><span class="chip" data-mat="mat-chip">bonus</span></div>
-            <div class="row" style="gap:12px; justify-content:space-between">
-              <span class="small muted">Plan utile ?</span>
-              <div class="toggle-group" data-mat="mat-button-toggle-group"><span data-mat="mat-button-toggle"><span class="mi s20">thumb_up</span></span><span><span class="mi s20">thumb_down</span></span></div>
-            </div>
+            <div class="row" style="gap:8px" data-mat="mat-expansion-panel (replié)"><div class="h-section grow">Règles du plan</div><span class="chip ok" data-mat="mat-chip">10 / 10</span><span class="mi" aria-hidden="true">expand_more</span></div>
           </div>
         </div>
       </div>
     </div>
   </div>
-  <p class="frame-note">Le plan respecte les préférences du formateur (journée 420 min, théorie 45 min max, pause toutes les 90 min). « Règles respectées » vient de la validation déterministe ; « À valider » attend la relecture du formateur, seule à débloquer l'export. Les textes générés (fil conducteur, rappels, titres de blocs) sont affichés en texte brut. L'icône <span class="mi s18">route</span> marque un rappel du fil conducteur ; son texte apparaît au survol (<code>matTooltip</code>). Les types de bloc viennent de <code>LessonBlock.kind</code> ; les blocs ACTIVITY (activité imposée) s'afficheraient avec une puce « Activité ».</p>
+  <p class="frame-note">Le plan respecte les préférences du formateur (09:00 – 16:00, théorie 45 min max, 1 pause le matin, midi à 12:00, 1 pause l'après-midi). « À valider » attend la relecture du formateur, seule à débloquer l'export. Ce qui va bien ne s'affiche pas : pas de chip « Règles respectées », et la vérification déterministe tient en une ligne repliée « Règles du plan 10 / 10 » (mat-expansion-panel), dépliable pour voir les 10 règles. Ni version du profil ni nombre de tentatives : ils ne servent pas à décider. Les textes générés (fil conducteur, rappels, titres de blocs) sont affichés en texte brut. L'icône <span class="mi s18">route</span>, dans la cellule du contenu, marque un rappel du fil conducteur ; son texte apparaît au survol (<code>matTooltip</code>). Pas de colonne « Fil » ni de tiret dans les pauses. Menu ⋮ par bloc, visible au survol ou au focus de la ligne : « Régénérer ce bloc », « Changer de méthode », « Ajuster la durée ». Il suppose de régénérer un seul bloc puis de revalider le plan : à trancher avant le code. Les types de bloc viennent de <code>LessonBlock.kind</code> ; les blocs ACTIVITY (activité imposée) s'afficheraient avec une puce « Activité ».</p>
 </section>
 
 <!-- ===================== Frame 2 : erreur après 3 tentatives ===================== -->
 <section class="frame-wrap">
   <h2 class="frame-label">E7b — Aperçu du plan · <small>erreur (règles non respectées après 3 tentatives)</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Aperçu du plan">
+    <div class="shell" data-active="demande" data-back="Accueil" data-title="Aperçu du plan">
       <div class="page-head">
-        <div class="row"><h1 class="h-title">Répéter des instructions avec des boucles</h1><span class="grow"></span><div class="actions">
-          <button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">task_alt</span>Valider le plan</button>
-          <button class="btn btn-stroked" disabled data-mat="mat-stroked-button [disabled]"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button>
-          <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">refresh</span>Régénérer</button>
-          <button class="btn btn-text" data-mat="mat-button"><span class="mi s20">tune</span>Modifier les paramètres</button>
-        </div></div>
+        <div class="row" style="gap:12px"><h1 class="h-title">Répéter des instructions avec des boucles</h1><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">refresh</span>Régénérer</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
         <div class="chips">
-            <span class="muted">DEV · 09/2026 → 03/2027 · profil v3 · 2 jours · 4 h de théorie</span>
-            <span class="chip err" data-mat="mat-chip"><span class="mi">error</span>2 règles non respectées</span>
-            <span class="chip" data-mat="mat-chip">3 tentatives</span>
+            <span class="muted">DEV · 09/2026 → 03/2027 · 2 jours · 4 h de théorie</span>
           </div>
       </div>
       <div class="layout">
@@ -158,10 +128,10 @@
           <div class="alert err" data-mat="bandeau d'alerte (local)">
             <span class="mi">error</span>
             <div class="grow">
-              <strong>Après 3 tentatives de correction, le plan ne respecte pas 2 règles.</strong>
+              <strong>Tandem n'a pas réussi à respecter 2 règles.</strong>
               <ul>
                 <li>Un bloc de théorie dépasse 45 min — jour 1</li>
-                <li>Plus de 90 min sans pause — jour 1</li>
+                <li>Pause du matin manquante — jour 1</li>
               </ul>
             </div>
             <div class="actions" style="margin-top:0">
@@ -180,18 +150,18 @@
             <div class="tabs" data-mat="mat-tab-group"><span class="tab active" data-mat="mat-tab"><span class="mi s18" style="color:var(--error)">error</span>Jour 1 · 7 h</span><span class="tab" data-mat="mat-tab">Jour 2 · 6 h 30</span></div>
             <table class="table dense" data-mat="table[mat-table]">
             <colgroup><col style="width:120px"><col style="width:118px"><col style="width:72px"><col><col style="width:190px"><col style="width:48px"></colgroup>
-            <thead><tr><th>Horaire</th><th>Type</th><th class="num">Durée</th><th>Notion / contenu</th><th>Méthode</th><th title="Rappel du fil conducteur">Fil</th></tr></thead>
+            <thead><tr><th>Horaire</th><th>Type</th><th class="num">Durée</th><th>Notion / contenu</th><th>Méthode</th><th aria-label="Actions sur le bloc"></th></tr></thead>
             <tbody>
-              <tr><td>09:00 – 09:45</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">45 min</td><td>boucle for</td><td>Live coding</td><td><span class="mi s20 hook">route</span></td></tr>
+              <tr><td>09:00 – 09:45</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">45 min</td><td>boucle for <span class="mi s20 hook">route</span></td><td>Live coding</td><td></td></tr>
               <tr><td>09:45 – 10:15</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">30 min</td><td>Table de multiplication</td><td>Programmation en binôme</td><td></td></tr>
-              <tr class="row-break"><td>10:15 – 10:30</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td>—</td><td></td></tr>
+              <tr class="row-break"><td>10:15 – 10:30</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td></td><td></td></tr>
               <tr><td>10:30 – 11:00</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">30 min</td><td>boucle for : l'erreur de un</td><td>Live coding</td><td></td></tr>
               <tr><td>11:00 – 11:45</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">45 min</td><td>Corriger l'erreur de un</td><td>Programmation en binôme</td><td></td></tr>
               <tr><td>11:45 – 12:00</td><td><span class="chip"><span class="mi">replay</span>Récap</span></td><td class="num">15 min</td><td>boucle for</td><td>Quiz de rappel (guidée)</td><td></td></tr>
-              <tr class="row-break"><td>12:00 – 13:00</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">60 min</td><td>Pause de midi</td><td>—</td><td></td></tr>
-              <tr class="row-err" data-mat="tr[mat-row] (classe d'erreur)"><td>13:00 – 14:00</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num"><strong>60 min</strong></td><td>boucle while</td><td>Live coding</td><td><span class="mi s20 hook">route</span></td></tr>
+              <tr class="row-break"><td>12:00 – 13:00</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">60 min</td><td>Pause de midi</td><td></td><td></td></tr>
+              <tr class="row-err" data-mat="tr[mat-row] (classe d'erreur)"><td>13:00 – 14:00</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num"><strong>60 min</strong></td><td>boucle while <span class="mi s20 hook">route</span></td><td>Live coding</td><td></td></tr>
               <tr class="row-err"><td>14:00 – 14:45</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">45 min</td><td>Objectif d'épargne</td><td>Programmation en binôme</td><td></td></tr>
-              <tr class="row-break"><td>14:45 – 15:00</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td>—</td><td></td></tr>
+              <tr class="row-break"><td>14:45 – 15:00</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td></td><td></td></tr>
               <tr><td>15:00 – 15:45</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">45 min</td><td>Choisir entre for et while</td><td>Programmation en binôme</td><td></td></tr>
               <tr><td>15:45 – 16:00</td><td><span class="chip"><span class="mi">replay</span>Récap</span></td><td class="num">15 min</td><td>boucle for, boucle while</td><td>Quiz de rappel (guidée)</td><td></td></tr>
             </tbody>
@@ -202,57 +172,32 @@
           <div class="card side-card" data-mat="mat-card appearance=outlined">
             <div class="h-section">Sources</div>
             <div class="chips" data-mat="mat-chip-set">
-              <span class="chip info"><span class="mi">library_books</span>Les boucles en JavaScript · v1</span>
+              <span class="chip info"><span class="mi">library_books</span>Les boucles en JavaScript</span>
               <span class="chip"><span class="mi">lightbulb</span>Live coding</span>
               <span class="chip"><span class="mi">lightbulb</span>Programmation en binôme</span>
               <span class="chip"><span class="mi">lightbulb</span>Quiz de rappel</span>
             </div>
           </div>
           <div class="card side-card" data-mat="mat-card appearance=outlined">
-            <div class="row" style="gap:8px"><div class="h-section grow">Validation</div><span class="chip err" data-mat="mat-chip">8 / 10</span></div>
-            <div class="rules" data-mat="mat-list">
-              <div><span class="mi">check_circle</span>Théorie totale : 4 h demandées</div>
-              <div><span class="mi">check_circle</span>Fil conducteur rappelé chaque jour</div>
-              <div class="ko"><span class="mi">cancel</span>Aucun bloc de théorie &gt; 45 min · J1</div>
-              <div><span class="mi">check_circle</span>Théorie et pratique alternent</div>
-              <div class="ko"><span class="mi">cancel</span>Une pause toutes les 90 min · J1</div>
-              <div><span class="mi">check_circle</span>Chaque récap après ses notions</div>
-              <div><span class="mi">check_circle</span>Activités imposées présentes (aucune)</div>
-              <div><span class="mi">check_circle</span>Journée ≤ 7 h</div>
-              <div><span class="mi">check_circle</span>Durées et jours bien numérotés</div>
-              <div><span class="mi">check_circle</span>Support cité avec sa version</div>
-            </div>
-          </div>
-          <div class="card side-card" data-mat="mat-card appearance=outlined">
-            <div class="row" style="gap:8px"><div class="h-section grow">Retour d'expérience</div><span class="chip">bonus</span></div>
-            <div class="row" style="gap:12px; justify-content:space-between">
-              <span class="small muted">Plan utile ?</span>
-              <div class="toggle-group" data-mat="mat-button-toggle-group"><span><span class="mi s20">thumb_up</span></span><span><span class="mi s20">thumb_down</span></span></div>
-            </div>
+            <div class="row" style="gap:8px" data-mat="mat-expansion-panel (replié)"><div class="h-section grow">Règles du plan</div><span class="chip err" data-mat="mat-chip">8 / 10</span><span class="mi" aria-hidden="true">expand_more</span></div>
           </div>
         </div>
       </div>
     </div>
   </div>
-  <p class="frame-note">Après 3 tentatives de correction, le plan est affiché avec ses erreurs (règle métier V1). Seuls les codes de règle et le jour sont stockés (<code>validation.remainingErrors</code>) ; le libellé français est recalculé à l'affichage et les lignes fautives sont retrouvées en revalidant le contenu. Pas d'éditeur manuel en V1 : le formateur régénère ou modifie les paramètres. L'export PDF reste possible (le PDF porte la mention des règles non respectées).</p>
+  <p class="frame-note">Après 3 tentatives de correction, le plan est affiché avec ses erreurs (règle métier V1). Le problème n'est dit qu'une fois : le bandeau et les lignes fautives, sans chip d'état en plus. Seuls les codes de règle et le jour sont stockés (<code>validation.remainingErrors</code>) ; le libellé français est recalculé à l'affichage et les lignes fautives sont retrouvées en revalidant le contenu. Pas d'éditeur manuel en V1 : le formateur régénère, modifie les paramètres, ou agit sur un seul bloc. L'export PDF reste possible (le PDF porte la mention des règles non respectées).</p>
 </section>
 
 <!-- ===================== Frame 3 : avertissement (versions) ===================== -->
 <section class="frame-wrap">
   <h2 class="frame-label">E7b — Aperçu du plan · <small>avertissement (support et profil modifiés depuis le plan)</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Aperçu du plan">
+    <div class="shell" data-active="demande" data-back="Accueil" data-title="Aperçu du plan">
       <div class="page-head">
-        <div class="row"><h1 class="h-title">Répéter des instructions avec des boucles</h1><span class="grow"></span><div class="actions">
-          <button class="btn btn-stroked" data-mat="mat-stroked-button"><span class="mi s20">task_alt</span>Valider le plan</button>
-          <button class="btn btn-stroked" disabled data-mat="mat-stroked-button [disabled]"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button>
-          <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">refresh</span>Régénérer</button>
-          <button class="btn btn-text" data-mat="mat-button"><span class="mi s20">tune</span>Modifier les paramètres</button>
-        </div></div>
+        <div class="row" style="gap:12px"><h1 class="h-title">Répéter des instructions avec des boucles</h1><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">refresh</span>Régénérer</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
         <div class="chips">
-            <span class="muted">DEV · 09/2026 → 03/2027 · profil v3 · 2 jours · 4 h de théorie</span>
-            <span class="chip ok" data-mat="mat-chip"><span class="mi">check_circle</span>Valide</span>
-            <span class="chip warn" data-mat="mat-chip"><span class="mi">warning</span>Versions dépassées</span>
+            <span class="muted">DEV · 09/2026 → 03/2027 · 2 jours · 4 h de théorie</span>
+            <span class="chip ok" data-mat="mat-chip"><span class="mi">task_alt</span>Validé le 28/11/2026</span>
           </div>
       </div>
       <div class="layout">
@@ -260,10 +205,10 @@
           <div class="alert warn" data-mat="bandeau d'alerte (local)">
             <span class="mi">warning</span>
             <div class="grow">
-              <strong>Versions modifiées : régénérez le plan avec les versions courantes.</strong>
+              <strong>Le support et le profil ont changé depuis ce plan.</strong>
               <ul>
-                <li>Le support « Les boucles en JavaScript » est passé en version 2 depuis ce plan (construit sur la v1).</li>
-                <li>Le profil du groupe « DEV · 09/2026 → 03/2027 » a été modifié (v3 → v4).</li>
+                <li>« Les boucles en JavaScript » : sections « Boucle while » et « Exercices » modifiées.</li>
+                <li>Profil du groupe « DEV · 09/2026 → 03/2027 » modifié.</li>
               </ul>
             </div>
             <div class="actions" style="margin-top:0; align-self:center">
@@ -281,18 +226,18 @@
             <div class="tabs" data-mat="mat-tab-group"><span class="tab active" data-mat="mat-tab">Jour 1 · 6 h 45</span><span class="tab" data-mat="mat-tab">Jour 2 · 6 h 30</span></div>
             <table class="table dense" data-mat="table[mat-table]">
             <colgroup><col style="width:120px"><col style="width:118px"><col style="width:72px"><col><col style="width:190px"><col style="width:48px"></colgroup>
-            <thead><tr><th>Horaire</th><th>Type</th><th class="num">Durée</th><th>Notion / contenu</th><th>Méthode</th><th title="Rappel du fil conducteur">Fil</th></tr></thead>
+            <thead><tr><th>Horaire</th><th>Type</th><th class="num">Durée</th><th>Notion / contenu</th><th>Méthode</th><th aria-label="Actions sur le bloc"></th></tr></thead>
             <tbody>
-              <tr><td>09:00 – 09:45</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">45 min</td><td>boucle for</td><td>Live coding</td><td><span class="mi s20 hook">route</span></td></tr>
+              <tr><td>09:00 – 09:45</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">45 min</td><td>boucle for <span class="mi s20 hook">route</span></td><td>Live coding</td><td></td></tr>
               <tr><td>09:45 – 10:15</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">30 min</td><td>Table de multiplication</td><td>Programmation en binôme</td><td></td></tr>
-              <tr class="row-break"><td>10:15 – 10:30</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td>—</td><td></td></tr>
+              <tr class="row-break"><td>10:15 – 10:30</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td></td><td></td></tr>
               <tr><td>10:30 – 11:00</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">30 min</td><td>boucle for : l'erreur de un</td><td>Live coding</td><td></td></tr>
               <tr><td>11:00 – 11:45</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">45 min</td><td>Corriger l'erreur de un</td><td>Programmation en binôme</td><td></td></tr>
               <tr><td>11:45 – 12:00</td><td><span class="chip"><span class="mi">replay</span>Récap</span></td><td class="num">15 min</td><td>boucle for</td><td>Quiz de rappel (guidée)</td><td></td></tr>
-              <tr class="row-break"><td>12:00 – 13:00</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">60 min</td><td>Pause de midi</td><td>—</td><td></td></tr>
-              <tr><td>13:00 – 13:45</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">45 min</td><td>boucle while</td><td>Live coding</td><td><span class="mi s20 hook">route</span></td></tr>
+              <tr class="row-break"><td>12:00 – 13:00</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">60 min</td><td>Pause de midi</td><td></td><td></td></tr>
+              <tr><td>13:00 – 13:45</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">45 min</td><td>boucle while <span class="mi s20 hook">route</span></td><td>Live coding</td><td></td></tr>
               <tr><td>13:45 – 14:30</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">45 min</td><td>Objectif d'épargne</td><td>Programmation en binôme</td><td></td></tr>
-              <tr class="row-break"><td>14:30 – 14:45</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td>—</td><td></td></tr>
+              <tr class="row-break"><td>14:30 – 14:45</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td></td><td></td></tr>
               <tr><td>14:45 – 15:30</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">45 min</td><td>Choisir entre for et while</td><td>Programmation en binôme</td><td></td></tr>
               <tr><td>15:30 – 15:45</td><td><span class="chip"><span class="mi">replay</span>Récap</span></td><td class="num">15 min</td><td>boucle for, boucle while</td><td>Quiz de rappel (guidée)</td><td></td></tr>
             </tbody>
@@ -303,58 +248,32 @@
           <div class="card side-card" data-mat="mat-card appearance=outlined">
             <div class="h-section">Sources</div>
             <div class="chips" data-mat="mat-chip-set">
-              <span class="chip warn" data-mat="mat-chip"><span class="mi">history</span>Les boucles en JavaScript · v1</span>
-              <span class="chip warn" data-mat="mat-chip">v2 disponible</span>
+              <span class="chip warn" data-mat="mat-chip"><span class="mi">history</span>Les boucles en JavaScript</span>
               <span class="chip"><span class="mi">lightbulb</span>Live coding</span>
               <span class="chip"><span class="mi">lightbulb</span>Programmation en binôme</span>
               <span class="chip"><span class="mi">lightbulb</span>Quiz de rappel</span>
             </div>
           </div>
           <div class="card side-card" data-mat="mat-card appearance=outlined">
-            <div class="row" style="gap:8px"><div class="h-section grow">Validation</div><span class="chip ok" data-mat="mat-chip">10 / 10</span></div>
-            <div class="rules" data-mat="mat-list">
-              <div><span class="mi">check_circle</span>Théorie totale : 4 h demandées</div>
-              <div><span class="mi">check_circle</span>Fil conducteur rappelé chaque jour</div>
-              <div><span class="mi">check_circle</span>Aucun bloc de théorie &gt; 45 min</div>
-              <div><span class="mi">check_circle</span>Théorie et pratique alternent</div>
-              <div><span class="mi">check_circle</span>Une pause au moins toutes les 90 min</div>
-              <div><span class="mi">check_circle</span>Chaque récap après ses notions</div>
-              <div><span class="mi">check_circle</span>Activités imposées présentes (aucune)</div>
-              <div><span class="mi">check_circle</span>Journée ≤ 7 h</div>
-              <div><span class="mi">check_circle</span>Durées et jours bien numérotés</div>
-              <div><span class="mi">check_circle</span>Support cité avec sa version</div>
-            </div>
-          </div>
-          <div class="card side-card" data-mat="mat-card appearance=outlined">
-            <div class="row" style="gap:8px"><div class="h-section grow">Retour d'expérience</div><span class="chip">bonus</span></div>
-            <div class="row" style="gap:12px; justify-content:space-between">
-              <span class="small muted">Plan utile ?</span>
-              <div class="toggle-group" data-mat="mat-button-toggle-group"><span class="on"><span class="mi s20">thumb_up</span></span><span><span class="mi s20">thumb_down</span></span></div>
-            </div>
+            <div class="row" style="gap:8px" data-mat="mat-expansion-panel (replié)"><div class="h-section grow">Règles du plan</div><span class="chip ok" data-mat="mat-chip">10 / 10</span><span class="mi" aria-hidden="true">expand_more</span></div>
           </div>
         </div>
       </div>
     </div>
   </div>
-  <p class="frame-note">Signalement par comparaison de versions (règles métier V1) : <code>sources[].version</code> du plan face à la version courante du support, et <code>groupProfileVersion</code> face à la version courante du profil (ADR-0003). Le plan reste lisible et exportable ; « Régénérer » relance la génération avec les mêmes paramètres, sur la version courante du support et du profil. Le pouce haut est déjà sélectionné : retour donné plus tôt (bonus).</p>
+  <p class="frame-note">Signalement par comparaison de versions (règles métier V1) : <code>sources[].version</code> du plan face à la version courante du support, et <code>groupProfileVersion</code> face à la version courante du profil (ADR-0003). Le bandeau seul porte l'alerte : pas de chip « Versions dépassées » ni « v2 disponible » ; la source concernée reste marquée en orange. Il nomme les sections modifiées, sans numéro de version : cela suppose de comparer les sections des deux versions du support. Le plan reste lisible et exportable ; « Régénérer » relance la génération avec les mêmes paramètres, sur la version courante du support et du profil. Le pouce haut est déjà sélectionné : retour donné plus tôt (bonus).</p>
 </section>
 
 <!-- ===================== Frame 4 : export PDF lancé ===================== -->
 <section class="frame-wrap">
   <h2 class="frame-label">E7b — Aperçu du plan · <small>validé par le formateur, export PDF lancé</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Aperçu du plan">
+    <div class="shell" data-active="demande" data-back="Accueil" data-title="Aperçu du plan">
       <div class="page-head">
-        <div class="row"><h1 class="h-title">Répéter des instructions avec des boucles</h1><span class="grow"></span><div class="actions">
-          <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button>
-          <button class="btn btn-text"><span class="mi s20">refresh</span>Régénérer</button>
-          <button class="btn btn-text"><span class="mi s20">tune</span>Modifier les paramètres</button>
-        </div></div>
+        <div class="row" style="gap:12px"><h1 class="h-title">Répéter des instructions avec des boucles</h1><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
         <div class="chips">
-            <span class="muted">DEV · 09/2026 → 03/2027 · profil v3 · 2 jours · 4 h de théorie</span>
-            <span class="chip ok"><span class="mi">check_circle</span>Règles respectées</span>
-            <span class="chip">1 tentative</span>
-            <span class="chip ok" data-mat="mat-chip"><span class="mi">task_alt</span>Validé par vous le 04/12/2026</span>
+            <span class="muted">DEV · 09/2026 → 03/2027 · 2 jours · 4 h de théorie</span>
+            <span class="chip ok" data-mat="mat-chip"><span class="mi">task_alt</span>Validé le 04/12/2026</span>
           </div>
       </div>
       <div class="layout">
@@ -370,18 +289,18 @@
             <div class="tabs"><span class="tab active">Jour 1 · 6 h 45</span><span class="tab">Jour 2 · 6 h 30</span></div>
             <table class="table dense">
             <colgroup><col style="width:120px"><col style="width:118px"><col style="width:72px"><col><col style="width:190px"><col style="width:48px"></colgroup>
-            <thead><tr><th>Horaire</th><th>Type</th><th class="num">Durée</th><th>Notion / contenu</th><th>Méthode</th><th title="Rappel du fil conducteur">Fil</th></tr></thead>
+            <thead><tr><th>Horaire</th><th>Type</th><th class="num">Durée</th><th>Notion / contenu</th><th>Méthode</th><th aria-label="Actions sur le bloc"></th></tr></thead>
             <tbody>
-              <tr><td>09:00 – 09:45</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">45 min</td><td>boucle for</td><td>Live coding</td><td><span class="mi s20 hook">route</span></td></tr>
+              <tr><td>09:00 – 09:45</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">45 min</td><td>boucle for <span class="mi s20 hook">route</span></td><td>Live coding</td><td></td></tr>
               <tr><td>09:45 – 10:15</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">30 min</td><td>Table de multiplication</td><td>Programmation en binôme</td><td></td></tr>
-              <tr class="row-break"><td>10:15 – 10:30</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td>—</td><td></td></tr>
+              <tr class="row-break"><td>10:15 – 10:30</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td></td><td></td></tr>
               <tr><td>10:30 – 11:00</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">30 min</td><td>boucle for : l'erreur de un</td><td>Live coding</td><td></td></tr>
               <tr><td>11:00 – 11:45</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">45 min</td><td>Corriger l'erreur de un</td><td>Programmation en binôme</td><td></td></tr>
               <tr><td>11:45 – 12:00</td><td><span class="chip"><span class="mi">replay</span>Récap</span></td><td class="num">15 min</td><td>boucle for</td><td>Quiz de rappel (guidée)</td><td></td></tr>
-              <tr class="row-break"><td>12:00 – 13:00</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">60 min</td><td>Pause de midi</td><td>—</td><td></td></tr>
-              <tr><td>13:00 – 13:45</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">45 min</td><td>boucle while</td><td>Live coding</td><td><span class="mi s20 hook">route</span></td></tr>
+              <tr class="row-break"><td>12:00 – 13:00</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">60 min</td><td>Pause de midi</td><td></td><td></td></tr>
+              <tr><td>13:00 – 13:45</td><td><span class="chip info"><span class="mi">menu_book</span>Théorie</span></td><td class="num">45 min</td><td>boucle while <span class="mi s20 hook">route</span></td><td>Live coding</td><td></td></tr>
               <tr><td>13:45 – 14:30</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">45 min</td><td>Objectif d'épargne</td><td>Programmation en binôme</td><td></td></tr>
-              <tr class="row-break"><td>14:30 – 14:45</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td>—</td><td></td></tr>
+              <tr class="row-break"><td>14:30 – 14:45</td><td><span class="chip"><span class="mi">coffee</span>Pause</span></td><td class="num">15 min</td><td>Pause</td><td></td><td></td></tr>
               <tr><td>14:45 – 15:30</td><td><span class="chip ok"><span class="mi">code</span>Pratique</span></td><td class="num">45 min</td><td>Choisir entre for et while</td><td>Programmation en binôme</td><td></td></tr>
               <tr><td>15:30 – 15:45</td><td><span class="chip"><span class="mi">replay</span>Récap</span></td><td class="num">15 min</td><td>boucle for, boucle while</td><td>Quiz de rappel (guidée)</td><td></td></tr>
             </tbody>
@@ -392,33 +311,14 @@
           <div class="card side-card">
             <div class="h-section">Sources</div>
             <div class="chips">
-              <span class="chip info"><span class="mi">library_books</span>Les boucles en JavaScript · v1</span>
+              <span class="chip info"><span class="mi">library_books</span>Les boucles en JavaScript</span>
               <span class="chip"><span class="mi">lightbulb</span>Live coding</span>
               <span class="chip"><span class="mi">lightbulb</span>Programmation en binôme</span>
               <span class="chip"><span class="mi">lightbulb</span>Quiz de rappel</span>
             </div>
           </div>
           <div class="card side-card">
-            <div class="row" style="gap:8px"><div class="h-section grow">Validation</div><span class="chip ok">10 / 10</span></div>
-            <div class="rules">
-              <div><span class="mi">check_circle</span>Théorie totale : 4 h demandées</div>
-              <div><span class="mi">check_circle</span>Fil conducteur rappelé chaque jour</div>
-              <div><span class="mi">check_circle</span>Aucun bloc de théorie &gt; 45 min</div>
-              <div><span class="mi">check_circle</span>Théorie et pratique alternent</div>
-              <div><span class="mi">check_circle</span>Une pause au moins toutes les 90 min</div>
-              <div><span class="mi">check_circle</span>Chaque récap après ses notions</div>
-              <div><span class="mi">check_circle</span>Activités imposées présentes (aucune)</div>
-              <div><span class="mi">check_circle</span>Journée ≤ 7 h</div>
-              <div><span class="mi">check_circle</span>Durées et jours bien numérotés</div>
-              <div><span class="mi">check_circle</span>Support cité avec sa version</div>
-            </div>
-          </div>
-          <div class="card side-card">
-            <div class="row" style="gap:8px"><div class="h-section grow">Retour d'expérience</div><span class="chip">bonus</span></div>
-            <div class="row" style="gap:12px; justify-content:space-between">
-              <span class="small muted">Plan utile ?</span>
-              <div class="toggle-group"><span><span class="mi s20">thumb_up</span></span><span><span class="mi s20">thumb_down</span></span></div>
-            </div>
+            <div class="row" style="gap:8px" data-mat="mat-expansion-panel (replié)"><div class="h-section grow">Règles du plan</div><span class="chip ok">10 / 10</span><span class="mi" aria-hidden="true">expand_more</span></div>
           </div>
         </div>
       </div>

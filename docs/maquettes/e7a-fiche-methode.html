@@ -43,11 +43,11 @@
 <section class="frame-wrap">
   <h2 class="frame-label">E7a — Résultat : fiche méthode · <small>succès, à valider (onglet Déroulé)</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Fiche méthode">
+    <div class="shell" data-active="demande" data-back="Accueil" data-title="Fiche méthode">
       <div class="page-head">
-        <h1 class="h-title">Déclarer et utiliser des variables</h1>
+        <div class="row" style="gap:12px"><h1 class="h-title">Déclarer et utiliser des variables</h1><span class="chip warn status-chip" data-mat="mat-chip">À valider</span><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">task_alt</span>Valider</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
         <div class="chips">
-          <span class="muted">DEV · 09/2026 → 03/2027 · profil v3 · objectif : réviser la notion</span>
+          <span class="muted">DEV · 09/2026 → 03/2027 · objectif : réviser la notion</span>
         </div>
       </div>
       <div class="layout">
@@ -57,10 +57,7 @@
               <div class="avatar orange" data-mat="mat-card-avatar"><span class="mi">quiz</span></div>
               <div class="grow">
                 <div class="card-title" data-mat="mat-card-title">Quiz de rappel</div>
-                <div class="card-subtitle" data-mat="mat-card-subtitle">Méthode proposée · 10 à 20 min</div>
-              </div>
-              <div class="chips" data-mat="mat-chip-set">
-                <span class="chip info" data-mat="mat-chip"><span class="mi">school</span>Version guidée</span>
+                <div class="card-subtitle" data-mat="mat-card-subtitle">Méthode proposée · 20 min (version guidée)</div>
               </div>
             </div>
             <p class="small muted">Vous avez marqué cette méthode « à découvrir » : Tandem vous propose sa version guidée, avec les pièges à éviter.</p>
@@ -92,7 +89,6 @@
                 </ul>
               </div>
               <div class="col" style="gap:8px">
-                <div><div class="label">Durée typique</div><p>10 à 20 min (étapes guidées : 20 min)</p></div>
                 <div><div class="label">Matériel</div><p>Questions projetées ou outil de quiz en ligne</p></div>
               </div>
             </div>
@@ -102,42 +98,26 @@
           <div class="card side-card" data-mat="mat-card appearance=outlined">
             <div class="h-section">Sources</div>
             <div class="chips" data-mat="mat-chip-set">
-              <span class="chip info" data-mat="mat-chip"><span class="mi">library_books</span>Les variables en JavaScript · v1</span>
+              <span class="chip info" data-mat="mat-chip"><span class="mi">library_books</span>Les variables en JavaScript</span>
               <span class="chip" data-mat="mat-chip"><span class="mi">lightbulb</span>Fiche méthode : Quiz de rappel</span>
-            </div>
-            <p class="small muted">Roediger et Karpicke (2006), Psychological Science.</p>
-          </div>
-          <div class="card side-card" data-mat="mat-card appearance=outlined">
-            <div class="row" style="gap:8px"><div class="h-section grow">Actions</div><span class="chip warn status-chip" data-mat="mat-chip">À valider</span></div>
-            <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">task_alt</span>Valider la fiche</button>
-            <button class="btn btn-stroked" disabled data-mat="mat-stroked-button [disabled]"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button>
-            <span class="hint" style="padding:0;text-align:center" data-mat="mat-hint">L'export s'active après votre validation.</span>
-            <button class="btn btn-text" data-mat="mat-button"><span class="mi s20">refresh</span>Régénérer</button>
-            
-          </div>
-          <div class="card side-card" data-mat="mat-card appearance=outlined">
-            <div class="row" style="gap:8px"><div class="h-section grow">Retour d'expérience</div><span class="chip" data-mat="mat-chip">bonus</span></div>
-            <div class="row" style="gap:12px; justify-content:space-between">
-              <span class="small muted">Fiche utile ?</span>
-              <div class="toggle-group" data-mat="mat-button-toggle-group"><span data-mat="mat-button-toggle"><span class="mi s20">thumb_up</span></span><span><span class="mi s20">thumb_down</span></span></div>
             </div>
           </div>
         </div>
       </div>
     </div>
   </div>
-  <p class="frame-note">Le principe, les étapes, les pièges, la durée et le matériel viennent de la fiche méthode (données validées) ; « Pourquoi pour ce groupe » et la matière (onglet « Matière prête à l'emploi ») sont générés par le LLM à partir des supports, affichés en texte brut (HTML échappé), à partir du profil agrégé (participation faible, niveaux sur les variables), sans nom d'apprenant. Une méthode « à découvrir » est proposée en version guidée (règle métier V1) : on affiche alors <code>guidedVersion.steps</code> et <code>guidedVersion.pitfalls</code>. Le formateur relit l'aperçu puis clique « Valider la fiche » : l'export PDF n'est possible qu'après cette validation (règle commune à toutes les générations). Régénérer remet la fiche « à valider ».</p>
+  <p class="frame-note">Chaque information n'apparaît qu'une fois : la durée dans le sous-titre, la version guidée dans la phrase sous l'en-tête (pas de chip en plus) ; pas de référence académique dans les sources. Le principe, les étapes, les pièges, la durée et le matériel viennent de la fiche méthode (données validées) ; « Pourquoi pour ce groupe » et la matière (onglet « Matière prête à l'emploi ») sont générés par le LLM à partir des supports, affichés en texte brut (HTML échappé), à partir du profil agrégé (participation faible, niveaux sur les variables), sans nom d'apprenant. Une méthode « à découvrir » est proposée en version guidée (règle métier V1) : on affiche alors <code>guidedVersion.steps</code> et <code>guidedVersion.pitfalls</code>. Le formateur relit l'aperçu puis clique « Valider » : l'export PDF n'est possible qu'après cette validation (règle commune à toutes les générations). Régénérer remet la fiche « à valider ».</p>
 </section>
 
 <!-- ===================== Frame 2 : succès avec écart de prérequis ===================== -->
 <section class="frame-wrap">
   <h2 class="frame-label">E7a — Résultat : fiche méthode · <small>écart de prérequis, validée (onglet Matière)</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Fiche méthode">
+    <div class="shell" data-active="demande" data-back="Accueil" data-title="Fiche méthode">
       <div class="page-head">
-        <h1 class="h-title">Déclarer et utiliser des variables</h1>
+        <div class="row" style="gap:12px"><h1 class="h-title">Déclarer et utiliser des variables</h1><span class="chip ok status-chip" data-mat="mat-chip"><span class="mi">task_alt</span>Validé le 05/12/2026</span><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
         <div class="chips">
-          <span class="muted">DEV · 09/2026 → 03/2027 · profil v3 · objectif : réviser la notion</span>
+          <span class="muted">DEV · 09/2026 → 03/2027 · objectif : réviser la notion</span>
           <span class="chip warn" data-mat="mat-chip"><span class="mi">warning</span>Écart de prérequis</span>
         </div>
       </div>
@@ -155,10 +135,7 @@
               <div class="avatar orange" data-mat="mat-card-avatar"><span class="mi">quiz</span></div>
               <div class="grow">
                 <div class="card-title">Quiz de rappel</div>
-                <div class="card-subtitle">Méthode proposée · 10 à 20 min</div>
-              </div>
-              <div class="chips" data-mat="mat-chip-set">
-                <span class="chip info" data-mat="mat-chip"><span class="mi">school</span>Version guidée</span>
+                <div class="card-subtitle">Méthode proposée · 20 min (version guidée)</div>
               </div>
             </div>
             <div class="tabs card-tabs" data-mat="mat-tab-group"><span class="tab" data-mat="mat-tab">Déroulé</span><span class="tab active" data-mat="mat-tab">Matière prête à l'emploi</span></div>
@@ -175,22 +152,8 @@
           <div class="card side-card" data-mat="mat-card appearance=outlined">
             <div class="h-section">Sources</div>
             <div class="chips" data-mat="mat-chip-set">
-              <span class="chip info"><span class="mi">library_books</span>Les variables en JavaScript · v1</span>
+              <span class="chip info"><span class="mi">library_books</span>Les variables en JavaScript</span>
               <span class="chip"><span class="mi">lightbulb</span>Fiche méthode : Quiz de rappel</span>
-            </div>
-            <p class="small muted">Roediger et Karpicke (2006), Psychological Science.</p>
-          </div>
-          <div class="card side-card" data-mat="mat-card appearance=outlined">
-            <div class="row" style="gap:8px"><div class="h-section grow">Actions</div><span class="chip ok status-chip" data-mat="mat-chip"><span class="mi">task_alt</span>Validée</span></div>
-            <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button>
-            <button class="btn btn-text" data-mat="mat-button"><span class="mi s20">refresh</span>Régénérer</button>
-            
-          </div>
-          <div class="card side-card" data-mat="mat-card appearance=outlined">
-            <div class="row" style="gap:8px"><div class="h-section grow">Retour d'expérience</div><span class="chip">bonus</span></div>
-            <div class="row" style="gap:12px; justify-content:space-between">
-              <span class="small muted">Fiche utile ?</span>
-              <div class="toggle-group" data-mat="mat-button-toggle-group"><span><span class="mi s20">thumb_up</span></span><span><span class="mi s20">thumb_down</span></span></div>
             </div>
           </div>
         </div>

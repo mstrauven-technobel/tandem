@@ -1,7 +1,7 @@
 // VectorStore adapter for ChromaDB (compose.yaml). The vectors are computed here, on this machine,
 // by @tandem/embeddings: ChromaDB only stores them and searches the closest ones.
 import { ChromaClient, type Collection, type Metadata, type Where } from 'chromadb';
-import type { LocalEmbedder } from '@tandem/embeddings';
+import { EMBEDDING_BATCH_SIZE, type LocalEmbedder } from '@tandem/embeddings';
 import { TeachingMethodSchema, type TeachingMethod } from '@tandem/schemas';
 import {
   chunkId,
@@ -272,13 +272,17 @@ export async function createChromaVectorStore({
     },
 
     async indexReferenceChunks(chunks) {
-      if (chunks.length === 0) return;
-      await referenceCollection.upsert({
-        ids: chunks.map(referenceChunkId),
-        embeddings: await embedder.embedPassages(chunks.map(referenceChunkText)),
-        metadatas: chunks.map(toReferenceMetadata),
-        documents: chunks.map((chunk) => chunk.content),
-      });
+      // An imported PDF can give thousands of chunks: each batch is embedded then sent, so that
+      // neither the vectors of the whole document nor one huge request are held at once.
+      for (let start = 0; start < chunks.length; start += EMBEDDING_BATCH_SIZE) {
+        const batch = chunks.slice(start, start + EMBEDDING_BATCH_SIZE);
+        await referenceCollection.upsert({
+          ids: batch.map(referenceChunkId),
+          embeddings: await embedder.embedPassages(batch.map(referenceChunkText)),
+          metadatas: batch.map(toReferenceMetadata),
+          documents: batch.map((chunk) => chunk.content),
+        });
+      }
     },
 
     async removeReferenceDocument(documentId) {

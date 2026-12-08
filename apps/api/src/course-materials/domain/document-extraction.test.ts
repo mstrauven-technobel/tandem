@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkChunkCount,
   checkCopyAllowed,
   checkHasText,
   checkPageCount,
@@ -17,16 +18,20 @@ const limits: DocumentLimits = {
   maxTextLength: 10,
   timeoutMs: 1000,
   maxHeapMb: 64,
+  maxChunks: 2,
+  indexingTimeoutMs: 1000,
 };
 
 describe('DOCUMENT_LIMITS', () => {
-  it('follows ADR-0005: 20 MB, 200 pages, 1 000 000 characters, 10 s, 64 MB of heap', () => {
+  it('follows ADR-0005: 20 MB, 200 pages, 1 000 000 characters, 10 s, 64 MB, 1 000 chunks, 120 s', () => {
     expect(DOCUMENT_LIMITS).toEqual({
       maxBytes: 20 * 1024 * 1024,
       maxPages: 200,
       maxTextLength: 1_000_000,
       timeoutMs: 10_000,
       maxHeapMb: 64,
+      maxChunks: 1_000,
+      indexingTimeoutMs: 120_000,
     });
   });
 });
@@ -90,6 +95,18 @@ describe('checkTextLength', () => {
 
   it('refuses one character more (TOO_MUCH_TEXT)', () => {
     expect(() => checkTextLength(11, limits)).toThrow(
+      expect.objectContaining({ code: 'TOO_MUCH_TEXT' }),
+    );
+  });
+});
+
+describe('checkChunkCount', () => {
+  it('accepts exactly the maximum number of chunks', () => {
+    expect(() => checkChunkCount(2, limits)).not.toThrow();
+  });
+
+  it('refuses one chunk more (TOO_MUCH_TEXT)', () => {
+    expect(() => checkChunkCount(3, limits)).toThrow(
       expect.objectContaining({ code: 'TOO_MUCH_TEXT' }),
     );
   });

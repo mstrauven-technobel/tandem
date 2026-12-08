@@ -8,8 +8,13 @@ import { createChromaVectorStore, type VectorStore } from '@tandem/vector-store'
 import type { AppConfig } from '../config/app-config.js';
 import { DOCUMENT_EXTRACTOR, type DocumentExtractor } from './application/document-extractor.js';
 import { ImportReferenceDocument } from './application/import-reference-document.js';
+import {
+  INDEX_REFERENCE_PAGES,
+  type IndexReferencePages,
+} from './application/index-reference-pages.js';
 import { LOCAL_EMBEDDER, VECTOR_STORE } from './course-materials.tokens.js';
 import { DOCUMENT_LIMITS, type DocumentLimits } from './domain/document-extraction.js';
+import { indexInWorker } from './infrastructure/index-in-worker.js';
 import { UnpdfDocumentExtractor } from './infrastructure/unpdf-document-extractor.js';
 import { TrainersModule } from '../trainers/trainers.module.js';
 import { ImportLock, ImportLockInterceptor } from './presentation/import-lock.interceptor.js';
@@ -40,23 +45,25 @@ const limitsFrom = (config: ConfigService<AppConfig, true>): DocumentLimits => (
         new UnpdfDocumentExtractor(limitsFrom(config)),
       inject: [ConfigService],
     },
+    // In a worker per import (ADR-0005, second revision of 2026-12-07): the API stays free meanwhile.
+    { provide: INDEX_REFERENCE_PAGES, useValue: indexInWorker({ limits: DOCUMENT_LIMITS }) },
     {
       provide: ImportReferenceDocument,
       useFactory: (
         prisma: PrismaClient,
         extractor: DocumentExtractor,
         vectorStore: VectorStore,
-        embedder: LocalEmbedder,
+        indexPages: IndexReferencePages,
         config: ConfigService<AppConfig, true>,
       ) =>
-        new ImportReferenceDocument(
-          prisma,
-          extractor,
-          vectorStore,
-          (text) => embedder.countPassageTokens(text),
-          limitsFrom(config),
-        ),
-      inject: [PrismaClient, DOCUMENT_EXTRACTOR, VECTOR_STORE, LOCAL_EMBEDDER, ConfigService],
+        new ImportReferenceDocument(prisma, extractor, vectorStore, indexPages, limitsFrom(config)),
+      inject: [
+        PrismaClient,
+        DOCUMENT_EXTRACTOR,
+        VECTOR_STORE,
+        INDEX_REFERENCE_PAGES,
+        ConfigService,
+      ],
     },
   ],
 })

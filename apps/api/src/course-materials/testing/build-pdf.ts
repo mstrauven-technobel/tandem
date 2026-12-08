@@ -71,7 +71,9 @@ function fileKey(permissions: number): Uint8Array {
 
 /**
  * One page per text; an empty text gives a page without any text operator (like a scanned page).
- * ASCII only (the Helvetica font reads Latin-1, the file is written byte by byte): enough here.
+ * Each line of a text (`\n`) is drawn under the previous one: keep them short, as PDF.js drops the
+ * text drawn past the edge of the page. ASCII only (the Helvetica font reads Latin-1, the file is
+ * written byte by byte): enough here.
  */
 export function buildPdf(
   pageTexts: readonly string[],
@@ -106,7 +108,15 @@ export function buildPdf(
     const hasImage = imagePages.includes(index + 1);
     const operators = [
       ...(hasImage ? ['q 200 0 0 200 72 400 cm /Im1 Do Q'] : []),
-      ...(text === '' ? [] : [`BT /F1 12 Tf 72 720 Td (${pdfString(text)}) Tj ET`]),
+      ...(text === ''
+        ? []
+        : [
+            // `'` moves to the next line (leading of 14 points set by TL), then draws the string.
+            `BT /F1 12 Tf 14 TL 72 734 Td ${text
+              .split('\n')
+              .map((line) => `(${pdfString(line)}) '`)
+              .join(' ')} ET`,
+          ]),
       ...(offPageText !== undefined && index === 0
         ? [`BT /F1 12 Tf 72 900 Td (${pdfString(offPageText)}) Tj ET`]
         : []),

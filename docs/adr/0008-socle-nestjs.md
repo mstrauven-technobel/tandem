@@ -69,6 +69,7 @@ Faits vérifiés le 2026-12-07 (npm, notes de version sur GitHub, essai dans un 
 - **Validation** : `StandardSchemaValidationPipe` en pipe global ; les schémas viennent de `packages/schemas` ou du dossier `presentation/` du module. Pas de `class-validator` ni de `class-transformer`.
 - **Configuration** : `ConfigModule.forRoot({ validationSchema })` avec un schéma Zod ; l'API refuse de démarrer si une valeur manque ou est invalide.
 - **Worker de lecture des PDF** ([ADR-0005](0005-ingestion-documents-pdf.md)) : il reste chargé en `.ts` et exécuté par Node seul (retrait des types). Il garde donc des types effaçables seulement, pas de décorateur, et n'importe aucun package du dépôt (seulement `node:*` et `unpdf`).
+  - *Ajouté le 2026-12-07* : le worker d'indexation des documents importés est une exception. Il est lancé avec `--import tsx` pour charger nos packages, voir la [seconde révision du 2026-12-07 d'ADR-0005](0005-ingestion-documents-pdf.md#seconde-révision-du-2026-12-07).
 - **Correction à faire** : dans CLAUDE.md, la ligne Stack passe de « NestJS 11 » à « NestJS 12 (ADR-0008) » ; dans le recap, la ligne « NestJS » du tableau des outils renvoie vers cet ADR.
 
 ## Liens

@@ -2,6 +2,7 @@ import { MAX_TOKENS } from '@tandem/embeddings';
 import { describe, expect, it } from 'vitest';
 import {
   chunkPage,
+  MAX_LINE_CHARACTERS,
   chunkReferenceDocument,
   REFERENCE_CHUNK_TOKEN_BUDGET,
 } from './chunk-reference-document.js';
@@ -94,6 +95,63 @@ describe('chunkPage', () => {
     const chunked = new Set(chunks.flatMap((chunk) => chunk.split(/\s+/)));
     expect(lines.flatMap((line) => line.split(' ')).filter((word) => !chunked.has(word))).toEqual(
       [],
+    );
+  });
+
+  it('counts the tokens of each piece, not of the chunk grown so far', () => {
+    // 300 lines of 5 words: counting the growing chunk would tokenize each line many times.
+    const page = Array.from({ length: 300 }, (_, line) => `l${line} a b c d.`).join('\n');
+    let counted = 0;
+    const countingWords = (text: string): number => {
+      counted += text.length;
+      return countWords(text);
+    };
+
+    chunkPage(page, { countTokens: countingWords, budget: 100 });
+
+    expect(counted).toBeLessThan(3 * page.length);
+  });
+
+  it('fills the budget without going over it, with a title in front and separators that cost', () => {
+    // Like the model: a title of 3 tokens in front of every chunk, and 1 token per gap between
+    // two words (a line break included).
+    const titled = (text: string): number => {
+      const words = countWords(text);
+      return 3 + words + Math.max(words - 1, 0);
+    };
+    // 3 words and 2 gaps: 5 tokens per line, 1 more between two lines.
+    const page = Array.from({ length: 9 }, (_, line) => `l${line} a b`).join('\n');
+
+    const chunks = chunkPage(page, { countTokens: titled, budget: 20 });
+
+    // 3 + 5 + 1 + 5 + 1 + 5 = 20: three lines, the last one repeated in the next chunk.
+    expect(chunks.slice(0, 2)).toEqual(['l0 a b\nl1 a b\nl2 a b', 'l2 a b\nl3 a b\nl4 a b']);
+    expect(chunks.every((chunk) => titled(chunk) <= 20)).toBe(true);
+  });
+
+  it('cuts a line over the maximum length before counting it, without losing a character', () => {
+    const counted: number[] = [];
+    const countingCharacters = (text: string): number => {
+      counted.push(text.length);
+      return text.length;
+    };
+    // Two maximum lengths: cut in two before any count, then in halves to fit the budget.
+    const line = 'x'.repeat(MAX_LINE_CHARACTERS * 2);
+
+    const chunks = chunkPage(line, { countTokens: countingCharacters, budget: 500 });
+
+    expect(Math.max(...counted)).toBeLessThanOrEqual(MAX_LINE_CHARACTERS);
+    expect(chunks.join('')).toBe(line);
+  });
+
+  it('fails clearly when the chunks would be over what the model reads', () => {
+    // A counter that does not add up: the separator, measured on two one-word lines, is free, but
+    // two longer lines joined cost far more. The count of the whole chunk, at the end, sees it.
+    const broken = (text: string): number =>
+      countWords(text) + (text.includes('\n') && countWords(text) > 2 ? 600 : 0);
+
+    expect(() => chunkPage('a b\nc d', { countTokens: broken, budget: 100 })).toThrow(
+      /over what the model reads/,
     );
   });
 });

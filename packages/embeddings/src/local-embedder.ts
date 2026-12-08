@@ -20,6 +20,13 @@ export interface LocalEmbedder {
 export const MAX_TOKENS = 512;
 
 /**
+ * Passages the model reads at once. The memory of one call grows with the number of texts times
+ * their length: an imported PDF can give thousands of chunks, so they go 32 by 32. A setting, not
+ * a rule: big enough to keep the model busy, small enough to stay a few tens of MB.
+ */
+export const EMBEDDING_BATCH_SIZE = 32;
+
+/**
  * Loads the model once (a few seconds): create one embedder at startup and reuse it.
  *
  * Never downloads anything: the model must already be in `modelsDir`
@@ -53,9 +60,13 @@ export async function createLocalEmbedder(modelsDir = MODELS_DIR): Promise<Local
   // e5 models expect a prefix on every text ("passage: " or "query: "), then mean pooling and
   // normalization (model card). Normalized vectors: cosine similarity is then a plain dot product.
   const embed = async (texts: string[]): Promise<number[][]> => {
-    if (texts.length === 0) return [];
-    const output = await extractor(texts, { pooling: 'mean', normalize: true });
-    return output.tolist() as number[][];
+    const vectors: number[][] = [];
+    for (let start = 0; start < texts.length; start += EMBEDDING_BATCH_SIZE) {
+      const batch = texts.slice(start, start + EMBEDDING_BATCH_SIZE);
+      const output = await extractor(batch, { pooling: 'mean', normalize: true });
+      vectors.push(...(output.tolist() as number[][]));
+    }
+    return vectors;
   };
 
   return {

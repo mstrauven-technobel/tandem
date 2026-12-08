@@ -418,6 +418,25 @@ export function describeVectorStoreContract(createStore: () => Promise<VectorSto
       await expect(store.indexReferenceChunks([])).resolves.toBeUndefined();
     });
 
+    it('indexes a document longer than one batch, every chunk of it', async () => {
+      const chunks = Array.from({ length: 70 }, (_, index) =>
+        referenceChunk('doc-long', 'Long document', index + 1, `Page ${index + 1} : les boucles.`),
+      );
+      await store.indexReferenceChunks(chunks);
+      try {
+        const results = await store.searchReferenceChunks(
+          loopQuestion,
+          { trainingCode: 'DEV', documentId: 'doc-long' },
+          100,
+        );
+
+        expect(results).toHaveLength(70);
+      } finally {
+        // Out of the way of the next tests, which search the whole training, even on a failure.
+        await store.removeReferenceDocument('doc-long');
+      }
+    });
+
     it('replaces a chunk indexed again under the same id', async () => {
       const content = 'La boucle while teste sa condition avant chaque tour.';
       await store.indexReferenceChunks([{ ...jsLoops, content }]);

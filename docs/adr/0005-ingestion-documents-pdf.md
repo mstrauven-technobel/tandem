@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-04
-- **Révision :** 2026-12-04, retrait logique d'un document, garde-fous appliqués à l'indexation des supports et des fiches, package `packages/untrusted-content`, caractères d'étiquette Unicode ajoutés à la liste fermée (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-06, lecture dans un `worker_thread`, limite de texte, PDF interdits de copie refusés, contrôles purs dans le cas d'usage (voir [Révision du 2026-12-06](#révision-du-2026-12-06)) ; 2026-12-07, liste fermée des caractères invisibles élargie, unicité par propriétaire et par formation, attestation d'absence de données personnelles, recherche limitée aux documents actifs (voir [Révision du 2026-12-07](#révision-du-2026-12-07))
+- **Révision :** 2026-12-04, retrait logique d'un document, garde-fous appliqués à l'indexation des supports et des fiches, package `packages/untrusted-content`, caractères d'étiquette Unicode ajoutés à la liste fermée (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-06, lecture dans un `worker_thread`, limite de texte, PDF interdits de copie refusés, contrôles purs dans le cas d'usage (voir [Révision du 2026-12-06](#révision-du-2026-12-06)) ; 2026-12-07, liste fermée des caractères invisibles élargie, unicité par propriétaire et par formation, attestation d'absence de données personnelles, recherche limitée aux documents actifs (voir [Révision du 2026-12-07](#révision-du-2026-12-07)) ; 2026-12-07 également, découpage, embeddings et envoi à ChromaDB dans un worker, durée et nombre de morceaux limités (voir [Seconde révision du 2026-12-07](#seconde-révision-du-2026-12-07))
 
 ## Contexte
 
@@ -215,7 +215,7 @@ Le droit « copie pour l'accessibilité » ne suffit pas : Tandem reformule le c
 - Négatives et risques :
   - **la mémoire n'est bornée qu'en partie** : pendant 10 s au plus, une bombe de décompression peut allouer beaucoup de tampons binaires. Avec un import à la fois (route du n° 9c, 3/3), le risque est limité à une machine ralentie ;
   - un worker à démarrer à chaque import, et un fichier de plus à expliquer ;
-  - un PDF légitime très dense (plus de 1 000 000 de caractères) est refusé : il faut le découper. La limite est à revoir après la mesure du temps des embeddings au n° 9c (3/3) ;
+  - un PDF légitime très dense (plus de 1 000 000 de caractères) est refusé : il faut le découper. La limite est à revoir après la mesure du temps des embeddings au n° 9c (3/3) (*mesuré le 2026-12-07 : la limite est gardée, et complétée par un nombre maximal de morceaux, voir la [seconde révision du 2026-12-07](#seconde-révision-du-2026-12-07)*) ;
   - des documentations officielles interdisent la copie : elles ne pourront pas servir de source à une capsule ;
   - *limite connue, ajoutée le 2026-12-07 (audit de sécurité du n° 9c, 2b)* : un PDF chiffré **sans** entrée `/P`, ou avec une entrée illisible, est vu par PDF.js comme sans restriction, donc accepté. Retirer `/P` d'un PDF chiffré en AES-256 suffit (la clé n'en dépend pas). Pas de correctif en V1 : le tester demande de fabriquer un chiffrement AES-256, et la règle n'est pas une protection (un outil de déchiffrement donne le même résultat). Correctif prévu si besoin : refuser un PDF chiffré (`getMetadata().info.EncryptFilterName`) dont les droits sont illisibles.
 
@@ -237,7 +237,7 @@ Faits vérifiés le 07/12/2026 :
 | Réimport sous une autre formation | Empreinte unique dans toute la base : `ALREADY_INDEXED` sur le document d'une autre formation | **Unicité sur `(owner, training_code, fingerprint)`** : le même PDF peut être importé dans chaque formation, comme un document distinct | Plus d'oracle sur les fichiers des autres formations ; un PDF Git sert en DEV comme en NET (A01) |
 | Empreinte partagée entre propriétaires (V3) | Un autre propriétaire pouvait réactiver un document qui n'est pas le sien | Réglé par la même unicité : `REACTIVATED` ne touche que le document du même propriétaire et de la même formation | Le cloisonnement de la V3 ne doit pas commencer par une fuite |
 | Morceaux orphelins | Si la compensation échoue, des morceaux restent dans ChromaDB, avec seulement un journal | La recherche ne garde que les morceaux des documents **actifs dans SQLite** | SQLite est la source de vérité ; ChromaDB n'est qu'un index |
-| Données personnelles dans un PDF | Rien | **Attestation obligatoire** du formateur à l'import (`containsNoPersonalData: true`) | Une documentation officielle n'en contient pas ; si un formateur se trompe de fichier, le retrait purge ses morceaux (RGPD, minimisation) |
+| Données personnelles dans un PDF | Rien | **Attestation obligatoire** du formateur à l'import (`containsNoPersonalData` égal à `'true'`) | Une documentation officielle n'en contient pas ; si un formateur se trompe de fichier, le retrait purge ses morceaux (RGPD, minimisation) |
 | Volume ChromaDB perdu | `ALREADY_INDEXED` alors qu'il n'y a plus aucun morceau | Inchangé : risque écrit, avec une procédure de reprise | Le volume ne se perd que par `docker compose down -v`, déjà interdit sans l'accord du dev |
 
 **Options pour le réimport sous une autre formation**
@@ -284,7 +284,7 @@ Les identifiants des morceaux contiennent déjà le `documentId` : deux imports 
   - même triplet et document actif → `ALREADY_INDEXED` ;
   - même triplet et document retiré → `REACTIVATED` ;
   - sinon → `IMPORTED`, même si le fichier existe dans une autre formation.
-- **Attestation** : le corps de `POST /reference-documents` exige `containsNoPersonalData: z.literal(true)` ; sinon 400. Elle n'est pas stockée : la route n'accepte pas un import sans elle. Le front affiche une case à cocher, décochée par défaut.
+- **Attestation** : le corps de `POST /reference-documents` exige `containsNoPersonalData: z.literal('true')` ; sinon 400. *Précisé le 2026-12-07* : la valeur est la chaîne `'true'`, pas le booléen, car un champ multipart arrive toujours en texte (la case cochée envoie `"true"`). Elle n'est pas stockée : la route n'accepte pas un import sans elle. Le front affiche une case à cocher, décochée par défaut.
 - **Recherche** (`search_reference_documents`, incrément à venir) : les résultats de ChromaDB sont filtrés par les `documentId` **actifs** dans SQLite (`deleted_at` nul). Un morceau orphelin ne sort jamais.
 - **Réponse `ALREADY_INDEXED`** : sans nombre de morceaux. La règle « réponse avec le nombre de morceaux » de la route d'import ne vaut que pour `IMPORTED` et `REACTIVATED`.
 - **Procédure de reprise après la perte du volume ChromaDB** : retirer chaque document, puis le réimporter. À écrire dans le README de l'API.
@@ -302,6 +302,77 @@ Les identifiants des morceaux contiennent déjà le `documentId` : deux imports 
   - la recherche fait une requête SQLite en plus ;
   - après la perte du volume ChromaDB, les documents restent affichés comme indexés tant que le dev n'a pas appliqué la procédure ;
   - **risque résiduel** : le texte qu'un PDF rend invisible (mode de rendu 3, texte blanc sur fond blanc) est extrait comme le reste. Le repérage des formules suspectes le couvre en partie ; l'encadrement `<document>` et le prompt système restent les vraies défenses (LLM01).
+
+## Seconde révision du 2026-12-07
+
+La décision tient : unpdf derrière `DocumentExtractor`, découpage hors canevas sans troncature, collection `reference_documents`. Le dernier incrément du n° 9c (embeddings par lots de 32, découpage compté morceau par morceau) et sa relecture de sécurité ont montré qu'un import **bloque toute l'API**, et que seule la lecture du PDF a une limite de durée.
+
+Faits mesurés le 07/12/2026 sur Node 24.21, avec le vrai modèle (multilingual-e5-small, 8 bits), sur cette machine de développement :
+
+| Cas (200 pages) | Caractères | Morceaux | Découpage (synchrone) | Embeddings (estimés d'après 320 morceaux) | Pause maximale de l'API pendant les embeddings |
+|---|---|---|---|---|---|
+| Réaliste : lignes en français | 605 000 | 600 | 4,2 s | environ 43 s | 2,9 s |
+| Hostile : lignes de 100 mots d'une lettre | 1 000 000 | 4 800 | 5,0 s | environ 245 s | 1,8 s |
+| Hostile : lignes d'un seul caractère | 1 000 000 | 2 200 | 66,9 s | environ 152 s | 2,5 s |
+
+- Les embeddings bloquent l'API eux aussi : jusqu'à 2,9 s par lot de 32. Le découpage la bloque pendant toute sa durée.
+- Le tokenizer de Transformers.js dépasse la pile d'appels (`RangeError`) sur une seule ligne d'environ 300 000 caractères qui contient des espaces. L'import répondait alors 500 au lieu d'un code fermé. Ce défaut existait avant cette révision.
+- Un `worker_thread` lancé avec `execArgv: ['--import', 'tsx']` et `env: { TSX_DISABLE_CACHE: '1' }` charge nos packages en `.ts` (`@tandem/embeddings`, `@tandem/indexer`, `@tandem/vector-store`), sans créer de dossier de cache. Le modèle s'y charge en 0,9 s. Sur le cas réaliste, **la pause maximale de l'API tombe à 31 ms**.
+
+| Point | Avant | Après | Pourquoi |
+|---|---|---|---|
+| Où tourne l'indexation | Dans le fil de l'API (découpage, embeddings, envoi à ChromaDB) | Dans un **worker d'indexation**, un par import | L'API reste disponible pour les autres formateurs pendant un import (OWASP A04, LLM10) |
+| Durée d'un import | Seule la lecture est limitée (10 s) | Le worker d'indexation est arrêté au bout de **120 s** (`TIMEOUT`) | Un PDF hostile pouvait occuper la machine plusieurs minutes |
+| Quantité de travail | 1 000 000 de caractères | Gardé, plus **1 000 morceaux** au plus, vérifiés avant tout embedding (`TOO_MUCH_TEXT`) | Le coût suit le nombre de morceaux : un PDF trop dense est refusé tout de suite, sans attendre 120 s |
+| Ligne très longue | Comptée entière par le tokenizer | Coupée par caractères au-delà de **10 000 caractères**, avant tout comptage | Évite le `RangeError` du tokenizer ; une ligne de 10 000 caractères reste bien au-delà d'un morceau |
+
+**Options pour la frontière du worker**
+
+| Critère | 1. Le worker découpe et calcule les vecteurs, l'API les envoie à ChromaDB | **2. Le worker découpe, calcule les vecteurs et les envoie à ChromaDB** | 3. Rester dans le fil de l'API (lots de 8, limite de texte basse) |
+|---|---|---|---|
+| L'API reste disponible | Oui | Oui | Non : pauses d'environ 0,7 s, et le découpage du pire cas reste long |
+| Port `VectorStore` | Change (vecteurs déjà calculés) | Inchangé | Inchangé |
+| Messages entre les fils | Des milliers de vecteurs de 384 nombres | Un résultat court | Aucun |
+| Compensation (retrait des morceaux) | Dans l'API | Dans l'API, inchangée | Inchangée |
+| Explication au jury | « Le calcul à part, le stockage dans l'API » | « Tout le travail lourd d'un import dans un fil à part, qu'on peut couper » | « On a baissé les limites » |
+
+**Décision : l'indexation d'un document importé (découpage, embeddings, envoi à ChromaDB) tourne dans un worker par import, limité à 120 s et à 1 000 morceaux ; l'API garde la lecture du PDF, l'enregistrement SQLite et la compensation.**
+
+**Justification**
+
+1. **L'API reste disponible.** Mesuré : 31 ms de pause au plus, contre 2,9 s. Un seul import à la fois (le verrou) ne protège que la machine, pas les autres requêtes.
+2. **Le port `VectorStore` ne change pas.** Le worker crée son propre `VectorStore` (adaptateur ChromaDB) et son propre `LocalEmbedder` : le code de l'indexation est le même dans le worker et dans les tests.
+3. **Un coût borné et annoncé.** 1 000 morceaux font environ 70 s d'embeddings sur cette machine ; au-delà, le refus est immédiat. Les 120 s couvrent le reste (découpage lent d'un PDF hostile, machine plus lente).
+4. **Le même modèle que la lecture.** Un worker par import, arrêté à la fin dans tous les cas, avec un vrai minuteur côté API : rien de nouveau à expliquer.
+
+**Règles d'implémentation ajoutées**
+
+- **Worker d'indexation** (dans `course-materials/infrastructure/`) :
+  - lancé par Node avec `execArgv: ['--import', 'tsx']` : il importe nos packages en `.ts`, ce que Node seul ne sait pas faire ([ADR-0008](0008-socle-nestjs.md)). C'est une exception à la règle du worker de lecture, qui reste lancé par Node seul ;
+  - `env: { TSX_DISABLE_CACHE: '1' }` : aucune autre variable, donc aucun secret. L'adresse de ChromaDB est celle du package `@tandem/vector-store` ;
+  - il reçoit le texte nettoyé des pages, le titre, l'identifiant et les métadonnées du document ; il découpe, signale les morceaux, calcule les vecteurs, les envoie à ChromaDB, puis renvoie seulement le nombre de morceaux et les pages signalées ;
+  - un worker par import, arrêté à la fin dans tous les cas (succès, erreur, délai dépassé), comme le worker de lecture ;
+  - toute erreur qu'il signale ne transporte que son nom, jamais son message (qui peut citer le texte).
+- **Point d'injection** : le cas d'usage reçoit la fonction « indexer ces pages » par un jeton d'injection. L'application la fournit par le worker, les tests l'appellent directement, dans le même fil. Ce n'est **pas un port** au sens de `.claude/rules/architecture.md` (aucun remplacement prévu) : c'est une séparation de fils, comme le worker derrière `DocumentExtractor`.
+- **Limites** : 120 s pour toute l'indexation (démarrage du worker et chargement du modèle compris) → `TIMEOUT` ; 1 000 morceaux au plus, vérifiés après le découpage et avant le premier embedding → `TOO_MUCH_TEXT` ; une ligne de plus de 10 000 caractères est coupée par points de code avant tout comptage.
+- **Compensation** : inchangée. Si le worker échoue ou dépasse le délai, l'API retire les morceaux du document (`removeReferenceDocument`), puis renvoie l'erreur.
+- **Tests** : dans `npm test`, la fonction d'indexation est appelée dans le même fil, avec le faux `VectorStore` (le test du PDF piégé garde le vrai lecteur et le vrai modèle). Le worker lui-même ouvre ChromaDB : il est testé dans `test:integration` (délai, limite de morceaux, arrêt dans tous les cas), avec des collections jetables.
+
+**Conséquences**
+
+- Positives :
+  - un import ne bloque plus les autres requêtes ;
+  - la durée et la quantité de travail d'un import sont bornées et vérifiées ;
+  - le `RangeError` du tokenizer disparaît ;
+  - le port `VectorStore` et le cas d'usage gardent leur forme.
+- Négatives et risques :
+  - un second worker à expliquer, lancé autrement que le premier (`tsx`) ;
+  - le modèle (environ 120 Mo) est chargé à chaque import : 0,9 s mesurée ;
+  - la mémoire native du modèle (ONNX) n'est pas bornée par `resourceLimits`, qui ne voit que le tas JavaScript : les lots de 32 et la durée de 120 s la limitent en pratique ;
+  - une seconde connexion à ChromaDB, depuis le worker ;
+  - un PDF légitime de plus de 1 000 morceaux (environ 1 000 000 de caractères de texte dense) est refusé : il faut le découper ;
+  - le titre est retokenisé pour chaque petite ligne pendant le découpage : sans effet sur l'API désormais, borné par les 120 s ;
+  - les mesures viennent d'une seule machine : la limite de 120 s est à revoir sur la machine de la démonstration.
 
 ## Liens
 

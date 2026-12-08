@@ -7,7 +7,8 @@
   "scripts": {
     "start": "tsx src/main.ts",
     "pretest": "npm run generate -w @tandem/db",
-    "test": "vitest run",
+    "test": "vitest run --exclude \"**/*.integration.test.ts\"",
+    "test:integration": "vitest run integration",
     "pretypecheck": "npm run generate -w @tandem/db",
     "typecheck": "tsc --noEmit"
   },

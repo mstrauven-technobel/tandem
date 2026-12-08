@@ -70,6 +70,9 @@ export const MINORITY_THRESHOLD = 2;
 /** Below this size, an "aggregated" profile would describe individuals. */
 export const MIN_GROUP_SIZE = 5;
 
+/** Well above a Technobel group: a larger size is a typing error (and overflows the database). */
+export const MAX_GROUP_SIZE = 50;
+
 const CountSchema = z.int().positive();
 const LevelCountSchema = z.int().nonnegative();
 
@@ -78,7 +81,7 @@ const sumOf = (counts: readonly number[]): number => counts.reduce((total, n) =>
 /** What describes a group, shared by a group profile and a persona. */
 const groupDescription = {
   trainingCode: TrainingCodeSchema,
-  size: z.int().min(MIN_GROUP_SIZE),
+  size: z.int().min(MIN_GROUP_SIZE).max(MAX_GROUP_SIZE),
   backgrounds: z.array(z.strictObject({ sector: SectorSchema, count: CountSchema })).min(1),
   experience: z.array(z.strictObject({ range: ExperienceRangeSchema, count: CountSchema })).min(1),
   /** At least one: prerequisite gaps are the heart of the tool. "unknown" covers partial input. */
@@ -185,6 +188,28 @@ export const GroupProfileSchema = z
   })
   .superRefine(checkGroupDescription);
 export type GroupProfile = z.infer<typeof GroupProfileSchema>;
+
+/**
+ * What the trainer sends to create a group. The server sets the rest: id, version, sources (the
+ * trainer's input, ADR-0003) and date of change. No `presetId` yet: any slug would pass, a free
+ * text in the profile. It comes back checked against the personas, with them (increment 11c).
+ */
+export const NewLearnerGroupSchema = z.strictObject({
+  description: GroupDescriptionSchema,
+  /**
+   * Last day of the session: the profile is purged 3 months later. Beside the profile rather than
+   * in it: it says when to forget the group, not what the group is like.
+   */
+  endDate: z.iso.date(),
+});
+export type NewLearnerGroup = z.infer<typeof NewLearnerGroupSchema>;
+
+/** A learner group as its trainer reads it: its profile and the end of its session. */
+export const LearnerGroupSchema = z.strictObject({
+  profile: GroupProfileSchema,
+  endDate: z.iso.date(),
+});
+export type LearnerGroup = z.infer<typeof LearnerGroupSchema>;
 
 /**
  * What a prompt may contain about a group: an allow-list, so that a field added later to the

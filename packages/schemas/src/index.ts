@@ -4,5 +4,6 @@ export * from './course-material.js';
 export * from './generation.js';
 export * from './group-profile.js';
 export * from './lesson-plan.js';
+export * from './rag-evaluation.js';
 export * from './teaching-method.js';
 export * from './trainer.js';

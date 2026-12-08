@@ -1,0 +1,82 @@
+[
+  {
+    "question": "Ma boucle affiche undefined au dernier passage, d'où ça vient ?",
+    "expectedMaterialId": "dev-loops",
+    "expectedSection": "pitfall-off-by-one"
+  },
+  {
+    "question": "Après avoir relié deux switchs, des postes de services différents se retrouvent sur le même réseau. Que vérifier ?",
+    "expectedMaterialId": "net-vlan",
+    "expectedSection": "pitfall-native-vlan"
+  },
+  {
+    "question": "Quel plan de numérotation suivre pour les réseaux virtuels, et que faire des prises qui ne servent pas ?",
+    "expectedMaterialId": "net-vlan",
+    "expectedSection": "convention-vlan-naming"
+  },
+  {
+    "question": "Mon effet asynchrone ne se relance pas quand l'utilisateur change de page, pourquoi ?",
+    "expectedMaterialId": "dev-angular-signals",
+    "expectedSection": "pitfall-read-after-await"
+  },
+  {
+    "question": "Faut-il terminer le nom d'une valeur réactive par un dollar ou par le mot Signal ?",
+    "expectedMaterialId": "dev-angular-signals",
+    "expectedSection": "convention-signal-naming"
+  },
+  {
+    "question": "Angular dit qu'il ne trouve personne pour fournir mon store de brouillons : comment je cherche la cause ?",
+    "expectedMaterialId": "dev-angular-di",
+    "expectedSection": "pitfall-no-provider"
+  },
+  {
+    "question": "Un exercice pour que l'adresse du backend change entre développement et production sans toucher au service ?",
+    "expectedMaterialId": "dev-angular-di",
+    "expectedSection": "ex-api-config-token"
+  },
+  {
+    "question": "Bloquer l'écran d'administration dans le navigateur, est-ce que ça suffit à le protéger ?",
+    "expectedMaterialId": "dev-angular-routing",
+    "expectedSection": "pitfall-guard-as-security"
+  },
+  {
+    "question": "Quand je clique sur Annuler, mes champs se vident au lieu de reprendre leurs valeurs de départ.",
+    "expectedMaterialId": "dev-angular-forms",
+    "expectedSection": "pitfall-reset-to-null"
+  },
+  {
+    "question": "Le serveur renvoie un objet au lieu d'une liste et TypeScript ne voit rien : comment m'en protéger ?",
+    "expectedMaterialId": "dev-angular-http",
+    "expectedSection": "pitfall-http-generic-not-validated"
+  },
+  {
+    "question": "J'appelle ma méthode de suppression mais le serveur ne reçoit rien, pourquoi ?",
+    "expectedMaterialId": "dev-angular-http",
+    "expectedSection": "concept-http-cold-observable"
+  },
+  {
+    "question": "La page de profil casse complètement quand l'appel au serveur répond 404.",
+    "expectedMaterialId": "dev-angular-http",
+    "expectedSection": "pitfall-http-resource-value-error"
+  },
+  {
+    "question": "En production, un client voit le prénom d'un autre client sur la page d'accueil. D'où ça peut venir ?",
+    "expectedMaterialId": "dev-angular-ssr",
+    "expectedSection": "pitfall-ssr-shared-state"
+  },
+  {
+    "question": "Ma liste clignote et perd la position de défilement à chaque rechargement des données.",
+    "expectedMaterialId": "dev-angular-templates",
+    "expectedSection": "pitfall-track-by-object"
+  },
+  {
+    "question": "Mon test reste vert alors que la navigation est cassée : j'avais remplacé le routeur et la route par des faux.",
+    "expectedMaterialId": "dev-angular-testing",
+    "expectedSection": "pitfall-testing-over-mocking"
+  },
+  {
+    "question": "Je n'arrive pas à mettre à la fois une boucle et un affichage selon le rôle sur le même élément de liste.",
+    "expectedMaterialId": "dev-angular-directives",
+    "expectedSection": "pitfall-two-structural-directives"
+  }
+]

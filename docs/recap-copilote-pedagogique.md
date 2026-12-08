@@ -930,6 +930,7 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Statut d'un corrigé (à vérifier, vérifié) | `SolutionStatus` |
 | Document de référence importé (PDF) | `ReferenceDocument` |
 | Morceau d'un document de référence, tel qu'indexé (ADR-0005) | `IndexedReferenceChunk` (identifiant : `referenceChunkId`, `{documentId}:p{page}#{index}`) |
+| Question du jeu d'évaluation du RAG (avec sa section attendue) | `RagEvaluationCase` (le jeu : `data/rag-evaluation.json`) |
 | Sortie d'export (port) | `DocumentExporter` |
 | Rôle d'une compétence dans un support (visée ou prérequise) | `MaterialCompetencyKind` |
 | Écart de prérequis | `PrerequisiteGap` |

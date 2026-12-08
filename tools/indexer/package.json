@@ -9,6 +9,7 @@
   },
   "scripts": {
     "index": "tsx src/main.ts",
+    "eval": "tsx src/evaluate-rag.ts",
     "pretest": "npm run generate -w @tandem/db",
     "test": "vitest run",
     "pretypecheck": "npm run generate -w @tandem/db",

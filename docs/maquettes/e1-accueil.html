@@ -21,105 +21,85 @@
   <h2 class="frame-label">E1 — Accueil · <small>succès</small></h2>
   <div class="frame">
     <div class="shell" data-active="accueil" data-title="Accueil">
-      <div>
-        <h1 class="h-display">Bonjour !</h1>
-        <div class="accent-bar"></div>
-        <p class="lead" style="margin-top:12px">Que voulez-vous préparer aujourd'hui ?</p>
-      </div>
+      <h1 class="h-title">Que voulez-vous préparer aujourd'hui ?</h1>
       <div class="grid c4">
-        <div class="card" data-mat="mat-card appearance=outlined">
+        <div class="card clickable" data-mat="mat-card appearance=outlined (toute la carte est le lien)">
           <div class="avatar orange" data-mat="mat-card-avatar"><span class="mi">lightbulb</span></div>
           <div class="card-title">Fiche méthode</div>
-          <p class="muted">Une méthode pour une notion, avec la matière prête à l'emploi.</p>
-          <div class="actions" data-mat="mat-card-actions"><button class="btn btn-stroked" data-mat="mat-stroked-button">Commencer</button></div>
+          <p class="muted">Une méthode pour une notion, avec la matière prête à l'emploi.</p>
         </div>
-        <div class="card" data-mat="mat-card appearance=outlined">
+        <div class="card clickable" data-mat="mat-card appearance=outlined (toute la carte est le lien)">
           <div class="avatar" data-mat="mat-card-avatar"><span class="mi">event_note</span></div>
           <div class="card-title">Plan de cours</div>
-          <p class="muted">Une ou plusieurs journées, vérifiées par les règles métier.</p>
-          <div class="actions" data-mat="mat-card-actions"><button class="btn btn-stroked" data-mat="mat-stroked-button">Commencer</button></div>
+          <p class="muted">Une ou plusieurs journées, vérifiées par les règles métier.</p>
         </div>
-        <div class="card" data-mat="mat-card appearance=outlined">
+        <div class="card clickable" data-mat="mat-card appearance=outlined (toute la carte est le lien)">
           <div class="avatar teal" data-mat="mat-card-avatar"><span class="mi">menu_book</span></div>
           <div class="card-title">Capsule de cours</div>
-          <p class="muted">Un cours court tiré d'une documentation officielle (PDF).</p>
-          <div class="actions" data-mat="mat-card-actions"><button class="btn btn-stroked" data-mat="mat-stroked-button">Commencer</button></div>
+          <p class="muted">Un cours court tiré d'une documentation officielle (PDF).</p>
         </div>
-        <div class="card" data-mat="mat-card appearance=outlined">
+        <div class="card clickable" data-mat="mat-card appearance=outlined (toute la carte est le lien)">
           <div class="avatar orange" data-mat="mat-card-avatar"><span class="mi">fitness_center</span></div>
           <div class="card-title">Exercices</div>
-          <p class="muted">Des exercices par niveau, avec un bonus et leurs corrigés.</p>
-          <div class="actions" data-mat="mat-card-actions"><button class="btn btn-stroked" data-mat="mat-stroked-button">Commencer</button></div>
+          <p class="muted">Des exercices par niveau, avec un bonus et leurs corrigés.</p>
         </div>
       </div>
-      <p class="muted" style="margin-top:-8px">Une question sur votre situation ? <a href="e8-question-libre.html" style="color:var(--primary);font-weight:600" data-mat="button mat-button (ouvre le panneau)">Demander à Tandem</a></p>
-      <div class="col" style="gap:12px">
+      <div class="col" style="gap:8px">
         <h2 class="h-section">Mes générations récentes</h2>
-        <table class="table" data-mat="table[mat-table]">
-          <thead><tr data-mat="tr[mat-header-row]"><th style="width:160px">Type</th><th>Notion</th><th style="width:240px">Groupe</th><th style="width:120px">Créé le</th><th style="width:230px">État</th><th class="act"></th></tr></thead>
+        <div class="tabs" data-mat="mat-tab-group (filtre par type)"><span class="tab" data-mat="mat-tab">Fiches méthode · 1</span><span class="tab active" data-mat="mat-tab">Plans de cours · 3</span><span class="tab" data-mat="mat-tab">Capsules · 1</span><span class="tab" data-mat="mat-tab">Exercices · 1</span></div>
+        <table class="table" data-mat="table[mat-table] matSort">
+          <thead><tr data-mat="tr[mat-header-row]"><th data-mat="th mat-sort-header">Notion</th><th style="width:260px" data-mat="th mat-sort-header">Groupe</th><th style="width:140px" data-mat="th mat-sort-header (trié, décroissant)">Créé le <span class="mi s18">arrow_downward</span></th><th style="width:240px" data-mat="th mat-sort-header">État</th></tr></thead>
           <tbody>
-            <tr><td>Exercices</td><td>Répéter des instructions avec des boucles</td><td>DEV · 09/2026 → 03/2027</td><td>04/12/2026</td><td><span class="chip warn" data-mat="mat-chip"><span class="mi">fact_check</span>À valider · 2 / 5 corrigés</span></td><td class="act"><button class="icon-btn"><span class="mi">chevron_right</span></button></td></tr>
-            <tr><td>Capsule de cours</td><td>Gérer un état réactif avec les signaux</td><td>Sans groupe (standard)</td><td>03/12/2026</td><td><span class="chip ok" data-mat="mat-chip"><span class="mi">task_alt</span>Validé</span></td><td class="act"><button class="icon-btn"><span class="mi">chevron_right</span></button></td></tr>
-            <tr><td>Plan de cours</td><td>Répéter des instructions avec des boucles</td><td>DEV · 09/2026 → 03/2027</td><td>02/12/2026</td><td><span class="chip ok" data-mat="mat-chip"><span class="mi">task_alt</span>Validé</span></td><td class="act"><button class="icon-btn" data-mat="mat-icon-button"><span class="mi">chevron_right</span></button></td></tr>
-            <tr><td>Fiche méthode</td><td>Déclarer et utiliser des variables</td><td>DEV · promo du soir</td><td>28/11/2026</td><td><span class="chip warn" data-mat="mat-chip"><span class="mi">warning</span>Profil de groupe modifié</span></td><td class="act"><button class="icon-btn"><span class="mi">chevron_right</span></button></td></tr>
-            <tr><td>Plan de cours</td><td>Écrire des conditions</td><td>DEV · 09/2026 → 03/2027</td><td>25/11/2026</td><td><span class="chip warn" data-mat="mat-chip"><span class="mi">warning</span>Support modifié</span></td><td class="act"><button class="icon-btn"><span class="mi">chevron_right</span></button></td></tr>
-            <tr><td>Plan de cours</td><td>Manipuler des tableaux</td><td>DEV · promo du soir</td><td>20/11/2026</td><td><span class="chip err" data-mat="mat-chip"><span class="mi">error</span>1 règle non respectée</span></td><td class="act"><button class="icon-btn"><span class="mi">chevron_right</span></button></td></tr>
+            <tr class="clickable" data-mat="tr[mat-row] (toute la ligne est le lien)"><td>Répéter des instructions avec des boucles</td><td>DEV · 09/2026 → 03/2027</td><td>02/12/2026</td><td><span class="chip ok" data-mat="mat-chip"><span class="mi">task_alt</span>Validé</span></td></tr>
+            <tr class="clickable" data-mat="tr[mat-row] (toute la ligne est le lien)"><td>Écrire des conditions</td><td>DEV · 09/2026 → 03/2027</td><td>25/11/2026</td><td><span class="chip warn" data-mat="mat-chip"><span class="mi">warning</span>Support modifié</span></td></tr>
+            <tr class="clickable" data-mat="tr[mat-row] (toute la ligne est le lien)"><td>Manipuler des tableaux</td><td>DEV · promo du soir</td><td>20/11/2026</td><td><span class="chip err" data-mat="mat-chip"><span class="mi">error</span>1 règle non respectée</span></td></tr>
           </tbody>
         </table>
-        <div class="paginator" data-mat="mat-paginator"><span>Éléments par page : 10</span><span>1 – 6 sur 6</span><span><button class="icon-btn disabled"><span class="mi">chevron_left</span></button><button class="icon-btn disabled"><span class="mi">chevron_right</span></button></span></div>
       </div>
     </div>
   </div>
-  <p class="frame-note">Quatre types de génération (fiche méthode, plan de cours, capsule, exercices) ; « Demander à Tandem » ouvre le panneau latéral de l'assistant (E8), comme le bouton flottant présent sur tous les écrans. La colonne État montre d'abord si le formateur a validé la génération (« À valider » / « Validé » : l'export PDF n'est possible qu'après validation), puis les signalements : support ou profil de groupe modifié depuis, règles violées.</p>
+  <p class="frame-note">Un onglet par type (avec le nombre de générations) : la colonne Type disparaît. Chaque colonne se trie (matSort) ; comme dans Angular Material, la flèche n'apparaît que sur la colonne triée (par défaut, la plus récente en premier). Un filtre « À valider » serait le suivant à ajouter si la liste grandit. « Demander à Tandem » n'a plus de lien ici : le bouton flottant suffit. Un seul titre, la question : la barre d'outils dit déjà « Accueil ». Ni bouton « Commencer » ni chevron : toute la carte et toute la ligne sont cliquables (mat-card et mat-row avec routerLink, focus clavier compris). La colonne État montre d'abord si le formateur a validé la génération (« À valider » / « Validé » : l'export PDF n'est possible qu'après validation), puis les signalements : support ou profil de groupe modifié depuis, règles violées.</p>
 </section>
 
 <section class="frame-wrap">
-  <h2 class="frame-label">E1 — Accueil · <small>vide</small></h2>
+  <h2 class="frame-label">E1 — Accueil · <small>vide (première connexion, aucun groupe)</small></h2>
   <div class="frame">
     <div class="shell" data-active="accueil" data-title="Accueil">
-      <div>
-        <h1 class="h-display">Bonjour !</h1>
-        <div class="accent-bar"></div>
-        <p class="lead" style="margin-top:12px">Que voulez-vous préparer aujourd'hui ?</p>
-      </div>
+      <h1 class="h-title">Que voulez-vous préparer aujourd'hui ?</h1>
       <div class="grid c4">
-        <div class="card">
+        <div class="card clickable">
           <div class="avatar orange"><span class="mi">lightbulb</span></div>
           <div class="card-title">Fiche méthode</div>
-          <p class="muted">Une méthode pour une notion, avec la matière prête à l'emploi.</p>
-          <div class="actions"><button class="btn btn-stroked">Commencer</button></div>
+          <p class="muted">Une méthode pour une notion, avec la matière prête à l'emploi.</p>
         </div>
-        <div class="card">
+        <div class="card clickable">
           <div class="avatar"><span class="mi">event_note</span></div>
           <div class="card-title">Plan de cours</div>
-          <p class="muted">Une ou plusieurs journées, vérifiées par les règles métier.</p>
-          <div class="actions"><button class="btn btn-stroked">Commencer</button></div>
+          <p class="muted">Une ou plusieurs journées, vérifiées par les règles métier.</p>
         </div>
-        <div class="card">
+        <div class="card clickable">
           <div class="avatar teal"><span class="mi">menu_book</span></div>
           <div class="card-title">Capsule de cours</div>
-          <p class="muted">Un cours court tiré d'une documentation officielle (PDF).</p>
-          <div class="actions"><button class="btn btn-stroked">Commencer</button></div>
+          <p class="muted">Un cours court tiré d'une documentation officielle (PDF).</p>
         </div>
-        <div class="card">
+        <div class="card clickable">
           <div class="avatar orange"><span class="mi">fitness_center</span></div>
           <div class="card-title">Exercices</div>
-          <p class="muted">Des exercices par niveau, avec un bonus et leurs corrigés.</p>
-          <div class="actions"><button class="btn btn-stroked">Commencer</button></div>
+          <p class="muted">Des exercices par niveau, avec un bonus et leurs corrigés.</p>
         </div>
       </div>
-      <p class="muted" style="margin-top:-8px">Une question sur votre situation ? <a href="e8-question-libre.html" style="color:var(--primary);font-weight:600" data-mat="button mat-button (ouvre le panneau)">Demander à Tandem</a></p>
       <div class="col" style="gap:12px">
         <h2 class="h-section">Mes générations récentes</h2>
         <div class="empty" data-mat="état vide (local)">
           <div class="avatar"><span class="mi s32">event_note</span></div>
           <div class="h-title">Aucune génération pour l'instant</div>
-          <p class="muted">Vos fiches méthode, plans de cours, capsules et exercices apparaîtront ici.</p>
-          <button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">add</span>Nouvelle demande</button>
+          <p class="muted">Commencez par décrire votre groupe : Tandem s'en sert pour toutes vos demandes.</p>
+          <button class="btn btn-flat" data-mat="mat-flat-button (lien vers E4)"><span class="mi s20">add</span>Nouveau groupe</button>
         </div>
       </div>
     </div>
   </div>
+  <p class="frame-note">Première connexion : sans groupe, une demande échouerait à l'étape Contexte. L'état vide envoie donc vers « Nouveau groupe ». Dès qu'un groupe existe, le bouton devient « Nouvelle demande ».</p>
 </section>
 
 <script src="shell.js"></script>

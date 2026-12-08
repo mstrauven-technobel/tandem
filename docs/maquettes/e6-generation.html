@@ -9,15 +9,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
 <link rel="stylesheet" href="tandem.css">
 <style>
-  /* Local to E6: two-column layout (progress + request reminder), step states. */
-  .gen-layout { display: grid; grid-template-columns: 1fr 380px; gap: 24px; align-items: start; }
-  .request-row { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--outline-variant); }
-  .request-row:last-child { border-bottom: 0; }
-  .request-row .label { font-size: 13px; color: var(--on-surface-variant); }
-  .list-item .mi.spin { animation: spin 1.2s linear infinite; }
-  .list-item.warned .mi { color: var(--tb-orange); }
-  .list-item.current { font-weight: 500; }
-  .list-item .grow > .progress { margin-top: 8px; }
+  /* Local to E6: one column (the request was just reviewed in E5). */
+  .gen-layout { max-width: 760px; }
 </style>
 </head>
 <body>
@@ -28,9 +21,9 @@
   <button class="toggle-annotations">Afficher les composants</button>
 </header>
 
-<!-- ============ Variante A ============ -->
+<!-- ============ Chargement ============ -->
 <section class="frame-wrap">
-  <h2 class="frame-label">E6 — Génération · variante A · <small>progression indéterminée (aucune décision d'architecture)</small></h2>
+  <h2 class="frame-label">E6 — Génération · <small>chargement</small></h2>
   <div class="frame">
     <div class="shell" data-active="demande" data-title="Génération en cours">
       <div class="gen-layout">
@@ -43,93 +36,10 @@
             <button class="btn btn-stroked" data-mat="mat-stroked-button (Annuler)">Annuler</button>
           </div>
         </div>
-        <div class="card filled" data-mat="mat-card (rappel de la demande)">
-          <h2 class="h-section">Votre demande</h2>
-          <div class="list" data-mat="mat-list">
-            <div class="request-row" data-mat="mat-list-item"><span class="label">Type</span>Plan de cours</div>
-            <div class="request-row" data-mat="mat-list-item"><span class="label">Notion</span>Répéter des instructions avec des boucles</div>
-            <div class="request-row" data-mat="mat-list-item"><span class="label">Groupe</span><span>DEV · 09/2026 → 03/2027 <span class="badge-version">profil v2</span></span></div>
-            <div class="request-row" data-mat="mat-list-item"><span class="label">Volume</span>180 min de théorie sur 1 jour</div>
-            <div class="request-row" data-mat="mat-list-item"><span class="label">Contraintes</span>Journée 420 min · blocs ≤ 45 min · pause / 90 min</div>
-            <div class="request-row" data-mat="mat-list-item"><span class="label">Activités imposées</span>Programmation en binôme · Quiz de rappel (version guidée)</div>
-          </div>
-        </div>
       </div>
     </div>
   </div>
-  <p class="frame-note">Fonctionne avec un simple <code>POST /lesson-plans</code> qui répond à la fin du workflow. Annuler abandonne la requête côté front (désabonnement HTTP) et revient au récapitulatif E5 ; le serveur peut finir le travail en cours. Point à trancher : un plan terminé après annulation est-il enregistré quand même ? (Dans cette maquette : non, voir le texte « rien n'est enregistré avant la fin ».)</p>
-</section>
-
-<!-- ============ Variante B : génération ============ -->
-<section class="frame-wrap">
-  <h2 class="frame-label">E6 — Génération · variante B · <small>étapes du workflow, génération LLM en cours</small></h2>
-  <div class="frame">
-    <div class="shell" data-active="demande" data-title="Génération en cours">
-      <div class="gen-layout">
-        <div class="card" style="padding:28px 32px;gap:16px" data-mat="mat-card appearance=outlined">
-          <div class="row"><div class="avatar"><span class="mi">auto_awesome</span></div><h1 class="h-title">Génération du plan…</h1></div>
-          <div class="list" role="status" data-mat="mat-list aria-live=polite">
-            <div class="list-item done" data-mat="mat-list-item"><span class="mi" data-mat="mat-icon matListItemIcon">check_circle</span><div class="grow"><div>Profils formateur et groupe chargés</div><div class="line2">Préférences 420 / 45 / 90 min · profil de groupe v2</div></div></div>
-            <div class="list-item done" data-mat="mat-list-item"><span class="mi">check_circle</span><div class="grow"><div>Écarts de prérequis détectés</div><div class="line2">2 écarts : variables, conditions</div></div></div>
-            <div class="list-item done" data-mat="mat-list-item"><span class="mi">check_circle</span><div class="grow"><div>Supports retrouvés (serveur MCP)</div><div class="line2">6 passages de « Les boucles en JavaScript » v1</div></div></div>
-            <div class="list-item done" data-mat="mat-list-item"><span class="mi">check_circle</span><div class="grow"><div>Fiches méthode retrouvées</div><div class="line2">4 fiches · Escape game exclue de la recherche</div></div></div>
-            <div class="list-item current" data-mat="mat-list-item"><span class="mi spin">progress_activity</span><div class="grow"><div>Génération du plan par le LLM</div><div class="progress" data-mat="mat-progress-bar mode=indeterminate"></div></div></div>
-            <div class="list-item todo" data-mat="mat-list-item"><span class="mi">radio_button_unchecked</span><div class="grow"><div>Vérification des règles métier · tentative 1/3</div></div></div>
-            <div class="list-item todo" data-mat="mat-list-item"><span class="mi">radio_button_unchecked</span><div class="grow"><div>Enregistrement du plan</div></div></div>
-          </div>
-          <div class="actions">
-            <button class="btn btn-stroked" data-mat="mat-stroked-button (Annuler)">Annuler</button>
-          </div>
-        </div>
-        <div class="card filled" data-mat="mat-card (rappel de la demande)">
-          <h2 class="h-section">Votre demande</h2>
-          <div class="list" data-mat="mat-list">
-            <div class="request-row"><span class="label">Notion</span>Répéter des instructions avec des boucles</div>
-            <div class="request-row"><span class="label">Groupe</span><span>DEV · 09/2026 → 03/2027 <span class="badge-version">profil v2</span></span></div>
-            <div class="request-row"><span class="label">Volume</span>180 min de théorie sur 1 jour</div>
-            <div class="request-row"><span class="label">Activités imposées</span>Programmation en binôme · Quiz de rappel (version guidée)</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <p class="frame-note"><strong>Nécessite un ADR :</strong> l'API doit pousser sa progression (Server-Sent Events, ou création d'une tâche puis interrogation périodique de son état). Le front affiche les étapes réelles du workflow plan de cours ; aucun contenu de prompt ni de passage n'est envoyé, seulement des compteurs et des noms d'étapes.</p>
-</section>
-
-<!-- ============ Variante B : correction ============ -->
-<section class="frame-wrap">
-  <h2 class="frame-label">E6 — Génération · variante B · <small>tentative 2/3 après correction</small></h2>
-  <div class="frame">
-    <div class="shell" data-active="demande" data-title="Génération en cours">
-      <div class="gen-layout">
-        <div class="card" style="padding:28px 32px;gap:16px" data-mat="mat-card appearance=outlined">
-          <div class="row"><div class="avatar"><span class="mi">auto_awesome</span></div><h1 class="h-title">Génération du plan…</h1></div>
-          <div class="list" role="status" data-mat="mat-list aria-live=polite">
-            <div class="list-item done" data-mat="mat-list-item"><span class="mi">check_circle</span><div class="grow"><div>Profils, écarts de prérequis, supports et fiches méthode</div><div class="line2">4 étapes terminées</div></div></div>
-            <div class="list-item done" data-mat="mat-list-item"><span class="mi">check_circle</span><div class="grow"><div>Génération du plan par le LLM</div></div></div>
-            <div class="list-item done warned" data-mat="mat-list-item"><span class="mi">warning</span><div class="grow"><div>Vérification des règles métier · tentative 1/3</div><div class="line2">2 règles violées : bloc de théorie de 60 min &gt; 45 min ; pause manquante entre 10 h 30 et 12 h 15</div></div></div>
-            <div class="list-item done" data-mat="mat-list-item"><span class="mi">check_circle</span><div class="grow"><div>Correction du plan par le LLM</div><div class="line2">À partir des 2 règles violées</div></div></div>
-            <div class="list-item current" data-mat="mat-list-item"><span class="mi spin">progress_activity</span><div class="grow"><div>Vérification des règles métier · tentative 2/3</div><div class="progress" data-mat="mat-progress-bar mode=indeterminate"></div></div></div>
-            <div class="list-item todo" data-mat="mat-list-item"><span class="mi">radio_button_unchecked</span><div class="grow"><div>Enregistrement du plan</div></div></div>
-          </div>
-          <p class="muted small">Au-delà de 3 tentatives, le plan s'affiche avec les règles encore violées, pour que vous le corrigiez.</p>
-          <div class="actions">
-            <button class="btn btn-stroked" data-mat="mat-stroked-button (Annuler)">Annuler</button>
-          </div>
-        </div>
-        <div class="card filled" data-mat="mat-card (rappel de la demande)">
-          <h2 class="h-section">Votre demande</h2>
-          <div class="list" data-mat="mat-list">
-            <div class="request-row"><span class="label">Notion</span>Répéter des instructions avec des boucles</div>
-            <div class="request-row"><span class="label">Groupe</span><span>DEV · 09/2026 → 03/2027 <span class="badge-version">profil v2</span></span></div>
-            <div class="request-row"><span class="label">Volume</span>180 min de théorie sur 1 jour</div>
-            <div class="request-row"><span class="label">Contraintes</span>Journée 420 min · blocs ≤ 45 min · pause / 90 min</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <p class="frame-note">Illustre la boucle évaluateur-optimiseur : la validation déterministe renvoie les règles violées, le LLM corrige, on revalide (3 tentatives au maximum). Les étapes déjà terminées sont regroupées pour garder la liste lisible.</p>
+  <p class="frame-note">Fonctionne avec un simple <code>POST /lesson-plans</code> qui répond à la fin du workflow. Pas de rappel de la demande à côté : le formateur vient de la relire au récapitulatif, et Annuler l'y ramène. Pas d'étapes techniques en direct : une barre de progression et une phrase suffisent, sans décision d'architecture à prendre. Annuler abandonne la requête côté front (désabonnement HTTP) et revient au récapitulatif E5 ; le serveur peut finir le travail en cours. Point à trancher : un plan terminé après annulation est-il enregistré quand même ? (Dans cette maquette : non, voir le texte « rien n'est enregistré avant la fin ».)</p>
 </section>
 
 <!-- ============ Erreur ============ -->
@@ -150,17 +60,6 @@
                 <button class="btn btn-stroked" data-mat="mat-stroked-button (retour à E5, étape 4)">Modifier la demande</button>
               </div>
             </div>
-          </div>
-        </div>
-        <div class="card filled" data-mat="mat-card (rappel de la demande)">
-          <h2 class="h-section">Votre demande</h2>
-          <div class="list" data-mat="mat-list">
-            <div class="request-row"><span class="label">Type</span>Plan de cours</div>
-            <div class="request-row"><span class="label">Notion</span>Répéter des instructions avec des boucles</div>
-            <div class="request-row"><span class="label">Groupe</span><span>DEV · 09/2026 → 03/2027 <span class="badge-version">profil v2</span></span></div>
-            <div class="request-row"><span class="label">Volume</span>180 min de théorie sur 1 jour</div>
-            <div class="request-row"><span class="label">Contraintes</span>Journée 420 min · blocs ≤ 45 min · pause / 90 min</div>
-            <div class="request-row"><span class="label">Activités imposées</span>Programmation en binôme · Quiz de rappel (version guidée)</div>
           </div>
         </div>
       </div>

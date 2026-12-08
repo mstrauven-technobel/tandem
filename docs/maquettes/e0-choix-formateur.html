@@ -27,38 +27,23 @@
       <div style="text-align:center;display:flex;flex-direction:column;align-items:center">
         <h1 class="h-display">Qui êtes-vous ?</h1>
         <div class="accent-bar"></div>
-        <p class="lead" style="margin-top:16px">Connexion simulée (V1) : choisissez un profil fictif. Ses formations et ses préférences seront chargées.</p>
+        <p class="lead" style="margin-top:16px">Connexion simulée (V1) : choisissez un profil fictif.</p>
       </div>
-      <div class="grid c2" style="width:780px">
-        <div class="card" data-mat="mat-card appearance=outlined">
-          <div class="card-header" data-mat="mat-card-header">
-            <div class="avatar" data-mat="mat-card-avatar">CL</div>
-            <div class="grow"><div class="card-title">Camille Lambert</div><div class="card-subtitle">2 formations</div></div><span class="chip status-chip" data-mat="mat-chip">démo</span>
-          </div>
-          <div class="chips" data-mat="mat-chip-set"><span class="chip info" data-mat="mat-chip"><span class="mi">code</span>DEV · Développeur d'applications</span><span class="chip info" data-mat="mat-chip"><span class="mi">lan</span>NET · Technicien réseaux</span></div>
-          <div data-mat="mat-card-content">
-            <div class="small muted">Préférences de plan</div>
-            <p>Journée 7 h · théorie max 45 min · pause toutes les 90 min</p>
-          </div>
-          <div class="actions end" data-mat="mat-card-actions"><button class="btn btn-flat" data-mat="mat-flat-button">Choisir ce profil</button></div>
+      <div class="grid c2" style="width:620px">
+        <div class="card" data-mat="mat-card appearance=outlined" style="align-items:center;text-align:center;gap:14px;padding:28px 20px">
+          <div class="avatar" data-mat="mat-card-avatar" style="width:64px;height:64px;font-size:22px;font-weight:600">CL</div>
+          <div><div class="card-title">Camille Lambert</div></div>
+          <button class="btn btn-flat" data-mat="mat-flat-button">Se connecter</button>
         </div>
-        <div class="card" data-mat="mat-card appearance=outlined">
-          <div class="card-header" data-mat="mat-card-header">
-            <div class="avatar teal" data-mat="mat-card-avatar">JD</div>
-            <div class="grow"><div class="card-title">Julien Dumont</div><div class="card-subtitle">1 formation</div></div><span class="chip status-chip" data-mat="mat-chip">démo</span>
-          </div>
-          <div class="chips" data-mat="mat-chip-set"><span class="chip info" data-mat="mat-chip"><span class="mi">lan</span>NET · Technicien réseaux</span></div>
-          <div data-mat="mat-card-content">
-            <div class="small muted">Préférences de plan</div>
-            <p>Journée 7 h 30 · théorie max 60 min · pause toutes les 100 min</p>
-          </div>
-          <div class="actions end" data-mat="mat-card-actions"><button class="btn btn-flat" data-mat="mat-flat-button">Choisir ce profil</button></div>
+        <div class="card" data-mat="mat-card appearance=outlined" style="align-items:center;text-align:center;gap:14px;padding:28px 20px">
+          <div class="avatar teal" data-mat="mat-card-avatar" style="width:64px;height:64px;font-size:22px;font-weight:600">JD</div>
+          <div><div class="card-title">Julien Dumont</div></div>
+          <button class="btn btn-flat" data-mat="mat-flat-button">Se connecter</button>
         </div>
-      </div>
-      <p class="small muted">Aucun mot de passe en V1. En V3, la connexion passera par le SSO de Technobel.</p>
+        </div>
     </div>
   </div>
-  <p class="frame-note">Noms vraisemblables mais fictifs, marqués « démo » pour ne pas être pris pour de vrais formateurs ; le nom n'est jamais envoyé au LLM. Un formateur peut donner plusieurs formations (table TrainerTraining) : Camille Lambert donne DEV et NET. À reporter dans data/trainers.json (incrément séparé). Choix RGPD : la carte n'affiche ni l'aisance par méthode ni les exclusions. Elles ne sont visibles que du formateur connecté (E2).</p>
+  <p class="frame-note">Carte réduite à l'essentiel : avatar (initiales), nom, « Se connecter ». La phrase sous le titre dit déjà que les profils sont fictifs : ni chip « démo » ni nombre de formations. Pas de mention du SSO de la V3 : elle n'aide pas à choisir. Les formations et les préférences s'affichent après la connexion. Le nom n'est jamais envoyé au LLM. Camille Lambert donne DEV et NET (table TrainerTraining) ; data/trainers.json reste à mettre à jour dans un incrément séparé. Choix RGPD : rien de l'aisance par méthode ni des exclusions n'apparaît ici.</p>
 </section>
 
 <section class="frame-wrap">

@@ -45,11 +45,11 @@
       <tbody>
         <tr><td>E0</td><td><a href="e0-choix-formateur.html">Choix du formateur</a></td><td>succès (formateur multi-formations), vide</td></tr>
         <tr><td>E1</td><td><a href="e1-accueil.html">Accueil</a></td><td>succès, vide</td></tr>
-        <tr><td>E2</td><td><a href="e2-preferences.html">Préférences</a></td><td>succès, erreur, suppression du profil</td></tr>
+        <tr><td>E2</td><td><a href="e2-preferences.html">Préférences</a></td><td>menu du compte, succès, erreur, suppression du profil</td></tr>
         <tr><td>E3</td><td><a href="e3-groupes.html">Groupes</a></td><td>succès, vide</td></tr>
         <tr><td>E4</td><td><a href="e4-profil-groupe.html">Profil de groupe</a></td><td>création en 3 étapes, édition, succès, erreur</td></tr>
         <tr><td>E5</td><td><a href="e5-nouvelle-demande.html">Nouvelle demande</a></td><td>4 types, 4 étapes du plan, erreur, variantes fiche méthode, capsule, exercices</td></tr>
-        <tr><td>E6</td><td><a href="e6-generation.html">Génération en cours</a></td><td>chargement (2 variantes), erreur</td></tr>
+        <tr><td>E6</td><td><a href="e6-generation.html">Génération en cours</a></td><td>chargement, erreur</td></tr>
         <tr><td>E7a</td><td><a href="e7a-fiche-methode.html">Résultat : fiche méthode</a></td><td>à valider (déroulé), validée (matière), écart de prérequis</td></tr>
         <tr><td>E7b</td><td><a href="e7b-apercu-plan.html">Aperçu du plan</a></td><td>à valider, règles violées, support modifié, validé et PDF exporté</td></tr>
         <tr><td>E7c</td><td><a href="e7c-capsule.html">Résultat : capsule de cours</a></td><td>reformulée pour le groupe, à valider</td></tr>
@@ -58,6 +58,22 @@
         <tr><td>E9</td><td><a href="e9-supports.html">Supports de cours</a></td><td>vide, indexation, erreur de validation, succès, documents de référence (PDF)</td></tr>
       </tbody>
     </table>
+  </section>
+
+  <section class="col">
+    <h2 class="h-section">Disposition commune</h2>
+    <ul>
+      <li><strong>Menu de gauche</strong> : texte seul, sans icônes. Le compte (en haut à droite) ouvre un <span class="kbd">mat-menu</span> : Mes préférences, Se déconnecter, Supprimer mon profil.</li>
+      <li><strong>Page hors du menu</strong> (profil de groupe, préférences, résultats) : flèche retour avant le titre de la barre d'outils. Pas de bouton Annuler ; quitter un formulaire modifié demande confirmation.</li>
+      <li><strong>Formulaires et parcours en étapes</strong> : actions en bas à droite (Retour, puis l'action principale) ; pas de bouton « Demander à Tandem », qui les couvrirait.</li>
+      <li><strong>Pages de consultation</strong> (accueil, groupes, supports, résultats) : bouton « Demander à Tandem » en bas à droite. Sur un résultat, actions en haut à droite : un seul bouton principal selon l'état (Valider, puis Exporter en PDF ; Régénérer si les règles échouent) et un menu ⋮ pour le reste.</li>
+      <li><strong>Épuré</strong> : pas de texte d'aide quand le champ ou l'icône suffit ; détails secondaires en infobulle (<span class="kbd">matTooltip</span>).</li>
+      <li><strong>Seuls les écarts s'affichent</strong> : ce qui va bien ne s'affiche pas (pas de carte « aucun écart », pas de chip « Indexé », règles du plan repliées quand elles passent). Restent visibles les alertes, les écarts et les actions. Pas de bandeau d'information permanent ; une information n'apparaît qu'une fois par écran.</li>
+      <li><strong>Un seul titre</strong> : celui de la barre d'outils. Ni numéro de version ni nombre de tentatives à l'écran : ils ne servent pas à décider.</li>
+      <li><strong>Cartes et lignes cliquables</strong> : toute la carte ou toute la ligne est le lien ; pas de bouton « Commencer » ni de chevron.</li>
+      <li><strong>Actions au survol</strong> : une action propre à une ligne (bloc d'un plan, support) est dans un menu ⋮ de la ligne ; sur le plan, il n'apparaît qu'au survol ou au focus.</li>
+      <li><strong>Effectifs</strong> : un effectif sous 2 n'est jamais affiché seul (fourchette ou phrase), même agrégé : dans un petit groupe, il désignerait une personne.</li>
+    </ul>
   </section>
 
   <section class="col">
@@ -100,9 +116,9 @@
       <li>Une étiquette <strong>(local)</strong> signale un besoin sans composant Angular Material : bandeau d'alerte, état vide, import de fichier, fil de conversation, carte sélectionnable (mat-card + mat-radio-button).</li>
       <li>Le shell (sidenav + toolbar) est commun : <span class="kbd">shell.js</span> l'ajoute autour du contenu de chaque écran.</li>
       <li>Le shell n'a pas de bouton de menu (burger) : sur un écran de 1440 px, le menu de gauche reste toujours visible.</li>
+      <li>Pauses en valeurs fermées, par demi-journée (Aucune, 1 × 10, 1 × 15, 2 × 10 min) et pause de midi (11:30 à 13:00, 30 min à 1 h) (E2, E5, E7b) : change <span class="kbd">PlanPreferences</span>, <span class="kbd">LessonPlanSettings</span> et la règle de validation des pauses ; à trancher avant le code.</li>
       <li>Nom de groupe généré puis modifiable (E3, E4) : nouveau champ de <span class="kbd">LearnerGroup</span>, à trancher par un ADR avant le code.</li>
-      <li>Noms de formateurs fictifs (Camille Lambert, Julien Dumont) : <span class="kbd">data/trainers.json</span> reste à mettre à jour dans un incrément séparé.</li>
-      <li>E6 variante B (étapes en direct) suppose que l'API pousse sa progression : décision d'architecture à trancher par un ADR.</li>
+      <li>Noms de formateurs fictifs (Camille Lambert, Julien Dumont) : <span class="kbd">data/trainers.json</span> reste à mettre à jour dans un incrément séparé.</li>
     </ul>
   </section>
 </main>

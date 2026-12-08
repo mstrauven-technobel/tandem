@@ -146,6 +146,9 @@ p { margin: 0; line-height: 1.45; }
 /* ---------- Cartes ---------- */
 .card { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: var(--radius-m); padding: 20px; display: flex; flex-direction: column; gap: 12px; }
 .card.filled { background: var(--surface-container-low); }
+/* The whole card is the link: no extra "Commencer" button. */
+.card.clickable { cursor: pointer; }
+.card.clickable:hover { border-color: var(--outline); background: var(--surface-container-low); }
 .card-header { display: flex; align-items: center; gap: 14px; }
 .avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--primary-container); color: var(--on-primary-container); display: grid; place-items: center; flex: none; }
 .avatar.orange { background: var(--tertiary-container); color: var(--on-tertiary-container); }
@@ -218,6 +221,9 @@ p { margin: 0; line-height: 1.45; }
 .table th { text-align: left; font-weight: 600; font-size: 14px; color: var(--on-surface-variant); height: 52px; padding: 0 16px; background: var(--surface-container-low); border-bottom: 1px solid var(--outline-variant); }
 .table td { height: 54px; padding: 0 16px; border-bottom: 1px solid var(--outline-variant); }
 .table tr:last-child td { border-bottom: 0; }
+/* The whole row is the link: no chevron column. */
+.table tr.clickable { cursor: pointer; }
+.table tr.clickable:hover td { background: var(--surface-container-low); }
 .table td.num, .table th.num { text-align: right; }
 .table td.act { width: 56px; text-align: right; }
 .table input.cell { width: 64px; height: 36px; border: 1px solid var(--outline); border-radius: 6px; font: inherit; text-align: right; padding: 0 8px; color: inherit; }
@@ -322,3 +328,28 @@ p { margin: 0; line-height: 1.45; }
 .pick-card .facts { display: flex; flex-wrap: wrap; gap: 6px; }
 .expansion.open .expansion-header { border-bottom: 1px solid var(--outline-variant); }
 .expansion-header .summary { font-weight: 400; color: var(--on-surface-variant); font-size: 14px; margin-left: auto; margin-right: 8px; text-align: right; }
+
+/* ---------- Menu du compte (mat-menu), infobulle (matTooltip) ---------- */
+.toolbar { position: relative; }
+.toolbar > .icon-btn:first-child + .title { margin-left: 0; }
+.account-menu {
+  position: absolute; right: 16px; top: 56px; z-index: 6; width: 260px; background: var(--surface);
+  border-radius: var(--radius-s); box-shadow: 0 4px 16px rgba(12, 60, 86, .22); padding: 6px 0;
+}
+.account-menu .menu-header { padding: 12px 16px 8px; font-size: 14px; font-weight: 600; color: var(--on-surface-variant); }
+.account-menu .option {height: 48px; padding: 0 16px; display: flex; align-items: center; gap: 12px; font-size: 15px; }
+.account-menu .option.danger { color: var(--error); }
+.account-menu .divider { margin: 6px 0; }
+.tooltip {
+  position: absolute; z-index: 6; background: var(--tb-deep); color: #fff; font-size: 13px; line-height: 1.4;
+  padding: 6px 10px; border-radius: 4px; max-width: 320px;
+}
+.nav-item { padding: 0 20px; }
+.toolbar .title:first-child { margin-left: 24px; }
+
+/* ---------- Parcours en étapes (mat-stepper dans une mat-card), commun à E4 et E5 ---------- */
+.wizard { flex: 1; min-height: 0; padding: 24px 28px; gap: 20px; }
+.wizard .stepper { padding-bottom: 20px; border-bottom: 1px solid var(--outline-variant); }
+.wizard .step-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; }
+.wizard .actions.end { margin-top: auto; }
+.shell:has(> .fab) .content { padding-bottom: 96px; } /* room so the mat-fab never covers the last row */

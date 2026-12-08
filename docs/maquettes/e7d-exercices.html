@@ -24,8 +24,6 @@
   .side-card .chips { gap: 6px; }
   .side-card .chip { height: 26px; font-size: 13px; padding: 0 10px; }
   .side-card .btn { justify-content: center; }
-  .levels { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
-  .levels div { display: flex; justify-content: space-between; }
 </style>
 </head>
 <body>
@@ -39,12 +37,11 @@
 <section class="frame-wrap">
   <h2 class="frame-label">E7d — Résultat : exercices par niveau · <small>corrigés en cours de vérification</small></h2>
   <div class="frame">
-    <div class="shell" data-active="demande" data-title="Exercices">
+    <div class="shell" data-active="demande" data-back="Accueil" data-title="Exercices">
       <div class="page-head">
-        <h1 class="h-title">Répéter des instructions avec des boucles · exercices</h1>
+        <div class="row" style="gap:12px"><h1 class="h-title">Répéter des instructions avec des boucles · exercices</h1><span class="chip warn status-chip" data-mat="mat-chip">À valider</span><span class="chip status-chip" data-mat="mat-chip">2 / 5 corrigés vérifiés</span><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat disabled" data-mat="mat-flat-button" disabled><span class="mi s20">task_alt</span>Valider</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
         <div class="chips">
-          <span class="muted">DEV · 09/2026 → 03/2027 · profil v3 · 5 exercices</span>
-          <span class="chip warn" data-mat="mat-chip"><span class="mi">fact_check</span>2 corrigés vérifiés sur 5</span>
+          <span class="muted">DEV · 09/2026 → 03/2027 · 5 exercices</span>
         </div>
       </div>
       <div class="layout">
@@ -65,7 +62,7 @@
             <div class="row" style="gap:10px"><div class="card-title grow" style="font-size:18px">2 · Compter les clients</div><span class="small muted">15 min · en binôme</span></div>
             <p>Avec une boucle <span class="kbd">while</span>, comptez les clients jusqu'à ce que la file soit vide.</p>
             <div class="key todo">
-              <div class="key-head"><span class="label grow">Corrigé</span><span class="chip warn" style="height:24px;font-size:12px" data-mat="mat-chip (statique)">À vérifier</span><span class="checkbox" data-mat="mat-checkbox"><i></i>Corrigé vérifié</span><button class="icon-btn" title="Régénérer ce corrigé" data-mat="mat-icon-button [matTooltip]"><span class="mi s20">refresh</span></button></div>
+              <div class="key-head"><span class="label grow">Corrigé</span><span class="chip warn" style="height:24px;font-size:12px" data-mat="mat-chip (statique)">À vérifier</span><span class="checkbox" data-mat="mat-checkbox"><i></i>Corrigé vérifié</span><button class="icon-btn" title="Régénérer ce corrigé" aria-label="Régénérer ce corrigé" data-mat="mat-icon-button [matTooltip]"><span class="mi s20">refresh</span></button></div>
 <pre>let file = 5;
 let servis = 0;
 while (file &gt; 0) { file--; servis++; }</pre>
@@ -74,32 +71,20 @@ while (file &gt; 0) { file--; servis++; }</pre>
         </div>
         <div class="col">
           <div class="card side-card" data-mat="mat-card appearance=outlined">
-            <div class="row" style="gap:8px"><div class="h-section grow">Actions</div><span class="chip warn status-chip" data-mat="mat-chip">À valider</span></div>
-            <button class="btn btn-flat" disabled data-mat="mat-flat-button [disabled]"><span class="mi s20">task_alt</span>Valider les exercices</button>
-            <span class="hint" style="padding:0;text-align:center" data-mat="mat-hint">Vérifiez d'abord les 5 corrigés (2 / 5).</span>
-            <button class="btn btn-stroked" disabled data-mat="mat-stroked-button [disabled]"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button>
-            <button class="btn btn-text" data-mat="mat-button"><span class="mi s20">refresh</span>Régénérer tout</button>
-          </div>
-          <div class="card side-card" data-mat="mat-card appearance=outlined">
             <div class="h-section">Dosage selon le groupe</div>
-            <div class="levels">
-              <div><span>Niveaux 0-1 sur les boucles</span><strong>7 / 12</strong></div>
-              <div><span>Niveau 2</span><strong>4 / 12</strong></div>
-              <div><span>Niveau 3</span><strong>1 / 12</strong></div>
-            </div>
-            <p class="small muted">D'où 2 exercices de découverte, et un bonus pour les plus avancés.</p>
+            <p class="small muted">La majorité du groupe débute sur les boucles : 2 exercices de découverte, et un bonus pour les plus avancés.</p>
           </div>
           <div class="card side-card" data-mat="mat-card appearance=outlined">
             <div class="h-section">Sources</div>
             <div class="chips" data-mat="mat-chip-set">
-              <span class="chip info" data-mat="mat-chip"><span class="mi">library_books</span>Les boucles en JavaScript · v2</span>
+              <span class="chip info" data-mat="mat-chip"><span class="mi">library_books</span>Les boucles en JavaScript</span>
             </div>
           </div>
         </div>
       </div>
     </div>
   </div>
-  <p class="frame-note">Les corrigés sont générés par le LLM : chacun est marqué « À vérifier » jusqu'à ce que le formateur coche « Corrigé vérifié » (ou le régénère). « Valider les exercices » ne s'active qu'une fois tous les corrigés vérifiés, et l'export PDF qu'après la validation. Un onglet par niveau (4 niveaux au plus, donc des onglets plutôt qu'une liste). Le dosage s'appuie sur les niveaux agrégés du profil ; sans profil, les exercices sont standard et cette carte disparaît. Aucun nom d'apprenant, seulement des effectifs.</p>
+  <p class="frame-note">Les corrigés sont générés par le LLM : chacun est marqué « À vérifier » jusqu'à ce que le formateur coche « Corrigé vérifié » (ou le régénère). « Valider les exercices » ne s'active qu'une fois tous les corrigés vérifiés, et l'export PDF qu'après la validation. Un onglet par niveau (4 niveaux au plus, donc des onglets plutôt qu'une liste). Le dosage s'appuie sur les niveaux agrégés du profil ; sans profil, les exercices sont standard et cette carte disparaît. Aucun nom d'apprenant ni effectif : la carte « Dosage » dit en une phrase comment le groupe a orienté le choix (un effectif de 1 désignerait une personne).</p>
 </section>
 
 <script src="shell.js"></script>

@@ -92,6 +92,17 @@ describe('session', () => {
     expect(response.status).toBe(400);
   });
 
+  it('lists the trainers to choose from, id and name only, without a session', async () => {
+    const response = await fetch(`${url}/session/trainers`);
+
+    expect(response.status).toBe(200);
+    const trainers = (await response.json()) as object[];
+    expect(trainers).toContainEqual({ trainerId: aliceId, displayName: 'Alice Martin' });
+    for (const trainer of trainers) {
+      expect(Object.keys(trainer).sort()).toEqual(['displayName', 'trainerId']);
+    }
+  });
+
   it('refuses a request without a session (closed by default)', async () => {
     const response = await send('GET');
 

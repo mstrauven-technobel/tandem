@@ -16,7 +16,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { z } from 'zod';
 import type { AppConfig } from '../config/app-config.js';
-import { TrainersService } from '../trainers/trainers.service.js';
+import { type SelectableTrainer, TrainersService } from '../trainers/trainers.service.js';
 import { CurrentTrainer, Public } from './decorators.js';
 import type { TrainerIdentity } from './identity-provider.js';
 import {
@@ -44,6 +44,17 @@ export class SessionController {
     @Inject(ConfigService) config: ConfigService<AppConfig, true>,
   ) {
     this.cookieOptions = sessionCookieOptions(config.get('WEB_ORIGIN', { infer: true }));
+  }
+
+  /**
+   * The fictitious trainers to choose from, before a session exists: id and name only. Here rather
+   * than in the trainers module, so that it goes away in V3 with the rest of the simulation, and a
+   * public list of real names never survives the move to OIDC (ADR-0009).
+   */
+  @Public()
+  @Get('trainers')
+  listTrainers(): Promise<SelectableTrainer[]> {
+    return this.trainers.listSelectable();
   }
 
   /** Chooses a fictitious trainer. An unknown id gets the same bare 401 as a bad session. */

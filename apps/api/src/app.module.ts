@@ -6,12 +6,14 @@ import { CourseMaterialsModule } from './course-materials/course-materials.modul
 import { DatabaseModule } from './database/database.module.js';
 import { AllExceptionsFilter } from './http/all-exceptions.filter.js';
 import { IdentityModule } from './identity/identity.module.js';
+import { TrainersModule } from './trainers/trainers.module.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validationSchema: AppConfigSchema }),
     DatabaseModule,
     IdentityModule,
+    TrainersModule,
     CourseMaterialsModule,
   ],
   providers: [

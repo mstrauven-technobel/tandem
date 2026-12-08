@@ -1,5 +1,6 @@
 // The routes /session and both guards, through the real AppModule and a real SQLite database
 // (ADR-0007), on a free port of 127.0.0.1 (testing/test-app.ts).
+import { request } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTemporaryDatabase, type TemporaryDatabase } from '../testing/temporary-database.js';
@@ -90,6 +91,17 @@ describe('session', () => {
     const response = await send('POST', undefined, { trainerId: 'admin' });
 
     expect(response.status).toBe(400);
+  });
+
+  it('lists the trainers to choose from, id and name only, without a session', async () => {
+    const response = await fetch(`${url}/session/trainers`);
+
+    expect(response.status).toBe(200);
+    const trainers = (await response.json()) as object[];
+    expect(trainers).toContainEqual({ trainerId: aliceId, displayName: 'Alice Martin' });
+    for (const trainer of trainers) {
+      expect(Object.keys(trainer).sort()).toEqual(['displayName', 'trainerId']);
+    }
   });
 
   it('refuses a request without a session (closed by default)', async () => {
@@ -183,5 +195,27 @@ describe('origin guard', () => {
     const response = await send('GET', cookie, undefined, null);
 
     expect(response.status).toBe(200);
+  });
+});
+
+/** A GET with a chosen `Host` header, which `fetch` does not let a caller set. */
+const getWithHost = (path: string, host: string): Promise<number> =>
+  new Promise((resolve, reject) => {
+    request(`${url}${path}`, { headers: { host } }, (response) => {
+      response.resume();
+      resolve(response.statusCode ?? 0);
+    })
+      .on('error', reject)
+      .end();
+  });
+
+describe('host guard', () => {
+  it('refuses a request sent under a name that is not local, even on a public route (DNS rebinding)', async () => {
+    await expect(getWithHost('/session/trainers', 'evil.example:3000')).resolves.toBe(403);
+  });
+
+  it('lets a request through under a local name, whatever the port', async () => {
+    await expect(getWithHost('/session/trainers', 'localhost:4321')).resolves.toBe(200);
+    await expect(getWithHost('/session/trainers', '127.0.0.1')).resolves.toBe(200);
   });
 });

@@ -16,6 +16,7 @@ Référence complète : recap, sections « Règles de sécurité » et « Règle
 - **A04** : agent et serveur MCP en lecture seule.
 - **A05** : Helmet, CORS limité au front, filtre d'exception global sans détail technique.
 - **CSRF** : requêtes `POST`, `PUT`, `PATCH`, `DELETE` refusées si `Origin` diffère du front (ADR-0009).
+- **DNS rebinding** : requête refusée si le nom d'hôte de `Host` n'est pas local (ADR-0009, révision du 2026-12-08).
 - **A09** : journaliser les actions sensibles, sans prompt ni donnée de profil.
 - **A10** : Puppeteer ne rend que du HTML interne, requêtes externes bloquées.
 

@@ -1,5 +1,6 @@
 import {
   Body,
+  ConflictException,
   Controller,
   ForbiddenException,
   Get,
@@ -9,9 +10,16 @@ import {
   NotFoundException,
   Param,
   Post,
+  Put,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { type LearnerGroup, type NewLearnerGroup, NewLearnerGroupSchema } from '@tandem/schemas';
+import {
+  type GroupProfileUpdate,
+  GroupProfileUpdateSchema,
+  type LearnerGroup,
+  type NewLearnerGroup,
+  NewLearnerGroupSchema,
+} from '@tandem/schemas';
 import { z } from 'zod';
 import { CurrentTrainer } from '../identity/decorators.js';
 import type { TrainerIdentity } from '../identity/identity-provider.js';
@@ -24,8 +32,14 @@ const TRAINING_NOT_TAUGHT = 'TRAINING_NOT_TAUGHT';
 /** A competency code with the right prefix, but missing from the framework. */
 const UNKNOWN_COMPETENCY = 'UNKNOWN_COMPETENCY';
 
+/** The profile changed since the trainer read it: the front reloads it before trying again. */
+const VERSION_CONFLICT = 'VERSION_CONFLICT';
+
+/** A group stays in its training: another training is another group. */
+const TRAINING_CHANGED = 'TRAINING_CHANGED';
+
 /**
- * Prisma's code for a foreign key that points to nothing. On this insert, only the competency can
+ * Prisma's code for a foreign key that points to nothing. On these writes, only the competency can
  * be missing: the training is checked by `teaches()`, the trainer by the session guard on each
  * request (only a deletion in between would get here), and no trigger runs on these tables. To be
  * replaced by a read through the competencies module when it exists.
@@ -87,5 +101,43 @@ export class LearnerGroupsController {
     const group = await this.groups.findForTrainer(trainer.trainerId, groupId);
     if (!group) throw new NotFoundException();
     return group;
+  }
+
+  /**
+   * The next version of the group's profile. Another trainer's group answers 404, as for `GET`;
+   * the session guard, the origin guard and the Zod pipe have run before.
+   */
+  @Put(':groupId/profile')
+  @Header('Cache-Control', 'no-store')
+  async updateProfile(
+    @Param('groupId', { schema: z.uuid() }) groupId: string,
+    @Body({ schema: GroupProfileUpdateSchema }) body: GroupProfileUpdate,
+    @CurrentTrainer() trainer: TrainerIdentity,
+  ): Promise<LearnerGroup> {
+    let result;
+    try {
+      result = await this.groups.updateProfile(trainer.trainerId, groupId, body);
+    } catch (error) {
+      if (isForeignKeyViolation(error)) {
+        throw new UnprocessableEntityException(UNKNOWN_COMPETENCY, {
+          errorCode: UNKNOWN_COMPETENCY,
+        });
+      }
+      throw error;
+    }
+    switch (result.status) {
+      case 'NOT_FOUND':
+        throw new NotFoundException();
+      case 'TRAINING_CHANGED':
+        throw new UnprocessableEntityException(TRAINING_CHANGED, { errorCode: TRAINING_CHANGED });
+      case 'VERSION_CONFLICT':
+        throw new ConflictException(VERSION_CONFLICT, { errorCode: VERSION_CONFLICT });
+      case 'UPDATED':
+        // A09: ids and version only, never a value of the profile.
+        this.logger.log(
+          `Learner group ${groupId} updated to version ${result.group.profile.version} by trainer ${trainer.trainerId}`,
+        );
+        return result.group;
+    }
   }
 }

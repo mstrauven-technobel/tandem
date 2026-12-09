@@ -204,6 +204,20 @@ export const NewLearnerGroupSchema = z.strictObject({
 });
 export type NewLearnerGroup = z.infer<typeof NewLearnerGroupSchema>;
 
+/**
+ * A new version of a group's description, entered by its trainer (ADR-0003: the profile changes as
+ * the trainer gets to know the group).
+ */
+export const GroupProfileUpdateSchema = z.strictObject({
+  description: GroupDescriptionSchema,
+  /**
+   * The version the trainer started from. If the profile changed in between (another tab), the
+   * update is refused rather than silently overwriting it.
+   */
+  expectedVersion: z.int().positive(),
+});
+export type GroupProfileUpdate = z.infer<typeof GroupProfileUpdateSchema>;
+
 /** A learner group as its trainer reads it: its profile and the end of its session. */
 export const LearnerGroupSchema = z.strictObject({
   profile: GroupProfileSchema,

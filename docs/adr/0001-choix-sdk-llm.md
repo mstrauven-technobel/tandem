@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-11-30
-- **Révision :** 2026-11-30, LLM local retiré de la feuille de route (voir Contexte)
+- **Révisions :** 2026-11-30, LLM local retiré de la feuille de route (voir Contexte) ; 2026-12-09, justification reformulée après la seconde vague d'entretiens
 
 ## Contexte
 
@@ -13,7 +13,14 @@ La feuille de route prévoit :
 - **V1** : Claude, via l'API Anthropic, avec une clé API payante. Données fictives uniquement.
 - **V3** : données réelles, avec un fournisseur sous contrat (hébergement UE, pas d'entraînement sur les données, accord de sous-traitance RGPD). Le fournisseur reste à choisir avec Technobel : Anthropic sous contrat, Claude via un cloud en région UE, ou un autre fournisseur.
 
-**Pas de LLM local.** Il était prévu pour les supports confidentiels. Les entretiens l'ont écarté : les deux formateurs externes interrogés donnent déjà leurs supports à une IA, de façon encadrée, sous licence entreprise. Un LLM local coûterait un serveur GPU, de la maintenance et une qualité moindre en sortie structurée et en appel d'outils, pour un besoin que le terrain n'exprime pas.
+**Pas de LLM local.** Il était prévu pour les supports confidentiels. Les entretiens l'ont écarté :
+
+- toutes les personnes interrogées qui en ont parlé utilisent déjà une IA **sous licence entreprise** ;
+- elles **choisissent ce qu'elles lui confient** : certaines y mettent leurs supports, d'autres seulement des récapitulatifs ou un contexte abstrait, une ne donne aucun support (seconde vague, 03 au 08/12/2026).
+
+Dans Tandem, ce n'est pas le formateur qui envoie le texte au LLM, c'est l'application. Ce choix se fait donc à l'**import d'un support** (attestation d'absence de données personnelles, [ADR-0005](0005-ingestion-documents-pdf.md)). Pour les données réelles, le contrat du fournisseur de la V3 couvre le reste.
+
+Un LLM local serait plus lent et moins performant en sortie structurée et en appel d'outils. Il coûterait aussi un serveur GPU et de la maintenance, pour un besoin que le terrain n'exprime pas.
 
 Deux SDK TypeScript étaient envisagés : le SDK officiel Anthropic et le Vercel AI SDK, qui sert de couche multi-fournisseur.
 
@@ -65,4 +72,5 @@ Deux SDK TypeScript étaient envisagés : le SDK officiel Anthropic et le Vercel
 
 - [Récapitulatif du projet](../recap-copilote-pedagogique.md) : sections « Ports prévus », « Technologie » et « Versions »
 - [ADR-0002 — Version du SDK MCP](0002-version-sdk-mcp.md)
-- [Entretiens du 30/11/2026](../entretiens/synthese.md) (guides dans `docs/entretiens/`)
+- [Synthèse des entretiens](../entretiens/synthese.md) (deux vagues, guides dans `docs/entretiens/`)
+- [ADR-0005 — Ingestion des documents PDF](0005-ingestion-documents-pdf.md) : attestation d'absence de données personnelles

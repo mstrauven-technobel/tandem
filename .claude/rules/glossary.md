@@ -23,6 +23,7 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Tranche d'expérience | `ExperienceRange` |
 | Soft skill (auto-déclarée) | `SoftSkill` |
 | Persona (groupe type qui préremplit le profil) | `GroupPersona` |
+| Préremplissage du profil par un persona (`applyPersona`) | `PersonaPrefill` |
 | Type de source d'un profil (formateur, test, questionnaire) | `GroupProfileSourceKind` |
 | Raison d'exclusion d'une méthode | `MethodExclusionReason` |
 | Fiche méthode | `TeachingMethod` |

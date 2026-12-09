@@ -4,9 +4,9 @@ Une décision structurante = un fichier `NNNN-titre.md`, rédigé une fois la d�
 
 | N° | Décision | Statut |
 |---|---|---|
-| [0001](0001-choix-sdk-llm.md) | SDK officiel Anthropic derrière le port `LlmProvider` (pas le Vercel AI SDK) | Accepté |
+| [0001](0001-choix-sdk-llm.md) | SDK officiel Anthropic derrière le port `LlmProvider` (pas le Vercel AI SDK), pas de LLM local | Accepté (révisé le 2026-12-09) |
 | [0002](0002-version-sdk-mcp.md) | SDK MCP v2 (`@modelcontextprotocol/server` et `/client`), stdio et Streamable HTTP | Accepté |
-| [0003](0003-sources-profil-groupe.md) | Profil de groupe : persona + saisie à cocher et import du questionnaire apprenant en V1, profil optionnel, commanditaire et test en V2, CV abandonné | Accepté (révisé le 2026-12-04) |
+| [0003](0003-sources-profil-groupe.md) | Profil de groupe : persona + saisie à cocher et import du questionnaire apprenant en V1, profil optionnel, questionnaire basique puis banque de questions en V2, commanditaire et test en V2, CV abandonné | Accepté (révisé le 2026-12-09) |
 | [0004](0004-canevas-et-decoupage-rag.md) | Canevas des supports en sections typées ; une section = un morceau indexé (512 tokens max, jamais tronqué) ; ne s'applique pas aux documents importés | Accepté (révisé le 2026-12-04) |
 | [0005](0005-ingestion-documents-pdf.md) | Ingestion des PDF : unpdf derrière `DocumentExtractor`, découpage hors canevas, collection `reference_documents` hors MCP, garde-fous sur tout contenu non fiable dans `packages/untrusted-content`, retrait logique d'un document, lecture dans un `worker_thread`, limite de texte, PDF interdits de copie refusés, unicité par propriétaire et par formation, attestation d'absence de données personnelles, indexation dans un worker limitée à 120 s et 1 000 morceaux | Accepté (révisé le 2026-12-07) |
 | [0006](0006-parcours-generation.md) | Un parcours commun pour toutes les générations : correction (3 max.), juge LLM non bloquant, validation du formateur, export par `DocumentExporter` (PDF en V1) ; deux tables de sources, violations stockées sans texte du LLM | Accepté (révisé le 2026-12-04) |

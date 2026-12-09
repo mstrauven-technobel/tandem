@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-11-30
-- **Révision :** 2026-12-04, profil optionnel pour toutes les générations, import du questionnaire apprenant en V1, questionnaire commanditaire en V2 (voir [Révision du 2026-12-04](#révision-du-2026-12-04))
+- **Révision :** 2026-12-04, profil optionnel pour toutes les générations, import du questionnaire apprenant en V1, questionnaire commanditaire en V2 (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, questionnaire apprenant basique et banque de questions en V2, test technique confirmé pour certaines formations (voir [Révision du 2026-12-09](#révision-du-2026-12-09))
 
 ## Contexte
 
@@ -93,6 +93,27 @@ La décision d'origine tient : persona qui préremplit une saisie à cocher, pri
 - **Stockage de la version du profil :** la règle « `LessonPlan` stocke la version du profil » s'applique désormais à la table des générations (`Generation`, [ADR-0006](0006-parcours-generation.md)).
 - **Import du questionnaire en V1 :** les règles d'import ci-dessus (traitement en mémoire, colonnes connues seulement, seuil des minorités, aucun stockage individuel) s'appliquent sans changement. L'adaptateur d'import du port `GroupProfileSource` passe en V1.
 - **Questionnaire commanditaire (V2) :** un nouvel adaptateur de `GroupProfileSource` et une nouvelle valeur de `GroupProfileSourceKind`, décidés par une révision de cet ADR le moment venu.
+
+## Révision du 2026-12-09
+
+La seconde vague d'entretiens (03 au 08/12/2026, voir la [synthèse](../entretiens/synthese.md)) confirme la décision et l'ajuste sur deux points.
+
+**1. Le questionnaire apprenant reste basique.** E6 (coach) est contre un questionnaire où l'apprenant note ses difficultés, de peur qu'il en attende ensuite trop des coachs et des formateurs. De plus, une question sur un trouble d'apprentissage ou un handicap (dyslexie, par exemple) touche à une **donnée de santé**, interdite en principe par l'article 9 du RGPD.
+
+| Point | Avant | Après |
+|---|---|---|
+| Contenu du questionnaire (V1) | Questions fermées reliées au référentiel et au profil | Idem, **limité aux connaissances et aux attentes**, sans question sur les difficultés personnelles |
+| Modification du questionnaire | Non prévue | **V2** : le formateur ou le coach compose son questionnaire à partir d'une **banque de questions fermées validées** |
+
+Pourquoi une banque plutôt qu'une édition libre : chaque question de la banque est déjà reliée à une valeur du profil, donc l'import continue de fonctionner. Et aucune question sensible ne peut y entrer.
+
+**2. Un test technique existe pour certaines formations.** E6 cite une étude de cas pour BA et un test technique de base pour l'administration et la cybersécurité. La condition de l'import des résultats de test (V2) est donc remplie pour ces formations. Il reste à savoir sous quelle forme Technobel obtient ces résultats. Le risque « l'import de test peut ne jamais servir » diminue, sans disparaître.
+
+**Règles d'implémentation ajoutées**
+
+- **Questions interdites dans le questionnaire :** santé, handicap, troubles d'apprentissage, difficultés personnelles. Cette liste est vérifiée en relecture du modèle (V1), puis à l'entrée de chaque question dans la banque (V2).
+- **En-tête du questionnaire :** il précise que les réponses servent à **adapter le cours au groupe**, qu'elles sont agrégées et qu'elles ne donnent lieu à **aucun suivi individuel**. Cette règle répond à la crainte d'E6 sur les attentes des apprenants.
+- **Banque de questions (V2) :** chaque question porte le code de la valeur du profil à laquelle elle est reliée. Une question sans code ne peut pas être ajoutée. Le schéma de la banque sera décidé par une révision de cet ADR le moment venu.
 
 ## Liens
 

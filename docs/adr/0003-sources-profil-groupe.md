@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-11-30
-- **Révision :** 2026-12-04, profil optionnel pour toutes les générations, import du questionnaire apprenant en V1, questionnaire commanditaire en V2 (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, questionnaire apprenant basique et banque de questions en V2, test technique confirmé pour certaines formations (voir [Révision du 2026-12-09](#révision-du-2026-12-09))
+- **Révision :** 2026-12-04, profil optionnel pour toutes les générations, import du questionnaire apprenant en V1, questionnaire commanditaire en V2 (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, questionnaire apprenant basique et banque de questions en V2, test technique confirmé pour certaines formations (voir [Révision du 2026-12-09](#révision-du-2026-12-09)) ; 2026-12-09, personas communs à toutes les formations, définis par le parcours d'entrée (voir [Révision du 2026-12-09 : personas](#révision-du-2026-12-09--personas))
 
 ## Contexte
 
@@ -63,8 +63,8 @@ Les [entretiens du 30/11/2026](../entretiens/synthese.md) (2 formateurs externes
 ## Règles d'implémentation
 
 - **Sources du profil :** `GroupProfile.sources` vaut `("TRAINER" | "TEST" | "QUESTIONNAIRE")[]`. La valeur `"CV"` n'existe plus.
-- **Le persona n'est pas une source.** Il préremplit le formulaire ; ce qui est enregistré est la saisie du formateur (`"TRAINER"`). On peut garder `presetId` à titre indicatif.
-- **Un persona a le même schéma Zod** que la partie descriptive de `GroupProfile`, sans `groupId`. Les personas V1 sont des données fictives (2 à 4 profils contrastés). Les personas personnalisés par le formateur sont un bonus.
+- **Le persona n'est pas une source.** Il préremplit le formulaire ; ce qui est enregistré est la saisie du formateur (`"TRAINER"`). ~~On peut garder `presetId` à titre indicatif.~~ *Retiré par la [révision du 2026-12-09 : personas](#révision-du-2026-12-09--personas).*
+- ~~**Un persona a le même schéma Zod** que la partie descriptive de `GroupProfile`, sans `groupId`. Les personas V1 sont des données fictives (2 à 4 profils contrastés).~~ *Remplacé par la [révision du 2026-12-09 : personas](#révision-du-2026-12-09--personas) : cinq personas communs à toutes les formations, en proportions.* Les personas personnalisés par le formateur sont un bonus.
 - **Saisie :** listes de choix fermées uniquement, aucun champ libre (règle existante).
 - **Priorité en cas de contradiction :** formateur > test > questionnaire. La fusion est une règle du domaine (`GroupProfile`), testée unitairement.
 - **Versionnement :** `GroupProfile.version` augmente à chaque modification. `LessonPlan` stocke la version du profil utilisée, et l'interface signale « profil modifié depuis ce plan », sur le modèle des versions de supports.
@@ -114,6 +114,91 @@ Pourquoi une banque plutôt qu'une édition libre : chaque question de la banque
 - **Questions interdites dans le questionnaire :** santé, handicap, troubles d'apprentissage, difficultés personnelles. Cette liste est vérifiée en relecture du modèle (V1), puis à l'entrée de chaque question dans la banque (V2).
 - **En-tête du questionnaire :** il précise que les réponses servent à **adapter le cours au groupe**, qu'elles sont agrégées et qu'elles ne donnent lieu à **aucun suivi individuel**. Cette règle répond à la crainte d'E6 sur les attentes des apprenants.
 - **Banque de questions (V2) :** chaque question porte le code de la valeur du profil à laquelle elle est reliée. Une question sans code ne peut pas être ajoutée. Le schéma de la banque sera décidé par une révision de cet ADR le moment venu.
+
+## Révision du 2026-12-09 : personas
+
+La décision tient : un persona préremplit une saisie à cocher, ce n'est pas une source. Ce qui change, c'est **ce que décrit un persona** et **comment il préremplit** le profil.
+
+### Contexte
+
+Les trois premiers personas (`data/personas.json`) étaient des profils complets, liés à une formation. À la relecture, quatre problèmes :
+
+- **Taille fixe.** Un persona de 12 apprenants oblige un formateur qui en a 8 à refaire toutes les répartitions. On perd le « choisir, puis ajuster » (justification n° 1).
+- **Compétences figées.** Les personas DEV ne décrivaient que 2 compétences sur 15, toutes deux au début de la formation. Un formateur Angular partait d'un profil qui ne parlait pas de ce qu'il enseigne.
+- **Stéréotypes.** Les noms liaient un public à un comportement (« reconversion » donnait un groupe discret, « jeunes » un groupe participatif), alors que ce risque est noté plus haut.
+- **Un niveau que personne ne connaît.** Les personas partaient d'un niveau. Or, selon les entretiens, le niveau n'est **pas connu avant le démarrage** (3 sur 3). En revanche, le **parcours d'entrée** des apprenants est connu dès le recrutement.
+
+### Options
+
+| Critère | **A. Personas communs à toutes les formations, définis par le parcours d'entrée ; proportions et niveaux « visées / prérequis »** | B. Parcours d'entrée, mais des personas par formation (schéma actuel) | C. Schéma actuel, personas réécrits | D. Persona sans niveaux (expérience et secteurs seulement) |
+|---|---|---|---|---|
+| Taille du groupe | Ramenée à la taille réelle | Fixe | Fixe | Ramenée à la taille réelle |
+| Compétences préremplies | Celles que le formateur enseigne, et leurs prérequis directs | Figées par persona | Figées | Aucune (`unknown`) |
+| Écarts de prérequis dès la création | Oui (estimés) | Oui | Sur les compétences figées seulement | Non |
+| Personas à écrire | 5 au total | 5 par formation (voire par module) | 3 | 5 |
+| Code | Schéma et une fonction pure de préremplissage | Peu | Aucun | Schéma et arrondi |
+| Explication au jury | Une fonction pure à expliquer | Simple | Simple | Simple |
+
+### Décision
+
+**Un persona décrit le parcours d'entrée d'un groupe, commun à toutes les formations (débutant complet, reconversion, jeune diplômé, renforcement, groupe mixte) ; il préremplit le profil en proportions ramenées à la taille réelle du groupe, et en niveaux estimés pour les compétences visées par le formateur et leurs prérequis directs ; il ne préremplit ni la participation ni les soft skills ; `presetId` est retiré.**
+
+### Justification
+
+1. **Le parcours d'entrée est connu avant le démarrage, pas le niveau.** Le persona part de ce que le formateur sait au moment de créer le profil.
+2. **Des proportions plutôt que des effectifs.** Le formateur saisit la taille, le persona remplit le reste. On retrouve le « choisir, puis ajuster ».
+3. **Des niveaux par rôle, pas par compétence.** Un persona ne connaît pas les compétences d'une formation. Il dit seulement comment le groupe se situe sur les compétences **visées** (ce qu'on lui enseigne) et sur leurs **prérequis** (ce qu'il doit déjà savoir), les deux rôles de `MaterialCompetencyKind`. Le référentiel (`prerequisites`) permet de déduire les prérequis sans saisie supplémentaire. C'est ce qui distingue le renforcement : prérequis acquis, compétences visées à apprendre.
+4. **Des noms de situation, pas de comportement.** La participation et les soft skills ne se devinent pas à partir d'un parcours : les préremplir ramènerait le stéréotype.
+5. **Le persona n'est pas une source**, donc `presetId` n'a pas d'usage. Rien ne le lit (ni le prompt, ni l'interface, ni une statistique), et il reste vrai même quand le formateur a tout modifié. Le retirer supprime une vérification, un code d'erreur et une colonne.
+6. **Cinq personas pour toutes les formations**, au lieu de personas à écrire pour chaque formation (option B). Le groupe mixte permet de montrer en démo les fiches méthode adaptées aux groupes hétérogènes.
+
+### Les cinq personas
+
+Ce tableau décrit chaque persona sans chiffres. Les proportions exactes sont des données fictives de `data/personas.json`.
+
+| Persona | Expérience professionnelle | Prérequis | Compétences visées | Secteurs préremplis |
+|---|---|---|---|---|
+| Débutant complet | Peu ou pas | Faibles | Faibles | `NO_EXPERIENCE` en majorité |
+| Reconversion | Oui, souvent longue | Faibles | Faibles | Aucun : le formateur les saisit |
+| Jeune diplômé : suit la **formation complète** | Peu ou pas | Acquis en partie | Débutants à moyens | `NO_EXPERIENCE` en majorité |
+| Renforcement : vient apprendre **une technologie précise** | Variable | Acquis | Faibles | `IT` en majorité |
+| Groupe mixte | Très variable | Très dispersés | Très dispersés | Aucun : le formateur les saisit |
+
+Pour choisir entre jeune diplômé et renforcement, on regarde le sujet : la formation complète ou une technologie précise.
+
+### Conséquences
+
+**Positives**
+
+- La création d'un profil devient : taille, persona, compétences visées, puis ajustement.
+- Les mêmes personas servent pour DEV, NET et toute formation ajoutée plus tard.
+- Les noms ne portent plus de stéréotype de comportement.
+- Moins de code dans l'API : plus de `presetId` ni de vérification par formation.
+
+**Négatives et risques**
+
+- **Les niveaux restent des estimations.** Le formulaire affiche « niveaux estimés à partir du parcours, à ajuster ».
+- **L'arrondi** est une règle de plus à expliquer et à tester.
+- **Un profil prérempli peut être incomplet** (secteurs d'une reconversion) : il est validé, comme toute saisie, à l'enregistrement.
+- **Les personas personnalisés (CA27, bonus)** ne s'obtiennent plus en copiant un profil : un profil a des effectifs, un persona des proportions. CA27 sera à revoir s'il est réalisé.
+
+### Règles d'implémentation
+
+- **Schéma `GroupPersona`** (`packages/schemas`) : `id`, `name`, `summary` (inchangés), puis :
+  - `experience` : liste de `{ range, share }` ;
+  - `backgrounds` : liste de `{ sector, share }`, vide si le parcours ne dit rien des secteurs ;
+  - `levels.target` et `levels.prerequisites` : chacun une répartition `{ '0', '1', '2', '3' }` ;
+  - une part (`share`) est un pourcentage entier, et chaque répartition fait 100 au total ;
+  - **aucun** champ `trainingCode`, `size`, `participation`, `softSkills` ni code de compétence.
+- **Préremplissage** : une fonction pure `applyPersona(persona, size, targetCodes, competencies)` dans `packages/schemas`, appelée par le front. L'API ne l'appelle pas : elle reçoit et valide la saisie du formateur, comme avant.
+  - **Arrondi** par la méthode des plus forts restes : chaque répartition fait exactement `size` au total. En cas d'égalité, l'ordre du persona décide, pour que le résultat soit toujours le même.
+  - **Seuil des minorités** : un secteur (autre que `OTHER`) qui tombe sous `MINORITY_THRESHOLD` passe dans `OTHER`. Pas de seuil sur l'expérience ni sur les niveaux, comme dans `GroupDescriptionSchema`.
+  - **Compétences** : chaque code de `targetCodes` reçoit la répartition `target`. Leurs **prérequis directs** qui ne sont pas visés reçoivent la répartition `prerequisites`. Les prérequis indirects ne sont pas ajoutés.
+  - Le niveau `unknown` vaut 0. La participation et les soft skills ne sont pas préremplies.
+  - Tests unitaires : arrondi (somme égale à la taille), égalités, passage d'un secteur dans `OTHER`, prérequis directs seulement, compétence à la fois visée et prérequise (elle reste visée).
+- **`data/personas.json`** contient les cinq personas ci-dessus, validés par le schéma au démarrage de l'API et à l'amorçage, comme aujourd'hui.
+- **`presetId` est retiré** : des schémas (`GroupProfile`, `NewLearnerGroup`, `GroupProfileUpdate`), de la table (migration), de l'API (`checkPreset`, `UNKNOWN_PRESET`, `existsForTraining`) et du recap.
+- **Le formulaire** indique que les niveaux sont estimés et que le profil reste modifiable (risque « les personas sont des stéréotypes »).
 
 ## Liens
 

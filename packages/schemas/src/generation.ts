@@ -17,8 +17,8 @@ export const GenerationStatusSchema = z.enum(['PENDING_VALIDATION', 'APPROVED', 
 export type GenerationStatus = z.infer<typeof GenerationStatusSchema>;
 
 /**
- * Closed codes of the deterministic rules. The lesson plan rules for now: each new kind of
- * generation adds its own, and `UNKNOWN_SOURCE` comes with the source check (n° 13).
+ * Closed codes of the deterministic rules: those of the lesson plan, the source check common to
+ * every kind, then those of the teaching method. Each new kind of generation adds its own.
  */
 export const GenerationViolationRuleSchema = z.enum([
   'INVALID_DURATION',
@@ -36,6 +36,15 @@ export const GenerationViolationRuleSchema = z.enum([
   'RECAP_BEFORE_NOTION',
   'IMPOSED_ACTIVITY_MISSING',
   'DAY_TOO_LONG',
+  // Every kind of generation: a cited source must be one of the excerpts given to the LLM.
+  'UNKNOWN_SOURCE',
+  // Teaching method (n° 13).
+  'METHOD_EXCLUDED',
+  'METHOD_NOT_PROVIDED',
+  'TOTAL_DURATION_MISMATCH',
+  'CONTENT_MISSING',
+  'SECTION_SOURCE_MISSING',
+  'JUSTIFICATION_SOURCE_MISSING',
 ]);
 export type GenerationViolationRule = z.infer<typeof GenerationViolationRuleSchema>;
 
@@ -51,6 +60,8 @@ export const ViolationLocationSchema = z.strictObject({
   block: PositionSchema.optional(),
   section: PositionSchema.optional(),
   exercise: PositionSchema.optional(),
+  /** A step of the teaching method's sequence (n° 13). */
+  step: PositionSchema.optional(),
 });
 export type ViolationLocation = z.infer<typeof ViolationLocationSchema>;
 
@@ -87,3 +98,25 @@ export const ReviewNoteSchema = z.strictObject({
   explanation: TextSchema.max(REVIEW_EXPLANATION_MAX_LENGTH),
 });
 export type ReviewNote = z.infer<typeof ReviewNoteSchema>;
+
+/**
+ * Where a generation takes its content from (ADR-0010, same form for every kind): a section of a
+ * course material version, or a page of an imported document. Shape only: an identifier the LLM
+ * made up is not a Zod error but an `UNKNOWN_SOURCE` violation, which the correction loop fixes.
+ */
+export const GenerationMaterialSourceSchema = z.strictObject({
+  kind: z.literal('MATERIAL'),
+  materialId: z.string(),
+  version: z.number(),
+  sectionId: z.string(),
+});
+export const GenerationDocumentSourceSchema = z.strictObject({
+  kind: z.literal('DOCUMENT'),
+  documentId: z.string(),
+  page: z.number(),
+});
+export const GenerationSourceSchema = z.discriminatedUnion('kind', [
+  GenerationMaterialSourceSchema,
+  GenerationDocumentSourceSchema,
+]);
+export type GenerationSource = z.infer<typeof GenerationSourceSchema>;

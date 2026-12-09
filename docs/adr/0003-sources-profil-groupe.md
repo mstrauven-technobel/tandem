@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-11-30
-- **Révision :** 2026-12-04, profil optionnel pour toutes les générations, import du questionnaire apprenant en V1, questionnaire commanditaire en V2 (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, questionnaire apprenant basique et banque de questions en V2, test technique confirmé pour certaines formations (voir [Révision du 2026-12-09](#révision-du-2026-12-09)) ; 2026-12-09, personas communs à toutes les formations, définis par le parcours d'entrée (voir [Révision du 2026-12-09 : personas](#révision-du-2026-12-09--personas))
+- **Révision :** 2026-12-04, profil optionnel pour toutes les générations, import du questionnaire apprenant en V1, questionnaire commanditaire en V2 (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, questionnaire apprenant basique et banque de questions en V2, test technique confirmé pour certaines formations (voir [Révision du 2026-12-09](#révision-du-2026-12-09)) ; 2026-12-09, personas communs à toutes les formations, définis par le parcours d'entrée (voir [Révision du 2026-12-09 : personas](#révision-du-2026-12-09--personas)) ; 2026-12-09, import du questionnaire apprenant reporté en V2, port `GroupProfileSource` reporté en V2 (voir [Révision du 2026-12-09 : périmètre de la V1](#révision-du-2026-12-09--périmètre-de-la-v1))
 
 ## Contexte
 
@@ -200,8 +200,57 @@ Pour choisir entre jeune diplômé et renforcement, on regarde le sujet : la for
 - **`presetId` est retiré** : des schémas (`GroupProfile`, `NewLearnerGroup`, `GroupProfileUpdate`), de la table (migration), de l'API (`checkPreset`, `UNKNOWN_PRESET`, `existsForTraining`) et du recap.
 - **Le formulaire** indique que les niveaux sont estimés et que le profil reste modifiable (risque « les personas sont des stéréotypes »).
 
+## Révision du 2026-12-09 : périmètre de la V1
+
+### Contexte
+
+La V1 est recentrée sur ce que Claude utilisé seul ne fait pas : le profil du groupe, l'aisance du formateur et des générations vérifiées par le code. Le concurrent réel de Tandem est Claude lui-même (E3), et le premier frein cité est le temps de saisie (E1, E2, E3).
+
+L'import du questionnaire apprenant (CA26) avait été avancé en V1 le 2026-12-04. Depuis, E6 s'y oppose (crainte d'attentes trop fortes des apprenants), et l'import reste un incrément complet : correspondance des colonnes, agrégation avec seuil, fusion des sources, fichier de réponses individuelles à protéger.
+
+### Options
+
+| Critère | A. Import du questionnaire en V1 (décision du 2026-12-04) | **B. Import en V2** |
+|---|---|---|
+| Sources du profil en V1 | Persona, saisie à cocher, questionnaire | Persona, saisie à cocher |
+| Réponses individuelles traitées en V1 | Oui (fichier importé) | Aucune |
+| Coût en V1 | Un incrément, un écran et des règles RGPD | Aucun |
+| Port `GroupProfileSource` | Deux adaptateurs en V1 | Aucun adaptateur à remplacer en V1 : le port arrive en V2 |
+| Avis des entretiens | Demandé par E1 et E5, contesté par E6 | Le persona répond déjà au frein « coût de saisie » |
+
+### Décision
+
+**L'import du questionnaire apprenant (CA26) repasse en V2. En V1, le profil vient du persona et de la saisie à cocher du formateur, seule source enregistrée (`TRAINER`). Le port `GroupProfileSource` arrive en V2 avec l'import du questionnaire, et `learner-groups` reste un module simple en V1.**
+
+### Justification
+
+1. **Le persona suffit à montrer l'idée.** Il répond au frein commun (le temps de saisie) sans traiter de donnée individuelle.
+2. **Le traitement le plus sensible de la V1 disparaît.** Le fichier de réponses individuelles n'existe plus en V1.
+3. **Règle « un port = un remplacement prévu ».** Avec une seule source en V1, le port n'aurait rien à remplacer. Il arrive avec son second adaptateur, comme le prévoyait déjà le découpage de la V1.
+4. **Le temps libéré va au cœur** : la fiche méthode, le plan et le support de cours généré ([ADR-0010](0010-generation-support-de-cours.md)).
+
+### Conséquences
+
+**Positives**
+
+- Un incrément et un écran de moins. Aucune donnée individuelle traitée en V1.
+- `learner-groups` reste un module simple (contrôleur, service, Prisma), plus facile à expliquer.
+
+**Négatives et risques**
+
+- La demande d'E1 et d'E5 n'est pas servie en V1. Elle est présentée au jury comme une étape de la feuille de route.
+- Le profil reste une estimation du formateur jusqu'à la V2.
+
+### Règles d'implémentation
+
+- **Sources en V1 :** `GroupProfile.sources` vaut toujours `["TRAINER"]`. Les valeurs `TEST` et `QUESTIONNAIRE` restent dans le schéma, prêtes pour la V2.
+- **Pas de port en V1 :** aucun `GroupProfileSource`, aucun `ManualGroupProfileSource`. Le service de `learner-groups` enregistre la saisie validée par Zod, comme aujourd'hui.
+- **La fusion des sources** (formateur > test > questionnaire) n'est pas écrite en V1. Elle arrive avec le second adaptateur.
+- **Les règles sur le contenu du questionnaire** ([révision du 2026-12-09](#révision-du-2026-12-09)) et sur son import ([décision d'origine](#règles-dimplémentation)) restent valables pour la V2, sans changement.
+
 ## Liens
 
+- [ADR-0010 — Génération d'un support de cours](0010-generation-support-de-cours.md) : révision du périmètre de la V1
 - [ADR-0006 — Parcours d'une génération](0006-parcours-generation.md) : table des générations, profil optionnel
 - [Synthèse des entretiens](../entretiens/synthese.md)
 - [Récapitulatif du projet](../recap-copilote-pedagogique.md) : sections « Données », « Modèle de données et RGPD », « Ports prévus », cas d'usage CA4, CA18 et CA20

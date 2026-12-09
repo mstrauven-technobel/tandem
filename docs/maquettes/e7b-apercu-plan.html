@@ -109,7 +109,7 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">Le plan respecte les préférences du formateur (09:00 – 16:00, théorie 45 min max, 1 pause le matin, midi à 12:00, 1 pause l'après-midi). « À valider » attend la relecture du formateur, seule à débloquer l'export. Ce qui va bien ne s'affiche pas : pas de chip « Règles respectées », et la vérification déterministe tient en une ligne repliée « Règles du plan 10 / 10 » (mat-expansion-panel), dépliable pour voir les 10 règles. Ni version du profil ni nombre de tentatives : ils ne servent pas à décider. Les textes générés (fil conducteur, rappels, titres de blocs) sont affichés en texte brut. L'icône <span class="mi s18">route</span>, dans la cellule du contenu, marque un rappel du fil conducteur ; son texte apparaît au survol (<code>matTooltip</code>). Pas de colonne « Fil » ni de tiret dans les pauses. Menu ⋮ par bloc, visible au survol ou au focus de la ligne : « Régénérer ce bloc », « Changer de méthode », « Ajuster la durée ». Il suppose de régénérer un seul bloc puis de revalider le plan : à trancher avant le code. Les types de bloc viennent de <code>LessonBlock.kind</code> ; les blocs ACTIVITY (activité imposée) s'afficheraient avec une puce « Activité ».</p>
+  <p class="frame-note">Le plan respecte les préférences du formateur (09:00 – 16:00, théorie 45 min max, 1 pause le matin, midi à 12:00, 1 pause l'après-midi). « À valider » attend la relecture du formateur, seule à débloquer l'impression. Ce qui va bien ne s'affiche pas : pas de chip « Règles respectées », et la vérification déterministe tient en une ligne repliée « Règles du plan 10 / 10 » (mat-expansion-panel), dépliable pour voir les 10 règles. Ni version du profil ni nombre de tentatives : ils ne servent pas à décider. Les textes générés (fil conducteur, rappels, titres de blocs) sont affichés en texte brut. L'icône <span class="mi s18">route</span>, dans la cellule du contenu, marque un rappel du fil conducteur ; son texte apparaît au survol (<code>matTooltip</code>). Pas de colonne « Fil » ni de tiret dans les pauses. Menu ⋮ par bloc, visible au survol ou au focus de la ligne : « Régénérer ce bloc », « Changer de méthode », « Ajuster la durée ». Il suppose de régénérer un seul bloc puis de revalider le plan : à trancher avant le code. Les types de bloc viennent de <code>LessonBlock.kind</code> ; les blocs ACTIVITY (activité imposée) s'afficheraient avec une puce « Activité ».</p>
 </section>
 
 <!-- ===================== Frame 2 : erreur après 3 tentatives ===================== -->
@@ -185,7 +185,7 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">Après 3 tentatives de correction, le plan est affiché avec ses erreurs (règle métier V1). Le problème n'est dit qu'une fois : le bandeau et les lignes fautives, sans chip d'état en plus. Seuls les codes de règle et le jour sont stockés (<code>validation.remainingErrors</code>) ; le libellé français est recalculé à l'affichage et les lignes fautives sont retrouvées en revalidant le contenu. Pas d'éditeur manuel en V1 : le formateur régénère, modifie les paramètres, ou agit sur un seul bloc. L'export PDF reste possible (le PDF porte la mention des règles non respectées).</p>
+  <p class="frame-note">Après 3 tentatives de correction, le plan est affiché avec ses erreurs (règle métier V1). Le problème n'est dit qu'une fois : le bandeau et les lignes fautives, sans chip d'état en plus. Seuls les codes de règle et le jour sont stockés (<code>validation.remainingErrors</code>) ; le libellé français est recalculé à l'affichage et les lignes fautives sont retrouvées en revalidant le contenu. Pas d'éditeur manuel en V1 : le formateur régénère, modifie les paramètres, ou agit sur un seul bloc. L'impression reste possible (le document imprimé porte la mention des règles non respectées).</p>
 </section>
 
 <!-- ===================== Frame 3 : avertissement (versions) ===================== -->
@@ -264,13 +264,13 @@
   <p class="frame-note">Signalement par comparaison de versions (règles métier V1) : <code>sources[].version</code> du plan face à la version courante du support, et <code>groupProfileVersion</code> face à la version courante du profil (ADR-0003). Le bandeau seul porte l'alerte : pas de chip « Versions dépassées » ni « v2 disponible » ; la source concernée reste marquée en orange. Il nomme les sections modifiées, sans numéro de version : cela suppose de comparer les sections des deux versions du support. Le plan reste lisible et exportable ; « Régénérer » relance la génération avec les mêmes paramètres, sur la version courante du support et du profil. Le pouce haut est déjà sélectionné : retour donné plus tôt (bonus).</p>
 </section>
 
-<!-- ===================== Frame 4 : export PDF lancé ===================== -->
+<!-- ===================== Frame 4 : validé, prêt à imprimer ===================== -->
 <section class="frame-wrap">
-  <h2 class="frame-label">E7b — Aperçu du plan · <small>validé par le formateur, export PDF lancé</small></h2>
+  <h2 class="frame-label">E7b — Aperçu du plan · <small>validé par le formateur, prêt à imprimer</small></h2>
   <div class="frame">
     <div class="shell" data-active="demande" data-back="Accueil" data-title="Aperçu du plan">
       <div class="page-head">
-        <div class="row" style="gap:12px"><h1 class="h-title">Répéter des instructions avec des boucles</h1><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
+        <div class="row" style="gap:12px"><h1 class="h-title">Répéter des instructions avec des boucles</h1><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat" data-mat="mat-flat-button (window.print)"><span class="mi s20">print</span>Imprimer</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
         <div class="chips">
             <span class="muted">DEV · 09/2026 → 03/2027 · 2 jours · 4 h de théorie</span>
             <span class="chip ok" data-mat="mat-chip"><span class="mi">task_alt</span>Validé le 04/12/2026</span>
@@ -323,9 +323,8 @@
         </div>
       </div>
     </div>
-    <div class="snackbar" data-mat="MatSnackBar"><span>PDF exporté : plan-boucles-reconversion.pdf</span><button class="btn btn-text" data-mat="mat-button (action)">Ouvrir</button></div>
   </div>
-  <p class="frame-note">L'export n'est possible qu'après « Valider le plan » (règle commune à toutes les générations) ; régénérer ou modifier les paramètres remet le plan « à valider ». Le PDF est rendu côté serveur (Puppeteer, HTML interne uniquement, JavaScript désactivé, réseau bloqué) puis téléchargé ; la snack-bar confirme l'export. Le nom de fichier ne contient aucun nom d'apprenant.</p>
+  <p class="frame-note">« Imprimer » n'apparaît qu'après « Valider le plan » (règle commune à toutes les générations) ; régénérer ou modifier les paramètres remet le plan « à valider ». En V1, l'impression passe par le navigateur (<code>window.print()</code>, feuille de style <code>@media print</code>) : le formateur choisit « Enregistrer en PDF » dans la boîte du navigateur s'il veut un fichier. Le rendu est construit à partir du JSON validé, jamais du HTML retouché. L'export vers Google Drive, OneDrive ou PPTX arrive en V2, par le serveur.</p>
 </section>
 
 <script src="shell.js"></script>

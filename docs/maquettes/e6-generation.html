@@ -39,7 +39,7 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">Fonctionne avec un simple <code>POST /lesson-plans</code> qui répond à la fin du workflow. Pas de rappel de la demande à côté : le formateur vient de la relire au récapitulatif, et Annuler l'y ramène. Pas d'étapes techniques en direct : une barre de progression et une phrase suffisent, sans décision d'architecture à prendre. Annuler abandonne la requête côté front (désabonnement HTTP) et revient au récapitulatif E5 ; le serveur peut finir le travail en cours. Point à trancher : un plan terminé après annulation est-il enregistré quand même ? (Dans cette maquette : non, voir le texte « rien n'est enregistré avant la fin ».)</p>
+  <p class="frame-note">Fonctionne avec un simple <code>POST /lesson-plans</code> qui répond à la fin du workflow. Pas de rappel de la demande à côté : le formateur vient de la relire au récapitulatif, et Annuler l'y ramène. Pas d'étapes techniques en direct : une barre de progression et une phrase suffisent, sans décision d'architecture à prendre. Annuler abandonne la requête côté front (désabonnement HTTP) et revient au récapitulatif E5 ; le serveur peut finir le travail en cours. Point à trancher : un plan terminé après annulation est-il enregistré quand même ? (Dans cette maquette : non, voir le texte « rien n'est enregistré avant la fin ».) Pour un support de cours, cet écran ne sert qu'au sommaire (un seul appel) : les chapitres se génèrent ensuite en file d'attente, et leur avancement se suit dans E7c sans bloquer le formateur.</p>
 </section>
 
 <!-- ============ Erreur ============ -->

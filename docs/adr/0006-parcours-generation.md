@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-04
-- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04))
+- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, trois types de génération (exercices dans la fiche méthode, capsule remplacée par le support de cours généré), juge LLM hors du parcours de la V1, impression par le navigateur et port `DocumentExporter` reporté en V2 (voir [Révision du 2026-12-09](#révision-du-2026-12-09))
 
 ## Contexte
 
@@ -177,8 +177,89 @@ La décision tient : un parcours commun, une table `generations`, un juge non bl
 - Positives : chaque règle de la table devient une contrainte de la base ou une clé étrangère obligatoire. Les sources n'ont plus aucune contrainte écrite à la main ; le cache en gagne une, simple à lire.
 - Négatives : deux tables à lire pour afficher les sources (deux `include` Prisma) ; le message d'une violation est écrit deux fois, par le domaine pour le LLM et par l'interface pour le formateur.
 
+## Révision du 2026-12-09
+
+### Contexte
+
+La V1 est recentrée sur ce que Claude utilisé seul ne fait pas : le profil du groupe, l'aisance du formateur et des générations vérifiées par le code (voir la [synthèse des entretiens](../entretiens/synthese.md) : le concurrent réel est Claude lui-même). Quatre points de cet ADR changent. Le parcours commun, la boucle de 3 corrections, la vérification des sources et la validation du formateur ne changent pas.
+
+| Point | Avant | Après |
+|---|---|---|
+| Types de génération | `TEACHING_METHOD`, `LESSON_PLAN`, `CAPSULE`, `EXERCISES` | `TEACHING_METHOD`, `LESSON_PLAN`, `COURSE_MATERIAL` |
+| Exercices par niveaux | Une génération à part | Une section **optionnelle** de la fiche méthode, et des sections du support de cours généré |
+| Capsule | Contenu reformulé à partir d'un PDF | Remplacée par le **support de cours généré**, sur plusieurs jours ([ADR-0010](0010-generation-support-de-cours.md)) |
+| Juge LLM | Un passage après la boucle, pour tous les types | **Hors du parcours de la V1.** Réactivé seulement si le contenu reste mauvais malgré le travail sur les prompts |
+| Export | Port `DocumentExporter`, adaptateur PDF (Puppeteer) | **Impression par le navigateur** (`window.print`) d'un rendu construit à partir du JSON validé. Le port arrive en V2 avec son premier adaptateur côté serveur |
+
+### Options écartées
+
+| Point | Option écartée | Raison |
+|---|---|---|
+| Exercices | Garder une génération `EXERCISES` à part | Un quatrième type pour un contenu qui accompagne toujours une notion : la fiche méthode ou le support l'accueille déjà |
+| Juge | Le garder en V1, non bloquant | Un appel au LLM de plus par génération, pour des avis que la validation par le code et la relecture du formateur couvrent déjà en grande partie |
+| Export | Garder Puppeteer en V1 | Personne ne l'a demandé dans les entretiens. Une dépendance lourde (un navigateur) pour un résultat que l'impression du navigateur donne déjà |
+| Export | Déclarer `DocumentExporter` en V1 avec un adaptateur « impression » | L'impression se fait dans le front : un port côté API sans adaptateur côté API serait vide. La règle « un port = un remplacement prévu » demande un premier adaptateur réel |
+
+### Justification
+
+1. **Moins de types, mieux contrôlés.** Trois générations au lieu de quatre, avec les mêmes règles d'exercices réutilisées à deux endroits.
+2. **Le juge est un coût sans preuve de besoin.** Il revient si les évaluations (n° 10b et 13b du découpage) ou la relecture du formateur montrent un contenu faible malgré les prompts.
+3. **Ce qui prépare Drive, OneDrive ou PPTX, ce n'est pas un port vide.** Ce sont deux règles : on exporte toujours à partir du JSON validé, et une retouche du formateur modifie ce JSON, jamais le HTML. Les adaptateurs V2 liront le même JSON.
+
+### Conséquences
+
+**Positives**
+
+- Puppeteer n'est pas installé en V1 : une dépendance lourde de moins, aucun navigateur à durcir côté serveur.
+- Un appel au LLM de moins par génération (le juge).
+- Les règles d'exercices sont écrites une fois.
+
+**Négatives et risques**
+
+- **« Rien n'est exporté sans validation » n'est garanti que par l'interface en V1.** Le bouton « Imprimer » n'apparaît que pour une génération `APPROVED`, mais rien n'empêche d'imprimer la page de l'aperçu. La garantie côté serveur revient en V2 avec `DocumentExporter`.
+- Le rendu imprimé dépend du navigateur (marges, sauts de page) : moins maîtrisé qu'un PDF produit par le serveur.
+- Sans juge, une affirmation non sourcée mais plausible n'est relevée que par le formateur.
+
+### Règles d'implémentation
+
+Elles remplacent les règles correspondantes de la décision d'origine.
+
+**Types**
+
+- `GenerationKind` : `TEACHING_METHOD`, `LESSON_PLAN`, `COURSE_MATERIAL`. Les valeurs `CAPSULE` et `EXERCISES` disparaissent du schéma Zod et de l'enum Prisma. SQLite stocke le texte et aucune ligne de ces types n'existe : aucune migration de données.
+- Les schémas `Capsule` et `ExerciseSet` ne sont pas écrits. Le support de cours généré suit l'[ADR-0010](0010-generation-support-de-cours.md).
+
+**Exercices (fiche méthode et support de cours)**
+
+- **Un seul schéma Zod `Exercise`** dans `packages/schemas` : `competencyCode`, `targetLevel` (0 à 3) **ou** `bonus: true` (exactement l'un des deux), `statement`, `solution`.
+- **Une seule fonction pure de règles**, `checkExerciseCoverage`, qui reçoit une liste `{ competencyCode, targetLevel?, bonus }` et le profil (ou son absence). Règles inchangées : avec un profil, un exercice au moins pour chaque niveau où le groupe compte des apprenants sur la compétence ; sans profil, un par niveau de 0 à 3 ; dans tous les cas, au moins un bonus. Codes de règle fermés : `EXERCISE_LEVEL_MISSING`, `EXERCISE_BONUS_MISSING`.
+- **Fiche méthode :** `exercises` est optionnel. La demande porte un paramètre `withExercises` ; les règles ne s'appliquent que s'il vaut `true`.
+- **Statut des corrigés :** inchangé. `SolutionStatus` vaut `TO_VERIFY`, posé par le code, puis `VERIFIED` à la validation de la génération.
+
+**Juge LLM**
+
+- Aucun appel au juge en V1. `review_notes` reste en base, vide (`[]`).
+- Le juge revient par une révision de cet ADR, avec la preuve du besoin : un résultat d'évaluation ou des exemples relevés par le formateur.
+
+**Rendu et impression**
+
+- **Aperçu et impression :** une fonction pure construit le HTML à partir du JSON de la génération. Tout texte produit par le LLM ou modifié par le formateur est échappé. Une feuille de style `@media print` met en page l'impression.
+- **Le bouton « Imprimer »** n'apparaît que si la génération est `APPROVED`. Il appelle `window.print()` sur ce rendu.
+- **Retouche :** elle modifie le JSON (revalidé par Zod et par les règles du type), jamais le HTML.
+- **`DocumentExporter` (V2) :** port déclaré avec son premier adaptateur côté serveur (Google Drive, OneDrive ou PPTX). Il lit une génération `APPROVED` et son JSON. L'adaptateur PDF par Puppeteer n'est plus prévu.
+
+**Glossaire**
+
+| Métier (FR) | Code (EN) | Changement |
+|---|---|---|
+| Capsule de cours | `Capsule` | Retiré |
+| Série d'exercices | `ExerciseSet` | Retiré |
+| Exercice (fiche méthode ou support généré) | `Exercise` | Inchangé, schéma commun |
+| Support de cours généré | voir [ADR-0010](0010-generation-support-de-cours.md) | Ajouté |
+
 ## Liens
 
+- [ADR-0010 — Génération d'un support de cours](0010-generation-support-de-cours.md) : remplace la capsule (révision du 2026-12-09)
 - [ADR-0001 — SDK d'accès au LLM](0001-choix-sdk-llm.md) : port `LlmProvider`, 3 corrections au maximum
 - [ADR-0003 — Sources du profil de groupe](0003-sources-profil-groupe.md) : révision du 2026-12-04 (profil optionnel)
 - [ADR-0005 — Ingestion de documents PDF](0005-ingestion-documents-pdf.md) : source des capsules, garde-fous

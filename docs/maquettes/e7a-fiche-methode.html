@@ -29,6 +29,14 @@
   .question:last-child { border-bottom: 0; }
   .question code { font-size: 13px; background: var(--surface-container); padding: 1px 6px; border-radius: 4px; }
   .answer { font-size: 14px; color: var(--on-surface-variant); margin-top: 2px; }
+  .exercise { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--outline-variant); }
+  .exercise:last-child { border-bottom: 0; }
+  .exercise p { margin: 0; }
+  .exercise code { font-size: 13px; background: var(--surface-container); padding: 1px 6px; border-radius: 4px; }
+  .exercise pre { margin: 0; background: var(--surface-container); border-radius: var(--radius-s); padding: 10px 14px; font-size: 13px; line-height: 1.5; }
+  .key { border-top: 1px solid var(--outline-variant); padding-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+  .key-head { display: flex; align-items: center; gap: 10px; }
+  .key.todo { background: var(--tertiary-container); padding: 8px 12px 12px; border-radius: var(--radius-s); border-top: 0; }
 </style>
 </head>
 <body>
@@ -61,7 +69,7 @@
               </div>
             </div>
             <p class="small muted">Vous avez marqué cette méthode « à découvrir » : Tandem vous propose sa version guidée, avec les pièges à éviter.</p>
-            <div class="tabs card-tabs" data-mat="mat-tab-group"><span class="tab active" data-mat="mat-tab">Déroulé</span><span class="tab" data-mat="mat-tab">Matière prête à l'emploi</span></div>
+            <div class="tabs card-tabs" data-mat="mat-tab-group"><span class="tab active" data-mat="mat-tab">Déroulé</span><span class="tab" data-mat="mat-tab">Matière prête à l'emploi</span><span class="tab" data-mat="mat-tab">Exercices par niveau · 4</span></div>
             <div class="grid c2" style="gap:24px">
               <div>
                 <div class="label">Principe</div>
@@ -106,7 +114,7 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">Chaque information n'apparaît qu'une fois : la durée dans le sous-titre, la version guidée dans la phrase sous l'en-tête (pas de chip en plus) ; pas de référence académique dans les sources. Le principe, les étapes, les pièges, la durée et le matériel viennent de la fiche méthode (données validées) ; « Pourquoi pour ce groupe » et la matière (onglet « Matière prête à l'emploi ») sont générés par le LLM à partir des supports, affichés en texte brut (HTML échappé), à partir du profil agrégé (participation faible, niveaux sur les variables), sans nom d'apprenant. Une méthode « à découvrir » est proposée en version guidée (règle métier V1) : on affiche alors <code>guidedVersion.steps</code> et <code>guidedVersion.pitfalls</code>. Le formateur relit l'aperçu puis clique « Valider » : l'export PDF n'est possible qu'après cette validation (règle commune à toutes les générations). Régénérer remet la fiche « à valider ».</p>
+  <p class="frame-note">Chaque information n'apparaît qu'une fois : la durée dans le sous-titre, la version guidée dans la phrase sous l'en-tête (pas de chip en plus) ; pas de référence académique dans les sources. Le principe, les étapes, les pièges, la durée et le matériel viennent de la fiche méthode (données validées) ; « Pourquoi pour ce groupe » et la matière (onglet « Matière prête à l'emploi ») sont générés par le LLM à partir des supports, affichés en texte brut (HTML échappé), à partir du profil agrégé (participation faible, niveaux sur les variables), sans nom d'apprenant. Une méthode « à découvrir » est proposée en version guidée (règle métier V1) : on affiche alors <code>guidedVersion.steps</code> et <code>guidedVersion.pitfalls</code>. Le formateur relit l'aperçu puis clique « Valider » : l'impression n'est possible qu'après cette validation (règle commune à toutes les générations). Régénérer remet la fiche « à valider ».</p>
 </section>
 
 <!-- ===================== Frame 2 : succès avec écart de prérequis ===================== -->
@@ -115,7 +123,7 @@
   <div class="frame">
     <div class="shell" data-active="demande" data-back="Accueil" data-title="Fiche méthode">
       <div class="page-head">
-        <div class="row" style="gap:12px"><h1 class="h-title">Déclarer et utiliser des variables</h1><span class="chip ok status-chip" data-mat="mat-chip"><span class="mi">task_alt</span>Validé le 05/12/2026</span><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">picture_as_pdf</span>Exporter en PDF</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
+        <div class="row" style="gap:12px"><h1 class="h-title">Déclarer et utiliser des variables</h1><span class="chip ok status-chip" data-mat="mat-chip"><span class="mi">task_alt</span>Validé le 05/12/2026</span><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat" data-mat="mat-flat-button (window.print)"><span class="mi s20">print</span>Imprimer</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
         <div class="chips">
           <span class="muted">DEV · 09/2026 → 03/2027 · objectif : réviser la notion</span>
           <span class="chip warn" data-mat="mat-chip"><span class="mi">warning</span>Écart de prérequis</span>
@@ -160,7 +168,70 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">L'écart est calculé par le code (<code>PrerequisiteGap</code>, jointure compétences × profil de groupe), pas par le LLM : il est signalé dès qu'au moins un apprenant n'a pas le niveau requis. Ici, le profil indique 2 apprenants au niveau 0 (« Ne sait pas ce qu'est une variable »). Seuls des effectifs agrégés sont affichés, jamais de nom. La fiche contient sa matière (ici les questions du quiz et leurs réponses, tirées du support) : elle ne renvoie pas à un autre document. Une fois validée, l'export PDF est actif.</p>
+  <p class="frame-note">L'écart est calculé par le code (<code>PrerequisiteGap</code>, jointure compétences × profil de groupe), pas par le LLM : il est signalé dès qu'au moins un apprenant n'a pas le niveau requis. Ici, le profil indique 2 apprenants au niveau 0 (« Ne sait pas ce qu'est une variable »). Seuls des effectifs agrégés sont affichés, jamais de nom. La fiche contient sa matière (ici les questions du quiz et leurs réponses, tirées du support) : elle ne renvoie pas à un autre document. Une fois validée, le bouton « Imprimer » remplace « Valider ». Pas d'onglet Exercices ici : le formateur ne les avait pas demandés.</p>
+</section>
+
+<!-- ===================== Frame 3 : exercices par niveau ===================== -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E7a — Résultat : fiche méthode · <small>exercices demandés, corrigés en cours de vérification (onglet Exercices)</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="demande" data-back="Accueil" data-title="Fiche méthode">
+      <div class="page-head">
+        <div class="row" style="gap:12px"><h1 class="h-title">Déclarer et utiliser des variables</h1><span class="chip warn status-chip" data-mat="mat-chip">À valider</span><span class="chip status-chip" data-mat="mat-chip">1 / 4 corrigés vérifiés</span><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat disabled" data-mat="mat-flat-button [disabled]" disabled><span class="mi s20">task_alt</span>Valider</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
+        <div class="chips">
+          <span class="muted">DEV · 09/2026 → 03/2027 · objectif : réviser la notion</span>
+        </div>
+      </div>
+      <div class="layout">
+        <div class="col">
+          <div class="card" data-mat="mat-card appearance=outlined">
+            <div class="card-header" data-mat="mat-card-header">
+              <div class="avatar orange" data-mat="mat-card-avatar"><span class="mi">quiz</span></div>
+              <div class="grow">
+                <div class="card-title">Quiz de rappel</div>
+                <div class="card-subtitle">Méthode proposée · 20 min (version guidée)</div>
+              </div>
+            </div>
+            <div class="tabs card-tabs" data-mat="mat-tab-group"><span class="tab" data-mat="mat-tab">Déroulé</span><span class="tab" data-mat="mat-tab">Matière prête à l'emploi</span><span class="tab active" data-mat="mat-tab">Exercices par niveau · 4</span></div>
+            <div class="exercise">
+              <div class="row" style="gap:10px"><div class="card-title grow" style="font-size:17px">Niveau 0 · Le prix du panier</div><span class="small muted">10 min · seul</span></div>
+              <p>Déclarez une variable <code>prixHt</code> à 20, puis une variable <code>prixTtc</code> qui vaut le prix avec 21 % de TVA. Affichez les deux.</p>
+              <div class="key">
+                <div class="key-head"><span class="label grow">Corrigé</span><span class="checkbox on" data-mat="mat-checkbox (checked)"><i></i>Corrigé vérifié</span></div>
+<pre>let prixHt = 20;
+let prixTtc = prixHt * 1.21;
+console.log(prixHt, prixTtc);</pre>
+              </div>
+            </div>
+            <div class="exercise">
+              <div class="row" style="gap:10px"><div class="card-title grow" style="font-size:17px">Bonus · Le taux qui ne change pas</div><span class="small muted">15 min · pour les plus avancés</span></div>
+              <p>Réécrivez l'exercice avec une constante pour le taux, puis expliquez ce qui se passe si on tente de la modifier.</p>
+              <div class="key todo">
+                <div class="key-head"><span class="label grow">Corrigé</span><span class="chip warn" style="height:24px;font-size:12px" data-mat="mat-chip (statique)">À vérifier</span><span class="checkbox" data-mat="mat-checkbox"><i></i>Corrigé vérifié</span><button class="icon-btn" title="Régénérer ce corrigé" aria-label="Régénérer ce corrigé" data-mat="mat-icon-button [matTooltip]"><span class="mi s20">refresh</span></button></div>
+<pre>const TAUX_TVA = 0.21;
+let prixTtc = prixHt * (1 + TAUX_TVA);
+// TAUX_TVA = 0.06;  → erreur : une constante ne se réaffecte pas</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card side-card" data-mat="mat-card appearance=outlined">
+            <div class="h-section">Dosage selon le groupe</div>
+            <p class="small muted">Le groupe compte des apprenants aux niveaux 0, 1 et 2 sur les variables : un exercice par niveau, et un bonus pour les plus avancés.</p>
+          </div>
+          <div class="card side-card" data-mat="mat-card appearance=outlined">
+            <div class="h-section">Sources</div>
+            <div class="chips" data-mat="mat-chip-set">
+              <span class="chip info"><span class="mi">library_books</span>Les variables en JavaScript</span>
+              <span class="chip"><span class="mi">lightbulb</span>Fiche méthode : Quiz de rappel</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-note">Les exercices ne sont plus un type de génération : ils s'ajoutent à la fiche quand le formateur coche « Ajouter des exercices par niveau » dans la demande. Un exercice pour chaque niveau présent dans le groupe (ici 0, 1 et 2), plus un bonus ; sans profil, un par niveau de 0 à 3. Le code vérifie cette couverture (<code>checkExerciseCoverage</code>), la même règle que pour les chapitres d'un support de cours. Les corrigés sont générés par le LLM : chacun est « À vérifier » jusqu'à ce que le formateur coche « Corrigé vérifié » (ou le régénère) ; « Valider » ne s'active qu'une fois tous les corrigés vérifiés. Les exercices s'affichent à la suite, du niveau le plus bas au bonus (5 au plus) : pas de filtre. Aucun effectif ni nom d'apprenant dans la carte « Dosage ».</p>
 </section>
 
 <script src="shell.js"></script>

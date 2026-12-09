@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tandem — E7c Support de cours</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+<link rel="stylesheet" href="tandem.css">
+<style>
+  /* Local to E7c: outline by day on the left, side column on the right; chapter rows with their status. */
+  .page-head { display: flex; flex-direction: column; gap: 6px; }
+  .page-head .chips { align-items: center; }
+  .layout { display: grid; grid-template-columns: 1fr 300px; gap: 20px; min-height: 0; flex: 1; align-items: start; }
+  .layout > .col { min-width: 0; gap: 16px; }
+  .day-label { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; color: var(--on-surface-variant); padding: 10px 0 2px; }
+  .chapter { display: grid; grid-template-columns: 28px 1fr auto auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--outline-variant); }
+  .chapter:last-child { border-bottom: 0; }
+  .chapter .num { width: 26px; height: 26px; border-radius: 50%; background: var(--primary-container); color: var(--on-primary-container); display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+  .chapter .what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .chapter .what .small { color: var(--on-surface-variant); }
+  .chapter .chip { height: 26px; font-size: 13px; }
+  .mini-spinner { width: 16px; height: 16px; border-width: 2px; }
+  .running-example { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; background: var(--tertiary-container); color: var(--on-tertiary-container); padding: 10px 12px; border-radius: var(--radius-s); }
+  .side-card { padding: 14px 16px; gap: 10px; }
+  .side-card .chips { gap: 6px; }
+  .side-card .chip { height: 26px; font-size: 13px; padding: 0 10px; }
+  .adapt { margin: 0; padding-left: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+</style>
+</head>
+<body>
+<header class="board-header">
+  <a href="index.html">← Sommaire</a>
+  <h1>E7c · Support de cours</h1>
+  <span class="spacer"></span>
+  <button class="toggle-annotations">Afficher les composants</button>
+</header>
+
+<!-- ===================== Frame 1 : sommaire à valider ===================== -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E7c — Résultat : support de cours · <small>étape 1, sommaire à valider</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="demande" data-back="Accueil" data-title="Support de cours">
+      <div class="page-head">
+        <div class="row" style="gap:12px"><h1 class="h-title">Gérer un état réactif avec les signaux</h1><span class="chip warn status-chip" data-mat="mat-chip">Sommaire à valider</span><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat" data-mat="mat-flat-button"><span class="mi s20">task_alt</span>Valider le sommaire</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor] (Régénérer le sommaire, Supprimer)" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
+        <div class="chips">
+          <span class="muted">Support de cours · 2 jours · 6 chapitres · DEV · 09/2026 → 03/2027</span>
+          <span class="chip info" data-mat="mat-chip"><span class="mi">tune</span>Adapté au groupe</span>
+        </div>
+      </div>
+      <div class="layout">
+        <div class="col">
+          <div class="card" data-mat="mat-card appearance=outlined">
+            <div class="running-example" data-mat="texte (local)"><span class="mi s20">storefront</span><span><strong>Exemple fil rouge :</strong> le stock d'un magasin, de l'inventaire (chapitre 1) au tableau de bord des ventes (chapitre 6).</span></div>
+            <div class="day-label">Jour 1</div>
+            <div class="list" data-mat="mat-list">
+              <div class="chapter" data-mat="mat-list-item"><span class="num">1</span><div class="what"><span>Pourquoi un état réactif ?</span><span class="small">Notions : état, réactivité · pages 1 à 4</span></div><span></span><button class="icon-btn" data-mat="mat-icon-button (retoucher le chapitre)" aria-label="Retoucher le chapitre 1"><span class="mi s20">edit</span></button></div>
+              <div class="chapter" data-mat="mat-list-item"><span class="num">2</span><div class="what"><span>Créer et lire un signal</span><span class="small">Notions : signal, set, update · pages 5 à 9</span></div><span></span><button class="icon-btn" aria-label="Retoucher le chapitre 2"><span class="mi s20">edit</span></button></div>
+              <div class="chapter" data-mat="mat-list-item"><span class="num">3</span><div class="what"><span>Calculer avec computed</span><span class="small">Notions : valeur dérivée, dépendances · pages 10 à 14</span></div><span></span><button class="icon-btn" aria-label="Retoucher le chapitre 3"><span class="mi s20">edit</span></button></div>
+            </div>
+            <div class="day-label">Jour 2</div>
+            <div class="list" data-mat="mat-list">
+              <div class="chapter" data-mat="mat-list-item"><span class="num">4</span><div class="what"><span>Réagir avec effect</span><span class="small">Notions : effet, nettoyage · pages 15 à 20</span></div><span></span><button class="icon-btn" aria-label="Retoucher le chapitre 4"><span class="mi s20">edit</span></button></div>
+              <div class="chapter" data-mat="mat-list-item"><span class="num">5</span><div class="what"><span>Les signaux dans les composants</span><span class="small">Notions : input, model, template · pages 21 à 30</span></div><span></span><button class="icon-btn" aria-label="Retoucher le chapitre 5"><span class="mi s20">edit</span></button></div>
+              <div class="chapter" data-mat="mat-list-item"><span class="num">6</span><div class="what"><span>Pièges et bonnes pratiques</span><span class="small">Notions : effets en cascade, lecture hors contexte · pages 31 à 38</span></div><span></span><button class="icon-btn" aria-label="Retoucher le chapitre 6"><span class="mi s20">edit</span></button></div>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card side-card" data-mat="mat-card appearance=outlined">
+            <div class="h-section">Adapté au groupe</div>
+            <ul class="adapt">
+              <li>Exemple fil rouge tiré du commerce (secteur dominant)</li>
+              <li>Chapitre 1 rappelle les variables (écart de prérequis)</li>
+              <li>Exercices des niveaux 0 à 2, plus un bonus par chapitre</li>
+            </ul>
+          </div>
+          <div class="card side-card" data-mat="mat-card appearance=outlined">
+            <div class="h-section">Source</div>
+            <div class="chips" data-mat="mat-chip-set">
+              <span class="chip info" data-mat="mat-chip"><span class="mi">picture_as_pdf</span>Angular · Signals · 38 pages</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-note">Première étape : un seul appel au LLM propose le sommaire, réparti par jours (12 chapitres au plus), avec un exemple fil rouge qui relie les chapitres. Le code vérifie la numérotation, les compétences et les pages citées. Le formateur retouche un chapitre (crayon) ou valide : valider crée les chapitres, et le sommaire n'est plus modifiable ensuite (c'est le contrat entre les chapitres). Avec un profil, l'exemple et le dosage viennent du profil agrégé ; sans profil, la chip « Adapté au groupe » et la carte disparaissent. Rien n'est encore rédigé : la génération des chapitres se lance à l'étape suivante.</p>
+</section>
+
+<!-- ===================== Frame 2 : chapitres en cours de génération ===================== -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E7c — Résultat : support de cours · <small>étape 2, chapitres en file d'attente</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="demande" data-back="Accueil" data-title="Support de cours">
+      <div class="page-head">
+        <div class="row" style="gap:12px"><h1 class="h-title">Gérer un état réactif avec les signaux</h1><span class="chip warn status-chip" data-mat="mat-chip">À valider</span><span class="chip status-chip" data-mat="mat-chip">1 / 6 chapitres relus</span><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat disabled" data-mat="mat-flat-button [disabled] (tous les chapitres relus)" disabled><span class="mi s20">task_alt</span>Valider le support</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
+        <div class="chips">
+          <span class="muted">Support de cours · 2 jours · 6 chapitres · DEV · 09/2026 → 03/2027</span>
+        </div>
+      </div>
+      <div class="layout">
+        <div class="col">
+          <div class="alert info" role="status" data-mat="bandeau d'information (local), aria-live=polite">
+            <span class="mi">schedule</span>
+            <div>Les chapitres sont rédigés un à la fois, dans l'ordre. Vous pouvez quitter cet écran et revenir plus tard : rien ne sera perdu.</div>
+          </div>
+          <div class="card" data-mat="mat-card appearance=outlined">
+            <div class="progress determinate" style="--value:33%" data-mat="mat-progress-bar mode=determinate (chapitres prêts)"></div>
+            <div class="day-label">Jour 1</div>
+            <div class="list" data-mat="mat-list">
+              <div class="chapter" data-mat="mat-list-item (lien vers E7d)"><span class="num">1</span><div class="what"><span>Pourquoi un état réactif ?</span><span class="small">4 sections · 4 exercices</span></div><span class="chip ok" data-mat="mat-chip"><span class="mi">task_alt</span>Relu</span><span class="mi muted">chevron_right</span></div>
+              <div class="chapter" data-mat="mat-list-item (lien vers E7d)"><span class="num">2</span><div class="what"><span>Créer et lire un signal</span><span class="small">6 sections · 4 exercices · 1 corrigé à vérifier</span></div><span class="chip warn" data-mat="mat-chip">À relire</span><span class="mi muted">chevron_right</span></div>
+              <div class="chapter" data-mat="mat-list-item"><span class="num">3</span><div class="what"><span>Calculer avec computed</span><span class="small">Rédaction en cours…</span></div><span class="chip info" data-mat="mat-chip"><span class="spinner mini-spinner" data-mat="mat-progress-spinner diameter=16"></span>En cours</span><span></span></div>
+            </div>
+            <div class="day-label">Jour 2</div>
+            <div class="list" data-mat="mat-list">
+              <div class="chapter" data-mat="mat-list-item"><span class="num">4</span><div class="what"><span>Réagir avec effect</span><span class="small">Après le chapitre 3</span></div><span class="chip" data-mat="mat-chip">En file</span><button class="icon-btn" data-mat="mat-icon-button [matTooltip] (retirer de la file)" title="Retirer de la file" aria-label="Retirer le chapitre 4 de la file"><span class="mi s20">remove_circle_outline</span></button></div>
+              <div class="chapter" data-mat="mat-list-item"><span class="num">5</span><div class="what"><span>Les signaux dans les composants</span><span class="small">La rédaction n'a pas abouti.</span></div><span class="chip err" data-mat="mat-chip"><span class="mi">error</span>Échec</span><button class="btn btn-text" data-mat="mat-button (remet en file)"><span class="mi s20">refresh</span>Relancer</button></div>
+              <div class="chapter" data-mat="mat-list-item"><span class="num">6</span><div class="what"><span>Pièges et bonnes pratiques</span><span class="small">Après le chapitre 4</span></div><span class="chip" data-mat="mat-chip">En file</span><button class="icon-btn" title="Retirer de la file" aria-label="Retirer le chapitre 6 de la file"><span class="mi s20">remove_circle_outline</span></button></div>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card side-card" data-mat="mat-card appearance=outlined">
+            <div class="h-section">Source</div>
+            <div class="chips" data-mat="mat-chip-set">
+              <span class="chip info" data-mat="mat-chip"><span class="mi">picture_as_pdf</span>Angular · Signals · 38 pages</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-note">Après la validation du sommaire, « Générer tous les chapitres » met les chapitres en file. L'API les rédige un à la fois, dans l'ordre : chacun reçoit le résumé des précédents, ce qui garde le support cohérent. L'écran relit l'état toutes les 5 s tant qu'un chapitre est « En file » ou « En cours », puis s'arrête. Statuts : Non lancé, En file, En cours, Échec, À relire, Relu. Un chapitre en file peut être retiré ; un chapitre en échec (erreur du LLM, délai de 3 min dépassé, redémarrage de l'API) se relance d'un clic. Un seul support par formateur peut avoir des chapitres en file. Le message d'échec reste générique (aucun détail technique). « Valider le support » ne s'active qu'une fois tous les chapitres relus.</p>
+</section>
+
+<!-- ===================== Frame 3 : support validé ===================== -->
+<section class="frame-wrap">
+  <h2 class="frame-label">E7c — Résultat : support de cours · <small>tous les chapitres relus, support validé</small></h2>
+  <div class="frame">
+    <div class="shell" data-active="demande" data-back="Accueil" data-title="Support de cours">
+      <div class="page-head">
+        <div class="row" style="gap:12px"><h1 class="h-title">Gérer un état réactif avec les signaux</h1><span class="chip ok status-chip" data-mat="mat-chip"><span class="mi">task_alt</span>Validé le 09/12/2026</span><span class="grow"></span><div class="actions" data-mat="actions de la page"><button class="btn btn-flat" data-mat="mat-flat-button (window.print)"><span class="mi s20">print</span>Imprimer</button><button class="icon-btn" data-mat="mat-icon-button [matMenuTriggerFor]" aria-label="Plus d'actions"><span class="mi">more_vert</span></button></div></div>
+        <div class="chips">
+          <span class="muted">Support de cours · 2 jours · 6 chapitres · 31 sections · 24 exercices · DEV · 09/2026 → 03/2027</span>
+        </div>
+      </div>
+      <div class="layout">
+        <div class="col">
+          <div class="card" data-mat="mat-card appearance=outlined">
+            <div class="day-label">Jour 1</div>
+            <div class="list" data-mat="mat-list">
+              <div class="chapter"><span class="num">1</span><div class="what"><span>Pourquoi un état réactif ?</span></div><span class="chip ok"><span class="mi">task_alt</span>Relu</span><span class="mi muted">chevron_right</span></div>
+              <div class="chapter"><span class="num">2</span><div class="what"><span>Créer et lire un signal</span></div><span class="chip ok"><span class="mi">task_alt</span>Relu</span><span class="mi muted">chevron_right</span></div>
+              <div class="chapter"><span class="num">3</span><div class="what"><span>Calculer avec computed</span></div><span class="chip ok"><span class="mi">task_alt</span>Relu</span><span class="mi muted">chevron_right</span></div>
+            </div>
+            <div class="day-label">Jour 2</div>
+            <div class="list" data-mat="mat-list">
+              <div class="chapter"><span class="num">4</span><div class="what"><span>Réagir avec effect</span></div><span class="chip ok"><span class="mi">task_alt</span>Relu</span><span class="mi muted">chevron_right</span></div>
+              <div class="chapter"><span class="num">5</span><div class="what"><span>Les signaux dans les composants</span></div><span class="chip ok"><span class="mi">task_alt</span>Relu</span><span class="mi muted">chevron_right</span></div>
+              <div class="chapter"><span class="num">6</span><div class="what"><span>Pièges et bonnes pratiques</span></div><span class="chip ok"><span class="mi">task_alt</span>Relu</span><span class="mi muted">chevron_right</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card side-card" data-mat="mat-card appearance=outlined">
+            <div class="h-section">Sources</div>
+            <div class="chips" data-mat="mat-chip-set">
+              <span class="chip info" data-mat="mat-chip"><span class="mi">picture_as_pdf</span>Angular · Signals · p. 1-38</span>
+              <span class="chip" data-mat="mat-chip"><span class="mi">library_books</span>Les signaux Angular</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="frame-note">Valider le support le fige, passe tous les corrigés à « vérifié » et enregistre ses sources (pages du PDF, supports cités). « Imprimer » ouvre l'impression du navigateur sur un rendu construit à partir du JSON validé, avec en en-tête le titre du document source et les pages utilisées. Point ouvert : la mention de licence de la source (CC BY 4.0 pour la documentation Angular) n'est pas enregistrée à l'import ; à trancher avant cet incrément. En V1, le support généré n'est pas ajouté aux supports de cours indexés (bonus).</p>
+</section>
+
+<script src="shell.js"></script>
+</body>
+</html>

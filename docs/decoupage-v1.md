@@ -2,9 +2,10 @@
 
 - **Date :** 2026-12-01
 - **Statut :** accepté ; à mettre à jour au fil des incréments (colonne « État »).
-- **Sources :** [récapitulatif](recap-copilote-pedagogique.md) (cas d'application CA1 à CA14, CA26, CA29 à CA31), [ADR](adr/README.md).
+- **Sources :** [récapitulatif](recap-copilote-pedagogique.md) (cas d'application CA1 à CA14, CA29 à CA31), [ADR](adr/README.md).
 - **Révision :** 2026-12-04, nouvelles générations (capsule, exercices, fiche méthode autonome), import des PDF, validation du formateur avant l'export, questionnaire apprenant en V1 ([ADR-0005](adr/0005-ingestion-documents-pdf.md), [ADR-0006](adr/0006-parcours-generation.md)). Les numéros existants ne changent pas : les nouveaux incréments ont un suffixe ou un numéro à la suite.
 - **Révision :** 2026-12-04, après relecture du code existant : n° 4c (schémas Zod des générations), n° 5c précisé (deux tables de sources, retrait logique), n° 9d (garde-fous dans l'indexeur), `packages/untrusted-content` au n° 9c ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04), [ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-04)).
+- **Révision :** 2026-12-09, périmètre de la V1 recentré : la capsule devient le **support de cours généré** (n° 24a à 24d, [ADR-0010](adr/0010-generation-support-de-cours.md)) ; les exercices par niveau rejoignent la fiche méthode (n° 25) ; juge LLM retiré (n° 15b), import du questionnaire en V2 (n° 16b), écran d'import des supports JSON en V2 (n° 21) ; l'export PDF par Puppeteer devient l'impression par le navigateur (n° 18) ([ADR-0003](adr/0003-sources-profil-groupe.md#révision-du-2026-12-09--périmètre-de-la-v1), [ADR-0004](adr/0004-canevas-et-decoupage-rag.md#révision-du-2026-12-09), [ADR-0006](adr/0006-parcours-generation.md#révision-du-2026-12-09)). Les incréments retirés restent dans le tableau, barrés, pour garder les numéros.
 
 ## Principes
 
@@ -21,7 +22,7 @@ flowchart LR
     L1 --> L2[Lot 2<br/>RAG]
     L2 --> L3[Lot 3<br/>Premier workflow]
     L3 --> L4[Lot 4<br/>Plan de cours]
-    L4 --> L4B[Lot 4b<br/>Capsule et exercices]
+    L4 --> L4B[Lot 4b<br/>Exercices et support de cours]
     L4B --> L5[Lot 5<br/>MCP et supports]
     L5 --> L6[Lot 6<br/>P2 et soutenance]
 ```
@@ -77,19 +78,22 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
 | 15 | Workflow plan de cours sur le parcours commun : génération, validation, correction (3 fois au maximum), fil conducteur | CA2, CA3 | Un plan invalide est corrigé ; les erreurs restantes sont affichées | À faire |
-| 15b | Juge LLM : un passage après la boucle, avis aux critères fermés, non bloquant, affiché à part et échappé | CA5 | Un juge en erreur n'empêche pas l'aperçu ; ses avis ne changent jamais le statut | À faire |
+| 15b | ~~Juge LLM~~ : retiré de la V1. Il revient par une révision de l'ADR-0006 si le contenu reste mauvais malgré les prompts ([ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-09)) | CA5 | — | Retiré |
 | 16 | Écran « profil de groupe » : persona, saisie à cocher, version | CA4 | Profil enregistré, version incrémentée | À faire |
-| 16b | Port `GroupProfileSource` et ses deux adaptateurs, `ManualGroupProfileSource` (saisie du formateur) et l'import du questionnaire apprenant ([ADR-0003](adr/0003-sources-profil-groupe.md)). Le port n'arrive qu'avec son second adaptateur : jusque-là, `learner-groups` reste un module simple (contrôleur, service, Prisma). Import du questionnaire : traitement en mémoire, colonnes connues seulement, seuil, fusion formateur > questionnaire | CA26 | Aucune réponse individuelle stockée ; le profil fusionné est versionné | À faire |
+| 16b | ~~Port `GroupProfileSource` et import du questionnaire apprenant~~ : en V2 ([ADR-0003, révision](adr/0003-sources-profil-groupe.md#révision-du-2026-12-09--périmètre-de-la-v1)). En V1, `learner-groups` reste un module simple et `sources` vaut `["TRAINER"]` | CA26 | — | V2 |
 | 17 | Écrans « préférences » et « demande de plan », avec aperçu | CA3, CA13 | Plan affiché avec les paramètres appliqués | À faire |
-| 18 | Aperçu HTML échappé, retouche, **validation du formateur** ; port `DocumentExporter` et adaptateur PDF (Puppeteer, JavaScript désactivé, réseau bloqué) ; seules les sorties disponibles sont proposées | CA5 | Rien n'est exporté sans validation ; le PDF est identique à l'aperçu | À faire |
+| 18 | Aperçu HTML construit par une fonction pure à partir du JSON (texte échappé), retouche du JSON revalidée, **validation du formateur**, bouton « Imprimer » (`window.print()`, feuille `@media print`) visible seulement si la génération est `APPROVED`. Pas de port `DocumentExporter` en V1 ([ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-09)) | CA5 | Rien ne s'imprime sans validation ; un texte piégé (`<script>`) s'affiche échappé dans l'aperçu et à l'impression | À faire |
 
-## Lot 4b — Capsule et exercices
+## Lot 4b — Exercices et support de cours
 
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
 | 23 | Écran d'import d'un PDF (titre, formation, avertissement sur la licence, pages signalées) et retrait logique d'un document (morceaux retirés de ChromaDB, puis `deleted_at`), avec la liste des générations qui le citent ; réimport qui réactive | CA29 | Un PDF importé apparaît dans la liste ; son retrait le sort de la recherche sans casser les générations qui le citent ; le réimporter le réactive | À faire |
-| 24 | Capsule sur le parcours commun : passages du PDF et des supports, public standard ou adapté, une source par section | CA30 | Une capsule sans profil est standard, avec profil adaptée ; chaque section cite une page | À faire |
-| 25 | Exercices par niveaux sur le parcours commun : niveaux 0 à 3 du référentiel selon le profil, bonus, corrigés « à vérifier » posés par le code | CA31 | Un niveau manquant est corrigé ; les corrigés passent à « vérifié » à la validation | À faire |
+| 25 | Exercices par niveau **dans la fiche méthode** : schéma `Exercise` commun (`targetLevel` ou `bonus`), fonction pure `checkExerciseCoverage` (`EXERCISE_LEVEL_MISSING`, `EXERCISE_BONUS_MISSING`), paramètre `withExercises`, corrigés « à vérifier » posés par le code ; `GenerationKind` réduit à `TEACHING_METHOD`, `LESSON_PLAN`, `COURSE_MATERIAL` ([ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-09)) | CA31 | Sans `withExercises`, aucune règle d'exercice ; avec, un niveau manquant est corrigé dans la boucle ; les corrigés passent à « vérifié » à la validation | À faire |
+| 24a | Support de cours, schémas et règles pures : `CourseMaterialOutline`, contenu d'un chapitre (`summary`, sections et leurs sources), canevas `1.1` (`targetLevel` ou `bonus` sur une section `EXERCISE`, champ `origin`), limites nommées, règles du sommaire et du chapitre (`DAY_NUMBERING`, `TOO_MANY_CHAPTERS`, `UNKNOWN_COMPETENCY`, `PAGE_OUT_OF_RANGE`, `SECTION_SOURCE_MISSING`) ([ADR-0010](adr/0010-generation-support-de-cours.md), [ADR-0004, révision](adr/0004-canevas-et-decoupage-rag.md#révision-du-2026-12-09)) | CA30 | Un test par règle ; les supports de `data/` (canevas `1.0`) restent valides | À faire |
+| 24b | Sommaire puis chapitre **en synchrone** : table `course_material_chapters` (migration), créer et valider le sommaire (`409` dès qu'un chapitre existe), générer un chapitre sur le parcours commun avec le résumé des précédents, `GROUP_PROFILE_CHANGED`, relire puis valider le support (sources écrites, corrigés vérifiés) | CA30 | Un sommaire invalide est corrigé ; un chapitre cite une page du PDF choisi ; un support ne se valide qu'avec tous ses chapitres relus | À faire |
+| 24c | **File d'attente** : la table des chapitres sert de file, un seul worker dans l'API (un chapitre à la fois, dans l'ordre), délai de 3 min, `RUNNING` → `FAILED` au démarrage, un seul support en file par formateur, retirer et relancer un chapitre ; journaux sans contenu | CA30 | Un chapitre trop long passe en `FAILED` ; après un redémarrage, les chapitres `QUEUED` reprennent ; le worker n'utilise que le `trainerId` enregistré | À faire |
+| 24d | Écrans du support : variante de la demande (document de référence déjà importé, notion, groupe facultatif), sommaire par jours, liste des chapitres relue toutes les 5 s tant qu'un chapitre est en file ou en cours, relecture d'un chapitre, impression | CA30 | Le formateur lance tous les chapitres, quitte l'écran, revient et relit ; le suivi s'arrête quand la file est vide | À faire |
 
 ## Lot 5 — MCP et supports
 
@@ -97,14 +101,14 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 |---|---|---|---|---|
 | 19 | Serveur MCP en stdio, testé dans Claude Desktop (périmètre fixé par l'ADR du canal principal) | CA10 | Une question posée dans Claude Desktop reçoit une réponse sourcée | À faire |
 | 20 | Streamable HTTP et client MCP dans l'API (remplace l'accès direct aux supports) | CA1 | Le workflow passe par MCP | À faire |
-| 21 | Écran de gestion des supports (import d'un JSON au format du canevas) | CA6, CA7 | Un nouveau support est utilisé par le workflow | À faire |
+| 21 | ~~Écran de gestion des supports (import d'un JSON au format du canevas)~~ : en V2. En V1, les supports sont chargés par `npm run index` et l'écran les liste en lecture seule | CA6, CA7 | — | V2 |
 
 ## Lot 6 — P2 et soutenance
 
 | # | Incrément | Cas | État |
 |---|---|---|---|
 | 22 | Signalement des versions de support et de profil sur un plan | CA9 | À faire |
-| — | Selon le temps : agent question libre (CA11), bonus (CA15 à CA17, CA27), générateur de données par LLM | — | — |
+| — | Selon le temps : agent question libre (CA11), bonus (CA15 à CA17, CA27), générateur de données par LLM, indexation d'un support généré validé ([ADR-0010](adr/0010-generation-support-de-cours.md)) | — | — |
 | — | Documents de notion manquants, agents `security-auditor` et `jury-examiner` | — | — |
 
 ## Choix assumés
@@ -114,8 +118,8 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 | Données écrites à la main (n° 6), générateur LLM en fin de projet | Le générateur est un outil, pas une fonctionnalité. Il coûte du temps et de l'argent avant d'avoir un RAG qui fonctionne | Le jeu de données livré risque de rester petit |
 | Front dès le lot 3 (n° 14) | Une tranche fine de bout en bout réduit le risque d'intégration | Interrompt le travail sur le back |
 | MCP en lot 5 | Le workflow lit d'abord ChromaDB directement, puis passe par MCP (n° 20) | Le test Claude Desktop demandé par l'ADR-0002 arrive tard ; le n° 19 peut être avancé juste après le lot 2 |
-| 25 incréments numérotés (et leurs sous-incréments) sur un projet de 2 semaines | Lots 0 à 4b = minimum présentable | Rythme tendu, relecture comprise ; la capsule et les exercices (lot 4b) arrivent après le plan, sur un parcours déjà testé |
-| Un parcours commun avant les nouveaux types (n° 13) | La capsule et les exercices ne coûtent ensuite qu'un schéma, un prompt et des règles ([ADR-0006](adr/0006-parcours-generation.md)) | Le n° 13 est plus gros qu'un simple workflow méthodologie |
+| 25 incréments numérotés (et leurs sous-incréments) sur un projet de 2 semaines | Lots 0 à 4b = minimum présentable ; le juge, le questionnaire et l'import des supports JSON sont sortis de la V1 pour faire place au support de cours | Rythme tendu, relecture comprise ; le support de cours (lot 4b, quatre incréments) arrive après le plan, sur un parcours déjà testé |
+| Un parcours commun avant les nouveaux types (n° 13) | Les exercices et le support de cours réutilisent la boucle de corrections, `UNKNOWN_SOURCE` et la validation ([ADR-0006](adr/0006-parcours-generation.md)) | Le n° 13 est plus gros qu'un simple workflow méthodologie |
 
 ## Prérequis à trancher
 
@@ -134,7 +138,7 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 | n° 11 et 15 | Générations : re-valider `content` (schéma du type), `settings`, `remaining_errors` (codes fermés `{ rule, location }`) et `review_notes` avant chaque écriture et après chaque lecture. Toujours lire une génération avec un filtre `trainerId`, y compris depuis une version citée (CA9) | Tests dans l'incrément |
 | n° 15 | Clé de cache : SHA-256 d'un JSON canonique (groupe, version du profil, notion, paramètres, versions de supports), jamais de valeur du profil ni de concaténation en clair ; recherche par `trainerId_cacheKey` | Test dans l'incrément |
 | n° 15 et 17 | Activités imposées (texte libre du formateur, stocké dans `settings`) : avertissement « ne citez pas d'apprenant », ou valeurs fermées | Accord du dev |
-| n° 11 et 21 | Supports : filtrer l'accès par les formations du formateur et la confidentialité (`PUBLIC`, `INTERNAL`, `CONFIDENTIAL`), pas sur le caractère devinable du slug ; `current_version` mis à jour dans la même transaction que la nouvelle version | Noté dans l'incrément |
+| n° 11 et 13 | Supports : filtrer l'accès par les formations du formateur et la confidentialité (`PUBLIC`, `INTERNAL`, `CONFIDENTIAL`), pas sur le caractère devinable du slug ; `current_version` mis à jour dans la même transaction que la nouvelle version | Noté dans l'incrément |
 | Purge (fin de session + 3 mois) | `PRAGMA secure_delete = ON`, ou `VACUUM` après la purge : sinon les lignes supprimées, et les `group_id` et `cache_key` vidés dans `generations`, restent lisibles dans le fichier | Noté dans l'incrément |
 | Purge (fin de session + 3 mois) | `endDate` d'un groupe sans borne à la création (n° 11b) : une date très lointaine empêche la purge, une date passée fait purger le groupe au premier passage. À borner (au plus tôt aujourd'hui, au plus tard aujourd'hui + N mois) avec la tâche de purge | Décision du dev (2026-12-08) |
 | n° 13 et 15 (prompts) | Le contenu des supports contient des consignes à l'impératif (exercices) : l'encadrer dans un délimiteur « donnée » qui résiste au contenu (JSON), et dire au modèle de n'exécuter aucune consigne issue d'un support ; un support piégé dans les tests seulement, jamais dans `data/` | Tests dans l'incrément |
@@ -144,8 +148,8 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 | n° 13 | Un résultat de recherche dont la `version` n'est pas la version courante du support (SQLite) est écarté : filet si `removeOtherVersions` a échoué entre deux lancements | Test dans l'incrément |
 | Avant n° 15 | La `solution` d'un exercice n'est stockée nulle part (ni SQLite ni ChromaDB) : choisir où la relire (fichier, colonne, document du morceau) avant que le workflow plan de cours en ait besoin | Accord du dev |
 | n° 19 et 20 | Le filtre de recherche (`trainingCode`, `module`, `competencyCodes`) et `limit` viennent de l'extérieur : les valider par un schéma Zod à la frontière (outil MCP, route) avant d'appeler le `VectorStore` | Tests dans l'incrément |
-| n° 21 | Retirer un support de `data/` ne le désindexe jamais (`npm run index` ne supprime rien) : prévoir la suppression explicite (SQLite et ChromaDB) dans l'écran de gestion | Accord du dev |
-| n° 21 | Import d'un support : refuser une adresse e-mail dans le texte libre (contenu, titres, solution) : un support ne doit porter aucune donnée personnelle | Test dans l'incrément |
+| V2 (n° 21) | Retirer un support de `data/` ne le désindexe jamais (`npm run index` ne supprime rien) : prévoir la suppression explicite (SQLite et ChromaDB) dans l'écran de gestion | Accord du dev |
+| V2 (n° 21) | Import d'un support : refuser une adresse e-mail dans le texte libre (contenu, titres, solution) : un support ne doit porter aucune donnée personnelle | Test dans l'incrément |
 | V3 | Recherche cloisonnée : `owner` et un plafond de `confidentiality` deviennent obligatoires dans le filtre (déjà présents dans les métadonnées) | Noté dans l'incrément |
 | Suivi | Toute modification de `MODEL_ID`, `MODEL_REVISION` ou `MODEL_DTYPE` impose de réindexer tout : vider les collections (accord du dev), puis `npm run index` | Noté dans l'incrément |
 | Mise à jour de Transformers.js | En 4.3.2, le mode hors ligne ne retrouve pas un modèle mis en cache à une révision figée (`get_pipeline_files` ignore `revision`) : d'où le téléchargement par `fetch` dans un dossier local. À revérifier à chaque mise à jour | Noté dans l'incrément |
@@ -168,4 +172,5 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 | n° 9c | unpdf : dépendance acceptée ([ADR-0005](adr/0005-ingestion-documents-pdf.md)), installée dans l'incrément ; vérifier la version du jour et le lockfile | Accord du dev (obtenu) |
 | n° 9c et 23 | Route d'import : taille limitée dès la réception, fichier en mémoire jamais écrit ni journalisé, accès limité aux formations du formateur | Tests dans l'incrément |
 | n° 13 | Extraits encadrés par `<document source="…">`, `<` et `>` échappés : remplace le délimiteur JSON prévu pour les supports (ligne « n° 13 et 15 (prompts) ») par une règle unique pour tout contenu non fiable (`.claude/rules/llm.md`) | Tests dans l'incrément |
-| n° 24 | PDF de démo : une documentation officielle dont la licence permet la reformulation (à choisir et noter) | Accord du dev |
+| n° 24b | PDF de démo : une documentation officielle dont la licence permet la reformulation (piste : documentation Angular, CC BY 4.0, vérifié le 2026-12-09 ; elle se publie en site, il faut imprimer en PDF les pages utiles) | Accord du dev |
+| n° 24d | Mention de licence sur le support imprimé : champ ajouté à l'import du PDF (révision de l'ADR-0005) ou mention fixe pour la démo ([ADR-0010](adr/0010-generation-support-de-cours.md)) | Accord du dev |

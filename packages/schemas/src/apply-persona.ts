@@ -6,6 +6,7 @@ import {
   type GroupDescription,
   type GroupPersona,
   MINORITY_THRESHOLD,
+  PERCENT,
   type Sector,
 } from './group-profile.js';
 
@@ -16,8 +17,6 @@ export type PersonaPrefill = Pick<
 >;
 
 type LevelShares = GroupPersona['levels']['target'];
-
-const PERCENT = 100;
 
 /**
  * Turns percentages into counts that add up to exactly `size`, by the largest remainder method:
@@ -83,18 +82,20 @@ function toCompetencies(
 ): GroupDescription['competencies'] {
   const prerequisitesOf = new Map(competencies.map((c) => [c.code, c.prerequisites]));
   const prerequisiteCodes = new Set<CompetencyCode>();
-  for (const code of targetCodes) {
+  // A code ticked twice is still one competency: the schema refuses duplicates.
+  const targets = [...new Set(targetCodes)];
+  for (const code of targets) {
     const prerequisites = prerequisitesOf.get(code);
     if (prerequisites === undefined) throw new Error(`Unknown competency ${code}`);
     for (const prerequisite of prerequisites) {
-      if (!targetCodes.includes(prerequisite)) prerequisiteCodes.add(prerequisite);
+      if (!targets.includes(prerequisite)) prerequisiteCodes.add(prerequisite);
     }
   }
 
   const target = toLevels(persona.levels.target, size);
   const prerequisite = toLevels(persona.levels.prerequisites, size);
   return [
-    ...targetCodes.map((code) => ({ code, levels: { ...target } })),
+    ...targets.map((code) => ({ code, levels: { ...target } })),
     ...[...prerequisiteCodes].map((code) => ({ code, levels: { ...prerequisite } })),
   ];
 }

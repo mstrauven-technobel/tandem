@@ -141,6 +141,15 @@ describe('applyPersona', () => {
     expect(levelsOf('DEV-LOOPS')).toEqual(levelsOf('DEV-ARRAYS'));
   });
 
+  it('keeps a competency ticked twice only once', () => {
+    const prefill = applyPersona(upskilling(), 10, ['DEV-FUNCTIONS', 'DEV-FUNCTIONS'], framework);
+
+    expect(prefill.competencies.map((competency) => competency.code)).toEqual([
+      'DEV-FUNCTIONS',
+      'DEV-VARIABLES',
+    ]);
+  });
+
   it('refuses a target competency that is not in the framework', () => {
     expect(() => applyPersona(upskilling(), 10, ['DEV-UNKNOWN'], framework)).toThrow(
       /Unknown competency DEV-UNKNOWN/,

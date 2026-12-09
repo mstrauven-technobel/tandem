@@ -245,7 +245,8 @@ const LevelSharesSchema = z.strictObject({
   '3': ShareSchema,
 });
 
-const PERCENT = 100;
+/** A persona's spread describes the whole group: its shares add up to 100. */
+export const PERCENT = 100;
 
 /** Each spread describes the whole group, so its shares add up to 100. */
 function checkGroupPersona(persona: GroupPersonaInput, ctx: z.RefinementCtx): void {

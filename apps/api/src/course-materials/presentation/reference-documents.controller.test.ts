@@ -1,9 +1,9 @@
 // POST /reference-documents through the real AppModule: guards, multer, Zod, the use case and a
 // real SQLite database; the PDF reader and ChromaDB are the fakes (testing/test-app.ts).
 import type { INestApplication } from '@nestjs/common';
+import type { TrainerIdentity } from '@tandem/schemas';
 import { FakeVectorStore } from '@tandem/vector-store';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { TrainerIdentity } from '../../identity/identity-provider.js';
 import {
   createTemporaryDatabase,
   type TemporaryDatabase,

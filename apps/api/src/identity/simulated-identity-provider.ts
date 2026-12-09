@@ -1,5 +1,6 @@
 import type { TrainersService } from '../trainers/trainers.service.js';
-import type { IdentityProvider, IdentityRequest, TrainerIdentity } from './identity-provider.js';
+import type { TrainerIdentity } from '@tandem/schemas';
+import type { IdentityProvider, IdentityRequest } from './identity-provider.js';
 import { SESSION_COOKIE, sessionTrainerId } from './session-cookie.js';
 
 /**
@@ -16,7 +17,6 @@ export class SimulatedIdentityProvider implements IdentityProvider {
   async identify(request: IdentityRequest): Promise<TrainerIdentity | undefined> {
     const trainerId = sessionTrainerId(request.signedCookies[SESSION_COOKIE], this.now());
     if (trainerId === undefined) return undefined;
-    const trainer = await this.trainers.findById(trainerId);
-    return trainer && { trainerId: trainer.id, displayName: trainer.displayName };
+    return this.trainers.findById(trainerId);
   }
 }

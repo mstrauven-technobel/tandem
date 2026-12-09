@@ -92,16 +92,36 @@ const toDescriptionColumns = (description: GroupDescription) => ({
   softSkills: description.softSkills,
 });
 
+/**
+ * A competency code with the right prefix (checked by the schema), but missing from the framework
+ * (checked by the database).
+ */
+type UnknownCompetency = { status: 'UNKNOWN_COMPETENCY' };
+
+/** Why a creation was refused, or the group once created. */
+export type GroupCreationResult = { status: 'CREATED'; group: LearnerGroup } | UnknownCompetency;
+
 /** Why an update was refused, or the group once updated. */
 export type ProfileUpdateResult =
   | { status: 'UPDATED'; group: LearnerGroup }
   | { status: 'NOT_FOUND' }
   | { status: 'TRAINING_CHANGED' }
-  | { status: 'VERSION_CONFLICT' };
+  | { status: 'VERSION_CONFLICT' }
+  | UnknownCompetency;
+
+const hasPrismaCode = (error: unknown, code: string): boolean =>
+  typeof error === 'object' && error !== null && 'code' in error && error.code === code;
 
 /** Prisma's code for an update whose `where` matched no row. */
-const isRecordNotFound = (error: unknown): boolean =>
-  typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2025';
+const isRecordNotFound = (error: unknown): boolean => hasPrismaCode(error, 'P2025');
+
+/**
+ * Prisma's code for a foreign key that points to nothing. On these writes, only the competency can
+ * be missing: the training is checked by `teaches()`, the trainer by the session guard on each
+ * request (only a deletion in between would get here), and no trigger runs on these tables. To be
+ * replaced by a read through the competencies module when it exists.
+ */
+const isForeignKeyViolation = (error: unknown): boolean => hasPrismaCode(error, 'P2003');
 
 /**
  * The learner-groups module (simple form): the only one that reads the `learner_groups` and
@@ -115,21 +135,26 @@ export class LearnerGroupsService {
    * Version 1 of the group, entered by its trainer. The levels are written by the same query as
    * the group: Prisma runs both in one transaction.
    */
-  async create(trainerId: string, group: NewLearnerGroup): Promise<LearnerGroup> {
+  async create(trainerId: string, group: NewLearnerGroup): Promise<GroupCreationResult> {
     const { description } = group;
-    const row = await this.prisma.learnerGroup.create({
-      data: {
-        trainerId,
-        trainingCode: description.trainingCode,
-        ...toDescriptionColumns(description),
-        // The persona prefills the form, the trainer saves it: the source is the trainer (ADR-0003).
-        sources: ['TRAINER'],
-        endDate: toDateTime(group.endDate),
-        levels: { create: toLevelRows(description.competencies) },
-      },
-      select: GROUP_COLUMNS,
-    });
-    return toLearnerGroup(row);
+    try {
+      const row = await this.prisma.learnerGroup.create({
+        data: {
+          trainerId,
+          trainingCode: description.trainingCode,
+          ...toDescriptionColumns(description),
+          // The persona prefills the form, the trainer saves it: the source is the trainer (ADR-0003).
+          sources: ['TRAINER'],
+          endDate: toDateTime(group.endDate),
+          levels: { create: toLevelRows(description.competencies) },
+        },
+        select: GROUP_COLUMNS,
+      });
+      return { status: 'CREATED', group: toLearnerGroup(row) };
+    } catch (error) {
+      if (isForeignKeyViolation(error)) return { status: 'UNKNOWN_COMPETENCY' };
+      throw error;
+    }
   }
 
   /** The groups of this trainer, the most recently changed first. */
@@ -191,7 +216,9 @@ export class LearnerGroupsService {
         return { status: 'UPDATED', group: toLearnerGroup(row) };
       });
     } catch (error) {
+      // The transaction is rolled back before we get here: the old levels are still there.
       if (isRecordNotFound(error)) return { status: 'VERSION_CONFLICT' };
+      if (isForeignKeyViolation(error)) return { status: 'UNKNOWN_COMPETENCY' };
       throw error;
     }
   }

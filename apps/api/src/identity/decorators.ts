@@ -1,5 +1,5 @@
 import { createParamDecorator, type ExecutionContext, SetMetadata } from '@nestjs/common';
-import type { TrainerIdentity } from './identity-provider.js';
+import type { TrainerIdentity } from '@tandem/schemas';
 
 export const IS_PUBLIC = 'tandem:public';
 

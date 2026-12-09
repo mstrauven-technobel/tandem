@@ -1,7 +1,6 @@
 import { Controller, Get, Header, Inject, UnauthorizedException } from '@nestjs/common';
-import type { Trainer } from '@tandem/schemas';
+import type { Trainer, TrainerIdentity } from '@tandem/schemas';
 import { CurrentTrainer } from '../identity/decorators.js';
-import type { TrainerIdentity } from '../identity/identity-provider.js';
 import { TrainersService } from './trainers.service.js';
 
 @Controller('trainers')

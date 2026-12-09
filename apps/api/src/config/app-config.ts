@@ -3,6 +3,10 @@
 import { join } from 'node:path';
 import { z } from 'zod';
 import { DOCUMENT_LIMITS } from '../course-materials/domain/document-extraction.js';
+import {
+  LLM_EFFORTS,
+  LLM_MODELS,
+} from '../teaching-assistant/infrastructure/anthropic-llm-provider.js';
 
 /**
  * Below about 3 MB of heap, V8 stops the whole process, not only the PDF reader (ADR-0005).
@@ -37,6 +41,12 @@ export const AppConfigSchema = z.object({
   DATABASE_URL: z.string().startsWith('file:').default(DEFAULT_DATABASE_URL),
   /** Signs the session cookie. Required, no default: a forgotten secret stops the API. */
   SESSION_SECRET: z.string().min(MIN_SESSION_SECRET_LENGTH),
+  /** Required, no default (ADR-0001): only here, never in the code, the front or an image. */
+  ANTHROPIC_API_KEY: z.string().min(1),
+  /** Required, never written in the code (ADR-0001): the choice comes after tests, with an ADR. */
+  LLM_MODEL: z.enum(LLM_MODELS),
+  /** Sent on every call, so that a change of model never changes it silently. */
+  LLM_EFFORT: z.enum(LLM_EFFORTS).default('medium'),
 });
 
 export type AppConfig = z.infer<typeof AppConfigSchema>;

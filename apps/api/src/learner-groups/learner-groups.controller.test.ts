@@ -1,8 +1,13 @@
-// The routes /learner-groups through the real AppModule, its guards and a real SQLite database
+// The routes /learner-groups and /group-personas through the real AppModule, its guards and a real SQLite database
 // (ADR-0007), on a free port of 127.0.0.1 (testing/test-app.ts).
 import type { INestApplication } from '@nestjs/common';
 import type { PrismaClient } from '@tandem/db';
-import type { GroupDescription, LearnerGroup, NewLearnerGroup } from '@tandem/schemas';
+import type {
+  GroupDescription,
+  GroupPersona,
+  LearnerGroup,
+  NewLearnerGroup,
+} from '@tandem/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTemporaryDatabase, type TemporaryDatabase } from '../testing/temporary-database.js';
 import { startTestApp } from '../testing/test-app.js';
@@ -124,8 +129,13 @@ describe('POST /learner-groups', () => {
       sources: ['TRAINER'],
       version: 1,
     });
-    expect(profile).not.toHaveProperty('presetId');
     expect(profile.groupId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('refuses a persona id: the persona prefills the form, it is not saved', async () => {
+    const response = await post(cookies.alice, { ...newGroup(), presetId: 'dev-young-motivated' });
+
+    expect(response.status).toBe(400);
   });
 
   it('refuses a group of a training the trainer does not teach', async () => {
@@ -396,5 +406,26 @@ describe('PUT /learner-groups/:groupId/profile', () => {
 
     expect(minority.status).toBe(400);
     expect(noVersion.status).toBe(400);
+  });
+});
+
+describe('GET /group-personas', () => {
+  it('lists the personas of data/personas.json, each with its description', async () => {
+    const response = await get('/group-personas', cookies.alice);
+
+    expect(response.status).toBe(200);
+    const personas = (await response.json()) as GroupPersona[];
+    expect(personas.map((persona) => [persona.id, persona.profile.trainingCode])).toEqual([
+      ['dev-career-change-quiet', 'DEV'],
+      ['dev-young-motivated', 'DEV'],
+      ['net-mixed-levels', 'NET'],
+    ]);
+  });
+
+  it('refuses a request without a session with a bare 401', async () => {
+    const response = await get('/group-personas');
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toEqual({ statusCode: 401 });
   });
 });

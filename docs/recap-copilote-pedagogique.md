@@ -561,7 +561,6 @@ erDiagram
     json experience "tranches"
     json soft_skills
     json sources "ADR-0003"
-    string preset_id "nullable, ADR-0003"
     int version "ADR-0003"
     date end_date
     datetime updated_at

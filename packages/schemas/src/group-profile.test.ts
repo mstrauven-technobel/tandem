@@ -26,7 +26,6 @@ const validProfile = (): GroupProfile => ({
   softSkills: [{ code: 'TEAMWORK', count: 7 }],
   participation: 'LOW',
   sources: ['TRAINER'],
-  presetId: 'career-change-mixed',
   version: 1,
   updatedAt: '2026-12-01T10:00:00Z',
 });
@@ -314,9 +313,10 @@ describe('NewLearnerGroupSchema', () => {
     }
   });
 
-  it('rejects a persona id, which could carry free text until it is checked against the personas', () => {
+  it('rejects a persona id: the persona prefills the form, it is not saved (ADR-0003)', () => {
     expect(
-      NewLearnerGroupSchema.safeParse({ ...validNewGroup(), presetId: 'julie-dupont' }).success,
+      NewLearnerGroupSchema.safeParse({ ...validNewGroup(), presetId: 'dev-young-motivated' })
+        .success,
     ).toBe(false);
   });
 

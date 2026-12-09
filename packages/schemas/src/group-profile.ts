@@ -180,8 +180,6 @@ export const GroupProfileSchema = z
     groupId: IdSchema,
     ...groupDescription,
     sources: uniqueArray(GroupProfileSourceKindSchema).min(1),
-    /** Persona used to prefill the form: indicative only, a persona is not a source (ADR-0003). */
-    presetId: SlugSchema.optional(),
     /** Incremented on each change and stored in the lesson plan (ADR-0003). */
     version: z.int().positive(),
     updatedAt: z.iso.datetime(),
@@ -191,8 +189,8 @@ export type GroupProfile = z.infer<typeof GroupProfileSchema>;
 
 /**
  * What the trainer sends to create a group. The server sets the rest: id, version, sources (the
- * trainer's input, ADR-0003) and date of change. No `presetId` yet: any slug would pass, a free
- * text in the profile. It comes back checked against the personas, with them (increment 11c).
+ * trainer's input, ADR-0003) and date of change. No persona: it prefills the form, the trainer's
+ * input is what is saved (ADR-0003).
  */
 export const NewLearnerGroupSchema = z.strictObject({
   description: GroupDescriptionSchema,

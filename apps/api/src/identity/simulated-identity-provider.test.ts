@@ -1,5 +1,5 @@
+import type { TrainerIdentity } from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
-import type { TrainerIdentity } from './identity-provider.js';
 import { newSessionCookie, SESSION_COOKIE } from './session-cookie.js';
 import { SimulatedIdentityProvider } from './simulated-identity-provider.js';
 
@@ -12,8 +12,7 @@ const NOW = Date.UTC(2026, 11, 7, 9, 0);
 /** The trainers that exist, as the trainers module would find them. */
 const trainersWith = (...known: TrainerIdentity[]) => ({
   findById: (trainerId: string) => {
-    const trainer = known.find((candidate) => candidate.trainerId === trainerId);
-    return Promise.resolve(trainer && { id: trainer.trainerId, displayName: trainer.displayName });
+    return Promise.resolve(known.find((candidate) => candidate.trainerId === trainerId));
   },
 });
 

@@ -151,10 +151,9 @@ model LearnerGroup {
   backgrounds   Json
   experience    Json
   softSkills    Json                   @map("soft_skills")
-  /// Added by ADR-0003: where the data comes from, the persona used, the version cited by
-  /// generations.
+  /// Added by ADR-0003: where the data comes from and the version cited by generations. No
+  /// persona: it prefills the form, it is not saved (ADR-0003, revision of 2026-12-09).
   sources       Json
-  presetId      String?                @map("preset_id")
   version       Int                    @default(1)
   /// The profile is purged 3 months after this date.
   endDate       DateTime               @map("end_date")

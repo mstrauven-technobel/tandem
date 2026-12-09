@@ -1,3 +1,4 @@
+export * from './apply-persona.js';
 export * from './common.js';
 export * from './competency.js';
 export * from './course-material.js';

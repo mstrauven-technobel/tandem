@@ -180,8 +180,6 @@ export const GroupProfileSchema = z
     groupId: IdSchema,
     ...groupDescription,
     sources: uniqueArray(GroupProfileSourceKindSchema).min(1),
-    /** Persona used to prefill the form: indicative only, a persona is not a source (ADR-0003). */
-    presetId: SlugSchema.optional(),
     /** Incremented on each change and stored in the lesson plan (ADR-0003). */
     version: z.int().positive(),
     updatedAt: z.iso.datetime(),
@@ -191,8 +189,8 @@ export type GroupProfile = z.infer<typeof GroupProfileSchema>;
 
 /**
  * What the trainer sends to create a group. The server sets the rest: id, version, sources (the
- * trainer's input, ADR-0003) and date of change. No `presetId` yet: any slug would pass, a free
- * text in the profile. It comes back checked against the personas, with them (increment 11c).
+ * trainer's input, ADR-0003) and date of change. No persona: it prefills the form, the trainer's
+ * input is what is saved (ADR-0003).
  */
 export const NewLearnerGroupSchema = z.strictObject({
   description: GroupDescriptionSchema,
@@ -203,6 +201,20 @@ export const NewLearnerGroupSchema = z.strictObject({
   endDate: z.iso.date(),
 });
 export type NewLearnerGroup = z.infer<typeof NewLearnerGroupSchema>;
+
+/**
+ * A new version of a group's description, entered by its trainer (ADR-0003: the profile changes as
+ * the trainer gets to know the group).
+ */
+export const GroupProfileUpdateSchema = z.strictObject({
+  description: GroupDescriptionSchema,
+  /**
+   * The version the trainer started from. If the profile changed in between (another tab), the
+   * update is refused rather than silently overwriting it.
+   */
+  expectedVersion: z.int().positive(),
+});
+export type GroupProfileUpdate = z.infer<typeof GroupProfileUpdateSchema>;
 
 /** A learner group as its trainer reads it: its profile and the end of its session. */
 export const LearnerGroupSchema = z.strictObject({
@@ -221,14 +233,66 @@ export function toGroupPromptContext(profile: GroupProfile): GroupDescription {
   return { trainingCode, size, backgrounds, experience, competencies, softSkills, participation };
 }
 
-/**
- * A typical group the trainer picks, then adjusts: same description as a profile (ADR-0003).
- * Name and summary are free text: written by the team as fixtures in V1, never sent to the LLM.
- */
-export const GroupPersonaSchema = z.strictObject({
+/** A percentage of the group, as a whole number: the prefill turns it into a count. */
+const ShareSchema = z.int().min(0).max(100);
+const NonZeroShareSchema = z.int().min(1).max(100);
+
+/** How the group spreads over the 4 levels of a competency. No `unknown`: a persona is an estimate. */
+const LevelSharesSchema = z.strictObject({
+  '0': ShareSchema,
+  '1': ShareSchema,
+  '2': ShareSchema,
+  '3': ShareSchema,
+});
+
+/** A persona's spread describes the whole group: its shares add up to 100. */
+export const PERCENT = 100;
+
+/** Each spread describes the whole group, so its shares add up to 100. */
+function checkGroupPersona(persona: GroupPersonaInput, ctx: z.RefinementCtx): void {
+  const issue = (message: string, path: (string | number)[]) =>
+    ctx.addIssue({ code: 'custom', message, path });
+
+  if (hasDuplicates(persona.experience.map((e) => e.range)))
+    issue('Duplicate range', ['experience']);
+  if (hasDuplicates(persona.backgrounds.map((b) => b.sector)))
+    issue('Duplicate sector', ['backgrounds']);
+
+  if (sumOf(persona.experience.map((e) => e.share)) !== PERCENT) {
+    issue('Experience shares must add up to 100', ['experience']);
+  }
+  if (
+    persona.backgrounds.length > 0 &&
+    sumOf(persona.backgrounds.map((b) => b.share)) !== PERCENT
+  ) {
+    issue('Sector shares must add up to 100', ['backgrounds']);
+  }
+  for (const role of ['target', 'prerequisites'] as const) {
+    if (sumOf(Object.values(persona.levels[role])) !== PERCENT) {
+      issue(`Level shares of ${role} competencies must add up to 100`, ['levels', role]);
+    }
+  }
+}
+
+const groupPersona = {
   id: SlugSchema,
   name: TextSchema.max(60),
   summary: TextSchema.max(300),
-  profile: GroupDescriptionSchema,
-});
+  experience: z
+    .array(z.strictObject({ range: ExperienceRangeSchema, share: NonZeroShareSchema }))
+    .min(1),
+  /** Empty when the entry path says nothing of the sectors (career change): the trainer enters them. */
+  backgrounds: z.array(z.strictObject({ sector: SectorSchema, share: NonZeroShareSchema })),
+  /** Competencies the trainer targets, and their direct prerequisites (MaterialCompetencyKind). */
+  levels: z.strictObject({ target: LevelSharesSchema, prerequisites: LevelSharesSchema }),
+};
+type GroupPersonaInput = z.infer<z.ZodObject<typeof groupPersona>>;
+
+/**
+ * A typical entry path the trainer picks, then adjusts (ADR-0003, revision of 2026-12-09): shared
+ * by every training, so no training, competency code or size; in shares, scaled to the real group.
+ * No participation nor soft skills: guessing them from an entry path would be a stereotype.
+ * Name and summary are free text: written by the team as fixtures in V1, never sent to the LLM.
+ */
+export const GroupPersonaSchema = z.strictObject(groupPersona).superRefine(checkGroupPersona);
 export type GroupPersona = z.infer<typeof GroupPersonaSchema>;

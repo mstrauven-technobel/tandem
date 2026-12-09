@@ -14,11 +14,11 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { TrainerIdentity } from '@tandem/schemas';
 import { z } from 'zod';
 import type { AppConfig } from '../config/app-config.js';
-import { type SelectableTrainer, TrainersService } from '../trainers/trainers.service.js';
+import { TrainersService } from '../trainers/trainers.service.js';
 import { CurrentTrainer, Public } from './decorators.js';
-import type { TrainerIdentity } from './identity-provider.js';
 import {
   newSessionCookie,
   SESSION_COOKIE,
@@ -53,7 +53,7 @@ export class SessionController {
    */
   @Public()
   @Get('trainers')
-  listTrainers(): Promise<SelectableTrainer[]> {
+  listTrainers(): Promise<TrainerIdentity[]> {
     return this.trainers.listSelectable();
   }
 
@@ -67,13 +67,13 @@ export class SessionController {
   ): Promise<void> {
     const trainer = await this.trainers.findById(body.trainerId);
     if (!trainer) throw new UnauthorizedException();
-    response.cookie(SESSION_COOKIE, newSessionCookie(trainer.id, Date.now()), {
+    response.cookie(SESSION_COOKIE, newSessionCookie(trainer.trainerId, Date.now()), {
       ...this.cookieOptions,
       signed: true,
       maxAge: SESSION_DURATION_MS,
     });
     // A09: the id only, never the name nor the cookie.
-    this.logger.log(`Session opened for trainer ${trainer.id}`);
+    this.logger.log(`Session opened for trainer ${trainer.trainerId}`);
   }
 
   @Get()

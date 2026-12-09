@@ -13,11 +13,10 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ConfidentialitySchema, TrainingCodeSchema } from '@tandem/schemas';
+import { ConfidentialitySchema, type TrainerIdentity, TrainingCodeSchema } from '@tandem/schemas';
 import { removeInvisibleCharacters } from '@tandem/untrusted-content';
 import { z } from 'zod';
 import { CurrentTrainer } from '../../identity/decorators.js';
-import type { TrainerIdentity } from '../../identity/identity-provider.js';
 import { TrainersService } from '../../trainers/trainers.service.js';
 import {
   ImportReferenceDocument,

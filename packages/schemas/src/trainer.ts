@@ -47,16 +47,25 @@ export type MethodExclusion = z.infer<typeof MethodExclusionSchema>;
 /** Bounded: a list of thousands of codes would only inflate the prompt (OWASP LLM10). */
 const MAX_METHODS = 50;
 
-const trainerIdentity = {
+/**
+ * The current trainer (session, ADR-0009), also a trainer to pick before a session opens: id and
+ * name only.
+ */
+export const TrainerIdentitySchema = z.strictObject({
   trainerId: IdSchema,
   /** Fictitious in V1. Personal data: never sent to the LLM. */
   displayName: TextSchema.max(80),
+});
+export type TrainerIdentity = z.infer<typeof TrainerIdentitySchema>;
+
+const trainerSummaryFields = {
+  ...TrainerIdentitySchema.shape,
   trainings: uniqueArray(TrainingCodeSchema).min(1),
 };
 
 export const TrainerSchema = z
   .strictObject({
-    ...trainerIdentity,
+    ...trainerSummaryFields,
     planPreferences: TrainerPreferencesSchema,
     methodComfort: z.array(MethodComfortSchema).max(MAX_METHODS),
     excludedMethods: z.array(MethodExclusionSchema).max(MAX_METHODS),
@@ -88,7 +97,7 @@ export type Trainer = z.infer<typeof TrainerSchema>;
 // nobody by default.
 
 /** What a pedagogical manager sees: no comfort level, no excluded method (they reveal it). */
-export const TrainerSummarySchema = z.strictObject(trainerIdentity);
+export const TrainerSummarySchema = z.strictObject(trainerSummaryFields);
 export type TrainerSummary = z.infer<typeof TrainerSummarySchema>;
 
 export function toTrainerSummary(trainer: Trainer): TrainerSummary {

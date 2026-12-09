@@ -1,8 +1,13 @@
-// The routes /learner-groups through the real AppModule, its guards and a real SQLite database
+// The routes /learner-groups and /group-personas through the real AppModule, its guards and a real SQLite database
 // (ADR-0007), on a free port of 127.0.0.1 (testing/test-app.ts).
 import type { INestApplication } from '@nestjs/common';
 import type { PrismaClient } from '@tandem/db';
-import type { LearnerGroup, NewLearnerGroup } from '@tandem/schemas';
+import type {
+  GroupDescription,
+  GroupPersona,
+  LearnerGroup,
+  NewLearnerGroup,
+} from '@tandem/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTemporaryDatabase, type TemporaryDatabase } from '../testing/temporary-database.js';
 import { startTestApp } from '../testing/test-app.js';
@@ -124,8 +129,13 @@ describe('POST /learner-groups', () => {
       sources: ['TRAINER'],
       version: 1,
     });
-    expect(profile).not.toHaveProperty('presetId');
     expect(profile.groupId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('refuses a persona id: the persona prefills the form, it is not saved', async () => {
+    const response = await post(cookies.alice, { ...newGroup(), presetId: 'upskilling' });
+
+    expect(response.status).toBe(400);
   });
 
   it('refuses a group of a training the trainer does not teach', async () => {
@@ -254,5 +264,170 @@ describe('GET /learner-groups/:groupId', () => {
 
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({ statusCode: 500 });
+  });
+});
+
+describe('PUT /learner-groups/:groupId/profile', () => {
+  /** The group after a few sessions: participation is better, levels of loops went up. */
+  const nextDescription = (): GroupDescription => ({
+    ...newGroup().description,
+    participation: 'MEDIUM',
+    competencies: [{ code: 'DEV-LOOPS', levels: { '0': 2, '1': 5, '2': 4, '3': 1, unknown: 0 } }],
+  });
+
+  const put = (groupId: string, cookie: string, body: unknown) =>
+    fetch(`${url}/learner-groups/${groupId}/profile`, {
+      method: 'PUT',
+      headers: { origin: webOrigin, cookie, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  /** The group as stored now, read through the API. */
+  const read = async (groupId: string): Promise<LearnerGroup> =>
+    (await (await get(`/learner-groups/${groupId}`, cookies.alice)).json()) as LearnerGroup;
+
+  it('replaces the description and moves the profile to the next version', async () => {
+    const created = await createGroup(cookies.alice);
+    const { groupId } = created.profile;
+
+    const response = await put(groupId, cookies.alice, {
+      description: nextDescription(),
+      expectedVersion: 1,
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const { profile, endDate } = (await response.json()) as LearnerGroup;
+    expect(profile).toMatchObject({
+      ...nextDescription(),
+      groupId,
+      sources: ['TRAINER'],
+      version: 2,
+    });
+    expect(endDate).toBe(created.endDate);
+    await expect(read(groupId)).resolves.toEqual({ profile, endDate });
+  });
+
+  it('refuses an update made from an older version, and keeps the newer one', async () => {
+    const { groupId } = (await createGroup(cookies.alice)).profile;
+    // First tab: version 1 → 2.
+    expect(
+      (await put(groupId, cookies.alice, { description: nextDescription(), expectedVersion: 1 }))
+        .status,
+    ).toBe(200);
+
+    // Second tab, still on version 1.
+    const response = await put(groupId, cookies.alice, {
+      description: newGroup().description,
+      expectedVersion: 1,
+    });
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toEqual({
+      statusCode: 409,
+      errorCode: 'VERSION_CONFLICT',
+    });
+    const stored = await read(groupId);
+    expect(stored.profile.version).toBe(2);
+    expect(stored.profile.participation).toBe('MEDIUM');
+  });
+
+  it("answers another trainer's group with a bare 404, and leaves it unchanged", async () => {
+    const created = await createGroup(cookies.alice);
+    const { groupId } = created.profile;
+
+    const response = await put(groupId, cookies.bob, {
+      description: nextDescription(),
+      expectedVersion: 1,
+    });
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toEqual({ statusCode: 404 });
+    await expect(read(groupId)).resolves.toEqual(created);
+  });
+
+  it('refuses to move a group to another training', async () => {
+    const created = await createGroup(cookies.alice);
+    const description: GroupDescription = {
+      ...nextDescription(),
+      trainingCode: 'NET',
+      competencies: [{ code: 'NET-VLAN', levels: { '0': 12, '1': 0, '2': 0, '3': 0, unknown: 0 } }],
+    };
+
+    const response = await put(created.profile.groupId, cookies.alice, {
+      description,
+      expectedVersion: 1,
+    });
+
+    expect(response.status).toBe(422);
+    await expect(response.json()).resolves.toEqual({
+      statusCode: 422,
+      errorCode: 'TRAINING_CHANGED',
+    });
+  });
+
+  it('refuses a competency missing from the framework, and keeps the previous levels', async () => {
+    const created = await createGroup(cookies.alice);
+    const description: GroupDescription = {
+      ...nextDescription(),
+      competencies: [
+        { code: 'DEV-UNKNOWN', levels: { '0': 12, '1': 0, '2': 0, '3': 0, unknown: 0 } },
+      ],
+    };
+
+    const response = await put(created.profile.groupId, cookies.alice, {
+      description,
+      expectedVersion: 1,
+    });
+
+    expect(response.status).toBe(422);
+    await expect(response.json()).resolves.toEqual({
+      statusCode: 422,
+      errorCode: 'UNKNOWN_COMPETENCY',
+    });
+    // The levels deleted in the transaction came back with its rollback.
+    await expect(read(created.profile.groupId)).resolves.toEqual(created);
+  });
+
+  it('refuses an invalid description or a missing version', async () => {
+    const { groupId } = (await createGroup(cookies.alice)).profile;
+
+    const minority = await put(groupId, cookies.alice, {
+      description: {
+        ...nextDescription(),
+        backgrounds: [
+          { sector: 'COMMERCE_SALES', count: 11 },
+          { sector: 'HEALTH_CARE', count: 1 },
+        ],
+      },
+      expectedVersion: 1,
+    });
+    const noVersion = await put(groupId, cookies.alice, { description: nextDescription() });
+
+    expect(minority.status).toBe(400);
+    expect(noVersion.status).toBe(400);
+  });
+});
+
+describe('GET /group-personas', () => {
+  it('lists the personas of data/personas.json, shared by every training', async () => {
+    const response = await get('/group-personas', cookies.alice);
+
+    expect(response.status).toBe(200);
+    const personas = (await response.json()) as GroupPersona[];
+    expect(personas.map((persona) => persona.id)).toEqual([
+      'beginner',
+      'career-change',
+      'recent-graduate',
+      'upskilling',
+      'mixed-group',
+    ]);
+  });
+
+  it('refuses a request without a session with a bare 401', async () => {
+    const response = await get('/group-personas');
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toEqual({ statusCode: 401 });
   });
 });

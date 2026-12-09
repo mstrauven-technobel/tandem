@@ -1,6 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { type Prisma, PrismaClient } from '@tandem/db';
-import { type LearnerGroup, LearnerGroupSchema, type NewLearnerGroup } from '@tandem/schemas';
+import {
+  type GroupDescription,
+  type GroupProfileUpdate,
+  type LearnerGroup,
+  LearnerGroupSchema,
+  type NewLearnerGroup,
+} from '@tandem/schemas';
 
 /** The columns of a group, read in one query with its levels: an allow-list. */
 const GROUP_COLUMNS = {
@@ -12,7 +18,6 @@ const GROUP_COLUMNS = {
   experience: true,
   softSkills: true,
   sources: true,
-  presetId: true,
   version: true,
   endDate: true,
   updatedAt: true,
@@ -60,13 +65,63 @@ function toLearnerGroup(row: GroupRow): LearnerGroup {
       softSkills: row.softSkills,
       participation: row.participation,
       sources: row.sources,
-      ...(row.presetId === null ? {} : { presetId: row.presetId }),
       version: row.version,
       updatedAt: row.updatedAt.toISOString(),
     },
     endDate: toDay(row.endDate),
   });
 }
+
+/** One row of `group_competency_levels` per competency of the description. */
+const toLevelRows = (competencies: GroupDescription['competencies']) =>
+  competencies.map(({ code, levels }) => ({
+    competencyCode: code,
+    level0: levels['0'],
+    level1: levels['1'],
+    level2: levels['2'],
+    level3: levels['3'],
+    unknown: levels.unknown,
+  }));
+
+/** The columns a description fills, the same on creation and on update. */
+const toDescriptionColumns = (description: GroupDescription) => ({
+  size: description.size,
+  participation: description.participation,
+  backgrounds: description.backgrounds,
+  experience: description.experience,
+  softSkills: description.softSkills,
+});
+
+/**
+ * A competency code with the right prefix (checked by the schema), but missing from the framework
+ * (checked by the database).
+ */
+type UnknownCompetency = { status: 'UNKNOWN_COMPETENCY' };
+
+/** Why a creation was refused, or the group once created. */
+export type GroupCreationResult = { status: 'CREATED'; group: LearnerGroup } | UnknownCompetency;
+
+/** Why an update was refused, or the group once updated. */
+export type ProfileUpdateResult =
+  | { status: 'UPDATED'; group: LearnerGroup }
+  | { status: 'NOT_FOUND' }
+  | { status: 'TRAINING_CHANGED' }
+  | { status: 'VERSION_CONFLICT' }
+  | UnknownCompetency;
+
+const hasPrismaCode = (error: unknown, code: string): boolean =>
+  typeof error === 'object' && error !== null && 'code' in error && error.code === code;
+
+/** Prisma's code for an update whose `where` matched no row. */
+const isRecordNotFound = (error: unknown): boolean => hasPrismaCode(error, 'P2025');
+
+/**
+ * Prisma's code for a foreign key that points to nothing. On these writes, only the competency can
+ * be missing: the training is checked by `teaches()`, the trainer by the session guard on each
+ * request (only a deletion in between would get here), and no trigger runs on these tables. To be
+ * replaced by a read through the competencies module when it exists.
+ */
+const isForeignKeyViolation = (error: unknown): boolean => hasPrismaCode(error, 'P2003');
 
 /**
  * The learner-groups module (simple form): the only one that reads the `learner_groups` and
@@ -80,34 +135,26 @@ export class LearnerGroupsService {
    * Version 1 of the group, entered by its trainer. The levels are written by the same query as
    * the group: Prisma runs both in one transaction.
    */
-  async create(trainerId: string, group: NewLearnerGroup): Promise<LearnerGroup> {
+  async create(trainerId: string, group: NewLearnerGroup): Promise<GroupCreationResult> {
     const { description } = group;
-    const row = await this.prisma.learnerGroup.create({
-      data: {
-        trainerId,
-        trainingCode: description.trainingCode,
-        size: description.size,
-        participation: description.participation,
-        backgrounds: description.backgrounds,
-        experience: description.experience,
-        softSkills: description.softSkills,
-        // The persona prefills the form, the trainer saves it: the source is the trainer (ADR-0003).
-        sources: ['TRAINER'],
-        endDate: toDateTime(group.endDate),
-        levels: {
-          create: description.competencies.map(({ code, levels }) => ({
-            competencyCode: code,
-            level0: levels['0'],
-            level1: levels['1'],
-            level2: levels['2'],
-            level3: levels['3'],
-            unknown: levels.unknown,
-          })),
+    try {
+      const row = await this.prisma.learnerGroup.create({
+        data: {
+          trainerId,
+          trainingCode: description.trainingCode,
+          ...toDescriptionColumns(description),
+          // The persona prefills the form, the trainer saves it: the source is the trainer (ADR-0003).
+          sources: ['TRAINER'],
+          endDate: toDateTime(group.endDate),
+          levels: { create: toLevelRows(description.competencies) },
         },
-      },
-      select: GROUP_COLUMNS,
-    });
-    return toLearnerGroup(row);
+        select: GROUP_COLUMNS,
+      });
+      return { status: 'CREATED', group: toLearnerGroup(row) };
+    } catch (error) {
+      if (isForeignKeyViolation(error)) return { status: 'UNKNOWN_COMPETENCY' };
+      throw error;
+    }
   }
 
   /** The groups of this trainer, the most recently changed first. */
@@ -130,5 +177,49 @@ export class LearnerGroupsService {
       select: GROUP_COLUMNS,
     });
     return row === null ? undefined : toLearnerGroup(row);
+  }
+
+  /**
+   * The next version of the profile: the description is replaced, the version goes up by one, so
+   * that a generation keeps citing the version it was made from (ADR-0003). One transaction: the
+   * old levels are never deleted without the new ones written.
+   */
+  async updateProfile(
+    trainerId: string,
+    groupId: string,
+    update: GroupProfileUpdate,
+  ): Promise<ProfileUpdateResult> {
+    const { description, expectedVersion } = update;
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const current = await tx.learnerGroup.findFirst({
+          where: { id: groupId, trainerId },
+          select: { trainingCode: true, version: true },
+        });
+        if (!current) return { status: 'NOT_FOUND' };
+        // Its generations and competencies belong to its training: another training, another group.
+        if (current.trainingCode !== description.trainingCode)
+          return { status: 'TRAINING_CHANGED' };
+        if (current.version !== expectedVersion) return { status: 'VERSION_CONFLICT' };
+
+        await tx.groupCompetencyLevel.deleteMany({ where: { groupId } });
+        const row = await tx.learnerGroup.update({
+          // The version again: a write that slipped in since the read above matches no row (P2025).
+          where: { id: groupId, version: expectedVersion },
+          data: {
+            ...toDescriptionColumns(description),
+            version: { increment: 1 },
+            levels: { create: toLevelRows(description.competencies) },
+          },
+          select: GROUP_COLUMNS,
+        });
+        return { status: 'UPDATED', group: toLearnerGroup(row) };
+      });
+    } catch (error) {
+      // The transaction is rolled back before we get here: the old levels are still there.
+      if (isRecordNotFound(error)) return { status: 'VERSION_CONFLICT' };
+      if (isForeignKeyViolation(error)) return { status: 'UNKNOWN_COMPETENCY' };
+      throw error;
+    }
   }
 }

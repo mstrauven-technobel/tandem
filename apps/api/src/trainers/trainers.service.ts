@@ -1,19 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaClient } from '@tandem/db';
-import { type Trainer, TrainerSchema } from '@tandem/schemas';
-
-/** A trainer as the other modules may see them: no preference, no method comfort. */
-export interface TrainerSummary {
-  id: string;
-  /** Fictitious in V1. Never sent to the LLM. */
-  displayName: string;
-}
-
-/** A trainer to pick when opening the simulated session (ADR-0009). */
-export interface SelectableTrainer {
-  trainerId: string;
-  displayName: string;
-}
+import { type Trainer, type TrainerIdentity, TrainerSchema } from '@tandem/schemas';
 
 /**
  * The trainers module (simple form): the only one that reads the `trainers`, `trainer_trainings`
@@ -23,13 +10,13 @@ export interface SelectableTrainer {
 export class TrainersService {
   constructor(@Inject(PrismaClient) private readonly prisma: PrismaClient) {}
 
-  /** The trainer, or `undefined` if the id is unknown. */
-  async findById(trainerId: string): Promise<TrainerSummary | undefined> {
+  /** The trainer as the other modules may see them (no preference), or `undefined` if unknown. */
+  async findById(trainerId: string): Promise<TrainerIdentity | undefined> {
     const trainer = await this.prisma.trainer.findUnique({
       where: { id: trainerId },
       select: { id: true, displayName: true },
     });
-    return trainer ?? undefined;
+    return trainer ? { trainerId: trainer.id, displayName: trainer.displayName } : undefined;
   }
 
   /** Whether the trainer teaches this training: they only work on the trainings they teach. */
@@ -42,7 +29,7 @@ export class TrainersService {
   }
 
   /** Every trainer, id and name only: the list shown before a session is open. */
-  async listSelectable(): Promise<SelectableTrainer[]> {
+  async listSelectable(): Promise<TrainerIdentity[]> {
     const trainers = await this.prisma.trainer.findMany({
       select: { id: true, displayName: true },
       orderBy: [{ displayName: 'asc' }, { id: 'asc' }],

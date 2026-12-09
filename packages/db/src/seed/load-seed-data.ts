@@ -45,22 +45,8 @@ function parseTrainers(file: string): Trainer[] {
   });
 }
 
-/**
- * The database checks the other references (foreign keys). Personas are not stored: checked here.
- */
-function checkPersonaCompetencies(personas: GroupPersona[], competencies: Competency[]): void {
-  const known = new Set(competencies.map((competency) => competency.code));
-  for (const persona of personas) {
-    for (const { code } of persona.profile.competencies) {
-      if (!known.has(code)) {
-        throw new Error(`Persona ${persona.id} refers to the unknown competency ${code}`);
-      }
-    }
-  }
-}
-
 export function loadSeedData(dataDir: string): SeedData {
-  const data: SeedData = {
+  return {
     trainings: parseFile(z.array(TrainingSchema), join(dataDir, 'trainings.json')),
     competencies: parseFile(z.array(CompetencySchema), join(dataDir, 'competencies.json')),
     // The same cleaning as the indexer (ADR-0005): the name stored here is the one ChromaDB has.
@@ -72,6 +58,4 @@ export function loadSeedData(dataDir: string): SeedData {
     trainers: parseTrainers(join(dataDir, 'trainers.json')),
     personas: parseFile(z.array(GroupPersonaSchema), join(dataDir, 'personas.json')),
   };
-  checkPersonaCompetencies(data.personas, data.competencies);
-  return data;
 }

@@ -24,7 +24,7 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Soft skill (auto-déclarée) | `SoftSkill` |
 | Persona (groupe type qui préremplit le profil) | `GroupPersona` |
 | Préremplissage du profil par un persona (`applyPersona`) | `PersonaPrefill` |
-| Type de source d'un profil (formateur, test, questionnaire) | `GroupProfileSourceKind` |
+| Type de source d'un profil (formateur, test, questionnaire ; seul `TRAINER` en V1, ADR-0003 révisé) | `GroupProfileSourceKind` |
 | Raison d'exclusion d'une méthode | `MethodExclusionReason` |
 | Fiche méthode | `TeachingMethod` |
 | Public adapté (d'une fiche méthode) | `suitedFor` |
@@ -38,21 +38,26 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Rappel du fil conducteur (dans une séquence) | `StorylineHook` |
 | Notion (enseignée dans un bloc de théorie, revue dans un récap) | `notion` |
 | Proposition de plan (sortie du LLM, avant validation) | `LessonPlanProposal` |
-| Génération enregistrée (fiche méthode, plan, capsule ou exercices, ADR-0006) | `Generation` |
-| Type de génération (`TEACHING_METHOD`, `LESSON_PLAN`, `CAPSULE`, `EXERCISES`) | `GenerationKind` |
+| Génération enregistrée (fiche méthode, plan ou support de cours, ADR-0006 révisé) | `Generation` |
+| Type de génération (`TEACHING_METHOD`, `LESSON_PLAN`, `COURSE_MATERIAL`) | `GenerationKind` |
 | Statut d'une génération (en attente, validée, rejetée) | `GenerationStatus` |
 | Règle violée (résultat de la validation, toute génération) | `GenerationViolation` (remplace `LessonPlanViolation`) |
 | Position d'une règle violée (jour, bloc, section, exercice ; entiers) | `ViolationLocation` |
 | Erreur restante (règle violée enregistrée, sans message : `{ rule, location }`) | `RemainingError` |
 | Source d'une génération : version de support / page d'un document importé | `GenerationMaterialSource` / `GenerationDocumentSource` |
-| Avis du juge LLM (non bloquant) | `ReviewNote` |
-| Capsule de cours | `Capsule` |
-| Série d'exercices / exercice | `ExerciseSet` / `Exercise` |
+| Avis du juge LLM (non bloquant ; aucun juge en V1, `review_notes` reste vide, ADR-0006 révisé) | `ReviewNote` |
+| Exercice (fiche méthode ou chapitre d'un support généré ; niveau visé ou bonus) | `Exercise` (niveau : `targetLevel`, bonus : `bonus`) |
+| Demande d'exercices dans une fiche méthode | `withExercises` |
+| Support de cours généré (sommaire, ADR-0010) | `CourseMaterialOutline` |
+| Chapitre d'un support généré | `CourseMaterialChapter` |
+| Statut d'un chapitre (non lancé, en file, en cours, échec, à relire, relu) | `ChapterStatus` (`NOT_STARTED`, `QUEUED`, `RUNNING`, `FAILED`, `TO_REVIEW`, `REVIEWED`) |
+| Exemple fil rouge (d'un support généré) | `runningExample` |
+| Origine d'un support (rédigé ou généré, canevas `1.1`) | `MaterialOrigin` (`AUTHORED`, `GENERATED`) |
 | Statut d'un corrigé (à vérifier, vérifié) | `SolutionStatus` |
 | Document de référence importé (PDF, ADR-0005) | `ReferenceDocument` |
 | Morceau d'un document de référence, tel qu'indexé (ADR-0005) | `IndexedReferenceChunk` (identifiant : `referenceChunkId`, `{documentId}:p{page}#{index}`) |
 | Question du jeu d'évaluation du RAG (avec sa section attendue) | `RagEvaluationCase` (le jeu : `data/rag-evaluation.json`) |
-| Sortie d'export (port) | `DocumentExporter` |
+| Sortie d'export (port, V2) | `DocumentExporter` |
 | Rôle d'une compétence dans un support (visée ou prérequise) | `MaterialCompetencyKind` |
 | Écart de prérequis | `PrerequisiteGap` |
 | Organisation propriétaire | `Organization` |

@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-01
-- **Révision :** 2026-12-04, portée précisée : la décision vaut pour les supports au format du canevas et les fiches méthode, pas pour les documents importés (voir [Révision du 2026-12-04](#révision-du-2026-12-04))
+- **Révision :** 2026-12-04, portée précisée : la décision vaut pour les supports au format du canevas et les fiches méthode, pas pour les documents importés (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, canevas `1.1` : niveau visé des exercices et origine d'un support (voir [Révision du 2026-12-09](#révision-du-2026-12-09))
 
 ## Contexte
 
@@ -125,7 +125,27 @@ La décision ne change pas pour les supports et les fiches méthode. Un troisiè
 
 Ce n'est pas le passage à l'option C (sous-découpage des supports) : les supports gardent le refus.
 
+## Révision du 2026-12-09
+
+La décision ne change pas. Le support de cours généré ([ADR-0010](0010-generation-support-de-cours.md)) écrit ses chapitres en sections du canevas. Deux écarts sont à combler, d'où une version `1.1` du canevas, compatible avec la `1.0`.
+
+| Point | Canevas `1.0` | Canevas `1.1` | Pourquoi |
+|---|---|---|---|
+| Niveau d'un exercice | `difficulty` de 1 à 3, propre au support | `difficulty` inchangé, plus **`targetLevel` (0 à 3) ou `bonus: true`**, optionnels | Les règles d'exercices suivent les niveaux du référentiel (0 à 3) et demandent un bonus ([ADR-0006, révision du 2026-12-09](0006-parcours-generation.md#révision-du-2026-12-09)) |
+| Origine d'un support | Implicite : rédigé à la main | **`origin`** : `AUTHORED` ou `GENERATED`, optionnel, `AUTHORED` par défaut | Un support généré ne doit jamais passer pour un support rédigé, s'il est indexé un jour (bonus) |
+
+**Option écartée :** garder la `1.0` et traduire `difficulty` en niveau. Les deux échelles ne se recouvrent pas (pas de niveau 0, pas de bonus).
+
+**Règles d'implémentation ajoutées**
+
+- `templateVersion` accepte `"1.0"` et `"1.1"`. Les champs nouveaux sont refusés dans un support `1.0` : un support déclare la version qu'il utilise.
+- Une section `EXERCISE` porte au plus l'un des deux, `targetLevel` ou `bonus`. Dans un chapitre généré, l'un des deux est obligatoire (règle de l'ADR-0010).
+- Les supports de `data/` restent en `1.0` : leurs empreintes ne changent pas, aucune réindexation.
+- Le statut d'un corrigé (`SolutionStatus`) n'entre pas dans le canevas : il appartient à la génération ([ADR-0006](0006-parcours-generation.md)).
+
 ## Liens
+
+- [ADR-0010 — Génération d'un support de cours](0010-generation-support-de-cours.md) : sections du canevas `1.1` dans les chapitres générés
 
 - [ADR-0005 — Ingestion de documents PDF](0005-ingestion-documents-pdf.md) : découpage des documents importés
 - [Récapitulatif du projet](../recap-copilote-pedagogique.md) : sections « Données », « Serveur MCP », « Performance et optimisation » (réindexation par section), jeu d'évaluation

@@ -48,14 +48,14 @@
         <tr><td>E2</td><td><a href="e2-preferences.html">Préférences</a></td><td>menu du compte, succès, erreur, suppression du profil</td></tr>
         <tr><td>E3</td><td><a href="e3-groupes.html">Groupes</a></td><td>succès, vide</td></tr>
         <tr><td>E4</td><td><a href="e4-profil-groupe.html">Profil de groupe</a></td><td>création en 3 étapes, édition, succès, erreur</td></tr>
-        <tr><td>E5</td><td><a href="e5-nouvelle-demande.html">Nouvelle demande</a></td><td>4 types, 4 étapes du plan, erreur, variantes fiche méthode, capsule, exercices</td></tr>
+        <tr><td>E5</td><td><a href="e5-nouvelle-demande.html">Nouvelle demande</a></td><td>3 types, 4 étapes du plan, erreur, variantes fiche méthode (avec exercices), support de cours</td></tr>
         <tr><td>E6</td><td><a href="e6-generation.html">Génération en cours</a></td><td>chargement, erreur</td></tr>
-        <tr><td>E7a</td><td><a href="e7a-fiche-methode.html">Résultat : fiche méthode</a></td><td>à valider (déroulé), validée (matière), écart de prérequis</td></tr>
-        <tr><td>E7b</td><td><a href="e7b-apercu-plan.html">Aperçu du plan</a></td><td>à valider, règles violées, support modifié, validé et PDF exporté</td></tr>
-        <tr><td>E7c</td><td><a href="e7c-capsule.html">Résultat : capsule de cours</a></td><td>reformulée pour le groupe, à valider</td></tr>
-        <tr><td>E7d</td><td><a href="e7d-exercices.html">Résultat : exercices</a></td><td>corrigés en cours de vérification</td></tr>
+        <tr><td>E7a</td><td><a href="e7a-fiche-methode.html">Résultat : fiche méthode</a></td><td>à valider (déroulé), validée (matière), écart de prérequis, exercices par niveau</td></tr>
+        <tr><td>E7b</td><td><a href="e7b-apercu-plan.html">Aperçu du plan</a></td><td>à valider, règles violées, support modifié, validé, prêt à imprimer</td></tr>
+        <tr><td>E7c</td><td><a href="e7c-support-cours.html">Résultat : support de cours</a></td><td>sommaire à valider, chapitres en file d'attente, support validé</td></tr>
+        <tr><td>E7d</td><td><a href="e7d-chapitre.html">Chapitre d'un support de cours</a></td><td>section de notion, exercice avec corrigé à vérifier</td></tr>
         <tr><td>E8</td><td><a href="e8-question-libre.html">Demander à Tandem (panneau latéral)</a></td><td>fermé (bouton flottant), vide, chargement, erreur, succès</td></tr>
-        <tr><td>E9</td><td><a href="e9-supports.html">Supports de cours</a></td><td>vide, indexation, erreur de validation, succès, documents de référence (PDF)</td></tr>
+        <tr><td>E9</td><td><a href="e9-supports.html">Supports de cours</a></td><td>supports en lecture seule, documents de référence (PDF)</td></tr>
       </tbody>
     </table>
   </section>
@@ -66,7 +66,7 @@
       <li><strong>Menu de gauche</strong> : texte seul, sans icônes. Le compte (en haut à droite) ouvre un <span class="kbd">mat-menu</span> : Mes préférences, Se déconnecter, Supprimer mon profil.</li>
       <li><strong>Page hors du menu</strong> (profil de groupe, préférences, résultats) : flèche retour avant le titre de la barre d'outils. Pas de bouton Annuler ; quitter un formulaire modifié demande confirmation.</li>
       <li><strong>Formulaires et parcours en étapes</strong> : actions en bas à droite (Retour, puis l'action principale) ; pas de bouton « Demander à Tandem », qui les couvrirait.</li>
-      <li><strong>Pages de consultation</strong> (accueil, groupes, supports, résultats) : bouton « Demander à Tandem » en bas à droite. Sur un résultat, actions en haut à droite : un seul bouton principal selon l'état (Valider, puis Exporter en PDF ; Régénérer si les règles échouent) et un menu ⋮ pour le reste.</li>
+      <li><strong>Pages de consultation</strong> (accueil, groupes, supports, résultats) : bouton « Demander à Tandem » en bas à droite. Sur un résultat, actions en haut à droite : un seul bouton principal selon l'état (Valider, puis Imprimer ; Régénérer si les règles échouent) et un menu ⋮ pour le reste.</li>
       <li><strong>Épuré</strong> : pas de texte d'aide quand le champ ou l'icône suffit ; détails secondaires en infobulle (<span class="kbd">matTooltip</span>).</li>
       <li><strong>Seuls les écarts s'affichent</strong> : ce qui va bien ne s'affiche pas (pas de carte « aucun écart », pas de chip « Indexé », règles du plan repliées quand elles passent). Restent visibles les alertes, les écarts et les actions. Pas de bandeau d'information permanent ; une information n'apparaît qu'une fois par écran.</li>
       <li><strong>Un seul titre</strong> : celui de la barre d'outils. Ni numéro de version ni nombre de tentatives à l'écran : ils ne servent pas à décider.</li>
@@ -82,7 +82,7 @@
       <li><strong>Choix parmi 6 options au plus</strong> (choix unique ou multiple) : chips (<span class="kbd">mat-chip-listbox</span>) ou bascules (<span class="kbd">mat-button-toggle-group</span>). Toutes les options sont visibles d'un coup d'œil, un seul clic suffit.</li>
       <li><strong>Plus de 6 options</strong> : liste déroulante (<span class="kbd">mat-select</span>), avec une case à cocher par option si le choix est multiple (<span class="kbd">mat-select multiple</span>).</li>
       <li>La règle porte sur le nombre d'options réel : un composant commun choisit l'affichage, pour qu'une liste qui grandit (groupes, documents) bascule seule vers la liste déroulante.</li>
-      <li><strong>Valider avant d'exporter</strong> : toute génération (fiche méthode, plan, capsule, exercices) s'ouvre en aperçu HTML « À valider » ; l'export PDF ne s'active qu'après la validation du formateur. Régénérer remet la génération « À valider ».</li>
+      <li><strong>Valider avant d'imprimer</strong> : toute génération (fiche méthode, plan, support de cours) s'ouvre en aperçu HTML « À valider » ; l'impression (<code>window.print()</code>) ne s'active qu'après la validation du formateur. Régénérer remet la génération « À valider ».</li>
     </ul>
     <div class="grid c2" style="align-items:start">
       <div class="col" style="gap:8px">
@@ -106,7 +106,7 @@
 
   <section class="col">
     <h2 class="h-section">Hors maquettes (V2)</h2>
-    <p>Export PowerPoint (PPTX), activités soft skills pour les coachs, capsule à partir d'une URL, questionnaire commanditaire.</p>
+    <p>Export vers Google Drive, OneDrive ou PowerPoint (PPTX), import des supports JSON depuis l'écran, questionnaire apprenant, support de cours à partir d'une URL, activités soft skills pour les coachs, questionnaire commanditaire.</p>
   </section>
 
   <section class="col">

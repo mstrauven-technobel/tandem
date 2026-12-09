@@ -22,11 +22,11 @@
   <div class="frame">
     <div class="shell" data-active="accueil" data-title="Accueil">
       <h1 class="h-title">Que voulez-vous préparer aujourd'hui ?</h1>
-      <div class="grid c4">
+      <div class="grid c3">
         <div class="card clickable" data-mat="mat-card appearance=outlined (toute la carte est le lien)">
           <div class="avatar orange" data-mat="mat-card-avatar"><span class="mi">lightbulb</span></div>
           <div class="card-title">Fiche méthode</div>
-          <p class="muted">Une méthode pour une notion, avec la matière prête à l'emploi.</p>
+          <p class="muted">Une méthode pour une notion, avec la matière et, si vous le voulez, des exercices par niveau.</p>
         </div>
         <div class="card clickable" data-mat="mat-card appearance=outlined (toute la carte est le lien)">
           <div class="avatar" data-mat="mat-card-avatar"><span class="mi">event_note</span></div>
@@ -35,18 +35,13 @@
         </div>
         <div class="card clickable" data-mat="mat-card appearance=outlined (toute la carte est le lien)">
           <div class="avatar teal" data-mat="mat-card-avatar"><span class="mi">menu_book</span></div>
-          <div class="card-title">Capsule de cours</div>
-          <p class="muted">Un cours court tiré d'une documentation officielle (PDF).</p>
-        </div>
-        <div class="card clickable" data-mat="mat-card appearance=outlined (toute la carte est le lien)">
-          <div class="avatar orange" data-mat="mat-card-avatar"><span class="mi">fitness_center</span></div>
-          <div class="card-title">Exercices</div>
-          <p class="muted">Des exercices par niveau, avec un bonus et leurs corrigés.</p>
+          <div class="card-title">Support de cours</div>
+          <p class="muted">Un support sur un ou plusieurs jours, tiré d'une documentation officielle (PDF).</p>
         </div>
       </div>
       <div class="col" style="gap:8px">
         <h2 class="h-section">Mes générations récentes</h2>
-        <div class="tabs" data-mat="mat-tab-group (filtre par type)"><span class="tab" data-mat="mat-tab">Fiches méthode · 1</span><span class="tab active" data-mat="mat-tab">Plans de cours · 3</span><span class="tab" data-mat="mat-tab">Capsules · 1</span><span class="tab" data-mat="mat-tab">Exercices · 1</span></div>
+        <div class="tabs" data-mat="mat-tab-group (filtre par type)"><span class="tab" data-mat="mat-tab">Fiches méthode · 1</span><span class="tab active" data-mat="mat-tab">Plans de cours · 3</span><span class="tab" data-mat="mat-tab">Supports de cours · 1</span></div>
         <table class="table" data-mat="table[mat-table] matSort">
           <thead><tr data-mat="tr[mat-header-row]"><th data-mat="th mat-sort-header">Notion</th><th style="width:260px" data-mat="th mat-sort-header">Groupe</th><th style="width:140px" data-mat="th mat-sort-header (trié, décroissant)">Créé le <span class="mi s18">arrow_downward</span></th><th style="width:240px" data-mat="th mat-sort-header">État</th></tr></thead>
           <tbody>
@@ -58,7 +53,7 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">Un onglet par type (avec le nombre de générations) : la colonne Type disparaît. Chaque colonne se trie (matSort) ; comme dans Angular Material, la flèche n'apparaît que sur la colonne triée (par défaut, la plus récente en premier). Un filtre « À valider » serait le suivant à ajouter si la liste grandit. « Demander à Tandem » n'a plus de lien ici : le bouton flottant suffit. Un seul titre, la question : la barre d'outils dit déjà « Accueil ». Ni bouton « Commencer » ni chevron : toute la carte et toute la ligne sont cliquables (mat-card et mat-row avec routerLink, focus clavier compris). La colonne État montre d'abord si le formateur a validé la génération (« À valider » / « Validé » : l'export PDF n'est possible qu'après validation), puis les signalements : support ou profil de groupe modifié depuis, règles violées.</p>
+  <p class="frame-note">Un onglet par type (avec le nombre de générations) : la colonne Type disparaît. Chaque colonne se trie (matSort) ; comme dans Angular Material, la flèche n'apparaît que sur la colonne triée (par défaut, la plus récente en premier). Un filtre « À valider » serait le suivant à ajouter si la liste grandit. « Demander à Tandem » n'a plus de lien ici : le bouton flottant suffit. Un seul titre, la question : la barre d'outils dit déjà « Accueil ». Ni bouton « Commencer » ni chevron : toute la carte et toute la ligne sont cliquables (mat-card et mat-row avec routerLink, focus clavier compris). La colonne État montre d'abord si le formateur a validé la génération (« À valider » / « Validé » : l'impression n'est possible qu'après validation), puis les signalements : support ou profil de groupe modifié depuis, règles violées.</p>
 </section>
 
 <section class="frame-wrap">
@@ -66,11 +61,11 @@
   <div class="frame">
     <div class="shell" data-active="accueil" data-title="Accueil">
       <h1 class="h-title">Que voulez-vous préparer aujourd'hui ?</h1>
-      <div class="grid c4">
+      <div class="grid c3">
         <div class="card clickable">
           <div class="avatar orange"><span class="mi">lightbulb</span></div>
           <div class="card-title">Fiche méthode</div>
-          <p class="muted">Une méthode pour une notion, avec la matière prête à l'emploi.</p>
+          <p class="muted">Une méthode pour une notion, avec la matière et, si vous le voulez, des exercices par niveau.</p>
         </div>
         <div class="card clickable">
           <div class="avatar"><span class="mi">event_note</span></div>
@@ -79,13 +74,8 @@
         </div>
         <div class="card clickable">
           <div class="avatar teal"><span class="mi">menu_book</span></div>
-          <div class="card-title">Capsule de cours</div>
-          <p class="muted">Un cours court tiré d'une documentation officielle (PDF).</p>
-        </div>
-        <div class="card clickable">
-          <div class="avatar orange"><span class="mi">fitness_center</span></div>
-          <div class="card-title">Exercices</div>
-          <p class="muted">Des exercices par niveau, avec un bonus et leurs corrigés.</p>
+          <div class="card-title">Support de cours</div>
+          <p class="muted">Un support sur un ou plusieurs jours, tiré d'une documentation officielle (PDF).</p>
         </div>
       </div>
       <div class="col" style="gap:12px">

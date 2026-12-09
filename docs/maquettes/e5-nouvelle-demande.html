@@ -15,7 +15,7 @@
   .wizard .step-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 20px; }
   .wizard .actions.end { margin-top: auto; }
   .form-col { max-width: 720px; display: flex; flex-direction: column; gap: 20px; }
-  .type-toggle { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--outline); border-radius: var(--radius-m); overflow: hidden; }
+  .type-toggle { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--outline); border-radius: var(--radius-m); overflow: hidden; }
   .type-toggle .opt { padding: 20px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; border-left: 1px solid var(--outline); }
   .type-toggle .opt:first-child { border-left: 0; }
   .type-toggle .opt.on { background: var(--secondary-container); color: var(--on-secondary-container); }
@@ -67,7 +67,7 @@
               <div class="avatar orange"><span class="mi">lightbulb</span></div>
               <div class="col" style="gap:6px">
                 <div class="card-title">Fiche méthode</div>
-                <p class="muted">Une méthode pour une notion, avec la matière prête à l'emploi (questions, exemples, consignes).</p>
+                <p class="muted">Une méthode pour une notion, avec la matière prête à l'emploi et, en option, des exercices par niveau.</p>
               </div>
             </div>
             <div class="opt on" data-mat="mat-button-toggle (checked)">
@@ -80,15 +80,8 @@
             <div class="opt" data-mat="mat-button-toggle">
               <div class="avatar teal"><span class="mi">menu_book</span></div>
               <div class="col" style="gap:6px">
-                <div class="card-title">Capsule de cours</div>
-                <p class="muted">Un cours court tiré d'une documentation officielle (PDF), reformulé pour votre groupe.</p>
-              </div>
-            </div>
-            <div class="opt" data-mat="mat-button-toggle">
-              <div class="avatar orange"><span class="mi">fitness_center</span></div>
-              <div class="col" style="gap:6px">
-                <div class="card-title">Exercices</div>
-                <p class="muted">Des exercices par niveau, avec un bonus pour les plus avancés et leurs corrigés.</p>
+                <div class="card-title">Support de cours</div>
+                <p class="muted">Un support sur un ou plusieurs jours, tiré d'une documentation officielle (PDF) et adapté à votre groupe.</p>
               </div>
             </div>
           </div>
@@ -99,7 +92,7 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">Quatre types, donc des bascules (6 options au plus). Depuis une carte de l'accueil, E5 s'ouvre directement à l'étape 2 : le type est déjà choisi (paramètre de route) et l'étape 1 est cochée. Depuis le menu, E5 s'ouvre à l'étape 1. « Nouvelle demande » est dans le menu : pas de flèche retour ni de bouton Annuler, on quitte par le menu (avec confirmation si des valeurs ont été saisies). Seul le plan de cours a une étape Paramètres (4 étapes) ; les trois autres types ont 3 étapes. Le stepper est linéaire : on ne saute pas une étape non valide. Chaque résultat s'ouvre en aperçu et doit être validé par le formateur avant l'export PDF.</p>
+  <p class="frame-note">Trois types, donc des bascules (6 options au plus). Depuis une carte de l'accueil, E5 s'ouvre directement à l'étape 2 : le type est déjà choisi (paramètre de route) et l'étape 1 est cochée. Depuis le menu, E5 s'ouvre à l'étape 1. « Nouvelle demande » est dans le menu : pas de flèche retour ni de bouton Annuler, on quitte par le menu (avec confirmation si des valeurs ont été saisies). Seul le plan de cours a une étape Paramètres (4 étapes) ; les deux autres types ont 3 étapes. Le stepper est linéaire : on ne saute pas une étape non valide. Chaque résultat s'ouvre en aperçu et doit être validé par le formateur avant l'impression.</p>
 </section>
 
 <!-- ============ Étape 2 : Contexte ============ -->
@@ -270,7 +263,7 @@
 
 <!-- ============ Variante Fiche méthode ============ -->
 <section class="frame-wrap">
-  <h2 class="frame-label">E5 — Nouvelle demande · Fiche méthode, étape 2/3 · <small>stepper réduit (pas d'étape Paramètres)</small></h2>
+  <h2 class="frame-label">E5 — Nouvelle demande · Fiche méthode, étape 2/3 · <small>stepper réduit (pas d'étape Paramètres), exercices demandés</small></h2>
   <div class="frame">
     <div class="shell" data-active="demande" data-title="Nouvelle demande" data-fab="none">
       <div class="card wizard" data-mat="mat-stepper orientation=horizontal linear">
@@ -291,7 +284,11 @@
                 <div class="field-box"><label>Notion à enseigner *</label><span class="value">Déclarer et utiliser des variables</span><span class="mi caret">arrow_drop_down</span></div>
               </div>
               <div class="choice"><span class="choice-label">Groupe *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip" data-mat="mat-chip-option">DEV · 09/2026 → 03/2027</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div></div>
-            </div>
+              <div class="col" style="gap:4px">
+                <span class="checkbox on" data-mat="mat-checkbox (withExercises)"><i></i>Ajouter des exercices par niveau</span>
+                <span class="hint" style="padding:0 0 0 28px" data-mat="mat-hint">Un exercice pour chaque niveau présent dans le groupe, plus un bonus. Corrigés à vérifier par vous.</span>
+              </div>
+            </div>
           </div>
           <div class="actions end">
             <button class="btn btn-text" data-mat="mat-button matStepperPrevious"><span class="mi s20">arrow_back</span>Retour</button>
@@ -301,24 +298,24 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">Changer le type à l'étape 1 reconstruit le stepper : 3 étapes pour une fiche méthode (aucune durée à fournir), 4 pour un plan de cours. Le contexte saisi est conservé si le formateur revient changer le type. Pas de carte « Aucun écart » : sans problème, rien ne s'affiche.</p>
+  <p class="frame-note">Changer le type à l'étape 1 reconstruit le stepper : 3 étapes pour une fiche méthode (aucune durée à fournir), 4 pour un plan de cours. Le contexte saisi est conservé si le formateur revient changer le type. Pas de carte « Aucun écart » : sans problème, rien ne s'affiche. Les exercices ne sont plus un type à part : une case les ajoute à la fiche. Les niveaux ne se choisissent pas, ils viennent du profil du groupe (sans groupe : un exercice par niveau de 0 à 3), plus un bonus.</p>
 </section>
 
-<!-- ============ Variante Capsule de cours ============ -->
+<!-- ============ Variante Support de cours ============ -->
 <section class="frame-wrap">
-  <h2 class="frame-label">E5 — Nouvelle demande · Capsule de cours, étape 2/3 · <small>document choisi, sans groupe (contenu standard)</small></h2>
+  <h2 class="frame-label">E5 — Nouvelle demande · Support de cours, étape 2/3 · <small>document choisi, groupe choisi</small></h2>
   <div class="frame">
     <div class="shell" data-active="demande" data-title="Nouvelle demande" data-fab="none">
       <div class="card wizard" data-mat="mat-stepper orientation=horizontal linear">
         <div class="stepper" data-mat="mat-step-header ×3">
-          <div class="step done"><span class="num"><span class="mi s18">check</span></span>Type · Capsule de cours</div><div class="step-line"></div>
+          <div class="step done"><span class="num"><span class="mi s18">check</span></span>Type · Support de cours</div><div class="step-line"></div>
           <div class="step active"><span class="num">2</span>Contexte</div><div class="step-line"></div>
           <div class="step"><span class="num">3</span>Récapitulatif</div>
         </div>
         <div class="step-body" data-mat="mat-step [stepControl]=contextForm">
           <div>
             <h2 class="h-title">À partir de quelle documentation ?</h2>
-            <p class="lead">Tandem tire la capsule de la documentation choisie et cite les pages utilisées.</p>
+            <p class="lead">Tandem propose d'abord un sommaire réparti par jours. Vous le validez avant que les chapitres soient rédigés.</p>
           </div>
           <div class="row" style="align-items:flex-start;gap:32px">
             <div class="form-col grow">
@@ -333,45 +330,7 @@
               <div class="field" data-mat="mat-form-field appearance=outline + mat-select">
                 <div class="field-box"><label>Notion à enseigner *</label><span class="value">Gérer un état réactif avec les signaux</span><span class="mi caret">arrow_drop_down</span></div>
               </div>
-              <div class="choice"><span class="choice-label">Groupe (facultatif)</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Aucun · contenu standard</span><span class="chip" data-mat="mat-chip-option">DEV · 09/2026 → 03/2027</span><span class="chip" data-mat="mat-chip-option">DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div></div>
-            </div>
-          </div>
-          <div class="actions end">
-            <button class="btn btn-text" data-mat="mat-button matStepperPrevious"><span class="mi s20">arrow_back</span>Retour</button>
-            <button class="btn btn-flat" data-mat="mat-flat-button matStepperNext">Suivant<span class="mi s20">arrow_forward</span></button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <p class="frame-note">Le document de référence est un PDF indexé de façon durable dans sa propre collection ChromaDB (le canevas des supports ne s'y applique pas) : la liste déroulante se justifie car le nombre de documents grandit. Un PDF importé ici est validé (vrai PDF, taille et pages limitées, texte seul) puis indexé avant la génération. Le groupe est facultatif : « Aucun » donne une capsule standard. La chip « Aucun · contenu standard » le dit : pas de carte d'explication en plus. Les URL arrivent en V2.</p>
-</section>
-
-<!-- ============ Variante Exercices ============ -->
-<section class="frame-wrap">
-  <h2 class="frame-label">E5 — Nouvelle demande · Exercices, étape 2/3 · <small>niveaux choisis</small></h2>
-  <div class="frame">
-    <div class="shell" data-active="demande" data-title="Nouvelle demande" data-fab="none">
-      <div class="card wizard" data-mat="mat-stepper orientation=horizontal linear">
-        <div class="stepper" data-mat="mat-step-header ×3">
-          <div class="step done"><span class="num"><span class="mi s18">check</span></span>Type · Exercices</div><div class="step-line"></div>
-          <div class="step active"><span class="num">2</span>Contexte</div><div class="step-line"></div>
-          <div class="step"><span class="num">3</span>Récapitulatif</div>
-        </div>
-        <div class="step-body" data-mat="mat-step [stepControl]=contextForm">
-          <div>
-            <h2 class="h-title">Pour quelle notion et quel groupe ?</h2>
-            <p class="lead">Tandem propose des exercices par niveau, avec leurs corrigés à vérifier par vous.</p>
-          </div>
-          <div class="row" style="align-items:flex-start;gap:32px">
-            <div class="form-col grow">
-              <div class="choice"><span class="choice-label">Formation *</span><div class="chips" data-mat="mat-chip-listbox (choix unique, required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV — Développeur d'applications</span></div></div>
-              <div class="field" data-mat="mat-form-field appearance=outline + mat-select">
-                <div class="field-box"><label>Notion à enseigner *</label><span class="value">Répéter des instructions avec des boucles</span><span class="mi caret">arrow_drop_down</span></div>
-                <span class="hint" data-mat="mat-hint">Prérequis : variables, conditions</span>
-              </div>
               <div class="choice"><span class="choice-label">Groupe (facultatif)</span><div class="chips" data-mat="mat-chip-listbox (choix unique)"><span class="chip" data-mat="mat-chip-option">Aucun · contenu standard</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>DEV · 09/2026 → 03/2027</span><span class="chip" data-mat="mat-chip-option">DEV · promo du soir</span><span class="chip add" data-mat="mat-chip (lien vers E4)"><span class="mi">add</span>Nouveau groupe</span></div></div>
-              <div class="choice"><span class="choice-label">Niveaux *</span><div class="chips" data-mat="mat-chip-listbox multiple (required)"><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Découverte</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Consolidation</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Approfondissement</span><span class="chip selected" data-mat="mat-chip-option selected"><span class="mi">check</span>Bonus</span></div><span class="hint" style="padding:0" data-mat="mat-hint">Le bonus s'adresse aux plus avancés.</span></div>
             </div>
           </div>
           <div class="actions end">
@@ -382,7 +341,7 @@
       </div>
     </div>
   </div>
-  <p class="frame-note">Les niveaux (4 options, choix multiple) sont des chips. Le groupe est facultatif : sans profil, les exercices restent standard ; avec un profil, Tandem s'appuie sur la répartition des niveaux du groupe pour doser chaque niveau. Les corrigés sont générés par le LLM : ils ne sont jamais présentés comme justes tant que le formateur ne les a pas vérifiés.</p>
+  <p class="frame-note">Le document de référence est un PDF indexé de façon durable dans sa propre collection ChromaDB (le canevas des supports ne s'y applique pas) : la liste déroulante se justifie car le nombre de documents grandit. Un PDF importé ici est validé (vrai PDF, taille et pages limitées, texte seul) puis indexé avant la génération. Le groupe est facultatif : « Aucun » donne un support standard ; avec un groupe, les exemples partent de son bagage dominant et les exercices suivent ses niveaux. La durée n'est pas demandée : c'est le sommaire qui répartit les chapitres sur les jours (12 chapitres au plus). Les URL arrivent en V2.</p>
 </section>
 
 <script src="shell.js"></script>

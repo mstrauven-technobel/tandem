@@ -1,7 +1,7 @@
 # Tandem — Copilote pédagogique pour formateurs
 
 > Projet personnel — Formation « Développer avec l'IA »
-> Statut : analyse terminée, découpage établi ([découpage de la V1](decoupage-v1.md))
+> Statut : analyse terminée, découpage établi ([découpage de la V1](decoupage-v1.md)) ; périmètre de la V1 revu le 2026-12-09 ([ADR-0010](adr/0010-generation-support-de-cours.md), révisions des ADR-0003, 0004 et 0006)
 > Nom provisoire : voir [Nom du projet](#nom-du-projet)
 
 ---
@@ -100,10 +100,9 @@ Un formateur peut être excellent dans sa matière sans savoir comment l'enseign
 ## La solution
 
 Un **assistant pédagogique** qui connaît les supports de cours et des méthodes pédagogiques reconnues. Le formateur décrit sa séance et son groupe. L'assistant propose :
-- une **méthode adaptée** (jeu de rôle, quiz, travail en binôme…) pour une notion précise, avec la matière adaptée à cette méthode : le document se suffit à lui-même ;
+- une **méthode adaptée** (jeu de rôle, quiz, travail en binôme…) pour une notion précise, avec la matière adaptée à cette méthode et, s'il le demande, des **exercices par niveau** avec un bonus pour les plus avancés : le document se suffit à lui-même ;
 - un **plan de cours** complet, qui respecte les contraintes de temps ;
-- une **capsule de cours** reformulée à partir d'une documentation officielle (PDF importé), adaptée au groupe ;
-- des **exercices par niveaux**, avec un bonus pour les plus avancés ;
+- un **nouveau support de cours** sur une notion (par exemple les signals Angular), réparti sur un ou plusieurs jours, tiré d'une documentation officielle (PDF importé) et adapté au groupe, avec des exercices dans chaque chapitre ;
 - une **réponse à une question libre** (« mon groupe a décroché hier, que faire demain ? »).
 
 Le profil du groupe est optionnel : sans lui, la proposition reste standard.
@@ -114,9 +113,9 @@ Il tient compte à la fois du **groupe** et du **formateur** (ses préférences,
 
 1. Le formateur se connecte (simulé en V1) : ses préférences et ses formations sont chargées.
 2. Il choisit le type de génération, la formation, la notion à enseigner et, s'il le souhaite, son groupe.
-3. Il précise s'il le souhaite ses contraintes (durée, nombre de jours, activités souhaitées) ; pour une capsule, il choisit un PDF importé.
-4. L'assistant propose une méthode, un plan, une capsule ou des exercices, avec les sources utilisées et les avis d'un relecteur automatique.
-5. Le formateur relit l'aperçu, le corrige si besoin, le **valide**, puis l'exporte (PDF en V1).
+3. Il précise s'il le souhaite ses contraintes (durée, nombre de jours, activités souhaitées) ; pour un support de cours, il choisit un document de référence déjà importé (PDF).
+4. L'assistant propose une méthode, un plan ou le sommaire d'un support de cours, avec les sources utilisées. Pour un support, le formateur valide le sommaire, lance la rédaction des chapitres (en file d'attente, il peut s'absenter) puis relit chaque chapitre.
+5. Le formateur relit l'aperçu, le corrige si besoin, le **valide**, puis l'imprime (impression du navigateur en V1, export vers Drive, OneDrive ou PPTX en V2).
 
 Il peut aussi poser une question libre sur sa situation, à laquelle l'assistant répond en s'appuyant sur les supports et les fiches méthode.
 
@@ -128,12 +127,12 @@ Il peut aussi poser une question libre sur sa situation, à laquelle l'assistant
 
 - Une **application web** (Angular + API NestJS) permettant de :
   - sélectionner un formateur (connexion simulée) et gérer ses préférences ;
-  - décrire un profil de groupe (persona, saisie à cocher, import du questionnaire apprenant) ;
-  - obtenir une fiche méthode autonome (méthode et matière) ;
+  - décrire un profil de groupe (persona, saisie à cocher ; import du questionnaire apprenant en V2) ;
+  - obtenir une fiche méthode autonome (méthode, matière et, en option, exercices par niveau) ;
   - générer un plan de cours paramétrable et validé ;
-  - générer une capsule de cours à partir d'un PDF importé, et des exercices par niveaux ;
-  - prévisualiser chaque génération, la valider, puis l'exporter en PDF ;
-  - ajouter et mettre à jour des supports au format du canevas, importer des documents de référence (PDF) ;
+  - générer un nouveau support de cours à partir d'un PDF importé : sommaire par jours, puis chapitres rédigés en file d'attente et relus ;
+  - prévisualiser chaque génération, la valider, puis l'imprimer ;
+  - consulter les supports au format du canevas (chargés par l'indexeur ; import depuis l'écran en V2), importer des documents de référence (PDF) ;
   - poser une question libre (mode agent, selon le temps disponible).
 - Un **serveur MCP** exposant les supports de cours, utilisable par l'application et par Claude Desktop.
 - Un **jeu de données fictif** : supports Développement et Réseaux, référentiel de compétences, profils de groupe, profils formateurs, fiches méthode.
@@ -151,16 +150,17 @@ Il peut aussi poser une question libre sur sa situation, à laquelle l'assistant
 
 1. **Indexation** : les supports de cours et les fiches méthode, au format du canevas, sont découpés en morceaux, transformés en vecteurs (embeddings calculés localement) et indexés dans **ChromaDB** avec leurs métadonnées (formation, module, compétences, version). Les **PDF importés** passent des contrôles, sont découpés hors canevas et indexés dans une collection à part ([ADR-0005](adr/0005-ingestion-documents-pdf.md)).
 2. **Routage** : selon le type de demande du formateur, le code oriente vers le bon traitement :
-   - **fiche méthode**, **plan de cours**, **capsule** ou **exercices** → **workflow** ;
+   - **fiche méthode**, **plan de cours** ou **support de cours** → **workflow** ;
    - **question libre** → **agent**.
 3. **Workflow** (le code décide des étapes, le LLM intervient à des étapes précises), le même pour toutes les générations ([ADR-0006](adr/0006-parcours-generation.md)) :
    - lecture du profil du formateur et, s'il est choisi, du profil de groupe ; détection des écarts de prérequis (**code**) ;
-   - recherche des passages pertinents des supports (**RAG**, via le serveur **MCP**), des méthodes adaptées et, pour une capsule, du PDF importé (**RAG**) ; tout extrait est encadré comme une donnée non fiable ;
+   - recherche des passages pertinents des supports (**RAG**, via le serveur **MCP**), des méthodes adaptées et, pour un support de cours, du PDF importé (**RAG**) ; tout extrait est encadré comme une donnée non fiable ;
    - génération de la proposition en **sortie structurée** JSON (**LLM**) ;
    - boucle **évaluateur-optimiseur** : une **fonction de validation déterministe** vérifie les règles du type (durées, alternance, méthode exclue, niveaux d'exercice…) et les sources citées. En cas d'erreur, le LLM reçoit les règles violées et corrige, au maximum 3 fois ;
-   - relecture par un **juge LLM** (fidélité aux extraits, clarté, public) : des avis affichés au formateur, jamais bloquants.
+   - pas de juge LLM en V1 : il ne reviendra que si le contenu reste mauvais malgré les prompts ([ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-09)) ;
+   - pour un support de cours, ce parcours sert deux fois : une fois pour le sommaire, puis une fois par chapitre, traité en file d'attente dans l'API ([ADR-0010](adr/0010-generation-support-de-cours.md)).
 4. **Agent** (le LLM décide) : pour une question libre, le LLM choisit lui-même les outils à appeler (**function calling**), dans l'ordre qu'il juge utile, jusqu'à pouvoir répondre. Le nombre d'étapes est limité.
-5. **Résultat** : affiché (aperçu HTML échappé), **validé par le formateur**, puis exportable (PDF en V1, d'autres sorties en V2). Il conserve les références et versions des sources utilisées.
+5. **Résultat** : affiché (aperçu HTML échappé), **validé par le formateur**, puis imprimable (`window.print()` en V1 ; Drive, OneDrive ou PPTX en V2). Il conserve les références et versions des sources utilisées.
 
 ### Pourquoi un hybride
 
@@ -180,9 +180,9 @@ La préparation d'une méthode ou d'un plan suit toujours le même chemin : un w
 
 | Composant | Rôle |
 |---|---|
-| Front Angular | Interface du formateur : profil, profil de groupe, demandes, aperçu, validation, export, gestion des supports et des PDF importés |
-| API NestJS | Routage des demandes, workflows, agent, validation des générations, import des PDF, export, gestion des données structurées |
-| Workflows (SDK Anthropic) | Un parcours commun pour la fiche méthode, le plan de cours, la capsule et les exercices : génération, boucle évaluateur-optimiseur, juge LLM |
+| Front Angular | Interface du formateur : profil, profil de groupe, demandes, aperçu, validation, impression, liste des supports et import des PDF |
+| API NestJS | Routage des demandes, workflows, file d'attente des chapitres, agent, validation des générations, import des PDF, gestion des données structurées |
+| Workflows (SDK Anthropic) | Un parcours commun pour la fiche méthode, le plan de cours et le support de cours : génération, boucle évaluateur-optimiseur |
 | Agent (SDK Anthropic, tool runner) | Boucle LLM + appels d'outils pour les questions libres ; le fournisseur reste remplaçable via le port `LlmProvider` |
 | Serveur MCP `course-materials` | Accès aux supports et au référentiel, partagé entre l'app et Claude Desktop |
 | ChromaDB | Base vectorielle : collections `course_materials`, `teaching_methods` et `reference_documents` (PDF importés) |
@@ -201,7 +201,7 @@ Fonctions partagées entre le workflow (appelées par le code) et l'agent (appel
 | `detect_prerequisite_gaps` | `groupId`, `competencies` | Prérequis non maîtrisés et nombre d'apprenants concernés | SQLite | ✓ | ✓ |
 | `search_course_materials` | `query`, `training`, `module?`, `competencies?` | Passages pertinents + référence et version du support | MCP → ChromaDB | ✓ | ✓ |
 | `search_teaching_methods` | `goal`, `audience`, `constraints` | Fiches méthode pertinentes + source | ChromaDB | ✓ | ✓ |
-| `search_reference_documents` | `query`, `trainingCode`, `documentId?` | Passages des PDF importés + référence de page, pages signalées | ChromaDB | ✓ (capsule) | ✓ |
+| `search_reference_documents` | `query`, `trainingCode`, `documentId?` | Passages des PDF importés + référence de page, pages signalées | ChromaDB | ✓ (support de cours) | ✓ |
 | `get_default_settings` | — | Valeurs par défaut du plan (durée max. de théorie, pauses…) | SQLite | ✓ | — |
 | `validate_generation` | `generation`, `settings`, `allowedSources` | Liste des règles violées selon le type, sources comprises (vide si valide) | Code (déterministe) | ✓ | — |
 
@@ -245,14 +245,14 @@ Le même code sert les deux transports.
 |---|---|---|---|
 | Référentiel de compétences | Code, intitulé, formation, prérequis, niveaux 0-3 | SQLite (exposé par MCP) | ~25 compétences |
 | Supports de cours | Sections typées du canevas (introduction, notion, exercice, piège, convention, résumé ; une section = un morceau indexé, [ADR-0004](adr/0004-canevas-et-decoupage-rag.md)) + métadonnées (formation, module, compétences visées et prérequises, objectifs, **propriétaire**, niveau de confidentialité, version, version du canevas) | ChromaDB `course_materials` + SQLite (versions) | 6 à 8 supports (Dev + Réseaux) |
-| Profils de groupe | Bagage dominant, minorités, dispersion par compétence, participation habituelle (données agrégées, pas de profils nominatifs). Sources : persona prédéfini puis saisie du formateur, questionnaire apprenant (V1), questionnaire commanditaire et résultats d'un test technique (V2). Optionnel pour toute génération — [ADR-0003](adr/0003-sources-profil-groupe.md) | SQLite | 2 à 4 groupes contrastés |
+| Profils de groupe | Bagage dominant, minorités, dispersion par compétence, participation habituelle (données agrégées, pas de profils nominatifs). Sources : persona prédéfini puis saisie du formateur (V1) ; questionnaire apprenant, questionnaire commanditaire et résultats d'un test technique (V2, [ADR-0003, révision](adr/0003-sources-profil-groupe.md#révision-du-2026-12-09--périmètre-de-la-v1)). Optionnel pour toute génération — [ADR-0003](adr/0003-sources-profil-groupe.md) | SQLite | 2 à 4 groupes contrastés |
 | Profils formateurs | Formations enseignées, préférences de plan (durée max. d'un bloc de théorie, durée de journée, pauses), aisance par méthode (à l'aise / à découvrir), méthodes exclues, organisation (V3). Pas de CV ni d'ancienneté | SQLite | 2 à 3 formateurs contrastés |
 | Personas de groupe | Parcours d'entrée types, communs à toutes les formations (débutant complet, reconversion, jeune diplômé, renforcement, groupe mixte), en proportions et niveaux estimés « visées / prérequis », qui préremplissent la saisie du formateur ([ADR-0003](adr/0003-sources-profil-groupe.md)) | Fichier `data/personas.json`, validé à l'amorçage et lu par l'API à son démarrage (`GET /group-personas`) ; pas de table en V1 | 5 personas |
-| Questionnaire apprenant | Modèle de questions fermées. Le fichier de réponses importé n'est pas conservé : seul l'agrégat alimente le profil de groupe | Modèle : fichier ; réponses : non stockées | 1 modèle, quelques réponses fictives |
+| Questionnaire apprenant (V2) | Modèle de questions fermées. Le fichier de réponses importé n'est pas conservé : seul l'agrégat alimente le profil de groupe | Modèle : fichier ; réponses : non stockées | — en V1 |
 | Fiches méthode | Méthode, principe, objectifs, public adapté, étapes, durée type, matériel, variantes, version guidée, source ([ADR-0004](adr/0004-canevas-et-decoupage-rag.md)) | ChromaDB `teaching_methods` | 10 à 15 fiches |
 | Documents de référence importés | Texte d'un PDF de documentation officielle, découpé hors canevas, avec page et signalement ; le fichier n'est pas conservé ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | ChromaDB `reference_documents` + SQLite (empreinte, pages) | 1 ou 2 PDF |
 | Paramètres par défaut | Règles du plan de cours | Fichier de configuration | 1 jeu |
-| Générations | Fiche méthode, plan, capsule ou exercices en JSON, statut, avis du juge, paramètres, sources et versions utilisées ([ADR-0006](adr/0006-parcours-generation.md)) | SQLite (colonne JSON) | — |
+| Générations | Fiche méthode (exercices compris), plan ou support de cours en JSON, statut, paramètres, sources et versions utilisées ([ADR-0006](adr/0006-parcours-generation.md)) ; les chapitres d'un support sont dans leur propre table, qui sert aussi de file d'attente ([ADR-0010](adr/0010-generation-support-de-cours.md)) | SQLite (colonnes JSON) | — |
 | Jeu d'évaluation | Questions + passage attendu | JSON | ~15 questions |
 
 **Données minimales collectées par apprenant**, quelle que soit la source (saisie, questionnaire, test) :
@@ -296,7 +296,7 @@ GroupProfile {
   competencies: { code: CompetencyCode; levels: { 0: n; 1: n; 2: n; 3: n; unknown: n } }[]   // au moins une
   softSkills: { code: SoftSkill; count: number }[]      // auto-déclarées, indicatives ; count >= 2
   participation: "LOW" | "MEDIUM" | "HIGH"
-  sources: ("TRAINER" | "TEST" | "QUESTIONNAIRE")[]   // ADR-0003 : plus de CV
+  sources: ("TRAINER" | "TEST" | "QUESTIONNAIRE")[]   // ADR-0003 : plus de CV ; toujours ["TRAINER"] en V1
   version: number     // augmente à chaque modification ; stockée dans le plan
   updatedAt: string   // date ISO
 }
@@ -311,7 +311,9 @@ GroupProfile {
 | 5. À qui est-elle envoyée ? | Au LLM, dans les prompts (Claude via l'API Anthropic en V1, données fictives ; fournisseur autorisé en V3). **Non exposée par le serveur MCP**, donc jamais envoyée à Claude Desktop |
 | 6. Qui peut y accéder ? | Le formateur du groupe et le responsable pédagogique. Cloisonnement par la base en V3 (Row-Level Security) |
 
-### Questionnaire apprenant (V1)
+### Questionnaire apprenant (V2)
+
+L'import du questionnaire repasse en V2 ([ADR-0003, révision](adr/0003-sources-profil-groupe.md#révision-du-2026-12-09--périmètre-de-la-v1)) : en V1, le profil vient du persona et de la saisie du formateur. L'analyse ci-dessous reste valable pour la V2.
 
 Le CV, prévu à l'origine, est **abandonné** ([ADR-0003](adr/0003-sources-profil-groupe.md)) : il n'apportait rien d'utile et imposait un changement de finalité (recrutement → pédagogie). Le questionnaire le remplace : il est collecté **pour** la pédagogie.
 
@@ -373,7 +375,7 @@ Trainer {
 | 5. À qui est-elle envoyée ? | Préférences et aisance au LLM, **sans nom ni e-mail** |
 | 6. Qui peut y accéder ? | Le formateur. Le responsable voit le profil et les formations données, pas l'aisance par méthode |
 
-### Génération (fiche méthode, plan, capsule, exercices)
+### Génération (fiche méthode, plan, support de cours)
 
 Toutes les générations sont stockées dans une même table ([ADR-0006](adr/0006-parcours-generation.md)). Le contenu dépend du type ; le plan de cours garde sa structure.
 
@@ -381,17 +383,17 @@ Toutes les générations sont stockées dans une même table ([ADR-0006](adr/000
 Generation {
   generationId: string               // UUID généré par le serveur
   trainerId: string
-  kind: GenerationKind               // TEACHING_METHOD, LESSON_PLAN, CAPSULE ou EXERCISES
+  kind: GenerationKind               // TEACHING_METHOD, LESSON_PLAN ou COURSE_MATERIAL (ADR-0006 révisé)
   status: GenerationStatus           // PENDING_VALIDATION, APPROVED (figée) ou REJECTED
   groupId: string | null             // optionnel dès la création (proposition standard) ; null après la purge du groupe
   groupProfileVersion: number | null // version du profil utilisée (ADR-0003) ; obligatoire si groupId est renseigné
   cacheKey: string | null            // unique par formateur ; null après la purge du groupe et au rejet (CHECK)
   settings: LessonPlanSettings | GenerationSettings
-  content: TeachingMethodProposal | LessonPlanProposal | CapsuleProposal | ExerciseSet   // JSON, union discriminée sur kind
+  content: TeachingMethodProposal | LessonPlanProposal | CourseMaterialOutline   // JSON, union discriminée sur kind ; chapitres d'un support : table course_material_chapters (ADR-0010)
   sources: ({ materialId: string; version: number } | { referenceDocumentId: string; page: number })[]   // deux tables (ADR-0006, révision)
   validation: { valid: boolean; attempts: number; remainingErrors: RemainingError[] }   // RemainingError = { rule: GenerationViolationRule; location: ViolationLocation }   // codes fermés et entiers : message recalculé à l'affichage
   // ViolationLocation = { day?: number; block?: number; section?: number; exercise?: number }, entiers à partir de 1 ; {} pour toute la génération
-  reviewNotes: { criterion: ReviewCriterion; location: string; explanation: string }[]  // avis du juge, non bloquants, affichés échappés
+  reviewNotes: { criterion: ReviewCriterion; location: string; explanation: string }[]  // avis du juge : toujours [] en V1 (pas de juge)
   createdAt: Date
   validatedAt: Date | null
 }
@@ -404,25 +406,34 @@ LessonPlanProposal {
   days: LessonDay[]
 }
 
-ExerciseSet {
-  exercises: {
-    competencyCode: CompetencyCode
-    targetLevel: 0 | 1 | 2 | 3 | null   // niveau du référentiel de l'apprenant visé ; null pour un bonus
-    bonus: boolean
-    statement: string
-    solution: string
-    solutionStatus: "TO_VERIFY" | "VERIFIED"   // posé par le code ; VERIFIED à la validation du formateur
-  }[]
+// Schéma commun : exercices d'une fiche méthode (si withExercises) et d'un chapitre de support (ADR-0006 révisé)
+Exercise {
+  competencyCode: CompetencyCode
+  targetLevel?: 0 | 1 | 2 | 3        // niveau du référentiel de l'apprenant visé ; exactement l'un des deux :
+  bonus?: true                       // targetLevel ou bonus
+  statement: string
+  solution: string
+  solutionStatus: "TO_VERIFY" | "VERIFIED"   // posé par le code ; VERIFIED à la validation du formateur
 }
+
+CourseMaterialOutline {             // sommaire d'un support de cours généré (ADR-0010)
+  title: string
+  trainingCode: "DEV" | "NET"
+  targetCompetencies: CompetencyCode[]
+  runningExample: string            // exemple fil rouge, tiré du bagage dominant s'il y a un profil
+  days: { day: number; chapters: { number: number; title: string; objectives: string[]; notions: string[]; mainCompetency: CompetencyCode; pages: number[] }[] }[]
+}
+// Chapitre : { summary, sections: { section, sources }[] }, sections du canevas 1.1, statut ChapterStatus
+// (NOT_STARTED, QUEUED, RUNNING, FAILED, TO_REVIEW, REVIEWED)
 ```
 
 | Question RGPD | Réponse |
 |---|---|
-| 1. À quoi sert-elle ? | Aperçu, validation, export, historique, signalement d'une source modifiée |
+| 1. À quoi sert-elle ? | Aperçu, validation, impression, historique, signalement d'une source modifiée |
 | 2. En ai-je vraiment besoin ? | Oui. Le lien vers le groupe seulement pendant la session |
 | 3. Combien de temps la garder ? | Le plan peut rester comme ressource pédagogique ; le lien au groupe est supprimé avec le profil de groupe |
 | 4. Puis-je l'effacer sur demande ? | Oui, par le formateur ; supprimé avec son profil |
-| 5. À qui est-elle envoyée ? | Au LLM uniquement lors d'une correction et de la relecture par le juge ; à une sortie d'export choisie par le formateur (PDF local en V1 ; Drive ou OneDrive en V2, après avis du DPO) |
+| 5. À qui est-elle envoyée ? | Au LLM uniquement lors d'une correction (et, pour un support, le résumé des chapitres précédents) ; en V1, à l'imprimante du formateur (impression du navigateur) ; en V2, à une sortie d'export choisie par le formateur (Drive ou OneDrive, après avis du DPO) |
 | 6. Qui peut y accéder ? | Le formateur auteur, éventuellement le responsable pédagogique |
 
 ### Retour d'expérience et notation (bonus)
@@ -462,7 +473,7 @@ Feedback { planId: string; rating: "UP" | "DOWN"; methodCode?: MethodCode; comme
 | Donnée | Personnelle ? | Risque | Principale mesure |
 |---|---|---|---|
 | Profil de groupe | Oui, si le groupe est petit | Moyen | Valeurs fermées, seuil sur les minorités, agrégats |
-| Questionnaire apprenant | Oui (réponses individuelles avant agrégation) | Moyen | Questions fermées, traitement en mémoire, seul l'agrégat est conservé |
+| Questionnaire apprenant (V2) | Oui (réponses individuelles avant agrégation) | Moyen | Questions fermées, traitement en mémoire, seul l'agrégat est conservé |
 | Résultats de test | Oui | Élevé | Import déjà agrégé si possible |
 | Profil formateur | Oui | Moyen (usage RH) | Aisance visible par le seul formateur, effacement possible |
 | Génération | Indirectement | Faible | Référence au groupe, pas de copie |
@@ -495,6 +506,7 @@ erDiagram
   MATERIAL_VERSIONS ||--o{ GENERATION_MATERIAL_SOURCES : "est citee"
   GENERATIONS ||--o{ GENERATION_DOCUMENT_SOURCES : cite
   REFERENCE_DOCUMENTS ||--o{ GENERATION_DOCUMENT_SOURCES : "est cite"
+  GENERATIONS ||--o{ COURSE_MATERIAL_CHAPTERS : "contient (support)"
   TRAININGS ||--o{ REFERENCE_DOCUMENTS : documente
   TRAININGS {
     string code PK
@@ -579,7 +591,7 @@ erDiagram
     string trainer_id FK
     string group_id FK "nullable, SET NULL, index"
     int group_profile_version "ADR-0003 ; CHECK : renseignee si group_id l'est"
-    string kind "TEACHING_METHOD, LESSON_PLAN, CAPSULE, EXERCISES"
+    string kind "TEACHING_METHOD, LESSON_PLAN, COURSE_MATERIAL"
     string status "PENDING_VALIDATION, APPROVED, REJECTED"
     string cache_key "nullable ; unique avec trainer_id ; CHECK : null si REJECTED"
     json settings
@@ -587,7 +599,7 @@ erDiagram
     boolean valid
     int attempts
     json remaining_errors "rule ferme, location en entiers"
-    json review_notes "avis du juge"
+    json review_notes "avis du juge, vide en V1"
     datetime created_at
     datetime validated_at "nullable"
   }
@@ -599,6 +611,16 @@ erDiagram
     string generation_id PK, FK "CASCADE"
     string reference_document_id PK, FK "RESTRICT, index"
     int page PK
+  }
+  COURSE_MATERIAL_CHAPTERS {
+    string generation_id PK, FK "CASCADE"
+    int number PK
+    string status "NOT_STARTED, QUEUED, RUNNING, FAILED, TO_REVIEW, REVIEWED"
+    json content "nullable tant que non genere"
+    json remaining_errors
+    datetime queued_at "nullable"
+    datetime started_at "nullable"
+    datetime finished_at "nullable"
   }
   REFERENCE_DOCUMENTS {
     string id PK "UUID"
@@ -626,12 +648,13 @@ erDiagram
 - **Deux tables de sources** : `GENERATION_MATERIAL_SOURCES` (version de support) et `GENERATION_DOCUMENT_SOURCES` (page d'un document importé). Chaque clé étrangère est obligatoire, sans `CHECK` écrit à la main ; une source citée ne peut pas être supprimée (RESTRICT).
 - **Documents importés** : l'empreinte SHA-256 est unique par propriétaire et par formation (le même PDF n'est jamais indexé deux fois dans une formation, mais peut l'être dans une autre) ; le formateur atteste que le PDF ne contient pas de données personnelles ([ADR-0005, révision du 2026-12-07](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-07)) ; le fichier n'est pas conservé, seul son texte découpé est dans ChromaDB. Un document n'est jamais supprimé mais **retiré** : ses morceaux quittent ChromaDB et `deleted_at` est renseigné ; réimporter le même fichier le réactive ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04)).
 - **Suppression d'un formateur** : `GENERATIONS.trainer_id` est en RESTRICT. L'API supprime d'abord ses générations et ses groupes, puis le formateur, dans une même transaction (pas d'anonymisation).
-- **Erreurs restantes** : `remaining_errors` ne contient qu'un code fermé et une position en entiers (`{ rule, location }`), aucun texte écrit par le LLM. Le message de la violation sert seulement à la boucle de correction ; il est recalculé à l'affichage. Les avis du juge (`review_notes`) contiennent du texte du LLM : ils sont toujours affichés échappés et n'ont aucun effet sur le parcours.
+- **Erreurs restantes** : `remaining_errors` ne contient qu'un code fermé et une position en entiers (`{ rule, location }`), aucun texte écrit par le LLM. Le message de la violation sert seulement à la boucle de correction ; il est recalculé à l'affichage. Les avis du juge (`review_notes`) contiendraient du texte du LLM : la colonne reste vide en V1 (pas de juge, [ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-09)).
+- **Chapitres d'un support généré** : une ligne par chapitre dans `COURSE_MATERIAL_CHAPTERS`, supprimée avec sa génération. La table sert aussi de **file d'attente** : un seul worker dans l'API prend le chapitre `QUEUED` le plus ancien ; au démarrage, les chapitres `RUNNING` passent en `FAILED` ([ADR-0010](adr/0010-generation-support-de-cours.md)).
 - **Contraintes écrites à la main** : Prisma ne modélise ni les `CHECK` ni les triggers. Ils sont ajoutés dans les migrations et testés ; une migration qui reconstruit une de ces tables doit les reprendre.
 - **Index sur les clés étrangères** (SQLite ne les crée pas automatiquement) : un index sur chaque clé étrangère qui n'est pas en tête d'une clé primaire, dont `COMPETENCIES(training_code)`, `LEARNER_GROUPS(trainer_id)`, `GENERATIONS(group_id)`, `GENERATION_MATERIAL_SOURCES(material_version_id)`, `GENERATION_DOCUMENT_SOURCES(reference_document_id)`, `REFERENCE_DOCUMENTS(training_code)` ; `GENERATIONS(trainer_id)` est couvert par l'index unique `(trainer_id, cache_key)`.
 - **Réglages SQLite** : `PRAGMA foreign_keys = ON` (désactivé par défaut, indispensable à l'intégrité référentielle) et `PRAGMA journal_mode = WAL` (lectures pendant les écritures).
 - **Prérequis** : directs en V1 ; prérequis indirects possibles plus tard par une requête récursive (`WITH RECURSIVE`).
-- **Hors V1** : `ORGANIZATIONS`, `organization_id` et `email` (V3), retours d'expérience (bonus). La source du profil de groupe est en V1 (`sources`, ADR-0003).
+- **Hors V1** : `ORGANIZATIONS`, `organization_id` et `email` (V3), retours d'expérience (bonus). La colonne `sources` du profil de groupe existe en V1, mais vaut toujours `["TRAINER"]` (questionnaire en V2, ADR-0003 révisé).
 
 ## Performance et optimisation
 
@@ -643,7 +666,7 @@ En V1, les requêtes SQLite prennent moins d'une milliseconde. **Le LLM représe
 | Recherche ChromaDB (embedding de la question + recherche) | quelques dizaines de ms |
 | Appel au serveur MCP | quelques ms |
 | Génération par le LLM | plusieurs secondes, × le nombre de corrections |
-| Export PDF (Puppeteer) | 1 à 2 s si le navigateur est relancé à chaque fois |
+| Chapitre d'un support de cours | jusqu'à quelques minutes (délai maximal 3 min) : traité en file d'attente, sans bloquer le formateur |
 
 | Optimisation | Gain | Effort |
 |---|---|---|
@@ -656,7 +679,6 @@ En V1, les requêtes SQLite prennent moins d'une milliseconde. **Le LLM représe
 | **Cache de prompt** sur le prompt système et les définitions d'outils | Moins de tokens facturés à chaque appel | Faible |
 | **Modèle d'embeddings chargé une fois** au démarrage | Évite plusieurs secondes par requête | Très faible |
 | **Réindexation des seules sections modifiées** (hachage par section) | Mises à jour de supports plus rapides | Moyen |
-| **Navigateur Puppeteer réutilisé** pour chaque PDF | De 1-2 s à quelques centaines de ms | Faible |
 
 ---
 
@@ -668,8 +690,8 @@ En V1, les requêtes SQLite prennent moins d'une milliseconde. **Le LLM représe
 | CA2 | Formateur | Doit planifier X heures sur Y jours avec des activités imposées | **Workflow** : génération du plan et de son fil conducteur → validation déterministe → correction si besoin (max. 3 fois) | Plan valide respectant toutes les contraintes, avec les supports cités et un **fil conducteur** (contexte ou histoire qui relie les séquences, inspiré du bagage dominant du groupe) ; erreurs restantes affichées si échec | P1 |
 | CA3 | Formateur | Demande un plan sans préciser de paramètres | Application des préférences du formateur, puis des valeurs par défaut, affichées comme telles | Plan valide, paramètres appliqués visibles et modifiables | P1 |
 | CA4 | Formateur | Souhaite décrire son groupe | Saisie de la taille, choix d'un persona de parcours d'entrée et des compétences visées, qui préremplissent un formulaire à cocher (expérience, secteurs, niveaux estimés), puis ajustement ; profil modifiable à tout moment ([ADR-0003](adr/0003-sources-profil-groupe.md)) | Profil de groupe enregistré, réutilisable et versionné | P1 |
-| CA5 | Formateur | Une génération est prête (méthode, plan, capsule, exercices) | Juge LLM (avis non bloquants) → rendu HTML échappé de la sortie JSON → retouche éventuelle → **validation du formateur** → export par `DocumentExporter` ([ADR-0006](adr/0006-parcours-generation.md)) | Aperçu dans l'app ; rien n'est exporté sans validation ; PDF identique à l'aperçu | P1 |
-| CA6 | Formateur / responsable | Nouveau support au format du canevas | Validation du schéma → découpage → embeddings → indexation | Support consultable et utilisé par l'assistant | P1 |
+| CA5 | Formateur | Une génération est prête (méthode, plan, support de cours) | Rendu HTML échappé de la sortie JSON → retouche éventuelle du JSON → **validation du formateur** → impression par le navigateur ([ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-09)) | Aperçu dans l'app ; rien ne s'imprime sans validation ; l'impression reprend l'aperçu | P1 |
+| CA6 | Formateur / responsable | Nouveau support au format du canevas | Validation du schéma → découpage → embeddings → indexation (par `npm run index` en V1 ; import depuis l'écran en V2) | Support consultable et utilisé par l'assistant | P1 |
 | CA7 | Formateur / responsable | Support modifié | Nouvelle version → suppression des anciens morceaux → réindexation | Seule la version courante est utilisée par le RAG | P1 |
 | CA8 | Formateur | Prépare une séance dont certains prérequis ne sont pas acquis | `detect_prerequisite_gaps` | Alerte : « X apprenants n'ont pas le prérequis Y » + proposition de mise à niveau | P1 |
 | CA9 | Formateur | Rouvre un plan dont le support a changé | Comparaison des versions | Signalement « plan construit sur la v2, support en v3 » | P2 |
@@ -689,15 +711,15 @@ En V1, les requêtes SQLite prennent moins d'une milliseconde. **Le LLM représe
 | CA23 | Formateur externe | Utilise ses propres supports (propriété de sa société) | Supports rattachés à une organisation propriétaire ; recherche filtrée sur les supports accessibles à l'utilisateur | Les supports d'une organisation ne sont jamais proposés à une autre | V3 |
 | CA24 | Formateur interne ou externe | Connexion réelle | SSO (OpenID Connect) via un fournisseur d'identité ; rattachement à une organisation | Accès limité à ses données et aux supports de son organisation | V3 |
 | CA25 | Coach / responsable de groupe | Veut renforcer la cohésion d'un groupe | **Workflow** : profil de groupe (dont soft skills agrégées) + corpus d'activités de groupe (RAG) → proposition | Activité de teambuilding ou atelier de soft skills adapté au groupe (durée, format, objectif), sans évaluation individuelle | V2 |
-| CA26 | Formateur | A fait remplir le questionnaire apprenant | Import du fichier de réponses → lecture des seules colonnes connues → agrégation en mémoire avec seuil → fusion (formateur > test > questionnaire) | Profil de groupe enrichi, aucune réponse individuelle conservée | P1 ([ADR-0003, révision](adr/0003-sources-profil-groupe.md)) |
+| CA26 | Formateur | A fait remplir le questionnaire apprenant | Import du fichier de réponses → lecture des seules colonnes connues → agrégation en mémoire avec seuil → fusion (formateur > test > questionnaire) | Profil de groupe enrichi, aucune réponse individuelle conservée | V2 ([ADR-0003, révision du 2026-12-09](adr/0003-sources-profil-groupe.md#révision-du-2026-12-09--périmètre-de-la-v1)) |
 | CA27 | Formateur | Veut réutiliser une description de groupe | Enregistrement d'un persona personnalisé à partir d'un profil : à revoir, un persona est en proportions et un profil en effectifs ([ADR-0003, révision « personas »](adr/0003-sources-profil-groupe.md#révision-du-2026-12-09--personas)) | Persona proposé lors des prochaines créations de profil | Bonus |
 | CA28 | Formateur | Veut adapter le questionnaire apprenant | Modification du modèle (questions fermées, liées aux données minimales) | Questionnaire adapté, toujours importable | V2 |
-| CA29 | Formateur | Importe un PDF de documentation officielle, en attestant qu'il ne contient pas de données personnelles | Signature, taille et pages vérifiées → texte extrait → caractères invisibles retirés → formules suspectes signalées → empreinte → découpage hors canevas → indexation `reference_documents` ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | Document disponible pour les capsules et l'agent ; pages suspectes montrées au formateur ; même PDF jamais indexé deux fois dans une formation, sauf s'il a été retiré : il est alors réactivé ; un document retiré quitte la recherche, ses générations gardent leur source ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04), [révision du 2026-12-07](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-07)) | P1 |
-| CA30 | Formateur | Veut une capsule de cours sur une notion | **Workflow** : profil (optionnel) → passages du PDF importé et des supports → capsule JSON → validation (chaque section cite une source) → correction | Capsule reformulée pour le groupe, ou standard sans profil, avec ses sources page par page | P1 |
-| CA31 | Formateur | Veut des exercices sur une notion | **Workflow** : profil (optionnel) → supports → exercices JSON → validation (un exercice par niveau présent dans le groupe, ou de 0 à 3 sans profil, plus un bonus) → correction | Exercices par niveau du référentiel et un bonus ; chaque corrigé marqué « à vérifier » jusqu'à la validation du formateur | P1 |
-| CA32 | Formateur | Veut exporter ailleurs qu'en PDF | Choix d'une sortie disponible au moment de l'export (PPTX, Google Drive ou OneDrive) ; OAuth par formateur | Génération validée exportée vers la sortie choisie | V2 |
+| CA29 | Formateur | Importe un PDF de documentation officielle, en attestant qu'il ne contient pas de données personnelles | Signature, taille et pages vérifiées → texte extrait → caractères invisibles retirés → formules suspectes signalées → empreinte → découpage hors canevas → indexation `reference_documents` ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | Document disponible pour les supports de cours générés et l'agent ; pages suspectes montrées au formateur ; même PDF jamais indexé deux fois dans une formation, sauf s'il a été retiré : il est alors réactivé ; un document retiré quitte la recherche, ses générations gardent leur source ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04), [révision du 2026-12-07](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-07)) | P1 |
+| CA30 | Formateur | Veut un nouveau support de cours sur une notion (ex. les signals Angular), sur un ou plusieurs jours | **Workflow** en deux étapes ([ADR-0010](adr/0010-generation-support-de-cours.md)) : profil (optionnel) + document de référence déjà importé → **sommaire** par jours (exemple fil rouge, 12 chapitres au plus) → validation du formateur → **chapitres en file d'attente**, un à la fois, chacun avec le résumé des précédents → validation (chaque section cite une source, exercices par niveau) → correction → relecture | Support reformulé pour le groupe, ou standard sans profil, avec ses sources page par page ; le formateur peut s'absenter pendant la rédaction et relire ensuite | P1 |
+| CA31 | Formateur | Veut des exercices sur une notion | Case « Ajouter des exercices par niveau » dans la demande de **fiche méthode** (`withExercises`) ; mêmes règles dans chaque chapitre d'un support : un exercice par niveau présent dans le groupe, ou de 0 à 3 sans profil, plus un bonus (`checkExerciseCoverage`) | Exercices par niveau du référentiel et un bonus ; chaque corrigé marqué « à vérifier » jusqu'à la validation du formateur | P1 |
+| CA32 | Formateur | Veut exporter une génération validée (pas seulement l'imprimer) | Port `DocumentExporter`, premier adaptateur côté serveur (PPTX, Google Drive ou OneDrive) ; OAuth par formateur | Génération validée exportée vers la sortie choisie | V2 |
 | CA33 | Commanditaire | Décrit le groupe attendu | Questionnaire commanditaire → nouvelle source du profil (place dans la priorité à définir) | Profil de groupe enrichi | V2 |
-| CA34 | Formateur | Veut une capsule à partir d'une page web officielle | Import par URL (liste de domaines autorisés, protection SSRF) → même pipeline que le PDF | Capsule sourcée sur la page | V2 |
+| CA34 | Formateur | Veut un support de cours à partir d'une page web officielle | Import par URL (liste de domaines autorisés, protection SSRF) → même pipeline que le PDF | Support sourcé sur la page | V2 |
 
 ---
 
@@ -708,12 +730,12 @@ flowchart LR
     A[Recrutement<br/>offre, inscription,<br/>entretien, test éventuel] --> B[Démarrage<br/>de la formation]
 
     subgraph T [Tandem]
-        C[Profil de groupe<br/>optionnel] --> D[Préparation<br/>méthode, plan,<br/>capsule, exercices] --> E[Aperçu, validation<br/>et export PDF]
+        C[Profil de groupe<br/>optionnel] --> D[Préparation<br/>méthode, plan,<br/>support de cours] --> E[Aperçu, validation<br/>et impression]
     end
 
     B --> C
     A -. V2 : test technique .-> C
-    Q[Questionnaire<br/>apprenant] --> C
+    Q[Questionnaire<br/>apprenant] -. V2 .-> C
     DOC[PDF de documentation<br/>officielle] --> D
     E --> F[Séance<br/>donnée]
     F -. séance suivante .-> D
@@ -730,7 +752,7 @@ flowchart LR
 ```mermaid
 flowchart TD
     R[Demande du formateur] --> T{Type de demande}
-    T -- Fiche méthode, plan,<br/>capsule, exercices --> W[Workflow de génération]
+    T -- Fiche méthode, plan,<br/>support de cours --> W[Workflow de génération]
     T -- Question libre --> AG[Agent]
 
     W --> C1[Profils formateur + groupe optionnel<br/>écarts de prérequis]
@@ -740,11 +762,10 @@ flowchart TD
     G --> VAL{validate_generation<br/>règles du type + sources}
     VAL -- Erreurs, moins de 3 corrections --> FIX[LLM : correction<br/>à partir des erreurs]
     FIX --> VAL
-    VAL -- Valide, ou 3 corrections faites --> J[Juge LLM<br/>avis non bloquants]
-    J --> OUT[Aperçu HTML échappé<br/>erreurs restantes + avis]
+    VAL -- Valide, ou 3 corrections faites --> OUT[Aperçu HTML échappé<br/>erreurs restantes]
     OUT --> V{Validation du formateur}
-    V -- Validée --> EXP[Export<br/>PDF en V1]
-    V -- Rejetée --> NO[Rien n'est exporté]
+    V -- Validée --> EXP[Impression<br/>window.print en V1]
+    V -- Rejetée --> NO[Rien n'est imprimé]
 
     AG --> LOOP[LLM choisit un outil<br/>function calling]
     LOOP --> TOOLS[Outils : profils, supports,<br/>méthodes, PDF importés, écarts]
@@ -774,7 +795,7 @@ sequenceDiagram
     MCP->>VDB: recherche filtrée
     VDB-->>MCP: passages + versions
     MCP-->>WF: passages
-    WF->>VDB: search_teaching_methods, search_reference_documents (capsule)
+    WF->>VDB: search_teaching_methods, search_reference_documents (support de cours)
     VDB-->>WF: fiches méthode, passages des PDF
     WF->>LLM: contexte + extraits encadrés + schéma JSON du type
     LLM-->>WF: proposition (JSON structuré)
@@ -784,18 +805,39 @@ sequenceDiagram
         LLM-->>WF: proposition corrigée
         WF->>WF: validate_generation
     end
-    WF->>LLM: juge : fidélité, clarté, public
-    LLM-->>WF: avis (non bloquants)
     WF->>DB: génération PENDING_VALIDATION + sources et versions
-    WF-->>UI: proposition, erreurs restantes, avis
+    WF-->>UI: proposition, erreurs restantes
     UI-->>F: aperçu
     F->>UI: Retouche éventuelle, puis Valider
     UI->>WF: POST /generations/{id}/approve
     WF->>DB: statut APPROVED (contenu figé)
-    F->>UI: Exporter (sortie choisie : PDF en V1)
-    UI->>WF: GET /generations/{id}/export?format=pdf
-    WF-->>F: PDF
+    F->>UI: Imprimer
+    UI-->>F: impression du navigateur (window.print, rendu de l'aperçu)
 ```
+
+## Support de cours : sommaire puis chapitres en file (détail)
+
+Le parcours ci-dessus sert deux fois ([ADR-0010](adr/0010-generation-support-de-cours.md)) : une fois pour le sommaire, puis une fois par chapitre. La rédaction des chapitres ne bloque pas le formateur.
+
+```mermaid
+flowchart TD
+    A[Demande : notion, document de référence<br/>déjà importé, groupe optionnel] --> B[Parcours commun :<br/>sommaire par jours, exemple fil rouge]
+    B --> C{Le formateur valide<br/>le sommaire ?}
+    C -- Retouche --> B
+    C -- Oui --> D[Chapitres créés<br/>NOT_STARTED]
+    D --> E[Générer tous les chapitres<br/>QUEUED]
+    E --> W[Worker de l'API : un chapitre à la fois,<br/>dans l'ordre, délai 3 min]
+    W --> P[Parcours commun : chapitre<br/>+ résumé des précédents]
+    P -- Valide ou 3 corrections --> R[TO_REVIEW]
+    P -- Erreur ou délai dépassé --> X[FAILED : relancer]
+    X --> E
+    R --> L{Le formateur relit<br/>et corrige}
+    L --> OK[REVIEWED]
+    OK --> S{Tous les chapitres relus ?}
+    S -- Oui --> V[Support validé :<br/>sources écrites, corrigés vérifiés,<br/>impression]
+```
+
+Le front relit l'état des chapitres toutes les 5 s tant qu'un chapitre est en file ou en cours. Un seul support par formateur peut avoir des chapitres en file.
 
 ## Agent question libre (détail)
 
@@ -842,9 +884,10 @@ sequenceDiagram
 | Pattern | Où | Rôle |
 |---|---|---|
 | **Routage** | Entrée de `teaching-assistant` | Oriente la demande vers le bon workflow ou vers l'agent |
-| **Chaînage** | Workflow de génération (méthode, plan, capsule, exercices) | Étapes fixes, chacune préparant la suivante |
+| **Chaînage** | Workflow de génération (méthode, plan, support de cours) ; support : sommaire puis chapitres | Étapes fixes, chacune préparant la suivante |
 | **Évaluateur-optimiseur** | Workflow de génération, tous types | Le LLM génère, le code valide (règles du type et sources), le LLM corrige (max. 3 tentatives) |
-| **Juge LLM** | Workflow de génération, après la boucle | Un second appel relit la génération (fidélité, clarté, public) ; avis non bloquants, le code et le formateur décident |
+| **Juge LLM** | Pas en V1 ([ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-09)) | En option si le contenu reste mauvais malgré les prompts : un second appel relirait la génération, avis non bloquants |
+| **File d'attente** | Chapitres d'un support de cours ([ADR-0010](adr/0010-generation-support-de-cours.md)) | Une table SQLite sert de file, un seul worker dans l'API ; le front relit l'état toutes les 5 s |
 | **Agent** | Questions libres ; Claude Desktop via MCP | Le LLM choisit ses outils ; nombre d'étapes limité |
 
 ### Contextes délimités (modules)
@@ -853,10 +896,10 @@ sequenceDiagram
 |---|---|---|
 | `course-materials` | Supports, versions, indexation ; documents de référence importés (PDF, non exposés par MCP) ; supports exposés par le serveur MCP | V1 (import par URL et ingestion libre en V2) |
 | `competencies` | Référentiel de compétences et prérequis | V1 |
-| `learner-groups` | Profils de groupe, personas et sources (saisie, questionnaire apprenant, questionnaire commanditaire, résultats de test) | V1 (commanditaire et test en V2) |
+| `learner-groups` | Profils de groupe, personas et sources (saisie, questionnaire apprenant, questionnaire commanditaire, résultats de test) | V1 pour la saisie ; questionnaires et test en V2 |
 | `trainers` | Profil et préférences du formateur, historique de ses générations ; identité (simulée en V1) | V1 (SSO en V3) |
-| `teaching-assistant` | Routage, workflow de génération (méthode, plan, capsule, exercices), validation, juge, agent | V1 |
-| `export` | Export d'une génération validée par le port `DocumentExporter` (technique, pas un contexte métier) | V1 (PDF), V2 (PPTX, Drive, OneDrive) |
+| `teaching-assistant` | Routage, workflow de génération (méthode, plan, support de cours), file d'attente des chapitres, validation, agent | V1 |
+| `export` | Export d'une génération validée par le port `DocumentExporter` (technique, pas un contexte métier) ; en V1, l'impression se fait dans le front | V2 (PPTX, Drive, OneDrive) |
 | `organizations` | Propriété des supports, cloisonnement, rôles | V3 |
 | `group-activities` | Activités de groupe (teambuilding, ateliers de soft skills), corpus d'activités | V2 |
 
@@ -866,9 +909,9 @@ sequenceDiagram
 |---|---|---|
 | `LlmProvider` | Claude (API Anthropic, SDK officiel) | Autre fournisseur sous contrat (hébergé dans l'UE), routage selon la confidentialité ; faux fournisseur pour les tests |
 | `VectorStore` | ChromaDB | — (isolé pour les tests) |
-| `GroupProfileSource` | Saisie manuelle (préremplie par un persona), import du questionnaire apprenant | Questionnaire commanditaire, import des résultats de test (V2) — [ADR-0003](adr/0003-sources-profil-groupe.md) |
+| `GroupProfileSource` | Pas de port en V1 : `learner-groups` enregistre la saisie du formateur | Saisie et import du questionnaire apprenant, puis questionnaire commanditaire et résultats de test (V2) — [ADR-0003, révision](adr/0003-sources-profil-groupe.md#révision-du-2026-12-09--périmètre-de-la-v1) |
 | `DocumentExtractor` | PDF, avec unpdf ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | Page web (URL), PPTX, DOCX |
-| `DocumentExporter` | PDF, avec Puppeteer ([ADR-0006](adr/0006-parcours-generation.md)) | PPTX, Google Drive ou OneDrive (V2) ; sorties filtrées selon la confidentialité (V3) |
+| `DocumentExporter` | Pas de port en V1 : impression par le navigateur (`window.print()`, [ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-09)) | PPTX, Google Drive ou OneDrive (V2, côté serveur) ; sorties filtrées selon la confidentialité (V3) |
 | `IdentityProvider` | Sélection d'un formateur fictif | SSO OpenID Connect (ex. Keycloak, ou Microsoft Entra ID si Technobel l'utilise) |
 
 ### Dépendances
@@ -879,7 +922,7 @@ flowchart LR
     CTRL --> APP[Cas d'usage<br/>routage, workflows, agent]
     APP --> DOM[Domaine<br/>Generation, LessonPlan,<br/>règles, GroupProfile...]
     APP --> PORTS[Ports<br/>interfaces]
-    ADP[Adaptateurs<br/>Anthropic, ChromaDB, SQLite,<br/>unpdf, Puppeteer, MCP] -. implémentent .-> PORTS
+    ADP[Adaptateurs<br/>Anthropic, ChromaDB, SQLite,<br/>unpdf, MCP] -. implémentent .-> PORTS
 ```
 
 Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni NestJS.
@@ -902,7 +945,7 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Soft skill (auto-déclarée) | `SoftSkill` |
 | Persona (groupe type qui préremplit le profil) | `GroupPersona` |
 | Préremplissage du profil par un persona (`applyPersona`) | `PersonaPrefill` |
-| Type de source d'un profil (formateur, test, questionnaire) | `GroupProfileSourceKind` |
+| Type de source d'un profil (formateur, test, questionnaire ; seul `TRAINER` en V1) | `GroupProfileSourceKind` |
 | Raison d'exclusion d'une méthode | `MethodExclusionReason` |
 | Fiche méthode | `TeachingMethod` |
 | Public adapté (d'une fiche méthode) | `suitedFor` |
@@ -916,21 +959,25 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Rappel du fil conducteur (dans une séquence) | `StorylineHook` |
 | Notion (enseignée dans un bloc de théorie, revue dans un récap) | `notion` |
 | Proposition de plan (sortie du LLM, avant validation) | `LessonPlanProposal` |
-| Génération enregistrée (fiche méthode, plan, capsule ou exercices) | `Generation` |
-| Type de génération (`TEACHING_METHOD`, `LESSON_PLAN`, `CAPSULE`, `EXERCISES`) | `GenerationKind` |
+| Génération enregistrée (fiche méthode, plan ou support de cours) | `Generation` |
+| Type de génération (`TEACHING_METHOD`, `LESSON_PLAN`, `COURSE_MATERIAL`) | `GenerationKind` |
 | Statut d'une génération (en attente, validée, rejetée) | `GenerationStatus` |
 | Règle violée (résultat de la validation, toute génération) | `GenerationViolation` (remplace `LessonPlanViolation`) |
 | Position d'une règle violée (jour, bloc, section, exercice) | `ViolationLocation` |
 | Erreur restante (règle violée enregistrée, sans message : `{ rule, location }`) | `RemainingError` |
 | Source d'une génération : version de support / page d'un document importé | `GenerationMaterialSource` / `GenerationDocumentSource` |
-| Avis du juge LLM (non bloquant) | `ReviewNote` |
-| Capsule de cours | `Capsule` |
-| Série d'exercices / exercice | `ExerciseSet` / `Exercise` |
+| Avis du juge LLM (non bloquant ; aucun en V1) | `ReviewNote` |
+| Exercice (fiche méthode ou chapitre ; niveau visé ou bonus) | `Exercise` |
+| Demande d'exercices dans une fiche méthode | `withExercises` |
+| Sommaire d'un support de cours généré | `CourseMaterialOutline` |
+| Chapitre d'un support généré / son statut | `CourseMaterialChapter` / `ChapterStatus` |
+| Exemple fil rouge (d'un support généré) | `runningExample` |
+| Origine d'un support (rédigé ou généré) | `MaterialOrigin` |
 | Statut d'un corrigé (à vérifier, vérifié) | `SolutionStatus` |
 | Document de référence importé (PDF) | `ReferenceDocument` |
 | Morceau d'un document de référence, tel qu'indexé (ADR-0005) | `IndexedReferenceChunk` (identifiant : `referenceChunkId`, `{documentId}:p{page}#{index}`) |
 | Question du jeu d'évaluation du RAG (avec sa section attendue) | `RagEvaluationCase` (le jeu : `data/rag-evaluation.json`) |
-| Sortie d'export (port) | `DocumentExporter` |
+| Sortie d'export (port, V2) | `DocumentExporter` |
 | Rôle d'une compétence dans un support (visée ou prérequise) | `MaterialCompetencyKind` |
 | Écart de prérequis | `PrerequisiteGap` |
 | Organisation propriétaire | `Organization` |
@@ -945,26 +992,26 @@ Briques du produit, selon les rôles MCP : l'**hôte** est l'application qui pil
 
 | Catégorie | Composant | Rôle |
 |---|---|---|
-| **Interface** | Front Angular | Interface du formateur : connexion simulée, profil et préférences, profil de groupe, demandes (méthode, plan, capsule, exercices, question libre), aperçu, validation, export, gestion des supports, import des PDF |
+| **Interface** | Front Angular | Interface du formateur : connexion simulée, profil et préférences, profil de groupe, demandes (méthode, plan, support de cours, question libre), aperçu, validation, impression, liste des supports, import des PDF |
 | **Interface** (démo) | Claude Desktop | Interface conversationnelle existante, utilisée pour montrer la réutilisation du serveur MCP |
-| **Hôte** | API NestJS | Cœur de l'application : routage des demandes, workflow de génération (méthode, plan, capsule, exercices), agent (questions libres), outils internes (profils, écarts de prérequis, validation des générations, documents importés), import des PDF, export, API REST |
+| **Hôte** | API NestJS | Cœur de l'application : routage des demandes, workflow de génération (méthode, plan, support de cours), file d'attente des chapitres, agent (questions libres), outils internes (profils, écarts de prérequis, validation des générations, documents importés), import des PDF, API REST |
 | **Hôte** (démo) | Claude Desktop | Pilote Claude et décide lui-même des outils MCP à appeler (comportement d'agent) |
 | **Client MCP** | Client MCP de l'API NestJS | Connecte l'hôte au serveur `course-materials` (SDK MCP TypeScript, Streamable HTTP) |
 | **Client MCP** (démo) | Client MCP intégré à Claude Desktop | Lance et interroge le serveur `course-materials` en local (stdio) |
-| **Modèle** | Claude (API Anthropic, SDK officiel), modèle choisi après tests, au plus Opus 5.5 | Générations (sorties JSON), corrections, juge, raisonnement de l'agent. Interchangeable via le port `LlmProvider` |
+| **Modèle** | Claude (API Anthropic, SDK officiel), modèle choisi après tests, au plus Opus 5.5 | Générations (sorties JSON), corrections, raisonnement de l'agent. Interchangeable via le port `LlmProvider` |
 | **Modèle** (démo) | Claude | Modèle utilisé par Claude Desktop |
 | **Modèle** (embeddings) | Modèle multilingue (multilingual-e5-small), exécuté localement | Transforme les textes en vecteurs pour l'indexation et la recherche |
 | **Serveur MCP** | `course-materials` | Expose les outils `search_course_materials`, `list_course_materials`, `get_course_material`, `get_competencies` et les ressources `material://`, `competencies://`, `template://` |
 | **Données** | ChromaDB | Base vectorielle : collections `course_materials` (supports), `teaching_methods` (fiches méthode) et `reference_documents` (PDF importés) |
 | **Données** | SQLite | Référentiel de compétences, formateurs, profils de groupe, paramètres par défaut, générations, versions des supports, documents importés |
 | **Données** (source) | Fichiers JSON au format du canevas | Données fictives : supports, fiches méthode, profils, jeu d'évaluation |
-| **Outils annexes** | Générateur de données, pipeline d'indexation, export PDF | Production des données fictives, indexation des supports et des PDF importés, rendu PDF des générations validées |
+| **Outils annexes** | Générateur de données, pipeline d'indexation | Production des données fictives, indexation des supports et des PDF importés |
 
 ## Échanges
 
 | De | Vers | Protocole | Contenu |
 |---|---|---|---|
-| Front Angular | API NestJS | HTTP REST (JSON, envoi de fichier pour l'import) | Demandes, profils, préférences, supports, PDF importés, générations, validation, questions libres, fichiers exportés |
+| Front Angular | API NestJS | HTTP REST (JSON, envoi de fichier pour l'import) | Demandes, profils, préférences, supports, PDF importés, générations, validation, état des chapitres, questions libres |
 | API NestJS | Claude (Anthropic) | HTTPS (API Anthropic, via le SDK officiel) | Prompts, schémas JSON attendus, définitions d'outils (agent), extraits encadrés de supports, de fiches méthode et de PDF importés |
 | API NestJS (client MCP) | Serveur MCP `course-materials` | MCP — JSON-RPC sur Streamable HTTP | Appels d'outils (recherche, liste, contenu des supports, référentiel), lecture de ressources |
 | Claude Desktop (client MCP) | Serveur MCP `course-materials` | MCP — JSON-RPC sur stdio | Appels d'outils, lecture de ressources |
@@ -975,7 +1022,6 @@ Briques du produit, selon les rôles MCP : l'**hôte** est l'application qui pil
 | Pipeline d'indexation | Fichiers JSON du canevas → ChromaDB et SQLite | Lecture de fichiers, client ChromaDB, Prisma | Validation (Zod), découpage, vecteurs, métadonnées, versions |
 | API NestJS (import) | unpdf → ChromaDB et SQLite | Appel local en processus | PDF en mémoire → texte par page → nettoyage → découpage → vecteurs ; le fichier n'est pas conservé |
 | Générateur de données | Claude (Anthropic) | HTTPS (via le SDK officiel) | Génération de données fictives en sortie structurée, selon le canevas |
-| API NestJS | Puppeteer | Appel local en processus | Rendu HTML d'une génération validée → PDF (sans JavaScript ni réseau) |
 
 **Ce qui sort de l'infrastructure :** uniquement les extraits de supports nécessaires à la demande, envoyés au modèle (Claude via l'API Anthropic pour l'app, et via Claude Desktop pour la démo). Les embeddings sont calculés localement et la base complète n'est jamais transmise.
 
@@ -983,19 +1029,19 @@ Briques du produit, selon les rôles MCP : l'**hôte** est l'application qui pil
 
 | Élément | Contenu |
 |---|---|
-| Interface Angular | Écrans : sélection du formateur, profil et préférences, profil de groupe (persona, saisie, import du questionnaire), demande de génération (méthode, plan, capsule, exercices), question libre, aperçu, validation et export, gestion des supports, import des PDF |
-| API NestJS | Modules `course-materials`, `competencies`, `learner-groups`, `trainers`, `teaching-assistant`, `export` ; API REST |
-| Routage et workflows | Un workflow de génération pour les quatre types : boucle évaluateur-optimiseur, juge LLM, validation du formateur |
+| Interface Angular | Écrans : sélection du formateur, profil et préférences, profil de groupe (persona, saisie), demande de génération (méthode, plan, support de cours), sommaire et chapitres d'un support, question libre, aperçu, validation et impression, liste des supports, import des PDF |
+| API NestJS | Modules `course-materials`, `competencies`, `learner-groups`, `trainers`, `teaching-assistant` (et `export` en V2) ; API REST |
+| Routage et workflows | Un workflow de génération pour les trois types : boucle évaluateur-optimiseur, validation du formateur ; file d'attente des chapitres d'un support |
 | Agent | Boucle d'outils pour les questions libres, avec nombre d'étapes limité |
 | Outils internes | `get_trainer_profile`, `get_group_profile`, `detect_prerequisite_gaps`, `search_teaching_methods`, `search_reference_documents`, `get_default_settings`, `validate_generation` |
-| Validation des générations | Règles déterministes par type (plan : durées, blocs de théorie, alternance, pauses, position du récap ; méthode : exclusion, durée, matière ; capsule : public, sources ; exercices : niveaux, bonus), vérification des sources, tests unitaires |
+| Validation des générations | Règles déterministes par type (plan : durées, blocs de théorie, alternance, pauses, position du récap ; méthode : exclusion, durée, matière ; exercices : niveaux, bonus ; support : sommaire, pages, sources par section), vérification des sources, tests unitaires |
 | Import des PDF | Contrôles, extraction, nettoyage, signalement, empreinte, découpage hors canevas, indexation |
 | Serveur MCP `course-materials` | Outils et ressources, transports stdio et Streamable HTTP |
 | Pipeline d'indexation | Découpage, embeddings, métadonnées, gestion des versions (remplacement des anciens morceaux) ; découpage hors canevas des PDF |
-| Canevas | Schémas Zod : support, fiche méthode, profil de groupe, profil formateur, propositions (méthode, plan, capsule, exercices) |
+| Canevas | Schémas Zod : support (canevas `1.1`), fiche méthode, profil de groupe, profil formateur, propositions (méthode, plan, sommaire et chapitre d'un support), exercice |
 | Données fictives | Générateur et jeu de données : supports Dev et Réseaux, référentiel, profils, fiches méthode |
 | Jeu d'évaluation du RAG | Questions, passages attendus, script de mesure (avec / sans RAG) |
-| Ports et adaptateurs | `LlmProvider`, `VectorStore`, `GroupProfileSource`, `DocumentExtractor`, `DocumentExporter`, `IdentityProvider` |
+| Ports et adaptateurs | `LlmProvider`, `VectorStore`, `DocumentExtractor`, `IdentityProvider` (`GroupProfileSource` et `DocumentExporter` en V2) |
 
 ## Éléments réutilisés
 
@@ -1013,7 +1059,6 @@ Briques du produit, selon les rôles MCP : l'**hôte** est l'application qui pil
 | Transformers.js | Bibliothèque | Exécution locale du modèle d'embeddings |
 | Prisma | Bibliothèque (ORM) | Accès à SQLite, migrations |
 | Zod | Bibliothèque | Schémas du canevas, validation |
-| Puppeteer | Bibliothèque | Génération PDF |
 | unpdf (PDF.js de Mozilla) | Bibliothèque | Extraction du texte des PDF importés ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) |
 | Docker / Docker Compose | Outil | Lancement de ChromaDB et des services |
 | Claude Code | Outil | Développement assisté (hors produit) |
@@ -1029,10 +1074,10 @@ flowchart LR
 
     subgraph HOST [Hôte : API NestJS]
         ROUTE[Routage]
-        WF[Workflow de génération<br/>méthode, plan,<br/>capsule, exercices]
+        WF[Workflow de génération<br/>méthode, plan,<br/>support de cours]
         AG[Agent<br/>question libre]
-        TOOLS[Outils internes<br/>profils, écarts, PDF importés,<br/>validation, juge]
-        PDF[Export PDF<br/>Puppeteer]
+        TOOLS[Outils internes<br/>profils, écarts, PDF importés,<br/>validation]
+        QUEUE[File d'attente<br/>chapitres d'un support]
         MCPC[Client MCP]
         ROUTE --> WF
         ROUTE --> AG
@@ -1040,7 +1085,7 @@ flowchart LR
         AG --> TOOLS
         WF --> MCPC
         AG --> MCPC
-        WF --> PDF
+        QUEUE --> WF
     end
 
     subgraph MCPS [Serveur MCP]
@@ -1103,21 +1148,21 @@ flowchart LR
 | **A07 Authentification défaillante** | Pas de mots de passe maison : SSO OIDC | API : `IdentityProvider` (simulé en V1 par un cookie de session signé, [ADR-0009](adr/0009-identite-simulee-cookie-signe.md)), fournisseur OIDC en V3 | V3 |
 | **A08 Intégrité des données et du logiciel** | Les supports importés sont validés contre le canevas avant indexation ; un PDF importé est vérifié (signature, taille, pages, chiffrement) avant extraction | Pipeline d'indexation : validation Zod, versionnage ; import des PDF : `DocumentExtractor` ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | V1 |
 | **A09 Journalisation et surveillance** | Journaliser les actions sensibles (import, suppression), sans prompts ni données de profil | API : *interceptor* de journalisation avec masquage | V1 |
-| **A10 SSRF** | Puppeteer ne rend que du HTML généré par l'app, sans accès réseau ni JavaScript externe | Module `export` : rendu à partir d'un modèle interne, requêtes externes bloquées | V1 |
+| **A10 SSRF** | Le serveur n'appelle aucune URL fournie par l'utilisateur | V1 : impression dans le navigateur, aucun rendu côté serveur ; V2 : import par URL limité à une liste de domaines, `DocumentExporter` vers l'hôte fixe de son service | V1, V2 |
 
 ### OWASP Top 10 pour les applications LLM (édition 2025)
 
 | Risque | Règle | Où la placer | Version |
 |---|---|---|---|
-| **LLM01 Injection de prompt** | Tout texte qui ne vient pas du formateur (supports, fiches méthode, PDF importés) est une donnée, jamais une instruction (injection indirecte) | Import des PDF et indexation des supports et fiches : caractères invisibles retirés, formules suspectes signalées. Garde-fous écrits une fois dans `packages/untrusted-content`. Prompts du workflow, du juge et de l'agent : extraits encadrés par `<document>`, balises échappées ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | V1 |
+| **LLM01 Injection de prompt** | Tout texte qui ne vient pas du formateur (supports, fiches méthode, PDF importés) est une donnée, jamais une instruction (injection indirecte) | Import des PDF et indexation des supports et fiches : caractères invisibles retirés, formules suspectes signalées. Garde-fous écrits une fois dans `packages/untrusted-content`. Prompts du workflow et de l'agent (résumés des chapitres précédents compris) : extraits encadrés par `<document>`, balises échappées ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | V1 |
 | **LLM02 Divulgation d'informations sensibles** | Seuls les extraits nécessaires et le profil agrégé sont envoyés, sans nom ni e-mail | Workflow : construction du prompt ; données minimales | V1 |
 | **LLM04 Empoisonnement des données** | Seuls des supports validés par un humain sont indexés | Pipeline d'indexation : étape de validation (import libre en V2) | V1 / V2 |
-| **LLM05 Mauvaise gestion des sorties** | Sortie du LLM validée par un schéma, affichée comme du texte, jamais comme du HTML | API : Zod sur la sortie ; aperçu et PDF construits par le code, texte échappé ; Puppeteer sans JavaScript ni réseau. Front : interpolation Angular (échappement automatique), jamais `bypassSecurityTrust` | V1 |
+| **LLM05 Mauvaise gestion des sorties** | Sortie du LLM validée par un schéma, affichée comme du texte, jamais comme du HTML | API : Zod sur la sortie ; aperçu construit par le code à partir du JSON, texte échappé, aussi à l'impression. Front : interpolation Angular (échappement automatique), jamais `bypassSecurityTrust` | V1 |
 | **LLM06 Autonomie excessive** | L'agent n'a que des outils de lecture, un nombre d'étapes limité, et ne déclenche aucune action | Module `teaching-assistant` : liste d'outils fermée, `maxSteps` | V1 |
 | **LLM07 Fuite du prompt système** | Aucun secret ni règle sensible dans le prompt système | Prompts : revue de leur contenu | V1 |
 | **LLM08 Faiblesses des vecteurs et embeddings** | Recherche filtrée par formation, puis par organisation en V3 | ChromaDB : filtres de métadonnées appliqués côté serveur, jamais fournis par le client | V1 / V3 |
-| **LLM09 Désinformation** | Sources toujours citées et vérifiées, relecture par un juge, validation par le formateur avant tout export | Toute génération : champ `sources` obligatoire, source inconnue = violation corrigée dans la boucle ; juge LLM non bloquant ; corrigés d'exercices « à vérifier » ; interface : validation humaine ([ADR-0006](adr/0006-parcours-generation.md)) | V1 |
-| **LLM10 Consommation non bornée** | Limite de requêtes par utilisateur, nombre maximal de tokens, 3 corrections au maximum, un seul passage du juge, cache, PDF limités en taille et en pages | API : `ThrottlerModule` NestJS, `max_tokens`, plafond de dépense dans la console Anthropic, `cache_key` | V1 |
+| **LLM09 Désinformation** | Sources toujours citées et vérifiées, validation par le formateur avant toute impression | Toute génération : champ `sources` obligatoire, source inconnue = violation corrigée dans la boucle ; chaque section d'un support cite une page ; corrigés d'exercices « à vérifier » ; pas de juge en V1 ; interface : validation humaine ([ADR-0006](adr/0006-parcours-generation.md)) | V1 |
+| **LLM10 Consommation non bornée** | Limite de requêtes par utilisateur, nombre maximal de tokens, 3 corrections au maximum, cache, PDF limités en taille et en pages ; support de cours : 12 chapitres au plus, un chapitre à la fois, délai de 3 min, un seul support en file par formateur | API : `ThrottlerModule` NestJS, `max_tokens`, plafond de dépense dans la console Anthropic, `cache_key`, file d'attente ([ADR-0010](adr/0010-generation-support-de-cours.md)) | V1 |
 
 **Serveur MCP :** en V1, le transport HTTP n'écoute que sur `localhost` ou exige un jeton ; les paramètres des outils sont validés par Zod ; tous les outils sont en lecture seule.
 
@@ -1136,9 +1181,10 @@ flowchart LR
 | 3 tentatives de correction au maximum, pour toute génération ; au-delà, génération affichée avec ses erreurs | Application : workflow de génération | V1 |
 | Une génération cite uniquement des sources fournies au LLM | Domaine : `validate_generation` (`UNKNOWN_SOURCE`) | V1 |
 | Une fiche méthode autonome contient la matière, respecte la durée et n'utilise pas de méthode exclue | Domaine : règles de `TEACHING_METHOD` | V1 |
-| Chaque section d'une capsule cite une source ; une capsule est standard sans profil, adaptée avec | Domaine : règles de `CAPSULE` | V1 |
-| Un exercice par niveau présent dans le groupe (de 0 à 3 sans profil), plus un bonus ; corrigés « à vérifier » posés par le code | Domaine : règles de `EXERCISES` | V1 |
-| Rien n'est exporté sans validation du formateur ; une génération validée n'est plus modifiable | Application + base (trigger) | V1 |
+| Sommaire d'un support : jours et chapitres numérotés sans trou, 12 chapitres au plus, compétences du référentiel, pages existantes ; chaque section d'un chapitre cite une source | Domaine : règles de `COURSE_MATERIAL` ([ADR-0010](adr/0010-generation-support-de-cours.md)) | V1 |
+| Le sommaire n'est plus modifiable dès qu'un chapitre existe ; un support ne se valide qu'avec tous ses chapitres relus ; un profil modifié bloque la génération des chapitres (`GROUP_PROFILE_CHANGED`) | Application : cas d'usage du support | V1 |
+| Un exercice par niveau présent dans le groupe (de 0 à 3 sans profil), plus un bonus ; corrigés « à vérifier » posés par le code | Domaine : `checkExerciseCoverage` (fiche méthode si `withExercises`, chapitres d'un support) | V1 |
+| Rien ne s'imprime sans validation du formateur ; une génération validée n'est plus modifiable | Application + base (trigger) | V1 |
 | Une méthode exclue par le formateur n'est jamais proposée | Application : filtre avant génération + vérification après | V1 |
 | Une méthode « à découvrir » est proposée en version guidée | Application : construction du prompt | V1 |
 | Un écart de prérequis est signalé dès qu'au moins un apprenant n'a pas le niveau requis | Domaine : `PrerequisiteGap` | V1 |
@@ -1146,7 +1192,7 @@ flowchart LR
 | Un plan construit sur une ancienne version de support est signalé | Application : comparaison de versions | V1 |
 | Une génération construite sur une ancienne version du profil de groupe est signalée | Domaine : `GroupProfile.version`, stockée dans `Generation` | V1 |
 | Le RAG n'utilise que la version courante d'un support | Pipeline d'indexation : remplacement des anciens morceaux | V1 |
-| Priorité des sources du profil : formateur > test > questionnaire | Domaine : `GroupProfile` (fusion) | V1 (place du commanditaire en V2) |
+| Priorité des sources du profil : formateur > test > questionnaire | Domaine : `GroupProfile` (fusion) | V2 (une seule source en V1) |
 | Une activité de groupe ne porte jamais sur une personne | Application : module `group-activities` | V2 |
 
 ## Règles de préservation des données
@@ -1167,8 +1213,8 @@ flowchart LR
 | Profil formateur purgé après 12 mois d'inactivité | Tâche planifiée | V3 |
 | Intégrité référentielle activée | Base : `PRAGMA foreign_keys = ON` | V1 |
 | Supports versionnés, jamais écrasés | Base : `MATERIAL_VERSIONS` ; pipeline d'indexation | V1 |
-| Fichiers d'import (questionnaire, test) supprimés dès l'agrégation | Module `learner-groups` : traitement en mémoire, rien d'écrit sur disque | V1 (questionnaire), V2 (test) |
-| Import du questionnaire : seules les colonnes des questions connues sont lues | Module `learner-groups` : adaptateur d'import | V1 |
+| Fichiers d'import (questionnaire, test) supprimés dès l'agrégation | Module `learner-groups` : traitement en mémoire, rien d'écrit sur disque | V2 |
+| Import du questionnaire : seules les colonnes des questions connues sont lues | Module `learner-groups` : adaptateur d'import | V2 |
 | PDF importé traité en mémoire, jamais écrit sur disque ni journalisé | Module `course-materials` : import ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | V1 |
 | Filtre des prénoms dans les retours d'expérience | API : validation avant enregistrement | Bonus |
 | Sauvegardes chiffrées de la base | Infrastructure : sauvegarde de PostgreSQL | V3 |
@@ -1181,13 +1227,13 @@ Front Angular         → échappement des sorties, listes de choix fermées
 API NestJS            → guards (accès), pipes Zod (entrées), Helmet/CORS,
                         ThrottlerModule (quotas), interceptor (journaux masqués),
                         exception filter (erreurs), tâches de purge
-Application           → workflow de génération, juge, agent (outils en lecture, maxSteps),
+Application           → workflow de génération, file d'attente, agent (outils en lecture, maxSteps),
                         construction des prompts (données minimales, extraits encadrés)
 Domaine               → règles métier : Generation (par type), LessonPlan, GroupProfile, PrerequisiteGap
 Serveur MCP           → lecture seule, Zod sur les paramètres, localhost ou jeton
 Pipeline d'indexation → validation du canevas, versionnage, remplacement des morceaux
 Import des PDF        → signature, taille, pages, texte seul, caractères invisibles, signalement
-Export                → génération validée seulement ; Puppeteer sans JavaScript ni réseau
+Impression            → génération validée seulement ; rendu construit à partir du JSON, texte échappé
 Base SQLite           → clés étrangères, contraintes, index
 Config / CI           → secrets en variables d'environnement, npm audit, lockfile
 ```
@@ -1211,7 +1257,7 @@ Config / CI           → secrets en variables d'environnement, npm audit, lockf
 | Données structurées (V3) | PostgreSQL + Prisma | Écritures concurrentes (multi-utilisateur) ; Row-Level Security pour le cloisonnement par organisation ; migration depuis SQLite facilitée par l'ORM | À définir |
 | Protocole d'outils partagés | MCP — SDK officiel TypeScript | Supports réutilisables par plusieurs clients (app, Claude Desktop) ; branchement futur à d'autres sources sans modifier l'application | SDK 2.x (`@modelcontextprotocol/server` et `/client`), voir [ADR-0002](adr/0002-version-sdk-mcp.md) |
 | Canevas / validation | Zod | Un seul schéma pour valider les données, guider les sorties structurées du LLM et typer les outils MCP | 4.x |
-| Export PDF | Puppeteer (rendu HTML), derrière le port `DocumentExporter` | Même rendu que l'aperçu dans l'app ; d'autres sorties en V2 | 24.x |
+| Impression | `window.print()` et feuille de style `@media print`, sans dépendance | Même rendu que l'aperçu ; « Enregistrer en PDF » du navigateur si besoin ; export vers Drive, OneDrive ou PPTX en V2 par le port `DocumentExporter` ([ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-09)) | — |
 | Extraction des PDF | unpdf (PDF.js de Mozilla), derrière le port `DocumentExtractor` | Texte page par page, aucune dépendance native ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | 2.x |
 | Conteneurs | Docker / Docker Compose | Lancement reproductible de ChromaDB et des services | — |
 | Authentification (V3) | OpenID Connect via un fournisseur d'identité (Keycloak ou Microsoft Entra ID) | Ne pas développer soi-même la gestion des mots de passe ; gère les formateurs externes et plusieurs organisations | À définir |
@@ -1255,17 +1301,17 @@ MongoDB serait pertinent pour des documents indépendants, peu reliés et de str
 2. **Pas d'adaptation individuelle** : un formateur ne peut pas produire plusieurs versions d'un même cours. L'aide individuelle (réponse dans le langage d'un apprenant) est hors périmètre, d'autant que le public est peu actif (< 10 %).
 3. **Public passif** : la participation habituelle est une donnée d'entrée. Les méthodes proposées doivent provoquer l'engagement.
 4. **Adaptation au formateur** : les suggestions tiennent compte de l'aisance du formateur avec chaque méthode (version guidée pour une première pratique), pas seulement du profil du groupe. Cette aisance est visible uniquement par le formateur, pour qu'elle ne serve pas à l'évaluer.
-5. **Validation humaine systématique** : le formateur reste responsable de tout contenu utilisé en classe. Rien n'est exporté sans sa validation ; les corrigés d'exercices sont marqués « à vérifier » jusque-là.
+5. **Validation humaine systématique** : le formateur reste responsable de tout contenu utilisé en classe. Rien ne s'imprime sans sa validation ; les corrigés d'exercices sont marqués « à vérifier » jusque-là.
 6. **Hors sélection des candidats** : l'outil n'intervient ni dans l'admission ni dans l'évaluation des apprenants (catégorie « haut risque » de l'AI Act). Les activités de groupe (V2) s'appuient sur des soft skills agrégées et proposent des activités pour le groupe, jamais une évaluation des personnes.
 
 **Données**
 
 7. **Données fictives en V1** : tous les supports, profils et résultats sont générés selon un canevas fixe et défini par le porteur du projet.
-8. **Test d'entrée non garanti** : le test n'est pas obligatoire et son outil n'appartient pas à Technobel, qui peut au mieux en obtenir le résultat. Le formateur décrit son groupe lui-même, à partir d'un persona ; le questionnaire apprenant (V1), le questionnaire commanditaire et les résultats d'un test technique (V2) sont des enrichissements optionnels. Le profil lui-même est optionnel : sans lui, la proposition est standard ([ADR-0003](adr/0003-sources-profil-groupe.md)).
+8. **Test d'entrée non garanti** : le test n'est pas obligatoire et son outil n'appartient pas à Technobel, qui peut au mieux en obtenir le résultat. Le formateur décrit son groupe lui-même, à partir d'un persona ; le questionnaire apprenant, le questionnaire commanditaire et les résultats d'un test technique (V2) sont des enrichissements optionnels. Le profil lui-même est optionnel : sans lui, la proposition est standard ([ADR-0003](adr/0003-sources-profil-groupe.md)).
 9. **Données minimales** : seuls le secteur, la durée d'expérience, les hard skills et les soft skills auto-déclarées sont collectés, quelle que soit la source. Les soft skills, auto-déclarées, restent indicatives.
-10. **Pas de CV** : l'extraction des CV, prévue à l'origine, est abandonnée ([ADR-0003](adr/0003-sources-profil-groupe.md)). Les entretiens ont montré qu'elle n'apportait rien d'utile et qu'elle imposait un changement de finalité (recrutement → pédagogie) que Technobel ne pratique pas. Le questionnaire apprenant, collecté pour la pédagogie, la remplace.
+10. **Pas de CV** : l'extraction des CV, prévue à l'origine, est abandonnée ([ADR-0003](adr/0003-sources-profil-groupe.md)). Les entretiens ont montré qu'elle n'apportait rien d'utile et qu'elle imposait un changement de finalité (recrutement → pédagogie) que Technobel ne pratique pas. Le questionnaire apprenant (V2), collecté pour la pédagogie, la remplace.
 11. **Données agrégées** : seuls des profils de groupe sont stockés, aucun profil nominatif d'apprenant. Les valeurs sont fermées (pas de texte libre), l'expérience est exprimée en tranches, une minorité de moins de 2 personnes est regroupée dans « autres » (secteurs) ou omise (soft skills), et un groupe compte au moins 5 apprenants, pour éviter de reconnaître quelqu'un. Les niveaux par compétence et les tranches d'expérience n'ont pas de seuil : ils sont la dispersion du groupe, cœur de l'outil, et seules des marges sont stockées (aucun croisement secteur × expérience × niveau).
-11 bis. **Durées de conservation** : profil de groupe le temps de la session + 3 mois ; fichiers d'import (questionnaire, test) supprimés dès l'agrégation ; profil formateur supprimé après 12 mois d'inactivité ou sur demande. Les prompts ne sont pas conservés dans les journaux.
+11 bis. **Durées de conservation** : profil de groupe le temps de la session + 3 mois ; fichiers d'import (questionnaire, test, V2) supprimés dès l'agrégation ; profil formateur supprimé après 12 mois d'inactivité ou sur demande. Les prompts ne sont pas conservés dans les journaux.
 12. **Priorité des sources du profil de groupe** : saisie du formateur > résultat de test > questionnaire apprenant. Le formateur a toujours le dernier mot.
 13. **Propriété des supports** : les supports des formateurs externes appartiennent à leur société. Chaque support a un propriétaire et l'accès est cloisonné par organisation (V3). L'indexation suppose l'accord du propriétaire.
 14. **Supports textuels** : les schémas et images ne sont pas exploités en V1 (limite notable pour la formation Réseaux). Un PDF scanné, sans texte, est refusé (pas d'OCR).
@@ -1274,7 +1320,7 @@ MongoDB serait pertinent pour des documents indépendants, peu reliés et de str
 **Technique**
 
 15. **LLM externe en V1** : Claude via l'API payante d'Anthropic. Les données étant fictives, un fournisseur externe est acceptable ; pour les données réelles, ses conditions (conservation, lieu de traitement, accord de sous-traitance) sont à vérifier. Le modèle est choisi après tests, Opus 5.5 au maximum. **Pas de LLM local**, à aucune version : écarté après les entretiens (voir [ADR-0001](adr/0001-choix-sdk-llm.md)).
-16. **Workflow par défaut, agent pour les questions ouvertes** : les fonctionnalités principales suivent un chemin fixe ; l'agent est réservé aux questions libres. La boucle de correction est limitée à 3 tentatives pour toute génération, le juge ne passe qu'une fois, le nombre d'étapes de l'agent est limité.
+16. **Workflow par défaut, agent pour les questions ouvertes** : les fonctionnalités principales suivent un chemin fixe ; l'agent est réservé aux questions libres. La boucle de correction est limitée à 3 tentatives pour toute génération (et pour chaque chapitre d'un support), le nombre d'étapes de l'agent est limité. Pas de juge LLM en V1.
 17. **Paramètres optionnels** : en l'absence de paramètres dans la demande, les préférences du formateur s'appliquent, puis les valeurs par défaut de Technobel. Les valeurs appliquées sont affichées.
 18. **Connexion simulée en V1** : le formateur est sélectionné dans une liste de formateurs fictifs, sans mot de passe ni gestion des rôles. Le modèle de données (`Trainer`) est prêt pour une vraie authentification (SSO) en V3.
 19. **Coût de l'API** : facturation au token, de l'ordre de 10 centimes par plan avec Opus 5.5 (estimation à mesurer). Plafond de dépense dans la console Anthropic, cache des résultats et cache de prompt. Pour la démo en direct, prévoir un repli (plans en cache ou vidéo) en cas de limite de débit.
@@ -1286,9 +1332,9 @@ MongoDB serait pertinent pour des documents indépendants, peu reliés et de str
 
 | Version | Données / confidentialité | Cas couverts | Fonctionnalités | Composants |
 |---|---|---|---|---|
-| **V1 — Projet de formation** | Fictives, au format du canevas ; PDF de documentations officielles. API Anthropic | CA1 à CA14, CA26, CA29 à CA31 | Workflow de génération commun : fiche méthode autonome, plan de cours paramétrable, capsule à partir d'un PDF, exercices par niveaux, avec validation, correction et juge ; profil formateur et préférences (connexion simulée) ; adaptation à l'aisance du formateur ; profil de groupe optionnel, par persona, saisie à cocher et import du questionnaire apprenant, versionné ; détection des écarts de prérequis ; aperçu, validation du formateur et export PDF ; import de PDF ; ajout et mise à jour de supports au format du canevas ; serveur MCP utilisable depuis Claude Desktop ; agent pour les questions libres (P2) | Angular, NestJS, SDK Anthropic + Claude, ChromaDB, SQLite, serveur MCP `course-materials`, embeddings locaux, unpdf, Puppeteer, générateur de données |
+| **V1 — Projet de formation** | Fictives, au format du canevas ; PDF de documentations officielles. API Anthropic | CA1 à CA14, CA29 à CA31 | Workflow de génération commun : fiche méthode autonome (exercices par niveau en option), plan de cours paramétrable, support de cours à partir d'un PDF (sommaire, chapitres en file d'attente, relecture), avec validation et correction ; profil formateur et préférences (connexion simulée) ; adaptation à l'aisance du formateur ; profil de groupe optionnel, par persona et saisie à cocher, versionné ; détection des écarts de prérequis ; aperçu, validation du formateur et impression ; import de PDF ; supports au format du canevas chargés par l'indexeur ; serveur MCP utilisable depuis Claude Desktop ; agent pour les questions libres (P2) | Angular, NestJS, SDK Anthropic + Claude, ChromaDB, SQLite, serveur MCP `course-materials`, embeddings locaux, unpdf, générateur de données |
 | **Bonus V1** (selon le temps) | Fictives | CA15 à CA17, CA27 (et CA11 si non réalisé) | Notation des suggestions ; retours d'expérience ; méthode en binômes adaptée à la dispersion du groupe ; personas personnalisés ; démo d'ingestion d'un support libre | Collection ChromaDB `feedback` |
-| **V2** | Supports non confidentiels, formats libres. API | CA18, CA19, CA21, CA25, CA28, CA32 à CA34 | Export PPTX, Google Drive ou OneDrive (selon l'écosystème de Technobel et l'avis du DPO) ; capsule à partir d'une URL ; questionnaire commanditaire ; activités de groupe (teambuilding, ateliers de soft skills) pour les coachs et responsables de groupe ; import des résultats d'un test technique (s'il existe) ; questionnaire apprenant modifiable ; ingestion PDF / PPTX / DOCX avec normalisation par structuration (texte original conservé), validation humaine et champs « à compléter » ; historique des plans du formateur ; retouche de l'aperçu avec revalidation | Adaptateurs de `DocumentExporter` (PPTX, Drive, OneDrive), extracteur d'URL, extracteurs de documents, source `assessments` (CSV, idéalement déjà agrégé), module `group-activities`, collection ChromaDB `group_activities`, profil fictif « coach » (connexion simulée) |
+| **V2** | Supports non confidentiels, formats libres. API | CA18, CA19, CA21, CA25, CA26, CA28, CA32 à CA34 | Export PPTX, Google Drive ou OneDrive (selon l'écosystème de Technobel et l'avis du DPO) ; support de cours à partir d'une URL ; import du questionnaire apprenant ; questionnaire commanditaire ; écran d'import des supports au format du canevas ; activités de groupe (teambuilding, ateliers de soft skills) pour les coachs et responsables de groupe ; import des résultats d'un test technique (s'il existe) ; questionnaire apprenant modifiable ; ingestion PDF / PPTX / DOCX avec normalisation par structuration (texte original conservé), validation humaine et champs « à compléter » ; historique des plans du formateur ; retouche de l'aperçu avec revalidation | Port `DocumentExporter` et ses adaptateurs (PPTX, Drive, OneDrive), port `GroupProfileSource`, extracteur d'URL, extracteurs de documents, source `assessments` (CSV, idéalement déjà agrégé), module `group-activities`, collection ChromaDB `group_activities`, profil fictif « coach » (connexion simulée) |
 | **V3** | Supports confidentiels réels. API sous contrat | CA22 à CA24 | Routage du LLM selon le niveau de confidentialité ; multi-organisation (Technobel + sociétés des formateurs externes) avec cloisonnement des supports ; authentification réelle (SSO OpenID Connect) et rôles ; récupération des résultats de test si le prestataire le permet ; canevas co-construit avec Technobel (versionné) ; exploitation des schémas (LLM multimodal) | API professionnelle sous contrat, hébergée dans l'UE, PostgreSQL (migration depuis SQLite, Row-Level Security), fournisseur d'identité OIDC, module `organizations`, serveur MCP `assessments` si une source exploitable existe |
 | **Versions ultérieures** | Selon le niveau de confidentialité | — | Offre du produit aux sociétés des formateurs externes | — |
 

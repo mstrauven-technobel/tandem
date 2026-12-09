@@ -11,7 +11,7 @@ Monolithe modulaire NestJS, hexagonal **là où un remplacement est prévu**, DD
 
 ## Modules (contextes délimités)
 
-`course-materials`, `competencies`, `learner-groups`, `trainers`, `teaching-assistant`, `export`. Un module ne lit jamais les tables ni les classes internes d'un autre : il passe par le service exporté de ce module.
+`course-materials`, `competencies`, `learner-groups`, `trainers`, `teaching-assistant` (et `export` en V2, ADR-0006 révisé). Un module ne lit jamais les tables ni les classes internes d'un autre : il passe par le service exporté de ce module.
 
 ## Deux formes de module
 
@@ -29,7 +29,7 @@ Monolithe modulaire NestJS, hexagonal **là où un remplacement est prévu**, DD
 
 ## Ports
 
-**Un port = un remplacement prévu dans la feuille de route.** Ports V1 : `LlmProvider`, `VectorStore`, `GroupProfileSource`, `DocumentExtractor` (unpdf, ADR-0005), `DocumentExporter` (PDF en V1, remplace `PdfRenderer`, ADR-0006), `IdentityProvider`. Ne pas en créer d'autre sans ADR.
+**Un port = un remplacement prévu dans la feuille de route.** Ports V1 : `LlmProvider`, `VectorStore`, `DocumentExtractor` (unpdf, ADR-0005), `IdentityProvider`. Ports V2 : `GroupProfileSource` (import du questionnaire, ADR-0003 révisé) et `DocumentExporter` (Google Drive, OneDrive ou PPTX, ADR-0006 révisé) ; en V1, l'impression passe par `window.print()` côté front, sans port. Ne pas en créer d'autre sans ADR.
 
 - Un port parle **métier** : aucun type de bibliothèque (`Anthropic.*`, Chroma, Prisma) dans sa signature.
 - Un seul adaptateur par port en V1. Chaque port a un faux (*fake*) pour les tests.

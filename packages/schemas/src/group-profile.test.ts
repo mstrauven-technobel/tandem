@@ -265,34 +265,84 @@ describe('toGroupPromptContext', () => {
 
 describe('GroupPersonaSchema', () => {
   const validPersona = (): GroupPersona => ({
-    id: 'career-change-mixed',
-    name: 'Reconversion hétérogène',
-    summary: 'Bagages variés, peu de bases en programmation.',
-    profile: toGroupPromptContext(validProfile()),
+    id: 'career-change',
+    name: 'Reconversion',
+    summary: 'Une expérience professionnelle, mais pas les compétences de la formation.',
+    experience: [
+      { range: '3-5', share: 30 },
+      { range: '11+', share: 70 },
+    ],
+    backgrounds: [],
+    levels: {
+      target: { '0': 70, '1': 30, '2': 0, '3': 0 },
+      prerequisites: { '0': 40, '1': 40, '2': 20, '3': 0 },
+    },
   });
 
-  it('accepts a valid persona', () => {
+  const personaIssuesOf = (input: unknown) =>
+    GroupPersonaSchema.safeParse(input).error?.issues.map((issue) => issue.path.join('.')) ?? [];
+
+  it('accepts a persona without sectors: the trainer enters them', () => {
     expect(GroupPersonaSchema.safeParse(validPersona()).success).toBe(true);
   });
 
-  it('applies the same invariants as a group profile', () => {
+  it('rejects spreads whose shares do not add up to 100', () => {
     const persona = validPersona();
-    persona.profile.backgrounds = [
-      { sector: 'IT', count: 1 },
-      { sector: 'OTHER', count: 11 },
-    ];
+    persona.experience[0]!.share = 20;
+    persona.backgrounds = [{ sector: 'IT', share: 60 }];
+    persona.levels.prerequisites['3'] = 10;
 
-    expect(
-      GroupPersonaSchema.safeParse(persona).error?.issues.map((issue) => issue.path.join('.')),
-    ).toEqual(['profile.backgrounds.0.count']);
+    expect(personaIssuesOf(persona)).toEqual(['experience', 'backgrounds', 'levels.prerequisites']);
   });
 
-  it('rejects group-specific fields: a persona is not a group', () => {
-    const persona = { ...validPersona(), profile: { ...validPersona().profile, version: 1 } };
+  it('rejects a duplicate range or sector', () => {
+    const persona = validPersona();
+    persona.experience = [
+      { range: '3-5', share: 50 },
+      { range: '3-5', share: 50 },
+    ];
+    persona.backgrounds = [
+      { sector: 'IT', share: 50 },
+      { sector: 'IT', share: 50 },
+    ];
+
+    expect(personaIssuesOf(persona)).toEqual(['experience', 'backgrounds']);
+  });
+
+  it('rejects an empty share in a list and an unknown level', () => {
+    const persona = {
+      ...validPersona(),
+      backgrounds: [
+        { sector: 'IT', share: 0 },
+        { sector: 'OTHER', share: 100 },
+      ],
+    };
+    const withUnknown = {
+      ...validPersona(),
+      levels: {
+        ...validPersona().levels,
+        target: { '0': 70, '1': 30, '2': 0, '3': 0, unknown: 0 },
+      },
+    };
+
+    expect(personaIssuesOf(persona)).toEqual(['backgrounds.0.share']);
+    expect(personaIssuesOf(withUnknown)).toEqual(['levels.target']);
+  });
+
+  it('rejects what belongs to a group: training, size, competencies, participation, soft skills', () => {
+    const { trainingCode, size, competencies, participation, softSkills } = validProfile();
+    const persona = {
+      ...validPersona(),
+      trainingCode,
+      size,
+      competencies,
+      participation,
+      softSkills,
+    };
     const issues = GroupPersonaSchema.safeParse(persona).error?.issues ?? [];
 
     expect(issues.map((issue) => [issue.code, issue.path.join('.')])).toEqual([
-      ['unrecognized_keys', 'profile'],
+      ['unrecognized_keys', ''],
     ]);
   });
 });
@@ -315,8 +365,7 @@ describe('NewLearnerGroupSchema', () => {
 
   it('rejects a persona id: the persona prefills the form, it is not saved (ADR-0003)', () => {
     expect(
-      NewLearnerGroupSchema.safeParse({ ...validNewGroup(), presetId: 'dev-young-motivated' })
-        .success,
+      NewLearnerGroupSchema.safeParse({ ...validNewGroup(), presetId: 'upskilling' }).success,
     ).toBe(false);
   });
 

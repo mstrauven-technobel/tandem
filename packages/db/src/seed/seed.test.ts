@@ -56,7 +56,7 @@ describe('seed data', () => {
       competencies: 20,
       teachingMethods: 5,
       trainers: 2,
-      personas: 3,
+      personas: 5,
     });
   });
 
@@ -90,26 +90,6 @@ describe('seed data', () => {
     );
 
     expect(() => loadSeedData(dir)).toThrow(/sets its own trainerId/);
-  });
-
-  it('refuses a persona that refers to an unknown competency', () => {
-    const [persona] = readData('personas.json') as { profile: object }[];
-    const dir = dataWith(
-      'personas.json',
-      JSON.stringify([
-        {
-          ...persona,
-          profile: {
-            ...persona?.profile,
-            competencies: [
-              { code: 'DEV-UNKNOWN', levels: { '0': 12, '1': 0, '2': 0, '3': 0, unknown: 0 } },
-            ],
-          },
-        },
-      ]),
-    );
-
-    expect(() => loadSeedData(dir)).toThrow(/unknown competency DEV-UNKNOWN/);
   });
 });
 

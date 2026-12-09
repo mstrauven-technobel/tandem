@@ -133,7 +133,7 @@ describe('POST /learner-groups', () => {
   });
 
   it('refuses a persona id: the persona prefills the form, it is not saved', async () => {
-    const response = await post(cookies.alice, { ...newGroup(), presetId: 'dev-young-motivated' });
+    const response = await post(cookies.alice, { ...newGroup(), presetId: 'upskilling' });
 
     expect(response.status).toBe(400);
   });
@@ -410,15 +410,17 @@ describe('PUT /learner-groups/:groupId/profile', () => {
 });
 
 describe('GET /group-personas', () => {
-  it('lists the personas of data/personas.json, each with its description', async () => {
+  it('lists the personas of data/personas.json, shared by every training', async () => {
     const response = await get('/group-personas', cookies.alice);
 
     expect(response.status).toBe(200);
     const personas = (await response.json()) as GroupPersona[];
-    expect(personas.map((persona) => [persona.id, persona.profile.trainingCode])).toEqual([
-      ['dev-career-change-quiet', 'DEV'],
-      ['dev-young-motivated', 'DEV'],
-      ['net-mixed-levels', 'NET'],
+    expect(personas.map((persona) => persona.id)).toEqual([
+      'beginner',
+      'career-change',
+      'recent-graduate',
+      'upskilling',
+      'mixed-group',
     ]);
   });
 

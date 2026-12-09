@@ -1,17 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { AppConfigSchema } from './app-config.js';
 
-/** The only value without a default. */
-const SECRET = { SESSION_SECRET: 'x'.repeat(32) };
+/** The values without a default. */
+const SECRET = {
+  SESSION_SECRET: 'x'.repeat(32),
+  ANTHROPIC_API_KEY: 'test-only-key',
+  LLM_MODEL: 'claude-haiku-5-5',
+};
 
 describe('AppConfigSchema', () => {
-  it('gives the defaults when only the session secret is set', () => {
+  it('gives the defaults when only the required values are set', () => {
     expect(AppConfigSchema.parse(SECRET)).toEqual({
       PORT: 3000,
       WEB_ORIGIN: 'http://localhost:4200',
       PDF_READER_MAX_HEAP_MB: 64,
       DATABASE_URL: expect.stringMatching(/^file:.*packages[\\/]db[\\/]dev\.db$/) as unknown,
       SESSION_SECRET: SECRET.SESSION_SECRET,
+      ANTHROPIC_API_KEY: SECRET.ANTHROPIC_API_KEY,
+      LLM_MODEL: 'claude-haiku-5-5',
+      LLM_EFFORT: 'medium',
     });
   });
 
@@ -47,7 +54,20 @@ describe('AppConfigSchema', () => {
 
   it('refuses to start without a session secret, or with a short one', () => {
     expect(AppConfigSchema.safeParse({}).success).toBe(false);
-    expect(AppConfigSchema.safeParse({ SESSION_SECRET: 'x'.repeat(31) }).success).toBe(false);
+    expect(AppConfigSchema.safeParse({ ...SECRET, SESSION_SECRET: 'x'.repeat(31) }).success).toBe(
+      false,
+    );
+  });
+
+  it('refuses to start without an Anthropic key or a model', () => {
+    expect(AppConfigSchema.safeParse({ ...SECRET, ANTHROPIC_API_KEY: '' }).success).toBe(false);
+    expect(AppConfigSchema.safeParse({ ...SECRET, LLM_MODEL: undefined }).success).toBe(false);
+  });
+
+  it('refuses a model ADR-0001 does not allow', () => {
+    expect(AppConfigSchema.safeParse({ ...SECRET, LLM_MODEL: 'claude-fable-5-2' }).success).toBe(
+      false,
+    );
   });
 
   it('refuses a database that is not an SQLite file', () => {

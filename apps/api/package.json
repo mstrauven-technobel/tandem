@@ -7,6 +7,7 @@
   "scripts": {
     "start": "tsx src/main.ts",
     "llm:try": "tsx --env-file=.env src/scripts/try-llm-provider.ts",
+    "eval:hostile": "tsx --env-file=.env src/scripts/evaluate-hostile.ts",
     "pretest": "npm run generate -w @tandem/db",
     "test": "vitest run --exclude \"**/*.integration.test.ts\"",
     "test:integration": "vitest run integration",

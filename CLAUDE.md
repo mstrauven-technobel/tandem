@@ -76,6 +76,7 @@ Toujours passer par les scripts npm, jamais par un outil installé globalement.
 | `npm run seed -w packages/db` | Valide les données de `data/` avec Zod puis les charge dans une base vide (refuse une base déjà remplie) ; **sans les supports** |
 | `npm run index -w tools/indexer` | Valide, enregistre (SQLite) et indexe (ChromaDB) les supports de `data/course-materials/`, puis indexe les fiches méthode de `data/teaching-methods.json` ; relançable sans risque (base amorcée, ChromaDB démarré, modèle téléchargé) |
 | `npm run eval -w tools/indexer` | Pose les questions de `data/rag-evaluation.json` au vrai index et affiche le rang de chaque section attendue, puis hit@1/3/5 et MRR ; lecture seule, sans LLM (supports indexés, ChromaDB démarré, modèle téléchargé) |
+| `npm run eval:hostile -w apps/api` | Passe les cas de `data/hostile-evaluation.json` dans le workflow de la fiche méthode avec le **vrai LLM** (payant, 1 à 4 appels par cas) et affiche le résultat de chaque cas, les fuites du mot témoin et le score ; clé dans `apps/api/.env`, ni base ni ChromaDB |
 
 **TypeScript est fixé sur `~6.0`** : typescript-eslint et Angular 22 n'acceptent pas encore TypeScript 7.
 

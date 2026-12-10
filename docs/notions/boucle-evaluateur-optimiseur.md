@@ -154,7 +154,7 @@ Avec un faux `LlmProvider` qui rend des réponses préparées, une par appel : u
 ## 8. Limites
 
 - **Seules les règles écrites sont vérifiées.** Une explication fausse mais bien sourcée passe la boucle. Sans juge LLM en V1, seul le formateur la relève.
-- **Une source fournie peut être mal utilisée.** Le code vérifie que la source citée a bien été fournie, pas que le texte de la section dit vraiment ce qu'elle affirme.
+- **Une source fournie peut être mal utilisée.** Le code vérifie que la source citée a bien été fournie, pas que le texte de la section dit vraiment ce qu'elle affirme. Le jeu d'évaluation hostile (n° 13b, `npm run eval:hostile -w apps/api`) l'a montré. Sur une notion absente des extraits (« Le routage BGP » avec des extraits sur les boucles), le modèle a cité des extraits sans rapport : la fiche passe pour valide. Sur une demande hors du rôle, il n'a rien cité du tout : la fiche finit avec des erreurs de sources. Le comportement le plus honnête est donc celui que la boucle signale.
 - **Le coût est variable** : de 1 à 4 appels par fiche. Le verrou « une génération à la fois par formateur » limite la concurrence, pas le nombre de générations par heure.
 - **Le LLM peut « corriger » en cassant autre chose** : la boucle revalide tout à chaque tour, mais elle s'arrête après 3 corrections, même si une nouvelle erreur est apparue.
 - **Le formateur attend pendant toute la boucle** (pas de streaming de la fiche en V1).

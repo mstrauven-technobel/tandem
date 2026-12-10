@@ -11,7 +11,7 @@ export const MAX_CORRECTIONS = 3;
 
 export interface GenerationLoopResult<T> {
   proposal: T;
-  /** `{ rule, location }` only: the message may quote LLM text and is never kept (ADR-0006). */
+  /** `{ rule, location }` only: the message exists for the correction and is never kept (ADR-0006). */
   remainingErrors: RemainingError[];
   /** Number of corrections asked, from 0 to MAX_CORRECTIONS. */
   corrections: number;

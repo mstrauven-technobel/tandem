@@ -198,7 +198,7 @@ Fonctions partagées entre le workflow (appelées par le code) et l'agent (appel
 | `get_trainer_profile` | `trainerId` | Préférences de plan, aisance par méthode, méthodes exclues | SQLite | ✓ | ✓ |
 | `get_group_profile` | `groupId` | Bagage dominant, minorités, dispersion par compétence, participation | SQLite | ✓ | ✓ |
 | `get_competencies` | `training`, `codes?` | Compétences et leurs prérequis | MCP | ✓ | ✓ |
-| `detect_prerequisite_gaps` | `groupId`, `competencies` | Prérequis non maîtrisés et nombre d'apprenants concernés | SQLite | ✓ | ✓ |
+| `detect_prerequisite_gaps` | `groupId` (le profil sert de périmètre, [ADR-0011](adr/0011-detection-ecarts-prerequis.md)) | Prérequis non acquis, nombre d'apprenants concernés et nombre de niveaux inconnus | SQLite | ✓ | ✓ |
 | `search_course_materials` | `query`, `training`, `module?`, `competencies?` | Passages pertinents + référence et version du support | MCP → ChromaDB | ✓ | ✓ |
 | `search_teaching_methods` | `goal`, `audience`, `constraints` | Fiches méthode pertinentes + source | ChromaDB | ✓ | ✓ |
 | `search_reference_documents` | `query`, `trainingCode`, `documentId?` | Passages des PDF importés + référence de page, pages signalées | ChromaDB | ✓ (support de cours) | ✓ |
@@ -1189,7 +1189,7 @@ flowchart LR
 | Rien ne s'imprime sans validation du formateur ; une génération validée n'est plus modifiable | Application + base (trigger) | V1 |
 | Une méthode exclue par le formateur n'est jamais proposée | Application : filtre avant génération + vérification après | V1 |
 | Une méthode « à découvrir » est proposée en version guidée | Application : construction du prompt | V1 |
-| Un écart de prérequis est signalé dès qu'au moins un apprenant n'a pas le niveau requis | Domaine : `PrerequisiteGap` | V1 |
+| Un écart de prérequis est signalé dès qu'au moins un apprenant n'a pas le niveau requis (niveau 2, [ADR-0011](adr/0011-detection-ecarts-prerequis.md)) ; les niveaux inconnus sont comptés à part | Domaine : `PrerequisiteGap` | V1 |
 | Un plan cite au moins un support, avec sa version | Domaine : `LessonPlan` (sources obligatoires) | V1 |
 | Un plan construit sur une ancienne version de support est signalé | Application : comparaison de versions | V1 |
 | Une génération construite sur une ancienne version du profil de groupe est signalée | Domaine : `GroupProfile.version`, stockée dans `Generation` | V1 |

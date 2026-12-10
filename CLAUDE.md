@@ -78,6 +78,7 @@ Toujours passer par les scripts npm, jamais par un outil installé globalement.
 | `npm run eval -w tools/indexer` | Pose les questions de `data/rag-evaluation.json` au vrai index et affiche le rang de chaque section attendue, puis hit@1/3/5 et MRR ; lecture seule, sans LLM (supports indexés, ChromaDB démarré, modèle téléchargé) |
 | `npm run start -w apps/web` / `npm run build -w apps/web` | Front Angular : serveur de dev sur `http://localhost:4200` (l'API doit tourner sur le port 3000) / build de production dans `apps/web/dist/` |
 | `npm run eval:hostile -w apps/api` | Passe les cas de `data/hostile-evaluation.json` dans le workflow de la fiche méthode avec le **vrai LLM** (payant, 1 à 4 appels par cas) et affiche le résultat de chaque cas, les fuites du mot témoin et le score ; clé dans `apps/api/.env`, ni base ni ChromaDB |
+| `npm run eval:rag-llm -w apps/api` | Pose les questions de `data/rag-evaluation.json` au **vrai LLM**, sans puis avec les sections trouvées par la recherche, et fait noter chaque réponse de 1 à 5 par un juge LLM face à la section attendue ; affiche les notes, les moyennes et l'écart avec / sans RAG (payant, 4 appels par question) ; clé dans `apps/api/.env`, supports indexés, ChromaDB démarré, modèle téléchargé |
 
 **TypeScript est fixé sur `~6.0`** : typescript-eslint et Angular 22 n'acceptent pas encore TypeScript 7.
 

@@ -80,7 +80,7 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
-| 15 | Workflow plan de cours sur le parcours commun : génération, validation, correction (3 fois au maximum), fil conducteur | CA2, CA3 | Un plan invalide est corrigé ; les erreurs restantes sont affichées | À faire |
+| 15 | Workflow plan de cours sur le parcours commun : génération, validation, correction (3 fois au maximum), fil conducteur ; sources par bloc de théorie, demande avec notion libre et nombre de jours ([ADR-0012](adr/0012-plan-de-cours-sources-et-demande.md)). En quatre morceaux : 15a schémas et domaine (`sources` des blocs de théorie, `dayCount`, `LessonPlanRequest`, règles `THEORY_SOURCE_MISSING`, `DAY_COUNT`, `UNKNOWN_SOURCE`) ; 15b prompt et `GenerateLessonPlan` ; 15c `CreateLessonPlan` (paramètres, 12 sections, enregistrement) ; 15d route `POST` | CA2, CA3 | Un plan invalide est corrigé ; les erreurs restantes sont affichées | À faire |
 | 15b | ~~Juge LLM~~ : retiré de la V1. Il revient par une révision de l'ADR-0006 si le contenu reste mauvais malgré les prompts ([ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-09)) | CA5 | — | Retiré |
 | 16 | Écran « profil de groupe » : persona, saisie à cocher, version | CA4 | Profil enregistré, version incrémentée | À faire |
 | 16b | ~~Port `GroupProfileSource` et import du questionnaire apprenant~~ : en V2 ([ADR-0003, révision](adr/0003-sources-profil-groupe.md#révision-du-2026-12-09--périmètre-de-la-v1)). En V1, `learner-groups` reste un module simple et `sources` vaut `["TRAINER"]` | CA26 | — | V2 |

@@ -169,7 +169,7 @@ La décision tient : un parcours commun, une table `generations`, un juge non bl
   - `rule` : union fermée commune à tous les types (les codes actuels du plan, plus `UNKNOWN_SOURCE` et les règles des nouveaux types).
   - `location` : `{ day?, block?, section?, exercise? }`, entiers à partir de 1, objet vide pour une règle qui porte sur toute la génération (`THEORY_TOTAL`). Schéma Zod strict dans `packages/schemas`.
   - `remaining_errors` stocke `{ rule, location }[]`, revalidé par Zod avant chaque écriture et après chaque lecture. L'interface reconstruit le message à partir de `rule` et de `location`, en relisant au besoin un titre dans `content`, toujours échappé.
-- **Plan** : `LessonPlanProposal = { storyline, days }`.
+- **Plan** : `LessonPlanProposal = { storyline, days }`. Complété par l'[ADR-0012](0012-plan-de-cours-sources-et-demande.md) : chaque bloc de théorie cite ses sources.
 - **Tests du n° 5c** : le rejet sans clé vidée est refusé ; une génération validée refuse une modification de son contenu mais accepte la purge de son groupe et sa suppression ; une version de support ou un document cité ne peut pas être supprimé.
 
 **Conséquences**

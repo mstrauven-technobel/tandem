@@ -1,0 +1,218 @@
+// The route through the real API (guards, pipe, filter), with a temporary database, the fake
+// VectorStore and the fake LLM: no network, no cost.
+import type { INestApplication } from '@nestjs/common';
+import type { PrismaClient } from '@tandem/db';
+import type { TeachingMethod, TeachingMethodProposal } from '@tandem/schemas';
+import { FakeVectorStore } from '@tandem/vector-store';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  createTemporaryDatabase,
+  type TemporaryDatabase,
+} from '../../testing/temporary-database.js';
+import { startTestApp } from '../../testing/test-app.js';
+import {
+  type LlmProvider,
+  LlmProviderError,
+  type StructuredOutputRequest,
+} from '../application/llm-provider.js';
+import { FakeLlmProvider } from '../testing/fake-llm-provider.js';
+
+const rolePlay: TeachingMethod = {
+  code: 'ROLE_PLAY',
+  name: 'Jeu de rôle',
+  principle: 'Les apprenants jouent la boucle while.',
+  goals: ['INTRODUCE_NOTION'],
+  suitedFor: { participation: ['LOW'], groupSize: { min: 5, max: 15 }, heterogeneity: ['LOW'] },
+  steps: [{ description: 'Mise en situation', durationMin: 10 }],
+  typicalDurationMin: { min: 20, max: 40 },
+  materials: [],
+  variants: [],
+  guidedVersion: { steps: [{ description: 'Mise en situation', durationMin: 10 }], pitfalls: [] },
+  source: { reference: 'Référence' },
+};
+
+const source = {
+  kind: 'MATERIAL' as const,
+  materialId: 'dev-loops',
+  version: 1,
+  sectionId: 'concept-while-loop',
+};
+
+const card: TeachingMethodProposal = {
+  methodCode: 'ROLE_PLAY',
+  title: 'La boucle while en jeu de rôle',
+  justification: { text: 'Un groupe peu participatif entre par le concret.', sources: [source] },
+  steps: [
+    { title: 'Mise en situation', durationMin: 10, instructions: 'Présenter le distributeur.' },
+    { title: 'Jeu de rôle', durationMin: 20, instructions: 'Un apprenant joue la condition.' },
+  ],
+  materials: ['Tableau blanc'],
+  variant: 'En binômes.',
+  content: [{ title: 'La boucle while', text: 'Elle répète son bloc.', sources: [source] }],
+};
+
+const request = { trainingCode: 'DEV', notion: 'La boucle while', durationMin: 30 };
+
+let database: TemporaryDatabase;
+let prisma: PrismaClient;
+let app: INestApplication;
+let url: string;
+let webOrigin: string;
+let cookie: string;
+/** The LLM of the current test: the app keeps one provider, which hands each call to it. */
+let llm: LlmProvider;
+
+const post = (body: unknown) =>
+  fetch(`${url}/teaching-methods`, {
+    method: 'POST',
+    headers: { origin: webOrigin, cookie, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+beforeAll(async () => {
+  database = createTemporaryDatabase();
+  ({ prisma } = database);
+  await prisma.training.createMany({
+    data: [
+      { code: 'DEV', label: 'Développeur' },
+      { code: 'NET', label: 'Réseaux' },
+    ],
+  });
+  await prisma.teachingMethod.create({ data: { code: 'ROLE_PLAY', name: 'Jeu de rôle' } });
+  await prisma.courseMaterial.create({
+    data: {
+      id: 'dev-loops',
+      trainingCode: 'DEV',
+      title: 'Les boucles',
+      module: 'Bases',
+      currentVersion: 1,
+      versions: { create: [{ version: 1, templateVersion: '1.0', contentHash: 'hash' }] },
+    },
+  });
+  const { id: trainerId } = await prisma.trainer.create({
+    data: {
+      displayName: 'Alice Martin',
+      maxTheoryBlockMin: 45,
+      dayLengthMin: 420,
+      breakEveryMin: 90,
+      trainings: { create: [{ trainingCode: 'DEV' }] },
+    },
+  });
+
+  const vectorStore = new FakeVectorStore();
+  await vectorStore.indexSections([
+    {
+      materialId: 'dev-loops',
+      materialTitle: 'Les boucles',
+      version: 1,
+      sectionId: 'concept-while-loop',
+      sectionTitle: 'La boucle while',
+      kind: 'CONCEPT',
+      trainingCode: 'DEV',
+      module: 'Bases',
+      competencyCodes: [],
+      owner: 'TECHNOBEL',
+      confidentiality: 'INTERNAL',
+      content: 'La boucle while répète son bloc tant que la condition est vraie.',
+    },
+  ]);
+  await vectorStore.replaceTeachingMethods([rolePlay]);
+
+  const llmProvider: LlmProvider = {
+    generateObject: <T>(call: StructuredOutputRequest<T>) => llm.generateObject(call),
+  };
+  ({ app, url, webOrigin } = await startTestApp({ prisma, vectorStore, llmProvider }));
+  const session = await fetch(`${url}/session`, {
+    method: 'POST',
+    headers: { origin: webOrigin, 'content-type': 'application/json' },
+    body: JSON.stringify({ trainerId }),
+  });
+  cookie = (session.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+});
+
+afterAll(async () => {
+  await app.close();
+  await database.remove();
+});
+
+describe('POST /teaching-methods', () => {
+  it('answers 201 with the saved card, waiting for validation', async () => {
+    llm = new FakeLlmProvider(card);
+
+    const response = await post(request);
+
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as { generationId: string };
+    expect(body).toEqual({ generationId: body.generationId, proposal: card, remainingErrors: [] });
+    // The id of the saved generation: found in the database.
+    await expect(
+      prisma.generation.findUniqueOrThrow({ where: { id: body.generationId } }),
+    ).resolves.toMatchObject({ status: 'PENDING_VALIDATION', kind: 'TEACHING_METHOD' });
+  });
+
+  it('refuses a trainer id in the body (400): it comes from the session only', async () => {
+    llm = new FakeLlmProvider();
+
+    const response = await post({ ...request, trainerId: 'someone-else' });
+
+    expect(response.status).toBe(400);
+  });
+
+  it.each([
+    [{ trainingCode: 'NET' }, 403, 'TRAINING_NOT_TAUGHT'],
+    [{ groupId: '00000000-0000-4000-8000-000000000000' }, 404, 'GROUP_NOT_FOUND'],
+  ])('refuses %o with %i %s', async (change, status, errorCode) => {
+    llm = new FakeLlmProvider();
+
+    const response = await post({ ...request, ...change });
+
+    expect(response.status).toBe(status);
+    await expect(response.json()).resolves.toEqual({ statusCode: status, errorCode });
+  });
+
+  it.each([
+    ['REFUSED', 422],
+    ['INVALID_OUTPUT', 502],
+    ['UNAVAILABLE', 503],
+  ] as const)('turns an LLM %s into %i, with a closed code only', async (code, status) => {
+    llm = new FakeLlmProvider(new LlmProviderError(code));
+
+    const response = await post(request);
+
+    expect(response.status).toBe(status);
+    await expect(response.json()).resolves.toEqual({
+      statusCode: status,
+      errorCode: `LLM_${code}`,
+    });
+  });
+
+  it('refuses a second generation of the same trainer while one runs (429)', async () => {
+    let answer!: () => void;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    let reach!: () => void;
+    const reached = new Promise<void>((resolve) => (reach = resolve));
+    const fake = new FakeLlmProvider(card, card);
+    llm = {
+      generateObject: async <T>(call: StructuredOutputRequest<T>) => {
+        reach();
+        await answered;
+        return fake.generateObject(call);
+      },
+    };
+
+    const first = post(request);
+    // The first request holds the lock once it reaches the LLM: no delay to guess.
+    await reached;
+    const second = await post(request);
+    answer();
+
+    expect(second.status).toBe(429);
+    await expect(second.json()).resolves.toEqual({
+      statusCode: 429,
+      errorCode: 'GENERATION_IN_PROGRESS',
+    });
+    expect((await first).status).toBe(201);
+    // Released once the first one is done.
+    expect((await post(request)).status).toBe(201);
+  });
+});

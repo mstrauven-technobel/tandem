@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   GenerationKindSchema,
+  GenerationSourceSchema,
   RemainingErrorSchema,
   ReviewNoteSchema,
   ViolationLocationSchema,
@@ -36,6 +37,36 @@ describe('ViolationLocationSchema', () => {
 
   it('rejects an unknown key', () => {
     expect(ViolationLocationSchema.safeParse({ title: 'Les boucles' }).success).toBe(false);
+  });
+
+  it('accepts the step of a teaching method', () => {
+    expect(ViolationLocationSchema.safeParse({ step: 2 }).success).toBe(true);
+  });
+});
+
+describe('GenerationSourceSchema', () => {
+  it('accepts a section of a course material version and a page of a document', () => {
+    expect(
+      GenerationSourceSchema.safeParse({
+        kind: 'MATERIAL',
+        materialId: 'dev-loops',
+        version: 2,
+        sectionId: 'concept-while-loop',
+      }).success,
+    ).toBe(true);
+    expect(
+      GenerationSourceSchema.safeParse({ kind: 'DOCUMENT', documentId: 'doc-1', page: 4 }).success,
+    ).toBe(true);
+  });
+
+  it('rejects a source of an unknown kind, or with the fields of the other kind', () => {
+    expect(GenerationSourceSchema.safeParse({ kind: 'URL', url: 'https://x.test' }).success).toBe(
+      false,
+    );
+    expect(
+      GenerationSourceSchema.safeParse({ kind: 'DOCUMENT', materialId: 'dev-loops', page: 4 })
+        .success,
+    ).toBe(false);
   });
 });
 

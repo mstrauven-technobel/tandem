@@ -7,6 +7,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { AllExceptionsFilter } from './http/all-exceptions.filter.js';
 import { IdentityModule } from './identity/identity.module.js';
 import { LearnerGroupsModule } from './learner-groups/learner-groups.module.js';
+import { TeachingAssistantModule } from './teaching-assistant/teaching-assistant.module.js';
 import { TrainersModule } from './trainers/trainers.module.js';
 
 @Module({
@@ -17,6 +18,7 @@ import { TrainersModule } from './trainers/trainers.module.js';
     TrainersModule,
     LearnerGroupsModule,
     CourseMaterialsModule,
+    TeachingAssistantModule,
   ],
   providers: [
     // Declared here rather than in main.ts, so that a test module built on AppModule has them too.

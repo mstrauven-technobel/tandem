@@ -12,6 +12,7 @@ import {
   INDEX_REFERENCE_PAGES,
   type IndexReferencePages,
 } from './application/index-reference-pages.js';
+import { CourseMaterialsService } from './course-materials.service.js';
 import { LOCAL_EMBEDDER, VECTOR_STORE } from './course-materials.tokens.js';
 import { DOCUMENT_LIMITS, type DocumentLimits } from './domain/document-extraction.js';
 import { indexInWorker } from './infrastructure/index-in-worker.js';
@@ -30,6 +31,7 @@ const limitsFrom = (config: ConfigService<AppConfig, true>): DocumentLimits => (
   imports: [TrainersModule],
   controllers: [ReferenceDocumentsController],
   providers: [
+    CourseMaterialsService,
     ImportLock,
     ImportLockInterceptor,
     // Loaded once at start, from models/ only (never the network); the API does not start without it.
@@ -66,5 +68,7 @@ const limitsFrom = (config: ConfigService<AppConfig, true>): DocumentLimits => (
       ],
     },
   ],
+  // The embedding model too: teaching-assistant builds its own VectorStore on it (one load).
+  exports: [CourseMaterialsService, LOCAL_EMBEDDER],
 })
 export class CourseMaterialsModule {}

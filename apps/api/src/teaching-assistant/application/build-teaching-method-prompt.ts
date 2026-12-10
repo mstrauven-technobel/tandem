@@ -1,0 +1,141 @@
+// Builds the request of a teaching method card from what the code gathered (profiles, gaps,
+// cards, excerpts). Pure: no search, no database, so every rule of the prompt is tested here.
+// It also returns what was really given to the LLM (method codes, sources): the validation checks
+// the answer against exactly that, never against a second list built elsewhere.
+import type {
+  GenerationSource,
+  GroupDescription,
+  TeachingMethod,
+  TrainerPromptContext,
+} from '@tandem/schemas';
+import { frameDocument } from '@tandem/untrusted-content';
+import type { PrerequisiteGap } from '../domain/prerequisite-gap.js';
+import type { TeachingMethodConstraints } from '../domain/teaching-method-proposal.js';
+import { TEACHING_METHOD_SYSTEM_PROMPT } from './prompts/teaching-method.prompt.js';
+
+/** A course material section found by the search (`SectionSearchResult`, without its score). */
+export interface MaterialExcerpt {
+  materialId: string;
+  version: number;
+  sectionId: string;
+  content: string;
+}
+
+/** A chunk of an imported document found by the search (`ReferenceChunkSearchResult`). */
+export interface DocumentExcerpt {
+  documentId: string;
+  page: number;
+  content: string;
+}
+
+export interface TeachingMethodPromptInput {
+  /** What the trainer wants to teach, in their words. */
+  notion: string;
+  durationMin: number;
+  trainer: TrainerPromptContext;
+  /** `toGroupPromptContext(profile)`, or `null` without a group: a standard card (ADR-0003). */
+  group: GroupDescription | null;
+  prerequisiteGaps: readonly PrerequisiteGap[];
+  /** The cards found by the search; the excluded ones are dropped here. */
+  methods: readonly TeachingMethod[];
+  materialExcerpts: readonly MaterialExcerpt[];
+  documentExcerpts: readonly DocumentExcerpt[];
+}
+
+export interface TeachingMethodPrompt {
+  instructions: string;
+  input: string;
+  constraints: TeachingMethodConstraints;
+}
+
+export function buildTeachingMethodPrompt(
+  request: TeachingMethodPromptInput,
+): TeachingMethodPrompt {
+  const excludedMethodCodes = request.trainer.excludedMethods.map(
+    (excluded) => excluded.methodCode,
+  );
+  // Filtered before the call, checked again after (recap, "Règles métier").
+  const methods = request.methods.filter((method) => !excludedMethodCodes.includes(method.code));
+
+  const materialSources = request.materialExcerpts.map((excerpt): GenerationSource => ({
+    kind: 'MATERIAL',
+    materialId: excerpt.materialId,
+    version: excerpt.version,
+    sectionId: excerpt.sectionId,
+  }));
+  const documentSources = request.documentExcerpts.map((excerpt): GenerationSource => ({
+    kind: 'DOCUMENT',
+    documentId: excerpt.documentId,
+    page: excerpt.page,
+  }));
+
+  const input = [
+    `# Demande\nNotion : ${request.notion}\nDurée de la séance : ${request.durationMin} minutes`,
+    `# Formateur\n${describeComfort(request.trainer, methods)}`,
+    `# Groupe\n${describeGroup(request.group)}`,
+    `# Écarts de prérequis\n${describeGaps(request.prerequisiteGaps)}`,
+    `# Fiches méthode\n${methods.map((method) => frameDocument(method.code, JSON.stringify(method))).join('\n\n')}`,
+    `# Extraits\n${[
+      ...request.materialExcerpts.map((excerpt, index) =>
+        citable(materialSources[index]!, materialChunkId(excerpt), excerpt.content),
+      ),
+      ...request.documentExcerpts.map((excerpt, index) =>
+        citable(documentSources[index]!, `${excerpt.documentId}:p${excerpt.page}`, excerpt.content),
+      ),
+    ].join('\n\n')}`,
+  ].join('\n\n');
+
+  return {
+    instructions: TEACHING_METHOD_SYSTEM_PROMPT,
+    input,
+    constraints: {
+      providedMethodCodes: methods.map((method) => method.code),
+      excludedMethodCodes,
+      durationMin: request.durationMin,
+      providedSources: [...materialSources, ...documentSources],
+    },
+  };
+}
+
+/** Same form as the chunk id of the index (`chunkId`), so the source attribute passes `frameDocument`. */
+const materialChunkId = (excerpt: MaterialExcerpt): string =>
+  `${excerpt.materialId}:${excerpt.version}:${excerpt.sectionId}#0`;
+
+/**
+ * The citation is written by the code, OUTSIDE the frame: the LLM copies it as is, and the
+ * validation compares it with `providedSources` (UNKNOWN_SOURCE).
+ */
+function citable(source: GenerationSource, chunkId: string, content: string): string {
+  return `Pour citer : ${JSON.stringify(source)}\n${frameDocument(chunkId, content)}`;
+}
+
+/** Only the methods given here: the comfort on another method tells the LLM nothing useful. */
+function describeComfort(
+  trainer: TrainerPromptContext,
+  methods: readonly TeachingMethod[],
+): string {
+  const lines = methods.flatMap((method) => {
+    const comfort = trainer.methodComfort.find((entry) => entry.methodCode === method.code);
+    if (comfort === undefined) return [];
+    return comfort.level === 'TO_DISCOVER'
+      ? [`- ${method.code} : à découvrir, suivre la version guidée`]
+      : [`- ${method.code} : à l'aise`];
+  });
+  return lines.length > 0 ? lines.join('\n') : 'Aisance non précisée pour ces méthodes.';
+}
+
+/** Closed values and counts only (ADR-0003): serialized as is, no framing needed. */
+function describeGroup(group: GroupDescription | null): string {
+  return group === null ? 'Aucun profil de groupe : proposition standard.' : JSON.stringify(group);
+}
+
+function describeGaps(gaps: readonly PrerequisiteGap[]): string {
+  return gaps.length === 0
+    ? 'Aucun écart détecté.'
+    : gaps
+        .map(
+          (gap) =>
+            `- ${gap.learnerCount} apprenant(s) n'ont pas le prérequis ${gap.competencyCode}`,
+        )
+        .join('\n');
+}

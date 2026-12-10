@@ -1,10 +1,9 @@
 // One real call to the Anthropic API, launched by hand (`npm run llm:try -w apps/api`): never by
 // the tests, which stay without network nor cost. It checks the key, the model and that structured
 // outputs accept a discriminated union, as in the lesson plan (n° 12 of the roadmap). A few cents.
-import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { AppConfigSchema } from '../config/app-config.js';
-import { AnthropicLlmProvider } from '../teaching-assistant/infrastructure/anthropic-llm-provider.js';
+import { createAnthropicLlmProvider } from '../teaching-assistant/infrastructure/anthropic-llm-provider.js';
 
 const config = AppConfigSchema.pick({
   ANTHROPIC_API_KEY: true,
@@ -23,7 +22,7 @@ const ActivitySchema = z.strictObject({
   ),
 });
 
-const provider = new AnthropicLlmProvider(new Anthropic({ apiKey: config.ANTHROPIC_API_KEY }), {
+const provider = createAnthropicLlmProvider(config.ANTHROPIC_API_KEY, {
   model: config.LLM_MODEL,
   effort: config.LLM_EFFORT,
 });

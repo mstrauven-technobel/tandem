@@ -11,6 +11,7 @@ import type {
 import { frameDocument } from '@tandem/untrusted-content';
 import type { PrerequisiteGap } from '../domain/prerequisite-gap.js';
 import type { TeachingMethodConstraints } from '../domain/teaching-method-proposal.js';
+import { citable, materialChunkId } from './citable-excerpt.js';
 import { TEACHING_METHOD_SYSTEM_PROMPT } from './prompts/teaching-method.prompt.js';
 
 /** A course material section found by the search (`SectionSearchResult`, without its score). */
@@ -95,18 +96,6 @@ export function buildTeachingMethodPrompt(
       providedSources: [...materialSources, ...documentSources],
     },
   };
-}
-
-/** Same form as the chunk id of the index (`chunkId`), so the source attribute passes `frameDocument`. */
-const materialChunkId = (excerpt: MaterialExcerpt): string =>
-  `${excerpt.materialId}:${excerpt.version}:${excerpt.sectionId}#0`;
-
-/**
- * The citation is written by the code, OUTSIDE the frame: the LLM copies it as is, and the
- * validation compares it with `providedSources` (UNKNOWN_SOURCE).
- */
-function citable(source: GenerationSource, chunkId: string, content: string): string {
-  return `Pour citer : ${JSON.stringify(source)}\n${frameDocument(chunkId, content)}`;
 }
 
 /** Only the methods given here: the comfort on another method tells the LLM nothing useful. */

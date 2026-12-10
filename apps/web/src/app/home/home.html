@@ -1,0 +1,10 @@
+<mat-toolbar>
+  <span>Tandem</span>
+  <span class="spacer"></span>
+  <span class="trainer">{{ trainer()?.displayName }}</span>
+  <button mat-button type="button" (click)="switchTrainer()">Changer de formateur</button>
+</mat-toolbar>
+<main class="page">
+  <h1>Bonjour {{ trainer()?.displayName }}</h1>
+  <p>La demande de fiche méthode arrive ici au prochain incrément.</p>
+</main>

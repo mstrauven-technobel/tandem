@@ -1,0 +1,20 @@
+// Angular Material theme. System fonts only: no request to a font CDN from the app.
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: mat.$azure-palette,
+      typography: 'system-ui, sans-serif',
+      density: 0,
+    )
+  );
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+}

@@ -15,23 +15,25 @@ export function isSameSource(a: GenerationSource, b: GenerationSource): boolean 
   return false;
 }
 
-/** One violation per cited source that is not among the provided excerpts. */
+/**
+ * One violation per cited source that is not among the provided excerpts. The message names the
+ * source by its position (`where`, then its rank), never by its ids: those are written by the LLM.
+ */
 export function checkUnknownSources(
   cited: readonly GenerationSource[],
   provided: readonly GenerationSource[],
   location: ViolationLocation,
+  where: string,
 ): GenerationViolation[] {
-  return cited
-    .filter((source) => !provided.some((excerpt) => isSameSource(source, excerpt)))
-    .map((source) => ({
-      rule: 'UNKNOWN_SOURCE' as const,
-      message: `Source ${describeSource(source)} is not one of the excerpts you were given; cite only the sources of the <document> tags.`,
-      location,
-    }));
-}
-
-function describeSource(source: GenerationSource): string {
-  return source.kind === 'MATERIAL'
-    ? `"${source.materialId}" version ${source.version}, section "${source.sectionId}"`
-    : `document "${source.documentId}", page ${source.page}`;
+  return cited.flatMap((source, sourceIndex) =>
+    provided.some((excerpt) => isSameSource(source, excerpt))
+      ? []
+      : [
+          {
+            rule: 'UNKNOWN_SOURCE' as const,
+            message: `Source ${sourceIndex + 1} of ${where} is not one of the excerpts you were given; cite only the sources of the <document> tags.`,
+            location,
+          },
+        ],
+  );
 }

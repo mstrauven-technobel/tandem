@@ -81,7 +81,7 @@ describe('GenerateTeachingMethod', () => {
 
     const result = await new GenerateTeachingMethod(llm).execute(input);
 
-    expect(result).toEqual({ proposal: valid, remainingErrors: [], corrections: 0 });
+    expect(result).toMatchObject({ proposal: valid, remainingErrors: [], corrections: 0 });
     expect(llm.requests[0]).toMatchObject({ maxTokens: TEACHING_METHOD_MAX_TOKENS });
   });
 
@@ -90,10 +90,12 @@ describe('GenerateTeachingMethod', () => {
 
     const result = await new GenerateTeachingMethod(llm).execute(input);
 
-    expect(result).toEqual({ proposal: valid, remainingErrors: [], corrections: 1 });
+    expect(result).toMatchObject({ proposal: valid, remainingErrors: [], corrections: 1 });
     expect(llm.requests[1]!.input).toContain(
-      '- UNKNOWN_SOURCE : Source document "invented-doc", page 12 is not one of the excerpts',
+      '- UNKNOWN_SOURCE : Source 1 of section 1 is not one of the excerpts',
     );
+    // Its position, never the ids the LLM wrote: the message goes back outside the frame (LLM01).
+    expect(llm.requests[1]!.input).not.toContain('- UNKNOWN_SOURCE : Source document');
   });
 
   it('keeps an invented source as a remaining error when the LLM never fixes it', async () => {

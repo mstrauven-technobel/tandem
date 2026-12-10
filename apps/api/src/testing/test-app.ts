@@ -1,7 +1,7 @@
 // The real AppModule on a free port of 127.0.0.1, with what must stay out of the tests replaced:
 // the database by a temporary one, ChromaDB by the fake VectorStore, the model by a word counter
 // (no network, no model to load, testing.md), the indexing worker by the same indexing run in the
-// thread, on that fake. The rest (guards, pipes, filter) is the real one.
+// thread, on that fake, and the LLM by the fake LlmProvider (no cost). The rest (guards, pipes, filter) is the real one.
 import 'reflect-metadata';
 import type { INestApplication, Type } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -25,6 +25,9 @@ import { LOCAL_EMBEDDER, VECTOR_STORE } from '../course-materials/course-materia
 import { DOCUMENT_LIMITS } from '../course-materials/domain/document-extraction.js';
 import { FakeDocumentExtractor } from '../course-materials/testing/fake-document-extractor.js';
 import { IDENTITY_PROVIDER, type IdentityProvider } from '../identity/identity-provider.js';
+import { LLM_PROVIDER, type LlmProvider } from '../teaching-assistant/application/llm-provider.js';
+import { VECTOR_STORE as TEACHING_ASSISTANT_VECTOR_STORE } from '../teaching-assistant/teaching-assistant.tokens.js';
+import { FakeLlmProvider } from '../teaching-assistant/testing/fake-llm-provider.js';
 import { countWords } from './count-words.js';
 
 const wordCountingEmbedder: LocalEmbedder = {
@@ -41,6 +44,8 @@ export interface TestAppOptions {
   identityProvider?: IdentityProvider;
   documentExtractor?: DocumentExtractor;
   vectorStore?: VectorStore;
+  /** A fake with no answer when absent: a test that reaches the LLM must give its answers. */
+  llmProvider?: LlmProvider;
 }
 
 export interface TestApp {
@@ -69,6 +74,10 @@ export async function startTestApp(options: TestAppOptions): Promise<TestApp> {
     .useValue(wordCountingEmbedder)
     .overrideProvider(VECTOR_STORE)
     .useValue(vectorStore)
+    .overrideProvider(TEACHING_ASSISTANT_VECTOR_STORE)
+    .useValue(vectorStore)
+    .overrideProvider(LLM_PROVIDER)
+    .useValue(options.llmProvider ?? new FakeLlmProvider())
     .overrideProvider(INDEX_REFERENCE_PAGES)
     .useValue(indexInThread)
     .overrideProvider(DOCUMENT_EXTRACTOR)

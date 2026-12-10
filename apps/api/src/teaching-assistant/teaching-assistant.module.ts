@@ -1,0 +1,71 @@
+// Wiring of teaching-assistant: port → adapter, by token (architecture.md). The use cases have no
+// decorator: they are built here, with Prisma (ADR-0007) and the ports.
+import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { PrismaClient } from '@tandem/db';
+import type { LocalEmbedder } from '@tandem/embeddings';
+import { createChromaVectorStore, type VectorStore } from '@tandem/vector-store';
+import type { AppConfig } from '../config/app-config.js';
+import { CourseMaterialsModule } from '../course-materials/course-materials.module.js';
+import { CourseMaterialsService } from '../course-materials/course-materials.service.js';
+import { LOCAL_EMBEDDER } from '../course-materials/course-materials.tokens.js';
+import { LearnerGroupsModule } from '../learner-groups/learner-groups.module.js';
+import { LearnerGroupsService } from '../learner-groups/learner-groups.service.js';
+import { TrainersModule } from '../trainers/trainers.module.js';
+import { TrainersService } from '../trainers/trainers.service.js';
+import { CreateTeachingMethod } from './application/create-teaching-method.js';
+import { GenerateTeachingMethod } from './application/generate-teaching-method.js';
+import { LLM_PROVIDER, type LlmProvider } from './application/llm-provider.js';
+import { createAnthropicLlmProvider } from './infrastructure/anthropic-llm-provider.js';
+import { GenerationLock } from './presentation/generation-lock.js';
+import { TeachingMethodsController } from './presentation/teaching-methods.controller.js';
+import { VECTOR_STORE } from './teaching-assistant.tokens.js';
+
+@Module({
+  imports: [TrainersModule, LearnerGroupsModule, CourseMaterialsModule],
+  controllers: [TeachingMethodsController],
+  providers: [
+    GenerationLock,
+    {
+      provide: LLM_PROVIDER,
+      // The key and the model come from the validated configuration only (ADR-0001, A02).
+      useFactory: (config: ConfigService<AppConfig, true>) =>
+        createAnthropicLlmProvider(config.get('ANTHROPIC_API_KEY', { infer: true }), {
+          model: config.get('LLM_MODEL', { infer: true }),
+          effort: config.get('LLM_EFFORT', { infer: true }),
+        }),
+      inject: [ConfigService],
+    },
+    // Its own adapter, on the model course-materials already loaded: never loaded twice.
+    {
+      provide: VECTOR_STORE,
+      useFactory: (embedder: LocalEmbedder) => createChromaVectorStore({ embedder }),
+      inject: [LOCAL_EMBEDDER],
+    },
+    {
+      provide: GenerateTeachingMethod,
+      useFactory: (llm: LlmProvider) => new GenerateTeachingMethod(llm),
+      inject: [LLM_PROVIDER],
+    },
+    {
+      provide: CreateTeachingMethod,
+      useFactory: (
+        prisma: PrismaClient,
+        trainers: TrainersService,
+        groups: LearnerGroupsService,
+        materials: CourseMaterialsService,
+        vectorStore: VectorStore,
+        generate: GenerateTeachingMethod,
+      ) => new CreateTeachingMethod(prisma, trainers, groups, materials, vectorStore, generate),
+      inject: [
+        PrismaClient,
+        TrainersService,
+        LearnerGroupsService,
+        CourseMaterialsService,
+        VECTOR_STORE,
+        GenerateTeachingMethod,
+      ],
+    },
+  ],
+})
+export class TeachingAssistantModule {}

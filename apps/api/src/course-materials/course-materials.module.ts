@@ -68,6 +68,7 @@ const limitsFrom = (config: ConfigService<AppConfig, true>): DocumentLimits => (
       ],
     },
   ],
-  exports: [CourseMaterialsService],
+  // The embedding model too: teaching-assistant builds its own VectorStore on it (one load).
+  exports: [CourseMaterialsService, LOCAL_EMBEDDER],
 })
 export class CourseMaterialsModule {}

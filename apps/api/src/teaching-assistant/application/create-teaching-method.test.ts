@@ -318,6 +318,26 @@ describe('CreateTeachingMethod', () => {
     expect(llm.requests[0]!.input).toContain('"participation":"LOW"');
   });
 
+  it('stores the settings without the group id, so the purge of the group cuts every link', async () => {
+    const groups = new LearnerGroupsService(prisma);
+    const created = await groups.create(aliceId, newGroup);
+    if (created.status !== 'CREATED') throw new Error(created.status);
+    const { groupId } = created.group.profile;
+
+    const result = await createUseCase(new FakeLlmProvider(proposal())).execute(aliceId, {
+      ...request,
+      groupId,
+    });
+
+    if (result.status !== 'CREATED') throw new Error(result.status);
+    const { settings } = await prisma.generation.findUniqueOrThrow({
+      where: { id: result.generationId },
+      select: { settings: true },
+    });
+    expect(settings).not.toHaveProperty('groupId');
+    expect(JSON.stringify(settings)).not.toContain(groupId);
+  });
+
   it.each([
     ['a training the trainer does not teach', { trainingCode: 'NET' }, 'TRAINING_NOT_TAUGHT'],
     ['a withdrawn document', { referenceDocumentId: 'doc-withdrawn' }, 'DOCUMENT_NOT_FOUND'],

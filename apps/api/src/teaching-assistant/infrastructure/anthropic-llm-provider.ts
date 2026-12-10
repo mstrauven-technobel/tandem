@@ -22,6 +22,14 @@ export interface AnthropicSettings {
   effort: LlmEffort;
 }
 
+/** The way in for the module and the scripts: they give a key, never an SDK client (ADR-0001). */
+export function createAnthropicLlmProvider(
+  apiKey: string,
+  settings: AnthropicSettings,
+): AnthropicLlmProvider {
+  return new AnthropicLlmProvider(new Anthropic({ apiKey }), settings);
+}
+
 export class AnthropicLlmProvider implements LlmProvider {
   constructor(
     private readonly client: Anthropic,

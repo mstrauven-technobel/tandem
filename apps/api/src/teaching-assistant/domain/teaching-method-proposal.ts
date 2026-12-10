@@ -1,7 +1,8 @@
 // Teaching method rules (recap, "Règles métier": the card contains the matter, respects the
 // duration and never uses an excluded method). Pure functions: no framework, no I/O. As for the
 // lesson plan, every violation is returned at once, with positions (2nd step, 1st section), never
-// numbers the LLM wrote.
+// numbers the LLM wrote. A message never quotes text of the LLM (a title, a code): it goes back to
+// the LLM outside the <document> frame, where our instructions are (OWASP LLM01).
 import type { GenerationSource, TeachingMethodProposal } from '@tandem/schemas';
 import { checkUnknownSources } from './generation-sources.js';
 import type { GenerationViolation } from './generation-violation.js';
@@ -40,7 +41,7 @@ function checkMethod(
     return [
       {
         rule: 'METHOD_EXCLUDED',
-        message: `Method "${proposal.methodCode}" is excluded by the trainer; choose one of: ${constraints.providedMethodCodes.join(', ')}.`,
+        message: `The chosen method is excluded by the trainer; choose one of: ${constraints.providedMethodCodes.join(', ')}.`,
         location: {},
       },
     ];
@@ -49,7 +50,7 @@ function checkMethod(
     return [
       {
         rule: 'METHOD_NOT_PROVIDED',
-        message: `Method "${proposal.methodCode}" is not one of the method cards you were given; choose one of: ${constraints.providedMethodCodes.join(', ')}.`,
+        message: `The chosen method is not one of the method cards you were given; choose one of: ${constraints.providedMethodCodes.join(', ')}.`,
         location: {},
       },
     ];
@@ -65,7 +66,7 @@ function checkStepDurations(proposal: TeachingMethodProposal): GenerationViolati
       : [
           {
             rule: 'INVALID_DURATION' as const,
-            message: `Step "${step.title}" lasts ${step.durationMin} min; a duration must be a whole number of minutes above 0.`,
+            message: `Step ${stepIndex + 1} lasts ${step.durationMin} min; a duration must be a whole number of minutes above 0.`,
             location: { step: stepIndex + 1 },
           },
         ],
@@ -104,7 +105,7 @@ function checkContent(proposal: TeachingMethodProposal): GenerationViolation[] {
       ? [
           {
             rule: 'CONTENT_MISSING' as const,
-            message: `Section "${section.title}" has no text.`,
+            message: `Section ${sectionIndex + 1} has no text.`,
             location: { section: sectionIndex + 1 },
           },
         ]
@@ -125,7 +126,12 @@ function checkSources(
             location: {},
           },
         ]
-      : checkUnknownSources(proposal.justification.sources, constraints.providedSources, {});
+      : checkUnknownSources(
+          proposal.justification.sources,
+          constraints.providedSources,
+          {},
+          'the justification',
+        );
 
   const sections = proposal.content.flatMap((section, sectionIndex) => {
     const location = { section: sectionIndex + 1 };
@@ -133,11 +139,16 @@ function checkSources(
       ? [
           {
             rule: 'SECTION_SOURCE_MISSING' as const,
-            message: `Section "${section.title}" cites no source; cite the excerpts it was written from.`,
+            message: `Section ${sectionIndex + 1} cites no source; cite the excerpts it was written from.`,
             location,
           },
         ]
-      : checkUnknownSources(section.sources, constraints.providedSources, location);
+      : checkUnknownSources(
+          section.sources,
+          constraints.providedSources,
+          location,
+          `section ${sectionIndex + 1}`,
+        );
   });
 
   return [...justification, ...sections];

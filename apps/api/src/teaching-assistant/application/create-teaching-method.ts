@@ -21,7 +21,7 @@ import type { DocumentExcerpt, MaterialExcerpt } from './build-teaching-method-p
 import type { GenerateTeachingMethod } from './generate-teaching-method.js';
 
 /** How many excerpts and cards the LLM receives: enough to choose, little enough to stay focused. */
-export const CONTEXT_LIMITS = { sections: 6, documentChunks: 3, methods: 3 } as const;
+const CONTEXT_LIMITS = { sections: 6, documentChunks: 3, methods: 3 } as const;
 
 export type CreateTeachingMethodResult =
   | {
@@ -94,34 +94,32 @@ export class CreateTeachingMethod {
       .slice(0, CONTEXT_LIMITS.methods);
     if (methods.length === 0) return { status: 'NO_METHOD' };
 
-    const { proposal, remainingErrors, corrections } = await this.generate.execute({
-      notion: request.notion,
-      durationMin: request.durationMin,
-      trainer: toTrainerPromptContext(trainer),
-      group: profile === null ? null : toGroupPromptContext(profile),
-      prerequisiteGaps: [], // Detection: n° 13c.
-      methods,
-      materialExcerpts,
-      documentExcerpts,
-    });
+    const { proposal, remainingErrors, corrections, providedSources } = await this.generate.execute(
+      {
+        notion: request.notion,
+        durationMin: request.durationMin,
+        trainer: toTrainerPromptContext(trainer),
+        group: profile === null ? null : toGroupPromptContext(profile),
+        prerequisiteGaps: [], // Detection: n° 13c.
+        methods,
+        materialExcerpts,
+        documentExcerpts,
+      },
+    );
 
-    const provided = [
-      ...materialExcerpts.map(toMaterialSource),
-      ...documentExcerpts.map(toDocumentSource),
-    ];
     const generation = await this.prisma.generation.create({
       data: {
         trainerId,
         kind: 'TEACHING_METHOD',
         groupId: profile?.groupId ?? null,
         groupProfileVersion: profile?.version ?? null,
-        settings: request,
+        settings: toStoredSettings(request),
         content: proposal,
         valid: remainingErrors.length === 0,
         attempts: corrections,
         remainingErrors,
         reviewNotes: [], // No LLM judge in V1 (ADR-0006, revision of 2026-12-09).
-        ...sourceRows(citedSources(proposal), provided),
+        ...sourceRows(citedSources(proposal), providedSources),
       },
       select: { id: true },
     });
@@ -163,18 +161,18 @@ function methodFilter(profile: GroupProfile | null): TeachingMethodFilter {
   return profile === null ? {} : { participation: profile.participation, groupSize: profile.size };
 }
 
-const toMaterialSource = (excerpt: MaterialExcerpt): GenerationSource => ({
-  kind: 'MATERIAL',
-  materialId: excerpt.materialId,
-  version: excerpt.version,
-  sectionId: excerpt.sectionId,
-});
-
-const toDocumentSource = (excerpt: DocumentExcerpt): GenerationSource => ({
-  kind: 'DOCUMENT',
-  documentId: excerpt.documentId,
-  page: excerpt.page,
-});
+/**
+ * The request as stored, in an allow-list: never the group id. It lives in its own column, which the
+ * purge of the group clears; a copy in this JSON would keep the link (data preservation rules).
+ */
+function toStoredSettings({
+  trainingCode,
+  notion,
+  durationMin,
+  referenceDocumentId,
+}: TeachingMethodRequest) {
+  return { trainingCode, notion, durationMin, referenceDocumentId };
+}
 
 function citedSources(proposal: TeachingMethodProposal): GenerationSource[] {
   return [

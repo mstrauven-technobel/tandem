@@ -13,7 +13,7 @@ Règles du plan :
 - Deux blocs "THEORY" d'une même journée sont toujours séparés par un bloc "PRACTICE" ou "ACTIVITY" : une pause ou un récap ne suffit pas.
 - Une journée ne dépasse jamais sa durée maximale, et ne passe jamais plus longtemps que l'intervalle demandé sans bloc "BREAK".
 - Un récap ne révise que des notions déjà enseignées plus tôt dans le plan, écrites comme dans les blocs "THEORY".
-- Chaque activité imposée apparaît au moins une fois, avec son code exact dans "activityCode".
+- Chaque activité imposée apparaît au moins une fois, avec son code exact dans "activityCode" (le code, pas le libellé entre parenthèses).
 - Chaque bloc "THEORY" cite au moins une source dans "sources". Cite uniquement les sources données dans les lignes « Pour citer : », recopiées telles quelles. N'invente jamais de source ; une notion sans extrait ne devient pas un bloc de théorie.
 - Le fil conducteur ("storyline") a un contexte, et au moins un rappel ("hooks") pour chaque journée, avec le numéro du jour et un texte. Avec un profil de groupe, inspire le contexte du bagage dominant du groupe ; sans profil, choisis un contexte professionnel courant.
 - Avec un profil, adapte les exemples et le rythme au groupe, sans jamais inventer de personne ni citer d'apprenant.

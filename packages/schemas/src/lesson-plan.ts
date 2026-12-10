@@ -3,6 +3,7 @@
 // theory total, breaks…) live in the domain (`validateLessonPlan`): a violation there goes back to
 // the LLM as a precise correction request, which a Zod error message would not be.
 import { z } from 'zod';
+import { ACTIVITY_CODES } from './activities.js';
 import {
   DurationMinSchema,
   IdSchema,
@@ -12,6 +13,9 @@ import {
 } from './common.js';
 import { GenerationSourceSchema, type RemainingError } from './generation.js';
 import { MAX_PLAN_DAYS, NOTION_MAX_LENGTH } from './limits.js';
+
+/** Closed list (ADR-0012, revision of 2026-12-10): sent to the model as an enum, so it constrains the output too. */
+export const ActivityCodeSchema = z.enum(ACTIVITY_CODES);
 
 const blockBase = {
   title: z.string(),
@@ -35,7 +39,7 @@ export const ActivityBlockSchema = z.strictObject({
   ...blockBase,
   kind: z.literal('ACTIVITY'),
   /** Matched against the imposed activities of the settings. */
-  activityCode: z.string(),
+  activityCode: ActivityCodeSchema,
 });
 export const RecapBlockSchema = z.strictObject({
   ...blockBase,
@@ -131,7 +135,7 @@ export const LessonPlanSettingsSchema = z
     /** Requested theory time ("X hours" of CA2). Practice, activities and breaks come on top of it. */
     theoryDurationMin: DurationMinSchema,
     ...planDurationsShape,
-    imposedActivities: uniqueArray(z.string().trim().min(1)),
+    imposedActivities: uniqueArray(ActivityCodeSchema),
   })
   .superRefine((settings, ctx) => {
     checkPlanDurations(settings, ctx);
@@ -162,7 +166,7 @@ export const LessonPlanRequestSchema = z.strictObject({
   dayLengthMin: planDurationsShape.dayLengthMin.optional(),
   maxTheoryBlockMin: planDurationsShape.maxTheoryBlockMin.optional(),
   breakEveryMin: planDurationsShape.breakEveryMin.optional(),
-  imposedActivities: uniqueArray(z.string().trim().min(1)).optional(),
+  imposedActivities: uniqueArray(ActivityCodeSchema).optional(),
 });
 export type LessonPlanRequest = z.infer<typeof LessonPlanRequestSchema>;
 

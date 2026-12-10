@@ -48,7 +48,7 @@ describe('buildLessonPlanPrompt', () => {
         "Durée maximale d'une journée : 420 minutes",
         "Durée maximale d'un bloc de théorie : 45 minutes",
         'Pause au plus tard toutes les 90 minutes',
-        'Activités imposées : ICE_BREAKER',
+        'Activités imposées : ICE_BREAKER (Brise-glace)',
       ].join('\n'),
     );
   });

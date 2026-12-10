@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   RemainingErrorSchema,
+  type ActivityCode,
   type GenerationSource,
   type GenerationViolationRule,
 } from '@tandem/schemas';
@@ -49,7 +50,7 @@ const recap = (notions: string[]): LessonBlock => ({
   durationMin: 15,
   notions,
 });
-const activity = (activityCode: string, durationMin = 15): LessonBlock => ({
+const activity = (activityCode: ActivityCode, durationMin = 15): LessonBlock => ({
   kind: 'ACTIVITY',
   title: 'Activity',
   durationMin,
@@ -436,11 +437,14 @@ describe('validateLessonPlan', () => {
     });
 
     it('rejects a plan missing an imposed activity', () => {
-      const custom = { ...settings, imposedActivities: ['ICE_BREAKER', 'ROLE_PLAY'] };
+      const custom = {
+        ...settings,
+        imposedActivities: ['ICE_BREAKER', 'QUIZ'],
+      } satisfies LessonPlanSettings;
       const violations = validate(validPlan(), custom);
 
       expect(violations.map((violation) => violation.rule)).toEqual(['IMPOSED_ACTIVITY_MISSING']);
-      expect(violations[0]?.message).toContain('ROLE_PLAY');
+      expect(violations[0]?.message).toContain('QUIZ');
     });
   });
 

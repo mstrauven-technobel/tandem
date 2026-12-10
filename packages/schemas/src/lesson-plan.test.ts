@@ -77,6 +77,18 @@ describe('LessonPlanProposalSchema', () => {
     expect(issuesOf(proposal)).toEqual(['days.0.blocks.0.activityCode']);
   });
 
+  it('rejects an activity code the list does not have', () => {
+    const proposal = validProposal();
+    proposal.days[0]!.blocks[0] = {
+      kind: 'ACTIVITY',
+      title: 'Brise-glace',
+      durationMin: 15,
+      activityCode: 'ROLE_PLAY',
+    } as never;
+
+    expect(issuesOf(proposal)).toEqual(['days.0.blocks.0.activityCode']);
+  });
+
   it('rejects notions on a practice block', () => {
     const proposal = validProposal();
     proposal.days[0]!.blocks[2] = {
@@ -109,8 +121,8 @@ describe('LessonPlanSettingsSchema', () => {
     ]);
   });
 
-  it('rejects a blank imposed activity code', () => {
-    const settings = { ...validSettings(), imposedActivities: [' '] };
+  it('rejects an imposed activity outside the closed list: never free text (ADR-0012)', () => {
+    const settings = { ...validSettings(), imposedActivities: ['Atelier pour Julie D.'] };
 
     expect(LessonPlanSettingsSchema.safeParse(settings).error?.issues[0]?.path).toEqual([
       'imposedActivities',

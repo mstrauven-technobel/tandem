@@ -1,7 +1,12 @@
 // Builds the request of a lesson plan from what the code gathered (settings, group, sections).
 // Pure: no search, no database, so every part of the prompt is tested here. It also returns the
 // sources really given to the LLM: the validation checks the theory blocks against exactly that.
-import type { GenerationSource, GroupDescription, LessonPlanSettings } from '@tandem/schemas';
+import {
+  ACTIVITY_LABELS,
+  type GenerationSource,
+  type GroupDescription,
+  type LessonPlanSettings,
+} from '@tandem/schemas';
 import { citable, materialChunkId, type MaterialExcerpt } from './citable-excerpt.js';
 import { LESSON_PLAN_SYSTEM_PROMPT } from './prompts/lesson-plan.prompt.js';
 
@@ -47,10 +52,12 @@ export function buildLessonPlanPrompt(request: LessonPlanPromptInput): LessonPla
   return { instructions: LESSON_PLAN_SYSTEM_PROMPT, input, providedSources };
 }
 
-/** Numbers and codes chosen by the trainer: written as is, outside any frame. */
+/** Numbers and closed codes chosen by the trainer, labels written by the code: outside any frame. */
 function describeSettings(settings: LessonPlanSettings): string {
   const activities =
-    settings.imposedActivities.length === 0 ? 'aucune' : settings.imposedActivities.join(', ');
+    settings.imposedActivities.length === 0
+      ? 'aucune'
+      : settings.imposedActivities.map((code) => `${code} (${ACTIVITY_LABELS[code]})`).join(', ');
   return [
     `Nombre de jours : ${settings.dayCount}`,
     `Théorie totale : ${settings.theoryDurationMin} minutes`,

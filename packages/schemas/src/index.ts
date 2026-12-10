@@ -1,3 +1,4 @@
+export * from './activities.js';
 export * from './apply-persona.js';
 export * from './common.js';
 export * from './competency.js';

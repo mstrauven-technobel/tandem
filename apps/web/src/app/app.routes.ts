@@ -1,10 +1,15 @@
 import type { Routes } from '@angular/router';
-import { Home } from './home/home';
 import { requireSession } from './session/require-session';
 import { TrainerSelection } from './trainer-selection/trainer-selection';
 
 export const routes: Routes = [
   { path: 'select-trainer', component: TrainerSelection, title: 'Tandem · Choix du formateur' },
-  { path: '', component: Home, canActivate: [requireSession], title: 'Tandem' },
+  {
+    path: '',
+    // Loaded once signed in: the form and the preview stay out of the first download.
+    loadComponent: () => import('./home/home').then((module) => module.Home),
+    canActivate: [requireSession],
+    title: 'Tandem',
+  },
   { path: '**', redirectTo: '' },
 ];

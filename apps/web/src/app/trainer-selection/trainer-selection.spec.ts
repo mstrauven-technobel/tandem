@@ -77,6 +77,20 @@ describe('TrainerSelection', () => {
     expect(harness.routeNativeElement?.textContent).toContain('home');
   });
 
+  it('sends a visitor to the selection when the API is down, and says so there', async () => {
+    const navigation = harness.navigateByUrl('/');
+    await nextTask();
+    http.expectOne(`${API}/session`).error(new ProgressEvent('error'));
+    await navigation;
+    http.expectOne(`${API}/session/trainers`).error(new ProgressEvent('error'));
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/select-trainer');
+    expect(harness.routeNativeElement?.querySelector('[role="alert"]')?.textContent).toContain(
+      "L'API ne répond pas",
+    );
+  });
+
   it('says so when the API does not answer', async () => {
     await harness.navigateByUrl('/select-trainer');
     http.expectOne(`${API}/session/trainers`).error(new ProgressEvent('error'));

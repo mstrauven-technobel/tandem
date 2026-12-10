@@ -1,0 +1,31 @@
+import { HttpErrorResponse } from '@angular/common/http';
+
+/**
+ * What the trainer reads for each closed code of the API (A05): the API never sends a message, the
+ * front writes it. An unknown code gets the generic message, never the raw answer.
+ */
+const MESSAGES: Record<string, string> = {
+  GENERATION_IN_PROGRESS:
+    'Une génération est déjà en cours pour vous. Attendez qu’elle se termine.',
+  TRAINING_NOT_TAUGHT: 'Vous n’enseignez pas cette formation.',
+  GROUP_NOT_FOUND: 'Ce groupe est introuvable.',
+  DOCUMENT_NOT_FOUND: 'Ce document est introuvable.',
+  NO_EXCERPT: 'Aucun extrait de support ne correspond à cette notion.',
+  NO_METHOD: 'Aucune fiche méthode ne convient à ce groupe.',
+  LLM_REFUSED: 'Le modèle a refusé cette demande. Reformulez la notion.',
+  LLM_TRUNCATED: 'La réponse du modèle est incomplète. Réessayez.',
+  LLM_INVALID_OUTPUT: 'La réponse du modèle est inutilisable. Réessayez.',
+  LLM_UNAVAILABLE: 'Le modèle est indisponible pour l’instant. Réessayez plus tard.',
+};
+
+const UNREACHABLE = 'L’API ne répond pas. Vérifiez qu’elle est démarrée.';
+const SESSION_EXPIRED = 'Votre session a expiré. Choisissez à nouveau votre formateur.';
+const UNEXPECTED = 'Une erreur inattendue est survenue. Réessayez.';
+
+export function apiErrorMessage(error: unknown): string {
+  if (!(error instanceof HttpErrorResponse)) return UNEXPECTED;
+  if (error.status === 0) return UNREACHABLE;
+  if (error.status === 401) return SESSION_EXPIRED;
+  const code: unknown = (error.error as { errorCode?: unknown } | null)?.errorCode;
+  return (typeof code === 'string' && MESSAGES[code]) || UNEXPECTED;
+}

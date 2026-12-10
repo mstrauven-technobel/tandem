@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "5179", "--bind", "127.0.0.1", "--directory", "docs/maquettes"],
       "port": 5179
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "start", "-w", "apps/web"],
+      "port": 4200
     }
   ]
 }

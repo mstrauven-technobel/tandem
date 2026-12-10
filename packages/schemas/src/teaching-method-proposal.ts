@@ -5,7 +5,8 @@
 // a violation there goes back to the LLM as a precise correction request.
 import { z } from 'zod';
 import { IdSchema, TextSchema, TrainingCodeSchema } from './common.js';
-import { GenerationSourceSchema } from './generation.js';
+import { GenerationSourceSchema, type RemainingError } from './generation.js';
+import { MAX_TEACHING_METHOD_DURATION_MIN, NOTION_MAX_LENGTH } from './limits.js';
 
 export const TeachingMethodStepSchema = z.strictObject({
   title: z.string(),
@@ -42,10 +43,6 @@ export const TeachingMethodProposalSchema = z.strictObject({
 });
 export type TeachingMethodProposal = z.infer<typeof TeachingMethodProposalSchema>;
 
-/** Beyond half a day, it is a lesson plan rather than a method card (and a much larger answer). */
-export const MAX_TEACHING_METHOD_DURATION_MIN = 240;
-const NOTION_MAX_LENGTH = 200;
-
 /**
  * What the trainer asks for. Free text is limited to the notion, which names a subject, never a
  * learner. The trainer, the group and the document are checked by the server (OWASP A01).
@@ -60,3 +57,11 @@ export const TeachingMethodRequestSchema = z.strictObject({
   referenceDocumentId: IdSchema.optional(),
 });
 export type TeachingMethodRequest = z.infer<typeof TeachingMethodRequestSchema>;
+
+/** The answer of `POST /teaching-methods`: the card saved waiting for validation, and its errors. */
+export interface CreatedTeachingMethod {
+  generationId: string;
+  proposal: TeachingMethodProposal;
+  /** `{ rule, location }` only: the front writes the message, without any text of the LLM. */
+  remainingErrors: RemainingError[];
+}

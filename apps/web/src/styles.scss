@@ -1,4 +1,5 @@
-// Angular Material theme. System fonts only: no request to a font CDN from the app.
+// The Technobel look, as Angular Material system tokens: components follow without any CSS of
+// their own. Jost is served by the app itself (@fontsource, angular.json): no font CDN.
 @use '@angular/material' as mat;
 
 html {
@@ -6,15 +7,122 @@ html {
   @include mat.theme(
     (
       color: mat.$azure-palette,
-      typography: 'system-ui, sans-serif',
+      typography: (
+        plain-family: 'Jost, sans-serif',
+        brand-family: 'Jost, sans-serif',
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
       density: 0,
+    )
+  );
+
+  // The Technobel colours, mapped to Material 3 roles. The light blue and the orange-red are
+  // darkened where they carry text, to reach the AA contrast on white.
+  @include mat.theme-overrides(
+    (
+      primary: #0c3c56,
+      on-primary: #ffffff,
+      primary-container: #d6e7f1,
+      on-primary-container: #0c3c56,
+      secondary: #2f7f82,
+      secondary-container: #dff0f0,
+      on-secondary-container: #0f4a4c,
+      tertiary: #f1951c,
+      tertiary-container: #fdebd3,
+      on-tertiary-container: #6b3d00,
+      error: #c8402f,
+      error-container: #fde4e0,
+      on-error-container: #7a1d12,
+      surface: #ffffff,
+      surface-container-low: #f5f9fb,
+      surface-container: #eef4f7,
+      surface-container-high: #e6eef2,
+      on-surface: #0c3c56,
+      on-surface-variant: #4d6675,
+      outline: #7f939e,
+      outline-variant: #d3dee4,
+    )
+  );
+
+  // Square-ish buttons and fields, as the Technobel buttons (8 px).
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--mat-sys-corner-small),
+      outlined-container-shape: var(--mat-sys-corner-small),
+      protected-container-shape: var(--mat-sys-corner-small),
+      text-container-shape: var(--mat-sys-corner-small),
+      tonal-container-shape: var(--mat-sys-corner-small),
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: var(--mat-sys-corner-small),
     )
   );
 }
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font: var(--mat-sys-body-large);
   background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
+}
+
+// Shared by several pages: one place, no copy in the component styles.
+
+/** A centred page column; `page--narrow` for a single card. */
+.page {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+
+  &--narrow {
+    max-width: 32rem;
+    margin-top: 4rem;
+  }
+}
+
+/** The page title: bold capitals, with the orange accent bar under it. */
+.page-title {
+  margin: 0 0 1.5rem;
+  font: var(--mat-sys-headline-medium);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+
+  &::after {
+    content: '';
+    display: block;
+    width: 3.5rem;
+    height: 4px;
+    margin-top: 0.625rem;
+    border-radius: 2px;
+    background: var(--mat-sys-tertiary);
+  }
+}
+
+/** A message block (no Material equivalent); `alert--error` for a failure. */
+.alert {
+  margin: 0 0 1rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+
+  &--error {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/** A titled part of a page, under the page title. */
+.section-title {
+  margin: 0 0 0.75rem;
+  font: var(--mat-sys-title-large);
 }

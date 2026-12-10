@@ -29,7 +29,13 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.scss"]
+            "styles": [
+              "@fontsource/jost/latin-400.css",
+              "@fontsource/jost/latin-500.css",
+              "@fontsource/jost/latin-600.css",
+              "@fontsource/jost/latin-800.css",
+              "src/styles.scss"
+            ]
           },
           "configurations": {
             "production": {

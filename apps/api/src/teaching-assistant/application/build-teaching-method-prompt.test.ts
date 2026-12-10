@@ -141,9 +141,24 @@ describe('buildTeachingMethodPrompt', () => {
   it('lists the prerequisite gaps with a count of learners, never who (CA8)', () => {
     const { input } = buildTeachingMethodPrompt({
       ...request,
-      prerequisiteGaps: [{ competencyCode: 'DEV-VARIABLES', learnerCount: 3 }],
+      prerequisiteGaps: [{ competencyCode: 'DEV-VARIABLES', learnerCount: 3, unknownCount: 0 }],
     });
 
-    expect(input).toContain("3 apprenant(s) n'ont pas le prérequis DEV-VARIABLES");
+    expect(input).toContain("- 3 apprenant(s) n'ont pas le prérequis DEV-VARIABLES\n");
+  });
+
+  it('says the unknown levels apart from the learners lacking the prerequisite (ADR-0011)', () => {
+    const { input } = buildTeachingMethodPrompt({
+      ...request,
+      prerequisiteGaps: [
+        { competencyCode: 'DEV-LOOPS', learnerCount: 0, unknownCount: 10 },
+        { competencyCode: 'DEV-VARIABLES', learnerCount: 2, unknownCount: 3 },
+      ],
+    });
+
+    expect(input).toContain('- DEV-LOOPS : niveau inconnu pour 10 apprenant(s)');
+    expect(input).toContain(
+      "- 2 apprenant(s) n'ont pas le prérequis DEV-VARIABLES ; niveau inconnu pour 3 apprenant(s)",
+    );
   });
 });

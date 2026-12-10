@@ -17,9 +17,9 @@ import type { CompetenciesService } from '../../competencies/competencies.servic
 import type { CourseMaterialsService } from '../../course-materials/course-materials.service.js';
 import type { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
 import type { TrainersService } from '../../trainers/trainers.service.js';
-import { isSameSource } from '../domain/generation-sources.js';
 import { detectPrerequisiteGaps, type PrerequisiteGap } from '../domain/prerequisite-gap.js';
-import type { DocumentExcerpt, MaterialExcerpt } from './build-teaching-method-prompt.js';
+import type { DocumentExcerpt } from './build-teaching-method-prompt.js';
+import { searchCurrentSections, sourceRows } from './generation-context.js';
 import type { GenerateTeachingMethod } from './generate-teaching-method.js';
 
 /** How many excerpts and cards the LLM receives: enough to choose, little enough to stay focused. */
@@ -77,7 +77,12 @@ export class CreateTeachingMethod {
       return { status: 'DOCUMENT_NOT_FOUND' };
     }
 
-    const materialExcerpts = await this.searchSections(request);
+    const materialExcerpts = await searchCurrentSections(
+      this.vectorStore,
+      this.materials,
+      request,
+      CONTEXT_LIMITS.sections,
+    );
     const documentExcerpts = await this.searchDocument(request);
     if (materialExcerpts.length === 0 && documentExcerpts.length === 0) {
       return { status: 'NO_EXCERPT' };
@@ -139,24 +144,6 @@ export class CreateTeachingMethod {
     return detectPrerequisiteGaps(profile.competencies, pairs);
   }
 
-  /** The closest sections of the training, in their current version only (CA7). */
-  private async searchSections(request: TeachingMethodRequest): Promise<MaterialExcerpt[]> {
-    const results = await this.vectorStore.searchSections(
-      request.notion,
-      { trainingCode: request.trainingCode },
-      CONTEXT_LIMITS.sections,
-    );
-    const current = await this.materials.currentVersions(results.map((r) => r.materialId));
-    return results
-      .filter((result) => current.get(result.materialId) === result.version)
-      .map(({ materialId, version, sectionId, content }) => ({
-        materialId,
-        version,
-        sectionId,
-        content,
-      }));
-  }
-
   private async searchDocument(request: TeachingMethodRequest): Promise<DocumentExcerpt[]> {
     if (request.referenceDocumentId === undefined) return [];
     const results = await this.vectorStore.searchReferenceChunks(
@@ -191,33 +178,4 @@ function citedSources(proposal: TeachingMethodProposal): GenerationSource[] {
     ...proposal.justification.sources,
     ...proposal.content.flatMap((section) => section.sources),
   ];
-}
-
-/**
- * The rows of the two source tables (ADR-0006): only what was cited AND given to the LLM. An
- * unknown source stays a remaining error, never a row (it would point to nothing). A material
- * source is a version, not a section: two sections of one version make one row.
- */
-function sourceRows(cited: readonly GenerationSource[], provided: readonly GenerationSource[]) {
-  const kept = cited.filter((source) => provided.some((given) => isSameSource(source, given)));
-  const versions = new Map<string, { materialId: string; version: number }>();
-  const pages = new Map<string, { referenceDocumentId: string; page: number }>();
-  for (const source of kept) {
-    if (source.kind === 'MATERIAL') {
-      const { materialId, version } = source;
-      versions.set(`${materialId}:${version}`, { materialId, version });
-    } else {
-      const { documentId, page } = source;
-      pages.set(`${documentId}:${page}`, { referenceDocumentId: documentId, page });
-    }
-  }
-  return {
-    materialSources: {
-      // The version is found by its natural key (material, version), the foreign key of n° 5b.
-      create: [...versions.values()].map((materialId_version) => ({
-        materialVersion: { connect: { materialId_version } },
-      })),
-    },
-    documentSources: { create: [...pages.values()] },
-  };
 }

@@ -1190,7 +1190,7 @@ flowchart LR
 | Une méthode exclue par le formateur n'est jamais proposée | Application : filtre avant génération + vérification après | V1 |
 | Une méthode « à découvrir » est proposée en version guidée | Application : construction du prompt | V1 |
 | Un écart de prérequis est signalé dès qu'au moins un apprenant n'a pas le niveau requis (niveau 2, [ADR-0011](adr/0011-detection-ecarts-prerequis.md)) ; les niveaux inconnus sont comptés à part | Domaine : `PrerequisiteGap` | V1 |
-| Un plan cite au moins un support, avec sa version | Domaine : `LessonPlan` (sources obligatoires) | V1 |
+| Chaque bloc de théorie d'un plan cite au moins une section des supports fournis, avec sa version ([ADR-0012](adr/0012-plan-de-cours-sources-et-demande.md)) | Domaine : `LessonPlan` (sources obligatoires) | V1 |
 | Un plan construit sur une ancienne version de support est signalé | Application : comparaison de versions | V1 |
 | Une génération construite sur une ancienne version du profil de groupe est signalée | Domaine : `GroupProfile.version`, stockée dans `Generation` | V1 |
 | Le RAG n'utilise que la version courante d'un support | Pipeline d'indexation : remplacement des anciens morceaux | V1 |

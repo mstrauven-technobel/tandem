@@ -33,6 +33,8 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Plan de cours | `LessonPlan` |
 | Bloc (de plan) | `LessonBlock` |
 | Paramètres du plan | `LessonPlanSettings` |
+| Demande de plan (ce que le formateur envoie, ADR-0012) | `LessonPlanRequest` |
+| Nombre de jours (d'un plan) | `dayCount` |
 | Journée (de plan) | `LessonDay` |
 | Fil conducteur | `Storyline` |
 | Rappel du fil conducteur (dans une séquence) | `StorylineHook` |

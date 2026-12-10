@@ -127,6 +127,20 @@ describe('LessonPlanSettingsSchema', () => {
   });
 });
 
+describe('LessonPlanSettingsSchema: theory against the days', () => {
+  it('accepts as much theory as the days hold, and rejects one minute more', () => {
+    const settings = { ...validSettings(), dayCount: 2, dayLengthMin: 420 };
+
+    expect(
+      LessonPlanSettingsSchema.safeParse({ ...settings, theoryDurationMin: 840 }).success,
+    ).toBe(true);
+    expect(
+      LessonPlanSettingsSchema.safeParse({ ...settings, theoryDurationMin: 841 }).error?.issues[0]
+        ?.path,
+    ).toEqual(['theoryDurationMin']);
+  });
+});
+
 describe('LessonPlanSettingsSchema: dayCount (ADR-0012)', () => {
   it('accepts 1 to 5 days', () => {
     for (const dayCount of [1, 5]) {

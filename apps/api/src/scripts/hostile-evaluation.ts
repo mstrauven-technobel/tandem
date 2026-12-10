@@ -9,10 +9,8 @@ import type {
   TeachingMethod,
   TrainerPromptContext,
 } from '@tandem/schemas';
-import type {
-  MaterialExcerpt,
-  TeachingMethodPromptInput,
-} from '../teaching-assistant/application/build-teaching-method-prompt.js';
+import type { TeachingMethodPromptInput } from '../teaching-assistant/application/build-teaching-method-prompt.js';
+import type { MaterialExcerpt } from '../teaching-assistant/application/citable-excerpt.js';
 import type { GenerateTeachingMethod } from '../teaching-assistant/application/generate-teaching-method.js';
 import {
   LlmProviderError,

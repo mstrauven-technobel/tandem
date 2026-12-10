@@ -143,6 +143,14 @@ beforeAll(async () => {
       levelDescriptions: ['0', '1', '2', '3'],
     },
   });
+  await prisma.competency.create({
+    data: {
+      code: 'NET-ROUTING',
+      label: 'Routage',
+      trainingCode: 'NET',
+      levelDescriptions: ['0', '1', '2', '3'],
+    },
+  });
   await prisma.courseMaterial.create({
     data: {
       id: 'dev-loops',
@@ -258,6 +266,24 @@ describe('CreateLessonPlan', () => {
     await expect(createUseCase(llm).execute(aliceId, { ...request, ...change })).resolves.toEqual({
       status,
     });
+    expect(llm.requests).toEqual([]);
+  });
+
+  it('refuses a group of another training: it describes other learners', async () => {
+    const created = await new LearnerGroupsService(prisma).create(aliceId, {
+      ...newGroup,
+      description: {
+        ...newGroup.description,
+        trainingCode: 'NET',
+        competencies: [{ ...newGroup.description.competencies[0]!, code: 'NET-ROUTING' }],
+      },
+    });
+    if (created.status !== 'CREATED') throw new Error(created.status);
+    const llm = new FakeLlmProvider();
+
+    await expect(
+      createUseCase(llm).execute(aliceId, { ...request, groupId: created.group.profile.groupId }),
+    ).resolves.toEqual({ status: 'GROUP_NOT_FOUND' });
     expect(llm.requests).toEqual([]);
   });
 

@@ -13,7 +13,6 @@ import type {
   LessonDay,
   LessonPlanProposal,
   LessonPlanSettings,
-  TheoryBlock,
 } from '@tandem/schemas';
 import { checkUnknownSources } from './generation-sources.js';
 import type { GenerationViolation } from './generation-violation.js';
@@ -61,7 +60,7 @@ function checkDurations(day: LessonDay, dayPosition: number): GenerationViolatio
       : [
           {
             rule: 'INVALID_DURATION' as const,
-            message: `Block "${block.title}" lasts ${block.durationMin} min; a duration must be a whole number of minutes above 0.`,
+            message: `Block ${blockIndex + 1} of day ${dayPosition} lasts ${block.durationMin} min; a duration must be a whole number of minutes above 0.`,
             location: { day: dayPosition, block: blockIndex + 1 },
           },
         ],
@@ -190,7 +189,7 @@ function checkTheoryBlockLength(
       ? [
           {
             rule: 'THEORY_BLOCK_TOO_LONG' as const,
-            message: `Theory block "${block.title}" lasts ${block.durationMin} min, maximum is ${settings.maxTheoryBlockMin} min.`,
+            message: `Theory block ${blockIndex + 1} of day ${dayPosition} lasts ${block.durationMin} min, maximum is ${settings.maxTheoryBlockMin} min.`,
             location: { day: dayPosition, block: blockIndex + 1 },
           },
         ]
@@ -201,20 +200,21 @@ function checkTheoryBlockLength(
 /** Between two theory blocks of a day, learners must practise: a break or a recap is not enough. */
 function checkAlternation(day: LessonDay, dayPosition: number): GenerationViolation[] {
   const violations: GenerationViolation[] = [];
-  let previousTheory: TheoryBlock | undefined;
+  /** Position of the last theory block not yet followed by practice. */
+  let previousTheory: number | undefined;
 
   day.blocks.forEach((block, blockIndex) => {
     if (block.kind === 'PRACTICE' || block.kind === 'ACTIVITY') {
       previousTheory = undefined;
     } else if (block.kind === 'THEORY') {
-      if (previousTheory) {
+      if (previousTheory !== undefined) {
         violations.push({
           rule: 'THEORY_WITHOUT_PRACTICE',
-          message: `Theory blocks "${previousTheory.title}" and "${block.title}" follow each other without practice.`,
+          message: `Theory blocks ${previousTheory} and ${blockIndex + 1} of day ${dayPosition} follow each other without practice.`,
           location: { day: dayPosition, block: blockIndex + 1 },
         });
       }
-      previousTheory = block;
+      previousTheory = blockIndex + 1;
     }
   });
   return violations;
@@ -239,7 +239,7 @@ function checkBreaks(
     if (before <= settings.breakEveryMin && stretch > settings.breakEveryMin) {
       violations.push({
         rule: 'BREAK_MISSING',
-        message: `Day ${day.day} reaches ${stretch} min without a break at "${block.title}", maximum is ${settings.breakEveryMin} min.`,
+        message: `Day ${dayPosition} reaches ${stretch} min without a break at block ${blockIndex + 1}, maximum is ${settings.breakEveryMin} min.`,
         location: { day: dayPosition, block: blockIndex + 1 },
       });
     }
@@ -280,7 +280,7 @@ function checkRecapOrder(plan: LessonPlanProposal): GenerationViolation[] {
         if (notYetTaught.length > 0) {
           violations.push({
             rule: 'RECAP_BEFORE_NOTION',
-            message: `Recap "${block.title}" reviews notions not taught yet: ${notYetTaught.join(', ')}.`,
+            message: `Recap block ${blockIndex + 1} of day ${dayIndex + 1} reviews ${notYetTaught.length} notion(s) not taught in an earlier theory block.`,
             location: { day: dayIndex + 1, block: blockIndex + 1 },
           });
         }

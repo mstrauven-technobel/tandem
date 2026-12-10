@@ -51,6 +51,11 @@ describe('completeLessonPlanSettings', () => {
     });
   });
 
+  it('refuses the default theory when the trainer days are too short for it', () => {
+    // 150 min of theory by default, in a day of 120 min: no plan could be valid.
+    expect(completeLessonPlanSettings(request, { ...preferences, dayLengthMin: 120 })).toBeNull();
+  });
+
   it('refuses a request that contradicts the preferences it completes', () => {
     // Each value is valid alone; a 60-minute block does not fit in the 45-minute day asked.
     expect(

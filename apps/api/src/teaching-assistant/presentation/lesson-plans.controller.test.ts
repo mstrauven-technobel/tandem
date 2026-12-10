@@ -3,7 +3,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { PrismaClient } from '@tandem/db';
 import type { LessonPlanProposal } from '@tandem/schemas';
-import { FakeVectorStore } from '@tandem/vector-store';
+import { FakeVectorStore, type IndexedSection } from '@tandem/vector-store';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   createTemporaryDatabase,
@@ -48,6 +48,21 @@ const plan: LessonPlanProposal = {
   ],
 };
 
+const loopsSection: IndexedSection = {
+  materialId: 'dev-loops',
+  materialTitle: 'Les boucles',
+  version: 1,
+  sectionId: 'concept-while-loop',
+  sectionTitle: 'La boucle while',
+  kind: 'CONCEPT',
+  trainingCode: 'DEV',
+  module: 'Bases',
+  competencyCodes: [],
+  owner: 'TECHNOBEL',
+  confidentiality: 'INTERNAL',
+  content: 'La boucle while répète son bloc tant que la condition est vraie.',
+};
+
 const request = { trainingCode: 'DEV', notion: 'La boucle while', theoryDurationMin: 45 };
 
 let database: TemporaryDatabase;
@@ -58,6 +73,7 @@ let webOrigin: string;
 let cookie: string;
 /** The LLM of the current test: the app keeps one provider, which hands each call to it. */
 let llm: LlmProvider;
+let vectorStore: FakeVectorStore;
 
 const post = (path: string, body: unknown) =>
   fetch(`${url}/${path}`, {
@@ -95,23 +111,8 @@ beforeAll(async () => {
     },
   });
 
-  const vectorStore = new FakeVectorStore();
-  await vectorStore.indexSections([
-    {
-      materialId: 'dev-loops',
-      materialTitle: 'Les boucles',
-      version: 1,
-      sectionId: 'concept-while-loop',
-      sectionTitle: 'La boucle while',
-      kind: 'CONCEPT',
-      trainingCode: 'DEV',
-      module: 'Bases',
-      competencyCodes: [],
-      owner: 'TECHNOBEL',
-      confidentiality: 'INTERNAL',
-      content: 'La boucle while répète son bloc tant que la condition est vraie.',
-    },
-  ]);
+  vectorStore = new FakeVectorStore();
+  await vectorStore.indexSections([loopsSection]);
 
   const llmProvider: LlmProvider = {
     generateObject: <T>(call: StructuredOutputRequest<T>) => llm.generateObject(call),
@@ -169,6 +170,7 @@ describe('POST /lesson-plans', () => {
 
   it.each([
     [{ maxTheoryBlockMin: 500 }, 400, 'INVALID_SETTINGS'],
+    [{ theoryDurationMin: 100_000 }, 400, 'INVALID_SETTINGS'],
     [{ trainingCode: 'NET' }, 403, 'TRAINING_NOT_TAUGHT'],
     [{ groupId: '00000000-0000-4000-8000-000000000000' }, 404, 'GROUP_NOT_FOUND'],
   ])('refuses %o with %i %s', async (change, status, errorCode) => {
@@ -178,6 +180,21 @@ describe('POST /lesson-plans', () => {
 
     expect(response.status).toBe(status);
     await expect(response.json()).resolves.toEqual({ statusCode: status, errorCode });
+  });
+
+  it('answers 422 when the training has no section, without calling the LLM', async () => {
+    llm = new FakeLlmProvider();
+    await vectorStore.removeOtherVersions('dev-loops', 0);
+
+    try {
+      const response = await post('lesson-plans', request);
+
+      expect(response.status).toBe(422);
+      await expect(response.json()).resolves.toEqual({ statusCode: 422, errorCode: 'NO_EXCERPT' });
+    } finally {
+      // The app keeps this store: the next tests need the section back.
+      await vectorStore.indexSections([loopsSection]);
+    }
   });
 
   it('turns an LLM failure into a closed code only', async () => {

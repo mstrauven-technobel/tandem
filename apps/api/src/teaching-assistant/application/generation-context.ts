@@ -4,7 +4,7 @@ import type { GenerationSource, TrainingCode } from '@tandem/schemas';
 import type { VectorStore } from '@tandem/vector-store';
 import type { CourseMaterialsService } from '../../course-materials/course-materials.service.js';
 import { isSameSource } from '../domain/generation-sources.js';
-import type { MaterialExcerpt } from './build-teaching-method-prompt.js';
+import type { MaterialExcerpt } from './citable-excerpt.js';
 
 /** The closest sections of the training, in their current version only (CA7). */
 export async function searchCurrentSections(

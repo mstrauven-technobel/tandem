@@ -2,8 +2,7 @@
 // Pure: no search, no database, so every part of the prompt is tested here. It also returns the
 // sources really given to the LLM: the validation checks the theory blocks against exactly that.
 import type { GenerationSource, GroupDescription, LessonPlanSettings } from '@tandem/schemas';
-import type { MaterialExcerpt } from './build-teaching-method-prompt.js';
-import { citable, materialChunkId } from './citable-excerpt.js';
+import { citable, materialChunkId, type MaterialExcerpt } from './citable-excerpt.js';
 import { LESSON_PLAN_SYSTEM_PROMPT } from './prompts/lesson-plan.prompt.js';
 
 export interface LessonPlanPromptInput {

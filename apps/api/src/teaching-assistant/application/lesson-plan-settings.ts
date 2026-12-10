@@ -11,7 +11,7 @@ import {
  * What neither the trainer preferences nor the request give (CA3). A hypothesis to confirm with
  * trainers (ADR-0012): about a third of a 7-hour day in theory.
  */
-export const LESSON_PLAN_DEFAULTS = {
+const LESSON_PLAN_DEFAULTS = {
   dayCount: 1,
   theoryMinPerDay: 150,
   imposedActivities: [],

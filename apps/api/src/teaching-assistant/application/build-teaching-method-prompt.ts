@@ -11,16 +11,8 @@ import type {
 import { frameDocument } from '@tandem/untrusted-content';
 import type { PrerequisiteGap } from '../domain/prerequisite-gap.js';
 import type { TeachingMethodConstraints } from '../domain/teaching-method-proposal.js';
-import { citable, materialChunkId } from './citable-excerpt.js';
+import { citable, materialChunkId, type MaterialExcerpt } from './citable-excerpt.js';
 import { TEACHING_METHOD_SYSTEM_PROMPT } from './prompts/teaching-method.prompt.js';
-
-/** A course material section found by the search (`SectionSearchResult`, without its score). */
-export interface MaterialExcerpt {
-  materialId: string;
-  version: number;
-  sectionId: string;
-  content: string;
-}
 
 /** A chunk of an imported document found by the search (`ReferenceChunkSearchResult`). */
 export interface DocumentExcerpt {

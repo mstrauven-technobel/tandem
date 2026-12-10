@@ -3,6 +3,14 @@
 import type { GenerationSource } from '@tandem/schemas';
 import { frameDocument } from '@tandem/untrusted-content';
 
+/** A course material section found by the search (`SectionSearchResult`, without its score). */
+export interface MaterialExcerpt {
+  materialId: string;
+  version: number;
+  sectionId: string;
+  content: string;
+}
+
 /** Same form as the chunk id of the index (`chunkId`), so the source attribute passes `frameDocument`. */
 export const materialChunkId = (excerpt: {
   materialId: string;

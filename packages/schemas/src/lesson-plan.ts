@@ -133,7 +133,17 @@ export const LessonPlanSettingsSchema = z
     ...planDurationsShape,
     imposedActivities: uniqueArray(z.string().trim().min(1)),
   })
-  .superRefine(checkPlanDurations);
+  .superRefine((settings, ctx) => {
+    checkPlanDurations(settings, ctx);
+    // Otherwise no plan can meet THEORY_TOTAL and DAY_TOO_LONG: 4 paid calls for nothing (LLM10).
+    if (settings.theoryDurationMin > settings.dayCount * settings.dayLengthMin) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'The theory cannot be longer than all the days together',
+        path: ['theoryDurationMin'],
+      });
+    }
+  });
 export type LessonPlanSettings = z.infer<typeof LessonPlanSettingsSchema>;
 
 /**

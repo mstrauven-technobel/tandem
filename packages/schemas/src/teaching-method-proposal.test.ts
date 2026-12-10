@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { TeachingMethodProposalSchema } from './teaching-method-proposal.js';
+import {
+  MAX_TEACHING_METHOD_DURATION_MIN,
+  TeachingMethodProposalSchema,
+  TeachingMethodRequestSchema,
+} from './teaching-method-proposal.js';
 
 const proposal = {
   methodCode: 'ROLE_PLAY',
@@ -51,5 +55,21 @@ describe('TeachingMethodProposalSchema', () => {
       TeachingMethodProposalSchema.safeParse({ ...proposal, content: [sectionWithoutSources] })
         .success,
     ).toBe(false);
+  });
+});
+
+describe('TeachingMethodRequestSchema', () => {
+  const request = { trainingCode: 'DEV', notion: 'La boucle while', durationMin: 30 };
+
+  it('accepts a request without group nor document (a standard card)', () => {
+    expect(TeachingMethodRequestSchema.safeParse(request).success).toBe(true);
+  });
+
+  it.each([
+    ['a duration longer than half a day', { durationMin: MAX_TEACHING_METHOD_DURATION_MIN + 1 }],
+    ['a notion longer than 200 characters', { notion: 'x'.repeat(201) }],
+    ['a trainer id, which comes from the session only', { trainerId: 'someone-else' }],
+  ])('rejects %s', (_case, change) => {
+    expect(TeachingMethodRequestSchema.safeParse({ ...request, ...change }).success).toBe(false);
   });
 });

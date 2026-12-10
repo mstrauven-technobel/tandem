@@ -61,7 +61,7 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 | 9c | Import d'un PDF : package `packages/untrusted-content` (caractères invisibles retirés, formules suspectes repérées, encadrement `<document>`), port `DocumentExtractor` (unpdf) dans l'API, contrôles (signature, taille, pages, chiffrement, texte absent), empreinte, découpage hors canevas sans troncature dans `tools/indexer`, collection `reference_documents` ; un PDF piégé dans les fixtures de test | CA29 | Un PDF piégé est indexé avec sa page signalée ; le même PDF n'est pas réindexé ; aucun morceau ne dépasse 512 tokens | Fait |
 | 9d | Garde-fous dans l'indexeur des supports et des fiches : `removeInvisibleCharacters` sur chaque chaîne avant Zod, avertissement sur les formules suspectes, puis tokens et empreinte ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04)) | CA6 | Un support piégé (fixture de test) est indexé sans ses caractères invisibles, avec un avertissement ; les empreintes des supports de `data/` ne changent pas | Fait |
 | 10a | Jeu d'évaluation du RAG (16 questions, `RagEvaluationCase`, `data/rag-evaluation.json`) et mesure de la recherche : hit@1/3/5 et MRR sur le vrai index (`npm run eval -w tools/indexer`), sans LLM | — | Score affiché ; proposer `/notion-doc` RAG | Fait |
-| 10b | Comparaison avec et sans RAG des réponses du LLM, sur le même jeu, avec un juge écrit sur `LlmProvider` (après le n° 12) | — | Écart avec / sans RAG affiché | À faire |
+| 10b | Comparaison avec et sans RAG des réponses du LLM, sur le même jeu, avec un juge écrit sur `LlmProvider` (après le n° 12) | — | Écart avec / sans RAG affiché | Fait |
 
 ## Lot 3 — Premier workflow et première démo
 

@@ -14,9 +14,12 @@ export {
 export {
   COURSE_MATERIALS_DIR,
   loadCourseMaterials,
+  loadRagEvaluationSet,
   loadTeachingMethods,
+  RAG_EVALUATION_FILE,
   TEACHING_METHODS_FILE,
 } from './load-data.js';
+export { SEARCH_LIMIT, toSearches } from './rag-evaluation.js';
 export {
   chunkReferenceDocument,
   REFERENCE_CHUNK_TOKEN_BUDGET,

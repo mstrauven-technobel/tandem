@@ -130,12 +130,13 @@ function describeGroup(group: GroupDescription | null): string {
 }
 
 function describeGaps(gaps: readonly PrerequisiteGap[]): string {
-  return gaps.length === 0
-    ? 'Aucun écart détecté.'
-    : gaps
-        .map(
-          (gap) =>
-            `- ${gap.learnerCount} apprenant(s) n'ont pas le prérequis ${gap.competencyCode}`,
-        )
-        .join('\n');
+  return gaps.length === 0 ? 'Aucun écart détecté.' : gaps.map(describeGap).join('\n');
+}
+
+/** An unknown level is said apart: neither a gap nor acquired (ADR-0011). */
+function describeGap(gap: PrerequisiteGap): string {
+  const unknown = `niveau inconnu pour ${gap.unknownCount} apprenant(s)`;
+  if (gap.learnerCount === 0) return `- ${gap.competencyCode} : ${unknown}`;
+  const lacking = `- ${gap.learnerCount} apprenant(s) n'ont pas le prérequis ${gap.competencyCode}`;
+  return gap.unknownCount === 0 ? lacking : `${lacking} ; ${unknown}`;
 }

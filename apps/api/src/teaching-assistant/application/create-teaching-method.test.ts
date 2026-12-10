@@ -10,6 +10,7 @@ import type {
 } from '@tandem/schemas';
 import { FakeVectorStore, type IndexedSection } from '@tandem/vector-store';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { CompetenciesService } from '../../competencies/competencies.service.js';
 import { CourseMaterialsService } from '../../course-materials/course-materials.service.js';
 import { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
 import {
@@ -123,6 +124,7 @@ const createUseCase = (llm: FakeLlmProvider) =>
     new TrainersService(prisma),
     new LearnerGroupsService(prisma),
     new CourseMaterialsService(prisma),
+    new CompetenciesService(prisma),
     vectorStore,
     new GenerateTeachingMethod(llm),
   );
@@ -145,13 +147,18 @@ beforeAll(async () => {
       { code: 'NET', label: 'Réseaux' },
     ],
   });
-  await prisma.competency.create({
-    data: {
-      code: 'DEV-LOOPS',
+  await prisma.competency.createMany({
+    data: [
+      { code: 'DEV-LOOPS', label: 'Boucles' },
+      { code: 'DEV-VARIABLES', label: 'Variables' },
+    ].map((competency) => ({
+      ...competency,
       trainingCode: 'DEV',
-      label: 'Boucles',
       levelDescriptions: ['0', '1', '2', '3'],
-    },
+    })),
+  });
+  await prisma.competencyPrerequisite.create({
+    data: { competencyCode: 'DEV-LOOPS', prerequisiteCode: 'DEV-VARIABLES' },
   });
   await prisma.teachingMethod.createMany({
     data: [
@@ -316,6 +323,39 @@ describe('CreateTeachingMethod', () => {
       groupProfileVersion: 1,
     });
     expect(llm.requests[0]!.input).toContain('"participation":"LOW"');
+  });
+
+  it('sends no prerequisite gap without a group', async () => {
+    const llm = new FakeLlmProvider(proposal());
+
+    await createUseCase(llm).execute(aliceId, request);
+
+    expect(llm.requests[0]!.input).toContain('# Écarts de prérequis\nAucun écart détecté.');
+  });
+
+  it('sends the prerequisite gaps of the group to the LLM (CA8, ADR-0011)', async () => {
+    const groups = new LearnerGroupsService(prisma);
+    const created = await groups.create(aliceId, {
+      ...newGroup,
+      description: {
+        ...newGroup.description,
+        competencies: [
+          ...newGroup.description.competencies,
+          { code: 'DEV-VARIABLES', levels: { '0': 1, '1': 3, '2': 5, '3': 2, unknown: 1 } },
+        ],
+      },
+    });
+    if (created.status !== 'CREATED') throw new Error(created.status);
+    const llm = new FakeLlmProvider(proposal());
+
+    await createUseCase(llm).execute(aliceId, {
+      ...request,
+      groupId: created.group.profile.groupId,
+    });
+
+    expect(llm.requests[0]!.input).toContain(
+      "- 4 apprenant(s) n'ont pas le prérequis DEV-VARIABLES ; niveau inconnu pour 1 apprenant(s)",
+    );
   });
 
   it('stores the settings without the group id, so the purge of the group cuts every link', async () => {

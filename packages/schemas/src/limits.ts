@@ -6,3 +6,6 @@ export const MAX_TEACHING_METHOD_DURATION_MIN = 240;
 
 /** The notion names a subject, in a few words: never a learner. */
 export const NOTION_MAX_LENGTH = 200;
+
+/** A plan covers 1 to 5 days: beyond, the answer would not fit in one call (OWASP LLM10, ADR-0012). */
+export const MAX_PLAN_DAYS = 5;

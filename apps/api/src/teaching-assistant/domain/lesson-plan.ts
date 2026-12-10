@@ -8,21 +8,28 @@
 // LLM wrote: a day numbered 0 or 1.5 is exactly what DAY_NUMBERING reports, and must still give a
 // location that `ViolationLocationSchema` accepts.
 import type {
+  GenerationSource,
   LessonBlock,
   LessonDay,
   LessonPlanProposal,
   LessonPlanSettings,
-  TheoryBlock,
 } from '@tandem/schemas';
+import { checkUnknownSources } from './generation-sources.js';
 import type { GenerationViolation } from './generation-violation.js';
 
 export type { LessonBlock, LessonDay, LessonPlanProposal, LessonPlanSettings };
 
+/**
+ * @param providedSources The excerpts given to the LLM, the only sources a theory block may cite
+ * (ADR-0012).
+ */
 export function validateLessonPlan(
   plan: LessonPlanProposal,
   settings: LessonPlanSettings,
+  providedSources: readonly GenerationSource[],
 ): GenerationViolation[] {
   return [
+    ...checkDayCount(plan, settings),
     ...checkDayNumbering(plan),
     ...checkTheoryTotal(plan, settings),
     ...checkStoryline(plan),
@@ -34,6 +41,7 @@ export function validateLessonPlan(
         ...checkAlternation(day, dayPosition),
         ...checkBreaks(day, dayPosition, settings),
         ...checkDayLength(day, dayPosition, settings),
+        ...checkTheorySources(day, dayPosition, providedSources),
       ];
     }),
     ...checkRecapOrder(plan),
@@ -52,11 +60,51 @@ function checkDurations(day: LessonDay, dayPosition: number): GenerationViolatio
       : [
           {
             rule: 'INVALID_DURATION' as const,
-            message: `Block "${block.title}" lasts ${block.durationMin} min; a duration must be a whole number of minutes above 0.`,
+            message: `Block ${blockIndex + 1} of day ${dayPosition} lasts ${block.durationMin} min; a duration must be a whole number of minutes above 0.`,
             location: { day: dayPosition, block: blockIndex + 1 },
           },
         ],
   );
+}
+
+/** The trainer plans "over Y days" (CA2): a constraint, not a ceiling. */
+function checkDayCount(
+  plan: LessonPlanProposal,
+  settings: LessonPlanSettings,
+): GenerationViolation[] {
+  if (plan.days.length === settings.dayCount) return [];
+  return [
+    {
+      rule: 'DAY_COUNT',
+      message: `The plan has ${plan.days.length} day(s), expected exactly ${settings.dayCount}.`,
+      location: {},
+    },
+  ];
+}
+
+/**
+ * Each notion taught comes from a section given to the LLM (ADR-0012, OWASP LLM09). The message
+ * names the block by its position, never by its title: the title is written by the LLM.
+ */
+function checkTheorySources(
+  day: LessonDay,
+  dayPosition: number,
+  providedSources: readonly GenerationSource[],
+): GenerationViolation[] {
+  return day.blocks.flatMap((block, blockIndex) => {
+    if (block.kind !== 'THEORY') return [];
+    const location = { day: dayPosition, block: blockIndex + 1 };
+    const where = `block ${blockIndex + 1} of day ${dayPosition}`;
+    return block.sources.length === 0
+      ? [
+          {
+            rule: 'THEORY_SOURCE_MISSING' as const,
+            message: `The theory ${where} cites no source; cite the excerpts its notions come from.`,
+            location,
+          },
+        ]
+      : checkUnknownSources(block.sources, providedSources, location, where);
+  });
 }
 
 /** Days are numbered 1, 2, 3… in order: a duplicated day would escape the day length check. */
@@ -141,7 +189,7 @@ function checkTheoryBlockLength(
       ? [
           {
             rule: 'THEORY_BLOCK_TOO_LONG' as const,
-            message: `Theory block "${block.title}" lasts ${block.durationMin} min, maximum is ${settings.maxTheoryBlockMin} min.`,
+            message: `Theory block ${blockIndex + 1} of day ${dayPosition} lasts ${block.durationMin} min, maximum is ${settings.maxTheoryBlockMin} min.`,
             location: { day: dayPosition, block: blockIndex + 1 },
           },
         ]
@@ -152,20 +200,21 @@ function checkTheoryBlockLength(
 /** Between two theory blocks of a day, learners must practise: a break or a recap is not enough. */
 function checkAlternation(day: LessonDay, dayPosition: number): GenerationViolation[] {
   const violations: GenerationViolation[] = [];
-  let previousTheory: TheoryBlock | undefined;
+  /** Position of the last theory block not yet followed by practice. */
+  let previousTheory: number | undefined;
 
   day.blocks.forEach((block, blockIndex) => {
     if (block.kind === 'PRACTICE' || block.kind === 'ACTIVITY') {
       previousTheory = undefined;
     } else if (block.kind === 'THEORY') {
-      if (previousTheory) {
+      if (previousTheory !== undefined) {
         violations.push({
           rule: 'THEORY_WITHOUT_PRACTICE',
-          message: `Theory blocks "${previousTheory.title}" and "${block.title}" follow each other without practice.`,
+          message: `Theory blocks ${previousTheory} and ${blockIndex + 1} of day ${dayPosition} follow each other without practice.`,
           location: { day: dayPosition, block: blockIndex + 1 },
         });
       }
-      previousTheory = block;
+      previousTheory = blockIndex + 1;
     }
   });
   return violations;
@@ -190,7 +239,7 @@ function checkBreaks(
     if (before <= settings.breakEveryMin && stretch > settings.breakEveryMin) {
       violations.push({
         rule: 'BREAK_MISSING',
-        message: `Day ${day.day} reaches ${stretch} min without a break at "${block.title}", maximum is ${settings.breakEveryMin} min.`,
+        message: `Day ${dayPosition} reaches ${stretch} min without a break at block ${blockIndex + 1}, maximum is ${settings.breakEveryMin} min.`,
         location: { day: dayPosition, block: blockIndex + 1 },
       });
     }
@@ -231,7 +280,7 @@ function checkRecapOrder(plan: LessonPlanProposal): GenerationViolation[] {
         if (notYetTaught.length > 0) {
           violations.push({
             rule: 'RECAP_BEFORE_NOTION',
-            message: `Recap "${block.title}" reviews notions not taught yet: ${notYetTaught.join(', ')}.`,
+            message: `Recap block ${blockIndex + 1} of day ${dayIndex + 1} reviews ${notYetTaught.length} notion(s) not taught in an earlier theory block.`,
             location: { day: dayIndex + 1, block: blockIndex + 1 },
           });
         }

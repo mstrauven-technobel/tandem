@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./activities": "./src/activities.ts",
     "./files": "./src/files.ts",
     "./limits": "./src/limits.ts"
   },

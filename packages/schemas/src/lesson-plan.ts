@@ -3,7 +3,19 @@
 // theory total, breaks…) live in the domain (`validateLessonPlan`): a violation there goes back to
 // the LLM as a precise correction request, which a Zod error message would not be.
 import { z } from 'zod';
-import { DurationMinSchema, uniqueArray } from './common.js';
+import { ACTIVITY_CODES } from './activities.js';
+import {
+  DurationMinSchema,
+  IdSchema,
+  TextSchema,
+  TrainingCodeSchema,
+  uniqueArray,
+} from './common.js';
+import { GenerationSourceSchema, type RemainingError } from './generation.js';
+import { MAX_PLAN_DAYS, NOTION_MAX_LENGTH } from './limits.js';
+
+/** Closed list (ADR-0012, revision of 2026-12-10): sent to the model as an enum, so it constrains the output too. */
+export const ActivityCodeSchema = z.enum(ACTIVITY_CODES);
 
 const blockBase = {
   title: z.string(),
@@ -16,13 +28,18 @@ export const TheoryBlockSchema = z.strictObject({
   kind: z.literal('THEORY'),
   /** Notions taught, as labelled in the course material (`CONCEPT` sections). */
   notions: z.array(z.string()),
+  /**
+   * The sections the notions come from (ADR-0012). At least one is a domain rule
+   * (THEORY_SOURCE_MISSING), not a Zod error: it goes back to the LLM as a correction.
+   */
+  sources: z.array(GenerationSourceSchema),
 });
 export const PracticeBlockSchema = z.strictObject({ ...blockBase, kind: z.literal('PRACTICE') });
 export const ActivityBlockSchema = z.strictObject({
   ...blockBase,
   kind: z.literal('ACTIVITY'),
   /** Matched against the imposed activities of the settings. */
-  activityCode: z.string(),
+  activityCode: ActivityCodeSchema,
 });
 export const RecapBlockSchema = z.strictObject({
   ...blockBase,
@@ -113,10 +130,52 @@ export function checkPlanDurations(durations: PlanDurations, ctx: z.RefinementCt
  */
 export const LessonPlanSettingsSchema = z
   .strictObject({
-    /** Requested theory time. Practice, activities and breaks come on top of it. */
+    /** Days of the plan, exactly (rule DAY_COUNT, ADR-0012). */
+    dayCount: z.int().min(1).max(MAX_PLAN_DAYS),
+    /** Requested theory time ("X hours" of CA2). Practice, activities and breaks come on top of it. */
     theoryDurationMin: DurationMinSchema,
     ...planDurationsShape,
-    imposedActivities: uniqueArray(z.string().trim().min(1)),
+    imposedActivities: uniqueArray(ActivityCodeSchema),
   })
-  .superRefine(checkPlanDurations);
+  .superRefine((settings, ctx) => {
+    checkPlanDurations(settings, ctx);
+    // Otherwise no plan can meet THEORY_TOTAL and DAY_TOO_LONG: 4 paid calls for nothing (LLM10).
+    if (settings.theoryDurationMin > settings.dayCount * settings.dayLengthMin) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'The theory cannot be longer than all the days together',
+        path: ['theoryDurationMin'],
+      });
+    }
+  });
 export type LessonPlanSettings = z.infer<typeof LessonPlanSettingsSchema>;
+
+/**
+ * What the trainer sends to ask for a plan (ADR-0012). Every setting is optional: the missing ones
+ * come from the trainer preferences, then from the defaults (CA3). Checked together only once
+ * completed, as `LessonPlanSettings`.
+ */
+export const LessonPlanRequestSchema = z.strictObject({
+  trainingCode: TrainingCodeSchema,
+  /** The query of the search, as for a teaching method card. */
+  notion: TextSchema.max(NOTION_MAX_LENGTH),
+  /** Without a group, a standard plan (ADR-0003). */
+  groupId: IdSchema.optional(),
+  dayCount: z.int().min(1).max(MAX_PLAN_DAYS).optional(),
+  theoryDurationMin: DurationMinSchema.optional(),
+  dayLengthMin: planDurationsShape.dayLengthMin.optional(),
+  maxTheoryBlockMin: planDurationsShape.maxTheoryBlockMin.optional(),
+  breakEveryMin: planDurationsShape.breakEveryMin.optional(),
+  imposedActivities: uniqueArray(ActivityCodeSchema).optional(),
+});
+export type LessonPlanRequest = z.infer<typeof LessonPlanRequestSchema>;
+
+/** The answer of `POST /lesson-plans`: the plan saved waiting for validation, and its errors. */
+export interface CreatedLessonPlan {
+  generationId: string;
+  proposal: LessonPlanProposal;
+  /** The settings applied, to show and change them (CA3). */
+  settings: LessonPlanSettings;
+  /** `{ rule, location }` only: the front writes the message, without any text of the LLM. */
+  remainingErrors: RemainingError[];
+}

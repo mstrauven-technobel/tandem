@@ -35,6 +35,7 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Paramètres du plan | `LessonPlanSettings` |
 | Demande de plan (ce que le formateur envoie, ADR-0012) | `LessonPlanRequest` |
 | Nombre de jours (d'un plan) | `dayCount` |
+| Activité imposée (code d'une liste fermée, ADR-0012 révisé) | `ActivityCode` (dans les paramètres : `imposedActivities`) |
 | Journée (de plan) | `LessonDay` |
 | Fil conducteur | `Storyline` |
 | Rappel du fil conducteur (dans une séquence) | `StorylineHook` |

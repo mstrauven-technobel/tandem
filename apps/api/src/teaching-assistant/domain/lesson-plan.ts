@@ -8,21 +8,29 @@
 // LLM wrote: a day numbered 0 or 1.5 is exactly what DAY_NUMBERING reports, and must still give a
 // location that `ViolationLocationSchema` accepts.
 import type {
+  GenerationSource,
   LessonBlock,
   LessonDay,
   LessonPlanProposal,
   LessonPlanSettings,
   TheoryBlock,
 } from '@tandem/schemas';
+import { checkUnknownSources } from './generation-sources.js';
 import type { GenerationViolation } from './generation-violation.js';
 
 export type { LessonBlock, LessonDay, LessonPlanProposal, LessonPlanSettings };
 
+/**
+ * @param providedSources The excerpts given to the LLM, the only sources a theory block may cite
+ * (ADR-0012).
+ */
 export function validateLessonPlan(
   plan: LessonPlanProposal,
   settings: LessonPlanSettings,
+  providedSources: readonly GenerationSource[],
 ): GenerationViolation[] {
   return [
+    ...checkDayCount(plan, settings),
     ...checkDayNumbering(plan),
     ...checkTheoryTotal(plan, settings),
     ...checkStoryline(plan),
@@ -34,6 +42,7 @@ export function validateLessonPlan(
         ...checkAlternation(day, dayPosition),
         ...checkBreaks(day, dayPosition, settings),
         ...checkDayLength(day, dayPosition, settings),
+        ...checkTheorySources(day, dayPosition, providedSources),
       ];
     }),
     ...checkRecapOrder(plan),
@@ -57,6 +66,46 @@ function checkDurations(day: LessonDay, dayPosition: number): GenerationViolatio
           },
         ],
   );
+}
+
+/** The trainer plans "over Y days" (CA2): a constraint, not a ceiling. */
+function checkDayCount(
+  plan: LessonPlanProposal,
+  settings: LessonPlanSettings,
+): GenerationViolation[] {
+  if (plan.days.length === settings.dayCount) return [];
+  return [
+    {
+      rule: 'DAY_COUNT',
+      message: `The plan has ${plan.days.length} day(s), expected exactly ${settings.dayCount}.`,
+      location: {},
+    },
+  ];
+}
+
+/**
+ * Each notion taught comes from a section given to the LLM (ADR-0012, OWASP LLM09). The message
+ * names the block by its position, never by its title: the title is written by the LLM.
+ */
+function checkTheorySources(
+  day: LessonDay,
+  dayPosition: number,
+  providedSources: readonly GenerationSource[],
+): GenerationViolation[] {
+  return day.blocks.flatMap((block, blockIndex) => {
+    if (block.kind !== 'THEORY') return [];
+    const location = { day: dayPosition, block: blockIndex + 1 };
+    const where = `block ${blockIndex + 1} of day ${dayPosition}`;
+    return block.sources.length === 0
+      ? [
+          {
+            rule: 'THEORY_SOURCE_MISSING' as const,
+            message: `The theory ${where} cites no source; cite the excerpts its notions come from.`,
+            location,
+          },
+        ]
+      : checkUnknownSources(block.sources, providedSources, location, where);
+  });
 }
 
 /** Days are numbered 1, 2, 3… in order: a duplicated day would escape the day length check. */

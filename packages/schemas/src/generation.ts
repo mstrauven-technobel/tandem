@@ -36,6 +36,9 @@ export const GenerationViolationRuleSchema = z.enum([
   'RECAP_BEFORE_NOTION',
   'IMPOSED_ACTIVITY_MISSING',
   'DAY_TOO_LONG',
+  // Lesson plan, ADR-0012.
+  'DAY_COUNT',
+  'THEORY_SOURCE_MISSING',
   // Every kind of generation: a cited source must be one of the excerpts given to the LLM.
   'UNKNOWN_SOURCE',
   // Teaching method (n° 13).

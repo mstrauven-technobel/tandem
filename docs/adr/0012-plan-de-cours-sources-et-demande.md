@@ -2,6 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-10
+- **Révision :** 2026-12-10, après les relectures du n° 15 : activités imposées en valeurs fermées, demande incohérente refusée (400), théorie bornée par les jours (voir [Révision du 2026-12-10](#révision-du-2026-12-10))
 
 ## Contexte
 
@@ -92,6 +93,66 @@ Faits vérifiés le 10/12/2026 dans le dépôt (aucune bibliothèque en jeu) :
 
 - Recherche de **12 sections** de la formation sur la notion, en version courante seulement, comme la fiche méthode. Pas de document importé, pas de fiche méthode.
 - Le prompt demande de citer, dans chaque bloc de théorie, la source donnée par le code (`Pour citer : …`), hors de la balise `<document>`.
+
+## Révision du 2026-12-10
+
+### Contexte
+
+La relecture de sécurité du n° 15 a relevé que les activités imposées sont du **texte libre sans limite**. Ce texte est envoyé au LLM (jusqu'à 4 fois avec les corrections) et enregistré dans `generations.settings`, que la purge du groupe ne vide pas. Un formateur peut y écrire un nom ou une donnée de santé (« atelier pour Julie D., dyslexique »). Cela contredit `security.md` (« valeurs fermées, jamais de texte libre ») et la ligne « n° 15 et 17 » du [découpage](../decoupage-v1.md). La règle `IMPOSED_ACTIVITY_MISSING` compare en plus des chaînes exactes : un texte libre rend sa vérification fragile.
+
+La même relecture a montré deux écarts entre cet ADR et le code du n° 15c :
+
+- la règle « une valeur fausse est un bug » ne vaut pas pour une demande du formateur : des valeurs justes une à une peuvent ne pas tenir ensemble avec ses préférences (un bloc de théorie plus long que sa journée) ;
+- rien ne bornait la théorie totale par les jours : `{ dayCount: 1, theoryDurationMin: 100000 }` coûtait 4 appels au LLM pour un plan impossible.
+
+Faits vérifiés le 10/12/2026 :
+
+- Aucune liste d'activités n'existe dans `data/`, le recap ou le code. Le catalogue des fiches méthode compte 5 codes.
+- Le SDK Anthropic 1.18.0 (`lib/transform-json-schema.js`) garde `enum` dans le schéma envoyé au modèle (sortie contrainte) ; il déplace en revanche `maxLength` dans la description, sans contrainte.
+
+### Options
+
+| Critère | **A. Liste fermée dans `packages/schemas`** | B. Codes du catalogue des fiches méthode | C. Texte libre borné |
+|---|---|---|---|
+| Principe | `ActivityCodeSchema`, environ 6 codes avec un libellé français | Une activité imposée est une fiche du catalogue, vérifiée en base | 5 activités au plus, 60 caractères, sans retour à la ligne |
+| Données personnelles (LLM02, purge) | Impossibles | Impossibles | Toujours possibles |
+| Sortie du LLM (`activityCode`) | Enum contraint par le modèle | Reste du texte : le catalogue évolue | Reste du texte |
+| Ce que le LLM sait de l'activité | Code et libellé, écrits par le code | Il faudrait envoyer la fiche, encadrée | Le texte du formateur |
+| Coût | Un schéma, le prompt, le domaine inchangé | Lecture en base, nouveau refus, fiche dans le prompt | Très petit |
+
+B réutilise le catalogue, mais une fiche méthode décrit une façon d'enseigner une notion, pas une contrainte de planning ; le catalogue n'a ni brise-glace ni quiz de validation.
+
+### Décision
+
+**Les activités imposées sont des codes d'une liste fermée de `packages/schemas`, utilisée dans la demande, les paramètres et la sortie du LLM ; une demande incohérente avec les préférences du formateur est refusée (400), et la théorie totale ne dépasse pas la durée de toutes les journées.**
+
+### Justification
+
+1. **Le formateur coche, il n'écrit pas.** Même principe que le profil de groupe : aucune donnée personnelle ne peut entrer, ni dans le prompt ni en base.
+2. **La sortie aussi est fermée.** L'enum est transmis au modèle par les sorties structurées : `activityCode` ne peut être qu'un code connu, sans risque de réponse rejetée.
+3. **La règle `IMPOSED_ACTIVITY_MISSING` devient fiable** : elle compare deux codes.
+4. **Une demande incohérente est une erreur du formateur, pas un bug.** Le refus arrive avant tout appel au LLM : aucun coût pour un plan impossible (LLM10).
+
+### Conséquences
+
+**Positives**
+
+- Le texte libre disparaît des paramètres enregistrés : la ligne « n° 15 et 17 » du découpage est tranchée.
+- Le front affiche une liste à cocher, avec les libellés de `packages/schemas`.
+
+**Négatives et risques**
+
+- **La liste est une hypothèse.** Elle ne vient d'aucun entretien : à confirmer avec les formateurs. Ajouter un code est une ligne, sans migration.
+- Une activité absente de la liste ne peut pas être imposée en V1.
+
+### Règles d'implémentation
+
+- `packages/schemas` : `ActivityCodeSchema = z.enum([...])` avec les codes `QUIZ` (quiz de validation), `LIVE_CODING` (démonstration en direct), `PAIR_PROGRAMMING` (travail en binôme), `CODE_REVIEW` (revue de code en groupe), `KATA` (exercice court chronométré), `ICE_BREAKER` (brise-glace). Les codes et leurs libellés français vivent dans un fichier sans Zod, importable par le front (comme `limits.ts`).
+- `imposedActivities` vaut `uniqueArray(ActivityCodeSchema)` dans `LessonPlanRequestSchema` et `LessonPlanSettingsSchema` (au plus un exemplaire de chaque code).
+- `ActivityBlockSchema.activityCode` vaut `ActivityCodeSchema`.
+- Le prompt donne chaque activité imposée avec son code et son libellé, écrits par le code.
+- Règle d'implémentation « Paramètres » de cet ADR, remplacée : le résultat est revalidé par `LessonPlanSettingsSchema` ; s'il ne passe pas, la demande est refusée avec `INVALID_SETTINGS` (400), sans appel au LLM.
+- `LessonPlanSettingsSchema` refuse `theoryDurationMin > dayCount × dayLengthMin`.
 
 ## Liens
 

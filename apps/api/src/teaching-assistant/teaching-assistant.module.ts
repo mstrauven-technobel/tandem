@@ -15,17 +15,20 @@ import { LearnerGroupsModule } from '../learner-groups/learner-groups.module.js'
 import { LearnerGroupsService } from '../learner-groups/learner-groups.service.js';
 import { TrainersModule } from '../trainers/trainers.module.js';
 import { TrainersService } from '../trainers/trainers.service.js';
+import { CreateLessonPlan } from './application/create-lesson-plan.js';
 import { CreateTeachingMethod } from './application/create-teaching-method.js';
+import { GenerateLessonPlan } from './application/generate-lesson-plan.js';
 import { GenerateTeachingMethod } from './application/generate-teaching-method.js';
 import { LLM_PROVIDER, type LlmProvider } from './application/llm-provider.js';
 import { createAnthropicLlmProvider } from './infrastructure/anthropic-llm-provider.js';
 import { GenerationLock } from './presentation/generation-lock.js';
+import { LessonPlansController } from './presentation/lesson-plans.controller.js';
 import { TeachingMethodsController } from './presentation/teaching-methods.controller.js';
 import { VECTOR_STORE } from './teaching-assistant.tokens.js';
 
 @Module({
   imports: [TrainersModule, LearnerGroupsModule, CourseMaterialsModule, CompetenciesModule],
-  controllers: [TeachingMethodsController],
+  controllers: [TeachingMethodsController, LessonPlansController],
   providers: [
     GenerationLock,
     {
@@ -77,6 +80,30 @@ import { VECTOR_STORE } from './teaching-assistant.tokens.js';
         CompetenciesService,
         VECTOR_STORE,
         GenerateTeachingMethod,
+      ],
+    },
+    {
+      provide: GenerateLessonPlan,
+      useFactory: (llm: LlmProvider) => new GenerateLessonPlan(llm),
+      inject: [LLM_PROVIDER],
+    },
+    {
+      provide: CreateLessonPlan,
+      useFactory: (
+        prisma: PrismaClient,
+        trainers: TrainersService,
+        groups: LearnerGroupsService,
+        materials: CourseMaterialsService,
+        vectorStore: VectorStore,
+        generate: GenerateLessonPlan,
+      ) => new CreateLessonPlan(prisma, trainers, groups, materials, vectorStore, generate),
+      inject: [
+        PrismaClient,
+        TrainersService,
+        LearnerGroupsService,
+        CourseMaterialsService,
+        VECTOR_STORE,
+        GenerateLessonPlan,
       ],
     },
   ],

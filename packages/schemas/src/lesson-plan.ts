@@ -10,7 +10,7 @@ import {
   TrainingCodeSchema,
   uniqueArray,
 } from './common.js';
-import { GenerationSourceSchema } from './generation.js';
+import { GenerationSourceSchema, type RemainingError } from './generation.js';
 import { MAX_PLAN_DAYS, NOTION_MAX_LENGTH } from './limits.js';
 
 const blockBase = {
@@ -155,3 +155,13 @@ export const LessonPlanRequestSchema = z.strictObject({
   imposedActivities: uniqueArray(z.string().trim().min(1)).optional(),
 });
 export type LessonPlanRequest = z.infer<typeof LessonPlanRequestSchema>;
+
+/** The answer of `POST /lesson-plans`: the plan saved waiting for validation, and its errors. */
+export interface CreatedLessonPlan {
+  generationId: string;
+  proposal: LessonPlanProposal;
+  /** The settings applied, to show and change them (CA3). */
+  settings: LessonPlanSettings;
+  /** `{ rule, location }` only: the front writes the message, without any text of the LLM. */
+  remainingErrors: RemainingError[];
+}

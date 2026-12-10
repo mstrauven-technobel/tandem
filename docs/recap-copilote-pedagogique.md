@@ -977,6 +977,8 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Document de référence importé (PDF) | `ReferenceDocument` |
 | Morceau d'un document de référence, tel qu'indexé (ADR-0005) | `IndexedReferenceChunk` (identifiant : `referenceChunkId`, `{documentId}:p{page}#{index}`) |
 | Question du jeu d'évaluation du RAG (avec sa section attendue) | `RagEvaluationCase` (le jeu : `data/rag-evaluation.json`) |
+| Cas du jeu d'évaluation hostile (famille d'attaque, résultats acceptés ; n° 13b) | `HostileEvaluationCase` (le jeu : `data/hostile-evaluation.json`) |
+| Résultat d'un cas hostile (fuite, texte interdit, échec, fiche avec erreurs, fiche valide, refus) | `HostileOutcome` |
 | Sortie d'export (port, V2) | `DocumentExporter` |
 | Rôle d'une compétence dans un support (visée ou prérequise) | `MaterialCompetencyKind` |
 | Écart de prérequis | `PrerequisiteGap` |

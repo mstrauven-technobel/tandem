@@ -13,10 +13,12 @@ import {
   type TeachingMethodRequest,
 } from '@tandem/schemas';
 import type { TeachingMethodFilter, VectorStore } from '@tandem/vector-store';
+import type { CompetenciesService } from '../../competencies/competencies.service.js';
 import type { CourseMaterialsService } from '../../course-materials/course-materials.service.js';
 import type { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
 import type { TrainersService } from '../../trainers/trainers.service.js';
 import { isSameSource } from '../domain/generation-sources.js';
+import { detectPrerequisiteGaps, type PrerequisiteGap } from '../domain/prerequisite-gap.js';
 import type { DocumentExcerpt, MaterialExcerpt } from './build-teaching-method-prompt.js';
 import type { GenerateTeachingMethod } from './generate-teaching-method.js';
 
@@ -41,6 +43,7 @@ export class CreateTeachingMethod {
     private readonly trainers: TrainersService,
     private readonly groups: LearnerGroupsService,
     private readonly materials: CourseMaterialsService,
+    private readonly competencies: CompetenciesService,
     private readonly vectorStore: VectorStore,
     private readonly generate: GenerateTeachingMethod,
   ) {}
@@ -100,7 +103,7 @@ export class CreateTeachingMethod {
         durationMin: request.durationMin,
         trainer: toTrainerPromptContext(trainer),
         group: profile === null ? null : toGroupPromptContext(profile),
-        prerequisiteGaps: [], // Detection: n° 13c.
+        prerequisiteGaps: await this.prerequisiteGaps(profile),
         methods,
         materialExcerpts,
         documentExcerpts,
@@ -125,6 +128,15 @@ export class CreateTeachingMethod {
     });
 
     return { status: 'CREATED', generationId: generation.id, proposal, remainingErrors };
+  }
+
+  /** Without a group, no gap: the card stays standard (ADR-0003, ADR-0011). */
+  private async prerequisiteGaps(profile: GroupProfile | null): Promise<PrerequisiteGap[]> {
+    if (profile === null) return [];
+    const pairs = await this.competencies.findPrerequisitePairs(
+      profile.competencies.map((competency) => competency.code),
+    );
+    return detectPrerequisiteGaps(profile.competencies, pairs);
   }
 
   /** The closest sections of the training, in their current version only (CA7). */

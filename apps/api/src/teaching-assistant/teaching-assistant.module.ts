@@ -5,6 +5,8 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaClient } from '@tandem/db';
 import type { LocalEmbedder } from '@tandem/embeddings';
 import { createChromaVectorStore, type VectorStore } from '@tandem/vector-store';
+import { CompetenciesModule } from '../competencies/competencies.module.js';
+import { CompetenciesService } from '../competencies/competencies.service.js';
 import type { AppConfig } from '../config/app-config.js';
 import { CourseMaterialsModule } from '../course-materials/course-materials.module.js';
 import { CourseMaterialsService } from '../course-materials/course-materials.service.js';
@@ -22,7 +24,7 @@ import { TeachingMethodsController } from './presentation/teaching-methods.contr
 import { VECTOR_STORE } from './teaching-assistant.tokens.js';
 
 @Module({
-  imports: [TrainersModule, LearnerGroupsModule, CourseMaterialsModule],
+  imports: [TrainersModule, LearnerGroupsModule, CourseMaterialsModule, CompetenciesModule],
   controllers: [TeachingMethodsController],
   providers: [
     GenerationLock,
@@ -54,14 +56,25 @@ import { VECTOR_STORE } from './teaching-assistant.tokens.js';
         trainers: TrainersService,
         groups: LearnerGroupsService,
         materials: CourseMaterialsService,
+        competencies: CompetenciesService,
         vectorStore: VectorStore,
         generate: GenerateTeachingMethod,
-      ) => new CreateTeachingMethod(prisma, trainers, groups, materials, vectorStore, generate),
+      ) =>
+        new CreateTeachingMethod(
+          prisma,
+          trainers,
+          groups,
+          materials,
+          competencies,
+          vectorStore,
+          generate,
+        ),
       inject: [
         PrismaClient,
         TrainersService,
         LearnerGroupsService,
         CourseMaterialsService,
+        CompetenciesService,
         VECTOR_STORE,
         GenerateTeachingMethod,
       ],

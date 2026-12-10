@@ -1,0 +1,27 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { PrismaClient } from '@tandem/db';
+import type { CompetencyCode } from '@tandem/schemas';
+
+/**
+ * The competencies module (simple form): the only one that reads the `competencies` and
+ * `competency_prerequisites` tables (architecture.md).
+ */
+@Injectable()
+export class CompetenciesService {
+  constructor(@Inject(PrismaClient) private readonly prisma: PrismaClient) {}
+
+  /**
+   * What the given competencies require, as "`competencyCode` requires `prerequisiteCode`" pairs.
+   * Which of these pairs matter is the caller's rule (ADR-0011), not this module's.
+   */
+  async findPrerequisitePairs(
+    codes: readonly CompetencyCode[],
+  ): Promise<{ competencyCode: CompetencyCode; prerequisiteCode: CompetencyCode }[]> {
+    if (codes.length === 0) return [];
+    return this.prisma.competencyPrerequisite.findMany({
+      where: { competencyCode: { in: [...codes] } },
+      select: { competencyCode: true, prerequisiteCode: true },
+      orderBy: [{ competencyCode: 'asc' }, { prerequisiteCode: 'asc' }],
+    });
+  }
+}

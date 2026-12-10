@@ -1,0 +1,22 @@
+h3 {
+  margin: 1.5rem 0 0.5rem;
+  font: var(--mat-sys-title-medium);
+}
+
+.alert h3 {
+  margin-top: 0;
+}
+
+h4 {
+  margin: 1rem 0 0.25rem;
+  font: var(--mat-sys-title-small);
+}
+
+/** The LLM writes paragraphs with line breaks: keep them, as plain text. */
+.text {
+  white-space: pre-line;
+}
+
+.sources {
+  font: var(--mat-sys-body-small);
+}

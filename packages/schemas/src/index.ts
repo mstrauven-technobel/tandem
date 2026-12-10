@@ -6,6 +6,7 @@ export * from './generation.js';
 export * from './group-profile.js';
 export * from './hostile-evaluation.js';
 export * from './lesson-plan.js';
+export * from './limits.js';
 export * from './rag-evaluation.js';
 export * from './teaching-method-proposal.js';
 export * from './teaching-method.js';

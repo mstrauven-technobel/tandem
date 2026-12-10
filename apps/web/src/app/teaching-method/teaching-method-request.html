@@ -1,0 +1,49 @@
+<form class="request" novalidate (submit)="onSubmit($event)">
+  <h2 class="section-title">Préparer une notion</h2>
+
+  <mat-form-field>
+    <mat-label>Formation</mat-label>
+    <select matNativeControl [formField]="requestForm.trainingCode">
+      <option value="">Choisir une formation</option>
+      @for (code of trainings(); track code) {
+      <option [value]="code">{{ code }}</option>
+      }
+    </select>
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>Notion à enseigner</mat-label>
+    <input matInput [formField]="requestForm.notion" />
+    <mat-hint>Le sujet seulement, jamais le nom d’un apprenant.</mat-hint>
+    <mat-error>Entre 1 et {{ notionMaxLength }} caractères.</mat-error>
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>Durée de la séance (minutes)</mat-label>
+    <input matInput type="number" [formField]="requestForm.durationMin" />
+    <mat-error>Un nombre entier de 1 à {{ maxDurationMin }} minutes.</mat-error>
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>Groupe</mat-label>
+    <select matNativeControl [formField]="requestForm.groupId">
+      <option value="">Sans groupe (fiche standard)</option>
+      @for (group of trainingGroups(); track group.profile.groupId) {
+      <option [value]="group.profile.groupId">{{ groupLabel(group) }}</option>
+      }
+    </select>
+  </mat-form-field>
+
+  <button mat-flat-button type="submit" [disabled]="generating()">Générer la fiche méthode</button>
+</form>
+
+@if (generating()) {
+<div class="progress" role="status">
+  <mat-progress-bar mode="indeterminate" />
+  <p class="muted">Génération en cours. Cela peut prendre une minute.</p>
+</div>
+} @if (errorMessage()) {
+<p class="alert alert--error" role="alert">{{ errorMessage() }}</p>
+} @if (created(); as result) {
+<app-teaching-method-preview [card]="result.proposal" [remainingErrors]="result.remainingErrors" />
+}

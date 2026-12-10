@@ -1,0 +1,55 @@
+<mat-card appearance="outlined">
+  <mat-card-header>
+    <mat-card-title><h2>{{ card().title }}</h2></mat-card-title>
+    <mat-card-subtitle>
+      Méthode {{ card().methodCode }} · {{ totalMin() }} min · en attente de votre validation
+    </mat-card-subtitle>
+  </mat-card-header>
+  <mat-card-content>
+    @if (errorMessages().length > 0) {
+    <section class="alert alert--error" aria-labelledby="remaining-errors-title">
+      <h3 id="remaining-errors-title">À vérifier avant de valider</h3>
+      <ul>
+        @for (message of errorMessages(); track $index) {
+        <li>{{ message }}</li>
+        }
+      </ul>
+    </section>
+    }
+
+    <h3>Pourquoi cette méthode</h3>
+    <p class="text">{{ card().justification.text }}</p>
+    <p class="sources muted">Sources : {{ justificationSources().join(' ; ') || 'aucune' }}</p>
+
+    <h3>Déroulé</h3>
+    <ol>
+      @for (step of card().steps; track $index) {
+      <li>
+        <strong>{{ step.title }}</strong> ({{ step.durationMin }} min)
+        <p class="text">{{ step.instructions }}</p>
+      </li>
+      }
+    </ol>
+
+    @if (card().materials.length > 0) {
+    <h3>Matériel</h3>
+    <ul>
+      @for (material of card().materials; track $index) {
+      <li>{{ material }}</li>
+      }
+    </ul>
+    }
+
+    <h3>Variante</h3>
+    <p class="text">{{ card().variant }}</p>
+
+    <h3>Matière à enseigner</h3>
+    @for (section of sections(); track $index) {
+    <section>
+      <h4>{{ section.title }}</h4>
+      <p class="text">{{ section.text }}</p>
+      <p class="sources muted">Sources : {{ section.sourceLabels.join(' ; ') || 'aucune' }}</p>
+    </section>
+    }
+  </mat-card-content>
+</mat-card>

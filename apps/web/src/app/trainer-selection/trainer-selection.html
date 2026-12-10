@@ -1,0 +1,29 @@
+<main class="page page--narrow">
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title><h1 class="page-title">Qui êtes-vous ?</h1></mat-card-title>
+      <mat-card-subtitle>Connexion simulée : choisissez un formateur fictif.</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      @if (loadFailed()) {
+      <p class="alert alert--error" role="alert">
+        L'API ne répond pas. Vérifiez qu'elle est démarrée.
+      </p>
+      } @if (openFailed()) {
+      <p class="alert alert--error" role="alert">La session n'a pas pu être ouverte. Réessayez.</p>
+      } @if (trainers(); as trainers) {
+      <div class="trainers">
+        @for (trainer of trainers; track trainer.trainerId) {
+        <button mat-flat-button type="button" [disabled]="opening()" (click)="choose(trainer)">
+          {{ trainer.displayName }}
+        </button>
+        } @empty { @if (!loadFailed()) {
+        <p>Aucun formateur disponible.</p>
+        } }
+      </div>
+      } @else {
+      <p>Chargement…</p>
+      }
+    </mat-card-content>
+  </mat-card>
+</main>

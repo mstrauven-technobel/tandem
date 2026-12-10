@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MAX_TEACHING_METHOD_DURATION_MIN,
   TeachingMethodProposalSchema,
   TeachingMethodRequestSchema,
 } from './teaching-method-proposal.js';
+import { MAX_TEACHING_METHOD_DURATION_MIN } from './limits.js';
 
 const proposal = {
   methodCode: 'ROLE_PLAY',

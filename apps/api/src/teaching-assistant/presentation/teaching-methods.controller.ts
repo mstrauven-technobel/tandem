@@ -12,8 +12,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import {
-  type RemainingError,
-  type TeachingMethodProposal,
+  type CreatedTeachingMethod,
   type TeachingMethodRequest,
   TeachingMethodRequestSchema,
   type TrainerIdentity,
@@ -23,12 +22,6 @@ import { CreateTeachingMethod } from '../application/create-teaching-method.js';
 import { LlmProviderError } from '../application/llm-provider.js';
 import { GENERATION_IN_PROGRESS, llmErrorToHttp } from './generation-errors.js';
 import { GenerationLock } from './generation-lock.js';
-
-export interface CreatedTeachingMethod {
-  generationId: string;
-  proposal: TeachingMethodProposal;
-  remainingErrors: RemainingError[];
-}
 
 @Controller('teaching-methods')
 export class TeachingMethodsController {

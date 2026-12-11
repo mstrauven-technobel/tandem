@@ -33,8 +33,7 @@
       </button>
       <mat-menu #account="matMenu" xPosition="before">
         <p class="menu-header">{{ trainer()?.displayName }}</p>
-        <!-- n° 17. -->
-        <button mat-menu-item type="button" disabled>Mes préférences</button>
+        <a mat-menu-item routerLink="/preferences">Mes préférences</a>
         <button mat-menu-item type="button" (click)="switchTrainer()">Changer de formateur</button>
       </mat-menu>
     </mat-toolbar>

@@ -1,0 +1,49 @@
+.part {
+  padding: 1rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.methods-title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.private {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font: var(--mat-sys-body-medium);
+
+  app-icon {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.methods {
+  border-collapse: collapse;
+  width: 100%;
+
+  th {
+    text-align: left;
+    font: var(--mat-sys-title-small);
+    padding: 0.5rem;
+  }
+
+  td {
+    padding: 0.5rem;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.reason {
+  width: 18rem;
+}

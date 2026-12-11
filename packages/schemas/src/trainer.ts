@@ -63,35 +63,55 @@ const trainerSummaryFields = {
   trainings: uniqueArray(TrainingCodeSchema).min(1),
 };
 
-export const TrainerSchema = z
-  .strictObject({
-    ...trainerSummaryFields,
-    planPreferences: TrainerPreferencesSchema,
-    methodComfort: z.array(MethodComfortSchema).max(MAX_METHODS),
-    excludedMethods: z.array(MethodExclusionSchema).max(MAX_METHODS),
-  })
-  .superRefine((trainer, ctx) => {
-    const comfortCodes = trainer.methodComfort.map((comfort) => comfort.methodCode);
-    const excludedCodes = trainer.excludedMethods.map((excluded) => excluded.methodCode);
+/** What the trainer sets themself (CA13): plan durations, comfort per method, excluded methods. */
+const preferenceFields = {
+  planPreferences: TrainerPreferencesSchema,
+  methodComfort: z.array(MethodComfortSchema).max(MAX_METHODS),
+  excludedMethods: z.array(MethodExclusionSchema).max(MAX_METHODS),
+};
 
-    if (hasDuplicates(comfortCodes)) {
-      ctx.addIssue({ code: 'custom', message: 'Duplicate method', path: ['methodComfort'] });
+/** The method lists hold one entry per method, and a method is either excluded or rated. */
+function checkMethodLists(
+  {
+    methodComfort,
+    excludedMethods,
+  }: { methodComfort: MethodComfort[]; excludedMethods: MethodExclusion[] },
+  ctx: z.RefinementCtx,
+): void {
+  const comfortCodes = methodComfort.map((comfort) => comfort.methodCode);
+  const excludedCodes = excludedMethods.map((excluded) => excluded.methodCode);
+
+  if (hasDuplicates(comfortCodes)) {
+    ctx.addIssue({ code: 'custom', message: 'Duplicate method', path: ['methodComfort'] });
+  }
+  if (hasDuplicates(excludedCodes)) {
+    ctx.addIssue({ code: 'custom', message: 'Duplicate method', path: ['excludedMethods'] });
+  }
+  // An excluded method is never proposed: a comfort level for it would be meaningless.
+  excludedCodes.forEach((code, index) => {
+    if (comfortCodes.includes(code)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `${code} is both excluded and given a comfort level`,
+        path: ['excludedMethods', index, 'methodCode'],
+      });
     }
-    if (hasDuplicates(excludedCodes)) {
-      ctx.addIssue({ code: 'custom', message: 'Duplicate method', path: ['excludedMethods'] });
-    }
-    // An excluded method is never proposed: a comfort level for it would be meaningless.
-    excludedCodes.forEach((code, index) => {
-      if (comfortCodes.includes(code)) {
-        ctx.addIssue({
-          code: 'custom',
-          message: `${code} is both excluded and given a comfort level`,
-          path: ['excludedMethods', index, 'methodCode'],
-        });
-      }
-    });
   });
+}
+
+export const TrainerSchema = z
+  .strictObject({ ...trainerSummaryFields, ...preferenceFields })
+  .superRefine(checkMethodLists);
 export type Trainer = z.infer<typeof TrainerSchema>;
+
+/**
+ * What the trainer sends to change their preferences (CA13): all of them at once, replacing the
+ * previous ones. A method in neither list goes back to "not set".
+ */
+export const TrainerPreferencesUpdateSchema = z
+  .strictObject(preferenceFields)
+  .superRefine(checkMethodLists);
+export type TrainerPreferencesUpdate = z.infer<typeof TrainerPreferencesUpdateSchema>;
 
 // Views. Each reader gets an allow-list of fields: a field added later to `Trainer` reaches
 // nobody by default.

@@ -13,7 +13,10 @@ const MESSAGES: Record<string, string> = {
     'Ce profil a été modifié ailleurs entre-temps, dans un autre onglet par exemple. Rechargez la page pour repartir de la dernière version.',
   TRAINING_CHANGED: 'La formation d’un groupe ne change pas : créez un autre groupe.',
   UNKNOWN_COMPETENCY: 'Une compétence du profil n’existe pas dans le référentiel.',
+  UNKNOWN_METHOD: 'Une méthode n’existe plus dans le catalogue. Rechargez la page.',
   DOCUMENT_NOT_FOUND: 'Ce document est introuvable.',
+  INVALID_SETTINGS:
+    'Ces paramètres ne tiennent pas ensemble : la théorie doit tenir dans les journées, et un bloc ou le temps sans pause dans une journée.',
   NO_EXCERPT: 'Aucun extrait de support ne correspond à cette notion.',
   NO_METHOD: 'Aucune fiche méthode ne convient à ce groupe.',
   LLM_REFUSED: 'Le modèle a refusé cette demande. Reformulez la notion.',

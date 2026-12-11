@@ -1,0 +1,78 @@
+<mat-card appearance="outlined">
+  <mat-card-header>
+    <mat-card-title><h2>Plan de cours</h2></mat-card-title>
+    <mat-card-subtitle>
+      {{ settings().dayCount }} jour(s) · {{ formatMinutes(settings().theoryDurationMin) }} de
+      théorie · en attente de votre validation
+    </mat-card-subtitle>
+  </mat-card-header>
+  <mat-card-content>
+    @if (errorMessages().length > 0) {
+    <section class="alert alert--error" aria-labelledby="plan-errors-title">
+      <h3 id="plan-errors-title">À vérifier avant de valider</h3>
+      <ul>
+        @for (message of errorMessages(); track $index) {
+        <li>{{ message }}</li>
+        }
+      </ul>
+    </section>
+    }
+
+    <section aria-labelledby="plan-settings-title">
+      <h3 id="plan-settings-title">Paramètres appliqués</h3>
+      <dl class="settings">
+        <dt>Jours</dt>
+        <dd>{{ settings().dayCount }}</dd>
+        <dt>Théorie totale</dt>
+        <dd>{{ formatMinutes(settings().theoryDurationMin) }}</dd>
+        <dt>Journée</dt>
+        <dd>{{ formatMinutes(settings().dayLengthMin) }} au plus</dd>
+        <dt>Bloc de théorie</dt>
+        <dd>{{ formatMinutes(settings().maxTheoryBlockMin) }} au plus</dd>
+        <dt>Pause</dt>
+        <dd>au moins toutes les {{ formatMinutes(settings().breakEveryMin) }}</dd>
+        <dt>Activités imposées</dt>
+        <dd>{{ activities() }}</dd>
+      </dl>
+    </section>
+
+    <h3><app-icon name="route" class="inline-icon" />Fil conducteur</h3>
+    <p class="text">{{ plan().storyline.context }}</p>
+
+    @for (day of days(); track $index) {
+    <section [attr.aria-labelledby]="'day-' + $index">
+      <h3 [id]="'day-' + $index">Jour {{ day.day }} · {{ formatMinutes(day.totalMin) }}</h3>
+      @for (hook of day.hooks; track $index) {
+      <p class="hook"><app-icon name="route" class="inline-icon" />{{ hook.text }}</p>
+      }
+      <div class="table-scroll">
+        <table class="blocks">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Durée</th>
+              <th>Contenu</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (block of day.blocks; track $index) {
+            <tr>
+              <td>{{ block.kind }}</td>
+              <td class="duration">{{ block.durationMin }} min</td>
+              <td>
+                <span class="text">{{ block.title }}</span>
+                @if (block.detail) {
+                <span class="detail muted">{{ block.detail }}</span>
+                } @if (block.sources) {
+                <span class="detail muted">Sources : {{ block.sources }}</span>
+                }
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+    }
+  </mat-card-content>
+</mat-card>

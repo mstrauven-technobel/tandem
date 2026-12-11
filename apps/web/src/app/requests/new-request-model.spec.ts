@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import {
+  defaultTheoryMin,
+  emptyRequest,
+  type NewRequestModel,
+  toLessonPlanRequest,
+  toTeachingMethodRequest,
+} from './new-request-model';
+
+const groupId = '3f1e2d4c-5b6a-4c7d-8e9f-0a1b2c3d4e5f';
+const filled: NewRequestModel = {
+  ...emptyRequest(),
+  trainingCode: 'DEV',
+  notion: ' La boucle while ',
+  groupId,
+};
+
+describe('defaultTheoryMin', () => {
+  it('gives 2 h 30 of theory per day, as the API does', () => {
+    expect(defaultTheoryMin(1)).toBe(150);
+    expect(defaultTheoryMin(3)).toBe(450);
+  });
+});
+
+describe('emptyRequest', () => {
+  it('starts a plan from the defaults: one day, 2 h 30 of theory', () => {
+    expect(emptyRequest()).toMatchObject({ dayCount: 1, theoryDurationMin: 150 });
+  });
+});
+
+describe('toTeachingMethodRequest', () => {
+  it('sends the context and the duration, the notion trimmed, no plan setting', () => {
+    const result = toTeachingMethodRequest(filled);
+
+    expect(result.success && result.data).toEqual({
+      trainingCode: 'DEV',
+      notion: 'La boucle while',
+      groupId,
+      durationMin: 30,
+    });
+  });
+
+  it('leaves the group out when there is none', () => {
+    const result = toTeachingMethodRequest({ ...filled, groupId: '' });
+
+    expect(result.success && result.data).not.toHaveProperty('groupId');
+  });
+});
+
+describe('toLessonPlanRequest', () => {
+  const plan: NewRequestModel = {
+    ...filled,
+    dayCount: 2,
+    theoryDurationMin: 240,
+    dayLengthMin: 360,
+    maxTheoryBlockMin: 30,
+    breakEveryMin: 60,
+    imposedActivities: ['QUIZ'],
+  };
+
+  it('leaves the durations to the preferences unless changed for this request', () => {
+    const result = toLessonPlanRequest(plan, false);
+
+    expect(result.success && result.data).toEqual({
+      trainingCode: 'DEV',
+      notion: 'La boucle while',
+      groupId,
+      dayCount: 2,
+      theoryDurationMin: 240,
+      imposedActivities: ['QUIZ'],
+    });
+  });
+
+  it('sends the durations changed for this request', () => {
+    const result = toLessonPlanRequest(plan, true);
+
+    expect(result.success && result.data).toMatchObject({
+      dayLengthMin: 360,
+      maxTheoryBlockMin: 30,
+      breakEveryMin: 60,
+    });
+  });
+
+  it('refuses more days than a plan may have', () => {
+    expect(toLessonPlanRequest({ ...plan, dayCount: 6 }, false).success).toBe(false);
+  });
+});

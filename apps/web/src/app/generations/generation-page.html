@@ -1,10 +1,7 @@
 @if (detail(); as detail) {
-<header class="page-header no-print">
+<header class="page-header">
   <h2 class="page-title">{{ detail.notion }}</h2>
-  <p class="muted">
-    {{ kindLabel() }} · {{ detail.trainingCode }} · {{ groupLabel() }} · créée le {{
-    detail.createdAt | date }}
-  </p>
+  <p class="muted">{{ facts() }}</p>
 </header>
 
 @if (detail.kind === 'LESSON_PLAN' && editing()) {

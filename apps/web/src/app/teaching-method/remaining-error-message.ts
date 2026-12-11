@@ -5,7 +5,7 @@ import type { RemainingError, ViolationLocation } from '@tandem/schemas';
  * (ADR-0006): codes and positions only, so no text of the LLM is shown as if it were ours. Every
  * rule has its message: a new rule does not compile until it gets one.
  */
-const RULES: Record<RemainingError['rule'], string> = {
+export const RULE_MESSAGES: Record<RemainingError['rule'], string> = {
   // Lesson plan.
   DAY_NUMBERING: 'Les jours ne sont pas numérotés 1, 2, 3… dans l’ordre',
   THEORY_TOTAL: 'Le total de théorie ne correspond pas à la durée demandée',
@@ -42,7 +42,7 @@ const PLACES: Record<keyof ViolationLocation, string> = {
 };
 
 export function remainingErrorMessage({ rule, location }: RemainingError): string {
-  const message = RULES[rule];
+  const message = RULE_MESSAGES[rule];
   const where = (Object.keys(PLACES) as (keyof ViolationLocation)[])
     .filter((key) => location[key] !== undefined)
     .map((key) => `${PLACES[key]} ${location[key]}`);

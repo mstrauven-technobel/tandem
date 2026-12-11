@@ -144,11 +144,11 @@ describe('GenerationPage', () => {
 
   it('lets the trainer edit a plan, then validate it, then no more edit', async () => {
     await open(lessonPlan);
-    expect(element.querySelector('.page-header')?.textContent).toContain(
-      'Plan de cours · DEV · Groupe de 12 apprenants, fin le 01/03/2027',
+    expect(element.querySelector('.page-header')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Plan de cours · DEV · Groupe de 12 apprenants, fin le 01/03/2027 · 1 jour(s) · 2 h 30 de théorie',
     );
-    expect(element.querySelector('app-lesson-plan-preview .settings')?.textContent).toContain(
-      'Quiz de validation',
+    expect(element.querySelector('app-lesson-plan-preview .rules')?.textContent).toContain(
+      'Activités imposées : Quiz de validation',
     );
 
     await (await button(/Retoucher/)).click();

@@ -1,15 +1,10 @@
 <mat-card appearance="outlined">
-  <mat-card-header>
-    <mat-card-title><h2>Plan de cours</h2></mat-card-title>
-    <mat-card-subtitle>
-      {{ settings().dayCount }} jour(s) · {{ formatMinutes(settings().theoryDurationMin) }} de
-      théorie
-    </mat-card-subtitle>
-  </mat-card-header>
   <mat-card-content>
     @if (errorMessages().length > 0) {
     <section class="alert alert--error" aria-labelledby="plan-errors-title">
-      <h3 id="plan-errors-title">À vérifier avant de valider</h3>
+      <h3 id="plan-errors-title">
+        Tandem n’a pas réussi à respecter {{ errorMessages().length }} règle(s)
+      </h3>
       <ul>
         @for (message of errorMessages(); track $index) {
         <li>{{ message }}</li>
@@ -17,24 +12,6 @@
       </ul>
     </section>
     }
-
-    <section aria-labelledby="plan-settings-title">
-      <h3 id="plan-settings-title">Paramètres appliqués</h3>
-      <dl class="settings">
-        <dt>Jours</dt>
-        <dd>{{ settings().dayCount }}</dd>
-        <dt>Théorie totale</dt>
-        <dd>{{ formatMinutes(settings().theoryDurationMin) }}</dd>
-        <dt>Journée</dt>
-        <dd>{{ formatMinutes(settings().dayLengthMin) }} au plus</dd>
-        <dt>Bloc de théorie</dt>
-        <dd>{{ formatMinutes(settings().maxTheoryBlockMin) }} au plus</dd>
-        <dt>Pause</dt>
-        <dd>au moins toutes les {{ formatMinutes(settings().breakEveryMin) }}</dd>
-        <dt>Activités imposées</dt>
-        <dd>{{ activities() }}</dd>
-      </dl>
-    </section>
 
     <h3><app-icon name="route" class="inline-icon" />Fil conducteur</h3>
     <p class="text">{{ plan().storyline.context }}</p>
@@ -56,15 +33,16 @@
           </thead>
           <tbody>
             @for (block of day.blocks; track $index) {
-            <tr>
-              <td>{{ block.kind }}</td>
+            <tr [class.broken]="block.broken">
+              <td class="kind">
+                <app-icon [name]="block.broken ? 'error' : block.icon" class="kind-icon" />{{
+                block.kind }}
+              </td>
               <td class="duration">{{ block.durationMin }} min</td>
               <td>
                 <span class="text">{{ block.title }}</span>
                 @if (block.detail) {
                 <span class="detail muted">{{ block.detail }}</span>
-                } @if (block.sources) {
-                <span class="detail muted">Sources : {{ block.sources }}</span>
                 }
               </td>
             </tr>
@@ -74,5 +52,22 @@
       </div>
     </section>
     }
+
+    <h3>Sources</h3>
+    @if (sources().length > 0) {
+    <ul class="sources">
+      @for (source of sources(); track source) {
+      <li><app-icon name="menu_book" class="inline-icon" />{{ source }}</li>
+      }
+    </ul>
+    } @else {
+    <p class="muted">Aucune source citée.</p>
+    }
+
+    <app-rule-checklist
+      title="Règles du plan"
+      [rules]="rules()"
+      [remainingErrors]="remainingErrors()"
+    />
   </mat-card-content>
 </mat-card>

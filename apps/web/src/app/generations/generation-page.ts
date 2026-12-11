@@ -1,4 +1,4 @@
-import { DatePipe, formatDate } from '@angular/common';
+import { formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, LOCALE_ID } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -9,6 +9,7 @@ import { LearnerGroupApi } from '../learner-groups/learner-group-api';
 import { LessonPlanEditor } from '../lesson-plan/lesson-plan-editor';
 import { LessonPlanPreview } from '../lesson-plan/lesson-plan-preview';
 import { apiErrorMessage } from '../shared/api-error-message';
+import { formatMinutes } from '../shared/durations';
 import { Icon } from '../shared/icon';
 import { TeachingMethodPreview } from '../teaching-method/teaching-method-preview';
 import { GenerationApi } from './generation-api';
@@ -22,11 +23,11 @@ const KIND_LABELS: Partial<Record<GenerationKind, string>> = {
 /**
  * One generation, read again from the API (n° 26): what was asked, the preview, and what the
  * trainer does with it (validate, edit a plan, print). Its own page, so a reload loses nothing.
+ * The header is printed too: on paper, it says which notion and group the generation is for.
  */
 @Component({
   selector: 'app-generation-page',
   imports: [
-    DatePipe,
     GenerationReview,
     Icon,
     LessonPlanEditor,
@@ -69,7 +70,27 @@ export class GenerationPage {
     if (this.detail()?.groupId === null) return 'Sans groupe (version standard)';
     if (!this.group.hasValue()) return 'Groupe';
     const { profile, endDate } = this.group.value();
-    return `Groupe de ${profile.size} apprenants, fin le ${formatDate(endDate, 'dd/MM/yyyy', this.locale)}`;
+    return `Groupe de ${profile.size} apprenants, fin le ${this.formatDate(endDate)}`;
+  });
+
+  /** What was asked, in one line: kind, training, group, a plan's volume, creation date. */
+  protected readonly facts = computed(() => {
+    const detail = this.detail();
+    if (!detail) return '';
+    const volume =
+      detail.kind === 'LESSON_PLAN'
+        ? [
+            `${detail.lessonPlan.settings.dayCount} jour(s)`,
+            `${formatMinutes(detail.lessonPlan.settings.theoryDurationMin)} de théorie`,
+          ]
+        : [];
+    return [
+      this.kindLabel(),
+      detail.trainingCode,
+      this.groupLabel(),
+      ...volume,
+      `créée le ${this.formatDate(detail.createdAt)}`,
+    ].join(' · ');
   });
 
   protected readonly loadError = computed(() => {
@@ -80,6 +101,10 @@ export class GenerationPage {
       ? 'Cette génération est introuvable.'
       : apiErrorMessage(error);
   });
+
+  private formatDate(date: string): string {
+    return formatDate(date, 'dd/MM/yyyy', this.locale);
+  }
 
   protected approved({ status, validatedAt }: ApprovedGeneration): void {
     this.detail.update((detail) => detail && { ...detail, status, validatedAt });

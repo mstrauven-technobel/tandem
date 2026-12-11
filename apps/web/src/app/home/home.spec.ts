@@ -26,6 +26,7 @@ const summary = (fields: Partial<GenerationSummary>): GenerationSummary => ({
   groupId: null,
   createdAt: '2026-12-01T09:00:00.000Z',
   validatedAt: null,
+  changes: { materials: [], profile: null },
   remainingErrorCount: 0,
   ...fields,
 });
@@ -117,6 +118,24 @@ describe('Home', () => {
         '01/12/2026',
         'Validé 2 règle(s) non respectée(s)',
       ],
+    ]);
+  });
+
+  it('says when a material or the group profile changed since', async () => {
+    await open([
+      summary({
+        kind: 'TEACHING_METHOD',
+        changes: {
+          materials: [
+            { materialId: 'dev-loops', title: 'Les boucles', citedVersion: 2, currentVersion: 3 },
+          ],
+          profile: { citedVersion: 1, currentVersion: 2 },
+        },
+      }),
+    ]);
+
+    expect(rows()).toEqual([
+      ['Notion', 'DEV · sans groupe', '01/12/2026', 'À valider Support modifié Profil modifié'],
     ]);
   });
 

@@ -4,7 +4,19 @@
   <p class="muted">{{ facts() }}</p>
 </header>
 
-@if (detail.kind === 'LESSON_PLAN' && editing()) {
+@if (changeLines().length > 0) {
+<section class="alert alert--warning no-print" aria-labelledby="changes-title">
+  <h3 id="changes-title" class="changes-title">
+    <app-icon name="warning" class="changes-icon" />{{ changesTitle() }}
+  </h3>
+  <ul>
+    @for (line of changeLines(); track line) {
+    <li>{{ line }}</li>
+    }
+  </ul>
+  <p>Une nouvelle demande partirait des versions actuelles.</p>
+</section>
+} @if (detail.kind === 'LESSON_PLAN' && editing()) {
 <app-lesson-plan-editor
   [generationId]="detail.generationId"
   [plan]="detail.lessonPlan.proposal"

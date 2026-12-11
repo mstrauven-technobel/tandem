@@ -90,6 +90,23 @@ beforeAll(async () => {
       data: { displayName, maxTheoryBlockMin: 45, dayLengthMin: 420, breakEveryMin: 90 },
     });
   ({ id: aliceId } = await trainer('Alice Martin'));
+  await prisma.training.create({ data: { code: 'DEV', label: 'Développeur' } });
+  await prisma.courseMaterial.create({
+    data: {
+      id: 'dev-loops',
+      trainingCode: 'DEV',
+      title: 'Les boucles',
+      module: 'Bases',
+      currentVersion: 3,
+      versions: {
+        create: [2, 3].map((version) => ({
+          version,
+          templateVersion: '1.0',
+          contentHash: `hash-${version}`,
+        })),
+      },
+    },
+  });
   ({ id: bobId } = await trainer('Bob Durand'));
 
   ({ app, url, webOrigin } = await startTestApp({ prisma }));
@@ -196,6 +213,7 @@ describe('GET /generations', () => {
       groupId: null,
       createdAt: '2026-12-03T09:00:00.000Z',
       validatedAt: null,
+      changes: { materials: [], profile: null },
       remainingErrorCount: 1,
     });
   });
@@ -224,6 +242,7 @@ describe('GET /generations/:generationId', () => {
       groupId: null,
       createdAt: '2026-12-05T09:00:00.000Z',
       validatedAt: detail.validatedAt,
+      changes: { materials: [], profile: null },
       lessonPlan: {
         generationId: id,
         proposal: plan,
@@ -255,5 +274,54 @@ describe('GET /generations/:generationId', () => {
 
   it('answers 400 for an id that is not a uuid', async () => {
     expect((await get('/generations/not-a-uuid')).status).toBe(400);
+  });
+});
+
+describe('what changed since a generation (CA9)', () => {
+  it('reports a material and a group profile in a newer version, in the list and in the detail', async () => {
+    const group = await prisma.learnerGroup.create({
+      data: {
+        trainingCode: 'DEV',
+        trainerId: aliceId,
+        size: 12,
+        participation: 'LOW',
+        backgrounds: {},
+        experience: {},
+        softSkills: {},
+        sources: {},
+        version: 3,
+        endDate: new Date('2027-03-01'),
+      },
+    });
+    const cited = await prisma.materialVersion.findFirstOrThrow({
+      where: { materialId: 'dev-loops', version: 2 },
+    });
+    const { id } = await prisma.generation.create({
+      data: {
+        trainerId: aliceId,
+        kind: 'TEACHING_METHOD',
+        groupId: group.id,
+        groupProfileVersion: 1,
+        settings: { trainingCode: 'DEV', notion: 'La boucle while', durationMin: 30 },
+        content: card,
+        valid: true,
+        attempts: 0,
+        remainingErrors: [],
+        reviewNotes: [],
+        materialSources: { create: { materialVersionId: cited.id } },
+      },
+    });
+    const changes = {
+      materials: [
+        { materialId: 'dev-loops', title: 'Les boucles', citedVersion: 2, currentVersion: 3 },
+      ],
+      profile: { citedVersion: 1, currentVersion: 3 },
+    };
+
+    const list = (await (await get('/generations')).json()) as GenerationSummary[];
+    const detail = (await (await get(`/generations/${id}`)).json()) as GenerationDetail;
+
+    expect(list.find(({ generationId }) => generationId === id)?.changes).toEqual(changes);
+    expect(detail.changes).toEqual(changes);
   });
 });

@@ -26,6 +26,7 @@ const teachingMethod: GenerationDetail = {
   groupId: null,
   createdAt: '2026-12-10T09:00:00.000Z',
   validatedAt: null,
+  changes: { materials: [], profile: null },
   teachingMethod: {
     generationId: methodId,
     proposal: {
@@ -49,6 +50,7 @@ const lessonPlan: GenerationDetail = {
   groupId,
   createdAt: '2026-12-10T09:00:00.000Z',
   validatedAt: null,
+  changes: { materials: [], profile: null },
   lessonPlan: {
     generationId: planId,
     proposal: {
@@ -184,6 +186,31 @@ describe('GenerationPage', () => {
     expect(await buttons(/Imprimer/)).toHaveLength(1);
     expect(await buttons(/Valider|Retoucher/)).toHaveLength(0);
     expect(element.querySelector('.generation')?.classList).not.toContain('print-hidden');
+  });
+
+  it('says nothing changed when nothing did', async () => {
+    await open(teachingMethod);
+
+    expect(element.querySelector('.alert--warning')).toBeNull();
+  });
+
+  it('says what changed since the plan, with the versions', async () => {
+    await open({
+      ...lessonPlan,
+      changes: {
+        materials: [
+          { materialId: 'dev-loops', title: 'Les boucles', citedVersion: 2, currentVersion: 3 },
+        ],
+        profile: { citedVersion: 1, currentVersion: 4 },
+      },
+    });
+
+    const banner = element.querySelector('.alert--warning')!;
+    expect(banner.querySelector('h3')?.textContent?.trim()).toBe('Ce qui a changé depuis ce plan');
+    expect(Array.from(banner.querySelectorAll('li')).map((line) => line.textContent)).toEqual([
+      'Support « Les boucles » : construit sur la v2, support en v3.',
+      'Profil du groupe : construit sur la v1, profil en v4.',
+    ]);
   });
 
   it('says a generation not found is not found, whoever it belongs to', async () => {

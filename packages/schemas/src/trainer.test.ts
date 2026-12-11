@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   toTrainerPromptContext,
   toTrainerSummary,
+  TrainerPreferencesUpdateSchema,
   TrainerSchema,
   TrainerSummarySchema,
   type Trainer,
@@ -105,6 +106,35 @@ describe('trainer preferences', () => {
   it('rejects a day longer than 600 min', () => {
     expect(issuesOf(withPreferences({ dayLengthMin: 601 }))).toEqual([
       'planPreferences.dayLengthMin',
+    ]);
+  });
+});
+
+describe('TrainerPreferencesUpdateSchema', () => {
+  const update = () => {
+    const { planPreferences, methodComfort, excludedMethods } = validTrainer();
+    return { planPreferences, methodComfort, excludedMethods };
+  };
+
+  it('accepts the preferences of a valid trainer, without their identity', () => {
+    expect(TrainerPreferencesUpdateSchema.safeParse(update()).success).toBe(true);
+  });
+
+  it('refuses an identity field: a trainer only changes their own preferences', () => {
+    const result = TrainerPreferencesUpdateSchema.safeParse({ ...update(), displayName: 'Bob' });
+
+    expect(result.success).toBe(false);
+  });
+
+  it('refuses a method both excluded and rated, as the profile does', () => {
+    const result = TrainerPreferencesUpdateSchema.safeParse({
+      ...update(),
+      methodComfort: [{ methodCode: 'ROLE_PLAY', level: 'COMFORTABLE' }],
+      excludedMethods: [{ methodCode: 'ROLE_PLAY' }],
+    });
+
+    expect(result.error?.issues.map(({ path }) => path.join('.'))).toEqual([
+      'excludedMethods.0.methodCode',
     ]);
   });
 });

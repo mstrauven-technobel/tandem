@@ -22,6 +22,13 @@ export const routes: Routes = [
         title: 'Nouvelle demande',
       },
       {
+        // Out of the side menu: opened from the trainer's menu.
+        path: 'preferences',
+        loadComponent: () =>
+          import('./preferences/trainer-preferences').then((module) => module.TrainerPreferences),
+        title: 'Mes préférences',
+      },
+      {
         path: 'groups',
         loadComponent: () =>
           import('./learner-groups/group-list').then((module) => module.GroupList),

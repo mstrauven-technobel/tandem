@@ -39,6 +39,13 @@ export const TeachingMethodCodeSchema = z
   .max(40)
   .regex(/^[A-Z]+(_[A-Z]+)*$/, { error: 'Expected a code like ROLE_PLAY' });
 
+/** A method of the catalogue as the preferences screen lists it: its code and its name. */
+export const TeachingMethodSummarySchema = z.strictObject({
+  code: TeachingMethodCodeSchema,
+  name: TextSchema.max(NAME_MAX_LENGTH),
+});
+export type TeachingMethodSummary = z.infer<typeof TeachingMethodSummarySchema>;
+
 export const TeachingMethodSchema = z.strictObject({
   code: TeachingMethodCodeSchema,
   name: TextSchema.max(NAME_MAX_LENGTH),

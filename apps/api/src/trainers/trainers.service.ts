@@ -1,10 +1,25 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaClient } from '@tandem/db';
-import { type Trainer, type TrainerIdentity, TrainerSchema } from '@tandem/schemas';
+import {
+  type TeachingMethodSummary,
+  TeachingMethodSummarySchema,
+  type Trainer,
+  type TrainerIdentity,
+  type TrainerPreferencesUpdate,
+  TrainerSchema,
+} from '@tandem/schemas';
+
+/** Why a change of preferences was refused, or the profile once changed. */
+export type PreferencesUpdateResult =
+  { status: 'UPDATED'; trainer: Trainer } | { status: 'UNKNOWN_METHOD' } | { status: 'NOT_FOUND' };
+
+const hasPrismaCode = (error: unknown, code: string): boolean =>
+  typeof error === 'object' && error !== null && 'code' in error && error.code === code;
 
 /**
- * The trainers module (simple form): the only one that reads the `trainers`, `trainer_trainings`
- * and `trainer_methods` tables (architecture.md).
+ * The trainers module (simple form): the only one that reads the `trainers`, `trainer_trainings`,
+ * `trainer_methods` and `teaching_methods` tables (architecture.md). `teaching_methods` holds only
+ * the codes and names of the catalogue, which the trainer rates; the cards are in ChromaDB.
  */
 @Injectable()
 export class TrainersService {
@@ -83,5 +98,55 @@ export class TrainersService {
       methodComfort,
       excludedMethods,
     });
+  }
+
+  /** The catalogue of methods, by name: the rows of the preferences screen. */
+  async listMethods(): Promise<TeachingMethodSummary[]> {
+    const methods = await this.prisma.teachingMethod.findMany({
+      select: { code: true, name: true },
+      orderBy: [{ name: 'asc' }, { code: 'asc' }],
+    });
+    return methods.map((method) => TeachingMethodSummarySchema.parse(method));
+  }
+
+  /**
+   * Replaces the trainer's preferences with the ones sent (CA13), in one transaction: the old
+   * method rows are never deleted without the new ones written. A method in neither list goes back
+   * to "not set". The last save wins: only the trainer changes their own preferences.
+   */
+  async updatePreferences(
+    trainerId: string,
+    { planPreferences, methodComfort, excludedMethods }: TrainerPreferencesUpdate,
+  ): Promise<PreferencesUpdateResult> {
+    try {
+      await this.prisma.$transaction([
+        this.prisma.trainer.update({ where: { id: trainerId }, data: planPreferences }),
+        this.prisma.trainerMethod.deleteMany({ where: { trainerId } }),
+        this.prisma.trainerMethod.createMany({
+          data: [
+            ...methodComfort.map(({ methodCode, level }) => ({
+              trainerId,
+              methodCode,
+              comfort: level,
+            })),
+            ...excludedMethods.map(({ methodCode, reason }) => ({
+              trainerId,
+              methodCode,
+              excluded: true,
+              exclusionReason: reason ?? null,
+            })),
+          ],
+        }),
+      ]);
+    } catch (error) {
+      // The transaction is rolled back: the previous preferences are still there.
+      // P2003: a method code missing from the catalogue (foreign key).
+      if (hasPrismaCode(error, 'P2003')) return { status: 'UNKNOWN_METHOD' };
+      // P2025: the trainer was deleted since the session guard read them.
+      if (hasPrismaCode(error, 'P2025')) return { status: 'NOT_FOUND' };
+      throw error;
+    }
+    const trainer = await this.findProfile(trainerId);
+    return trainer ? { status: 'UPDATED', trainer } : { status: 'NOT_FOUND' };
   }
 }

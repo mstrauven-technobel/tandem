@@ -101,7 +101,7 @@ describe('Shell', () => {
     expect(active?.textContent?.trim()).toBe('Groupes');
   });
 
-  it('shows the trainer in the account menu, preferences greyed until n° 17', async () => {
+  it('shows the trainer in the account menu, with a link to their preferences', async () => {
     const menu = await loader.getHarness(MatMenuHarness);
     await menu.open();
     const items = await menu.getItems();
@@ -111,7 +111,9 @@ describe('Shell', () => {
       'Mes préférences',
       'Changer de formateur',
     ]);
-    expect(await items[0].isDisabled()).toBe(true);
+    expect(document.querySelector('.mat-mdc-menu-content a')?.getAttribute('href')).toBe(
+      '/preferences',
+    );
   });
 
   it('closes the session and goes back to the trainer selection', async () => {

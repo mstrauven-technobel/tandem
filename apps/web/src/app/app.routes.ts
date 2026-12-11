@@ -15,10 +15,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'requests/new' },
       {
         path: 'requests/new',
-        loadComponent: () =>
-          import('./teaching-method/teaching-method-request').then(
-            (module) => module.TeachingMethodRequest,
-          ),
+        loadComponent: () => import('./requests/new-request').then((module) => module.NewRequest),
         title: 'Nouvelle demande',
       },
       {

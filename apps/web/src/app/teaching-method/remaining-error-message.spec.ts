@@ -11,9 +11,9 @@ describe('remainingErrorMessage', () => {
     );
   });
 
-  it('still says something for a rule the front has no sentence for', () => {
+  it('writes the rules of a lesson plan too', () => {
     expect(remainingErrorMessage({ rule: 'BREAK_MISSING', location: { day: 1, block: 3 } })).toBe(
-      'Règle BREAK_MISSING non respectée (jour 1, bloc 3).',
+      'Le temps sans pause dépasse le maximum (jour 1, bloc 3).',
     );
   });
 });

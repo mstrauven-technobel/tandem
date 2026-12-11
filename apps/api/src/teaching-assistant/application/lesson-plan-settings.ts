@@ -1,21 +1,12 @@
 // The settings of a plan, completed in order: defaults < trainer preferences < request (ADR-0012,
 // recap "Hiérarchie des paramètres"). Pure: tested without database.
 import {
+  LESSON_PLAN_DEFAULTS,
   LessonPlanSettingsSchema,
   type LessonPlanRequest,
   type LessonPlanSettings,
   type TrainerPreferences,
 } from '@tandem/schemas';
-
-/**
- * What neither the trainer preferences nor the request give (CA3). A hypothesis to confirm with
- * trainers (ADR-0012): about a third of a 7-hour day in theory.
- */
-const LESSON_PLAN_DEFAULTS = {
-  dayCount: 1,
-  theoryMinPerDay: 150,
-  imposedActivities: [],
-} as const;
 
 /**
  * `null` when the completed settings do not hold together, e.g. a theory block asked longer than
@@ -33,7 +24,7 @@ export function completeLessonPlanSettings(
     dayLengthMin: request.dayLengthMin ?? preferences.dayLengthMin,
     maxTheoryBlockMin: request.maxTheoryBlockMin ?? preferences.maxTheoryBlockMin,
     breakEveryMin: request.breakEveryMin ?? preferences.breakEveryMin,
-    imposedActivities: request.imposedActivities ?? [...LESSON_PLAN_DEFAULTS.imposedActivities],
+    imposedActivities: request.imposedActivities ?? [],
   });
   return result.success ? result.data : null;
 }

@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { form, FormField, max, min, required, submit, validate } from '@angular/forms/signals';
+import { form, FormField, submit } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
@@ -14,13 +14,11 @@ import { MAX_DAY_LENGTH_MIN, type Trainer } from '@tandem/schemas';
 import { forkJoin } from 'rxjs';
 import { apiErrorMessage } from '../shared/api-error-message';
 import { formatMinutes } from '../shared/durations';
+import { planDurationRules } from '../shared/plan-duration-rules';
 import { Icon } from '../shared/icon';
 import { EXCLUSION_REASON_LABELS, METHOD_CHOICES } from './preferences-labels';
 import { fromTrainer, type PreferencesModel, toPreferencesUpdate } from './preferences-model';
 import { PreferencesApi } from './preferences-api';
-
-const wholeMinutes = (value: number) =>
-  Number.isInteger(value) ? undefined : { kind: 'notInteger' };
 
 /**
  * The trainer's preferences (CA13): the default durations of their plans, and how they feel about
@@ -74,21 +72,7 @@ export class TrainerPreferences {
     () =>
       this.savedModel() ?? { dayLengthMin: 0, maxTheoryBlockMin: 0, breakEveryMin: 0, methods: [] },
   );
-  // The same limits as the shared Zod schema: a theory block or a stretch without a break fits in
-  // the day. The API checks them again.
-  protected readonly preferencesForm = form(this.model, (path) => {
-    for (const duration of [path.dayLengthMin, path.maxTheoryBlockMin, path.breakEveryMin]) {
-      required(duration);
-      min(duration, 1);
-      validate(duration, ({ value }) => wholeMinutes(value()));
-    }
-    max(path.dayLengthMin, MAX_DAY_LENGTH_MIN);
-    for (const withinDay of [path.maxTheoryBlockMin, path.breakEveryMin]) {
-      validate(withinDay, ({ value, valueOf }) =>
-        value() > valueOf(path.dayLengthMin) ? { kind: 'longerThanDay' } : undefined,
-      );
-    }
-  });
+  protected readonly preferencesForm = form(this.model, planDurationRules);
 
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal('');

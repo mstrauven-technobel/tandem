@@ -93,6 +93,16 @@ export type LessonPlanProposal = z.infer<typeof LessonPlanProposalSchema>;
 export const MAX_DAY_LENGTH_MIN = 600;
 
 /**
+ * What neither the trainer preferences nor the request give (CA3), shared by the API that applies
+ * them and the request screen that shows them. A hypothesis to confirm with trainers (ADR-0012):
+ * about a third of a 7-hour day in theory.
+ */
+export const LESSON_PLAN_DEFAULTS = {
+  dayCount: 1,
+  theoryMinPerDay: 150,
+} as const;
+
+/**
  * Durations shared by the trainer preferences and the plan settings, declared once:
  * defaults < trainer preferences < request (recap, "Hiérarchie des paramètres").
  */

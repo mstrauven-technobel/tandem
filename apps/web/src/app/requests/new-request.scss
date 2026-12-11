@@ -1,0 +1,45 @@
+.wizard {
+  margin-bottom: 1.5rem;
+}
+
+.step-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.kinds {
+  margin-bottom: 0.5rem;
+}
+
+/** After the label ("Suivant →"), not before it. */
+.button-icon--end {
+  margin: 0 0 0 8px;
+}
+
+.constraints {
+  margin: 0 0 0.5rem;
+}
+
+.activities {
+  width: 100%;
+  max-width: 30rem;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1.5rem;
+  margin: 0 0 1rem;
+
+  dt {
+    font: var(--mat-sys-title-small);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.progress {
+  margin-bottom: 1rem;
+}

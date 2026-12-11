@@ -6,12 +6,12 @@ import {
   type CreatedLessonPlan,
   type LessonPlanProposal,
   LessonPlanProposalSchema,
-  LessonPlanSettingsSchema,
   type RemainingError,
 } from '@tandem/schemas';
 import { validateLessonPlan } from '../domain/lesson-plan.js';
 import { keepsLessonPlanFrame } from '../domain/lesson-plan-edit.js';
 import { citedSources } from './create-lesson-plan.js';
+import { storedLessonPlanSettings, storedRemainingErrors } from './stored-generation.js';
 
 export type EditLessonPlanResult =
   | { status: 'EDITED'; plan: CreatedLessonPlan }
@@ -36,18 +36,12 @@ export class EditLessonPlan {
     // Stored by this API, so parsed without fallback: a stored plan that fails is a bug.
     const original = LessonPlanProposalSchema.parse(stored.content);
     if (!keepsLessonPlanFrame(original, edited)) return { status: 'FRAME_CHANGED' };
-    // The request's training and notion are stored next to the settings: not rule inputs.
-    const storedSettings = Object.fromEntries(
-      Object.entries(stored.settings as Record<string, unknown>).filter(
-        ([key]) => key !== 'trainingCode' && key !== 'notion',
-      ),
-    );
-    const settings = LessonPlanSettingsSchema.parse(storedSettings);
+    const settings = storedLessonPlanSettings(stored.settings);
 
     // The sources did not change, so neither did their check: the excerpts given to the LLM are
     // not stored, the sources it cited count as given, and the UNKNOWN_SOURCE found at
     // generation are kept as they were (same blocks, same positions).
-    const unknownSources = (stored.remainingErrors as RemainingError[]).filter(
+    const unknownSources = storedRemainingErrors(stored.remainingErrors).filter(
       ({ rule }) => rule === 'UNKNOWN_SOURCE',
     );
     const remainingErrors: RemainingError[] = [

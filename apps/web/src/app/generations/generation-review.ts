@@ -19,16 +19,18 @@ import { GenerationApi } from './generation-api';
 })
 export class GenerationReview {
   readonly generationId = input.required<string>();
+  /** Set when the generation was approved before it was shown: read again after a reload. */
+  readonly validatedAt = input<string | null>(null);
   /** Once approved, the generation no longer changes: the page hides what would edit it. */
   readonly approved = output<ApprovedGeneration>();
 
   private readonly api = inject(GenerationApi);
   private readonly document = inject(DOCUMENT);
 
-  /** Starts again with each new generation: a regenerated plan waits for its own validation. */
-  protected readonly approval = linkedSignal<string, ApprovedGeneration | undefined>({
-    source: this.generationId,
-    computation: () => undefined,
+  /** The date of the validation. Starts again with each generation shown, from its own. */
+  protected readonly validatedOn = linkedSignal({
+    source: () => ({ generationId: this.generationId(), validatedAt: this.validatedAt() }),
+    computation: ({ validatedAt }) => validatedAt,
   });
   protected readonly approving = signal(false);
   protected readonly errorMessage = linkedSignal({
@@ -41,7 +43,7 @@ export class GenerationReview {
     this.errorMessage.set('');
     try {
       const approval = await this.api.approve(this.generationId());
-      this.approval.set(approval);
+      this.validatedOn.set(approval.validatedAt);
       this.approved.emit(approval);
     } catch (error) {
       this.errorMessage.set(apiErrorMessage(error));

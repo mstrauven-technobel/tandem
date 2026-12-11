@@ -9,6 +9,7 @@ import { MatFormFieldHarness } from '@angular/material/form-field/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatStepperHarness } from '@angular/material/stepper/testing';
+import { provideRouter, Router } from '@angular/router';
 import type {
   CreatedLessonPlan,
   CreatedTeachingMethod,
@@ -16,7 +17,7 @@ import type {
   TeachingMethodProposal,
   Trainer,
 } from '@tandem/schemas';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { provideDates } from '../shared/dates';
 import { NewRequest } from './new-request';
 
@@ -82,12 +83,19 @@ describe('NewRequest', () => {
   let http: HttpTestingController;
   let element: HTMLElement;
   let loader: HarnessLoader;
+  let navigate: MockInstance<Router['navigate']>;
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideDates()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideDates(),
+        provideRouter([]),
+      ],
     });
     http = TestBed.inject(HttpTestingController);
+    navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(NewRequest);
     element = fixture.nativeElement as HTMLElement;
     loader = TestbedHarnessEnvironment.loader(fixture);
@@ -138,6 +146,21 @@ describe('NewRequest', () => {
     ]);
   });
 
+  it('starts with the kind chosen on the home page', async () => {
+    const chosen = TestBed.createComponent(NewRequest);
+    chosen.componentRef.setInput('kind', 'LESSON_PLAN');
+    chosen.detectChanges();
+    for (const request of http.match(`${API}/trainers/me`)) request.flush(trainer);
+    http.expectOne(`${API}/learner-groups`).flush(groups);
+    await chosen.whenStable();
+    const kinds = await TestbedHarnessEnvironment.loader(chosen).getHarness(
+      MatButtonToggleGroupHarness.with({ selector: '[aria-label="Type de demande"]' }),
+    );
+
+    const [checked] = await kinds.getToggles({ checked: true });
+    expect(await checked.getText()).toContain('Plan de cours');
+  });
+
   it('goes no further than the context while the notion is blank', async () => {
     await chooseKind('Fiche méthode');
     await (await input('Notion')).setValue('   ');
@@ -145,7 +168,7 @@ describe('NewRequest', () => {
     expect(await (await stepButton(/Suivant/)).isDisabled()).toBe(true);
   });
 
-  it('asks for a teaching method, then shows the card with its text escaped', async () => {
+  it('asks for a teaching method, then opens it on its own page', async () => {
     await chooseKind('Fiche méthode');
     await (await input('Notion')).setValue(' La boucle while ');
     await next();
@@ -166,15 +189,10 @@ describe('NewRequest', () => {
     post.flush(created);
     await settle();
 
-    expect(element.querySelector('app-teaching-method-preview h2')?.textContent).toContain(
-      'La boucle while en binômes',
-    );
-    expect(element.querySelector('app-teaching-method-preview script')).toBeNull();
-    expect(element.textContent).toContain('<script>alert(1)</script>');
-    expect(element.textContent).toContain('Aucune source n’est citée (section 1).');
+    expect(navigate).toHaveBeenCalledWith(['/generations', 'g-1']);
   });
 
-  it('asks for a plan with the settings of the preferences, then shows it with those applied', async () => {
+  it('asks for a plan with the settings of the preferences, then opens it on its own page', async () => {
     await chooseKind('Plan de cours');
     groupSelect().value = groupId;
     groupSelect().dispatchEvent(new Event('input'));
@@ -204,12 +222,7 @@ describe('NewRequest', () => {
     post.flush(plan);
     await settle();
 
-    const preview = element.querySelector('app-lesson-plan-preview')!;
-    expect(preview.querySelector('.settings')?.textContent).toContain('Quiz de validation');
-    expect(preview.textContent).toContain('Jour 1 · 45 min');
-    expect(preview.textContent).toContain(
-      'Le total de théorie ne correspond pas à la durée demandée.',
-    );
+    expect(navigate).toHaveBeenCalledWith(['/generations', 'g-2']);
   });
 
   it('makes the prefilled theory follow the day count, until the trainer types their own', async () => {
@@ -224,41 +237,6 @@ describe('NewRequest', () => {
     await (await input('Nombre de jours')).setValue('3');
 
     expect(await (await input('Théorie totale')).getValue()).toBe('200');
-  });
-
-  it('lets the trainer edit the plan before validating it, then no more', async () => {
-    await chooseKind('Plan de cours');
-    await (await input('Notion')).setValue('La boucle while');
-    await next();
-    await next();
-    await (await stepButton(/Générer/)).click();
-    http.expectOne(`${API}/lesson-plans`).flush(plan);
-    await settle();
-
-    await (await loader.getHarness(MatButtonHarness.with({ text: /Retoucher/ }))).click();
-    expect(element.querySelector('app-lesson-plan-preview')).toBeNull();
-    await (await input('Durée du bloc 1')).setValue('150');
-    await (await loader.getHarness(MatButtonHarness.with({ text: /Enregistrer/ }))).click();
-    const put = http.expectOne({ method: 'PUT', url: `${API}/lesson-plans/g-2/content` });
-    const edited = structuredClone(plan.proposal);
-    edited.days[0].blocks[0].durationMin = 150;
-    put.flush({ ...plan, proposal: edited, remainingErrors: [] });
-    await settle();
-
-    // Back to the preview of the edited plan, its errors computed again by the API.
-    const preview = element.querySelector('app-lesson-plan-preview')!;
-    expect(preview.textContent).toContain('Jour 1 · 2 h 30');
-    expect(preview.querySelector('.alert')).toBeNull();
-
-    await (await loader.getHarness(MatButtonHarness.with({ text: /Valider/ }))).click();
-    http
-      .expectOne(`${API}/generations/g-2/approve`)
-      .flush({ generationId: 'g-2', status: 'APPROVED', validatedAt: '2026-12-11T10:00:00.000Z' });
-    await settle();
-
-    expect(await loader.getAllHarnesses(MatButtonHarness.with({ text: /Retoucher/ }))).toHaveLength(
-      0,
-    );
   });
 
   it('sends the durations changed for this request, the theory fitting in the days', async () => {
@@ -292,6 +270,37 @@ describe('NewRequest', () => {
     await settle();
 
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('déjà en cours');
-    expect(element.querySelector('app-lesson-plan-preview')).toBeNull();
+    expect(element.querySelector('.wizard')?.classList).toContain('is-hidden');
+    expect(navigate).not.toHaveBeenCalled();
+
+    // « Réessayer » sends the same request again.
+    await (await loader.getHarness(MatButtonHarness.with({ text: /Réessayer/ }))).click();
+    const retry = http.expectOne({ method: 'POST', url: `${API}/lesson-plans` });
+    expect(retry.request.body).toEqual(post.request.body);
+    retry.flush(plan);
+    await settle();
+    expect(navigate).toHaveBeenCalledWith(['/generations', 'g-2']);
+  });
+
+  it('cancels a generation running, back to the summary with the request kept', async () => {
+    await chooseKind('Fiche méthode');
+    await (await input('Notion')).setValue('La boucle while');
+    await next();
+    await (await stepButton(/Générer/)).click();
+    const post = http.expectOne({ method: 'POST', url: `${API}/teaching-methods` });
+    await fixture.whenStable();
+
+    expect(element.querySelector('[role="status"]')?.textContent).toContain(
+      'Génération de la fiche…',
+    );
+    expect(element.querySelector('.wizard')?.classList).toContain('is-hidden');
+
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Annuler' }))).click();
+
+    expect(post.cancelled).toBe(true);
+    expect(element.querySelector('[role="status"]')).toBeNull();
+    expect(element.querySelector('.wizard')?.classList).not.toContain('is-hidden');
+    expect(element.querySelector('.summary')?.textContent).toContain('La boucle while');
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

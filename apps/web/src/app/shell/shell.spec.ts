@@ -68,7 +68,7 @@ describe('Shell', () => {
 
   it('lists every entry of the menu, greyed until its screen exists', () => {
     expect(navEntries()).toEqual([
-      { label: 'Accueil', href: null, disabled: true },
+      { label: 'Accueil', href: '/', disabled: false },
       { label: 'Nouvelle demande', href: '/requests/new', disabled: false },
       { label: 'Groupes', href: '/groups', disabled: false },
       { label: 'Supports de cours', href: null, disabled: true },

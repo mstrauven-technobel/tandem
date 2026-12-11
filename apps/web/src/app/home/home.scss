@@ -1,0 +1,114 @@
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.kind-link {
+  display: flex;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--mat-card-outlined-container-shape, 12px);
+}
+
+.kind {
+  flex: 1;
+  padding: 1rem 1.25rem;
+
+  h3 {
+    margin: 0.5rem 0 0.25rem;
+    font: var(--mat-sys-title-medium);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.kind-link:hover .kind,
+.kind-link:focus-visible .kind {
+  border-color: var(--mat-sys-primary);
+}
+
+.kind--disabled {
+  opacity: 0.6;
+}
+
+.kind-icon {
+  width: 32px;
+  height: 32px;
+  color: var(--mat-sys-primary);
+}
+
+table {
+  width: 100%;
+}
+
+.row {
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--mat-sys-surface-container);
+  }
+}
+
+// The colours of the theme: approved in the secondary colour, to approve in the tertiary one
+// (orange), rules not met in the error one.
+.chip {
+  --mat-chip-label-text-weight: 500;
+  --mat-chip-container-shape-radius: 8px;
+  --mat-chip-outline-color: transparent;
+}
+
+.chip--approved {
+  --mat-chip-elevated-container-color: var(--mat-sys-secondary-container);
+  --mat-chip-label-text-color: var(--mat-sys-on-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.chip--pending {
+  --mat-chip-elevated-container-color: var(--mat-sys-tertiary-container);
+  --mat-chip-label-text-color: var(--mat-sys-on-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+}
+
+.chip--error {
+  --mat-chip-elevated-container-color: var(--mat-sys-error-container);
+  --mat-chip-label-text-color: var(--mat-sys-on-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.chip app-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.none {
+  padding: 1rem;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2rem 1rem;
+  text-align: center;
+
+  h3 {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.empty-icon {
+  width: 48px;
+  height: 48px;
+  color: var(--mat-sys-primary);
+}

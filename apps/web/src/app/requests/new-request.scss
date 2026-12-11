@@ -40,12 +40,28 @@
   }
 }
 
-.progress {
-  margin-bottom: 1rem;
+.wizard.is-hidden {
+  display: none;
 }
 
-.edit-action {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 0.5rem;
+.phase {
+  padding: 1.5rem;
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  mat-progress-bar {
+    margin-bottom: 1rem;
+  }
+}
+
+.phase-icon {
+  width: 40px;
+  height: 40px;
+  color: var(--mat-sys-primary);
+}
+
+.phase-icon--error {
+  color: var(--mat-sys-error);
 }

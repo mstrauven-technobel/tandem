@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import type { LessonPlanProposal, LessonPlanSettings, RemainingError } from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
-import { LessonPlanPreview } from './lesson-plan-preview';
+import { RULE_MESSAGES } from '../teaching-method/remaining-error-message';
+import { TEACHING_METHOD_RULES } from '../teaching-method/teaching-method-preview';
+import { lessonPlanRules, LessonPlanPreview } from './lesson-plan-preview';
 
 const source = { kind: 'MATERIAL' as const, materialId: 'dev-loops', version: 2, sectionId: 'for' };
 const plan: LessonPlanProposal = {
@@ -52,51 +54,74 @@ describe('LessonPlanPreview', () => {
   const text = (element: Element | null | undefined) =>
     element?.textContent?.replace(/\s+/g, ' ').trim();
 
-  it('shows the settings the API applied', async () => {
-    const element = await render();
+  it('folds its rules with the settings applied, and counts those met', async () => {
+    const element = await render([{ rule: 'BREAK_MISSING', location: { day: 1 } }]);
 
-    expect(text(element.querySelector('mat-card-subtitle'))).toBe('2 jour(s) · 4 h de théorie');
-    const terms = Array.from(element.querySelectorAll('.settings dt, .settings dd')).map(text);
-    expect(terms).toEqual([
-      'Jours',
-      '2',
-      'Théorie totale',
-      '4 h',
-      'Journée',
-      '7 h au plus',
-      'Bloc de théorie',
-      '45 min au plus',
-      'Pause',
-      'au moins toutes les 1 h 30',
-      'Activités imposées',
-      'aucune',
+    expect(text(element.querySelector('mat-panel-title'))).toBe('Règles du plan 10 / 11');
+    const rules = Array.from(element.querySelectorAll('.rules li'));
+    expect(rules.map(text)).toEqual([
+      '2 jour(s), numérotés dans l’ordre',
+      '4 h de théorie au total',
+      'Des journées de 7 h au plus',
+      'Des blocs de théorie de 45 min au plus',
+      'Une pause au moins toutes les 1 h 30',
+      'De la pratique entre deux blocs de théorie',
+      'Un récap seulement sur une notion déjà enseignée',
+      'Aucune activité imposée',
+      'Un fil conducteur, rappelé chaque jour',
+      'Chaque bloc de théorie cite un extrait des supports',
+      'Des durées en minutes entières',
+    ]);
+    expect(rules.filter((rule) => rule.classList.contains('broken')).map(text)).toEqual([
+      'Une pause au moins toutes les 1 h 30',
     ]);
   });
 
+  it('leaves no rule of the API out of the lines of a plan or a card', () => {
+    const checked = [...lessonPlanRules(settings), ...TEACHING_METHOD_RULES].flatMap(
+      ({ rules }) => rules,
+    );
+
+    expect(new Set(checked)).toEqual(new Set(Object.keys(RULE_MESSAGES)));
+  });
+
   it('shows each day with its length, its storyline hooks and its blocks', async () => {
-    const element = await render();
+    const element = await render([
+      { rule: 'THEORY_BLOCK_TOO_LONG', location: { day: 1, block: 1 } },
+    ]);
     const [first, second] = Array.from(
       element.querySelectorAll('section[aria-labelledby^="day-"]'),
     );
 
     expect(text(first?.querySelector('h3'))).toBe('Jour 1 · 1 h 45');
     expect(text(first?.querySelector('.hook'))).toBe('La caisse compte les articles.');
-    const rows = Array.from(first.querySelectorAll('tbody tr')).map((row) =>
-      Array.from(row.querySelectorAll('td > *, td:not(:has(*))')).map(text),
-    );
-    expect(rows).toEqual([
-      [
-        'Théorie',
-        '45 min',
-        'La boucle for',
-        'for',
-        'Sources : Support dev-loops, version 2, section for',
-      ],
+    const rows = Array.from(first.querySelectorAll('tbody tr'));
+    // The type, the duration, then the title and what the block teaches, each on its own line.
+    const cells = (row: Element) => {
+      const [kind, duration, content] = Array.from(row.querySelectorAll('td'));
+      return [text(kind), text(duration), ...Array.from(content.children).map(text)];
+    };
+    expect(rows.map(cells)).toEqual([
+      ['Théorie', '45 min', 'La boucle for', 'for'],
       ['Pratique', '30 min', 'Table de multiplication'],
       ['Pause', '15 min', 'Pause'],
       ['Activité', '15 min', 'Quiz', 'Quiz de validation'],
     ]);
+    expect(rows.map((row) => row.classList.contains('broken'))).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
     expect(text(second?.querySelector('.hook'))).toBe('Le stock se vide.');
+  });
+
+  it('lists every source of the plan once, at the end', async () => {
+    const element = await render();
+
+    expect(Array.from(element.querySelectorAll('.sources li')).map(text)).toEqual([
+      'Support dev-loops, version 2, section for',
+    ]);
   });
 
   it('shows the text of the LLM as text, never as HTML', async () => {

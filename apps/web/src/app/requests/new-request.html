@@ -1,4 +1,4 @@
-<mat-card appearance="outlined" class="wizard no-print">
+<mat-card appearance="outlined" class="wizard no-print" [class.is-hidden]="phase() !== 'FORM'">
   <mat-stepper linear (selectionChange)="stepShown($event)">
     <!-- Material draws these with its icon font, which the app does not load. -->
     <ng-template matStepperIcon="edit"><app-icon name="check" class="step-icon" /></ng-template>
@@ -24,8 +24,7 @@
       <p class="muted">
         @switch (model().kind) { @case ('TEACHING_METHOD') { Une méthode pour une notion, avec la
         matière prête à l’emploi. } @case ('LESSON_PLAN') { Un plan sur une ou plusieurs journées,
-        vérifié par les règles métier. } @default { Choisissez ce que vous voulez préparer ; le
-        support de cours arrivera plus tard. } }
+        vérifié par les règles métier. }}
       </p>
       <div class="form-actions">
         <button mat-flat-button type="button" matStepperNext [disabled]="model().kind === ''">
@@ -189,47 +188,38 @@
       </dl>
       <div class="form-actions">
         <button mat-button type="button" matStepperPrevious>Retour</button>
-        <button mat-flat-button type="button" [disabled]="generating()" (click)="generate()">
-          Générer
-        </button>
+        <button mat-flat-button type="button" (click)="generate()">Générer</button>
       </div>
     </mat-step>
   </mat-stepper>
 </mat-card>
 
-@if (generating()) {
-<div class="progress no-print" role="status">
+@if (groupsError()) {
+<p class="alert alert--error no-print" role="alert">{{ groupsError() }}</p>
+} @switch (phase()) { @case ('GENERATING') {
+<mat-card appearance="outlined" class="phase no-print" role="status">
+  <app-icon name="auto_awesome" class="phase-icon" />
+  <h2 class="section-title">Génération {{ generatingLabel() }}…</h2>
+  <p>
+    Tandem cherche les passages des supports et les méthodes adaptées à votre groupe, génère puis
+    vérifie le résultat avec les règles métier. Comptez en général moins d’une minute.
+  </p>
   <mat-progress-bar mode="indeterminate" />
-  <p class="muted">Génération en cours. Cela peut prendre une minute.</p>
-</div>
-} @if (errorMessage()) {
-<p class="alert alert--error no-print" role="alert">{{ errorMessage() }}</p>
-} @if (created(); as created) { @if (created.kind === 'LESSON_PLAN' && editing()) {
-<app-lesson-plan-editor
-  [generationId]="created.result.generationId"
-  [plan]="created.result.proposal"
-  (saved)="planEdited($event)"
-  (cancelled)="editing.set(false)"
-/>
-} @else {
-<app-generation-review [generationId]="created.result.generationId" (approved)="approved.set(true)">
-  @switch (created.kind) { @case ('TEACHING_METHOD') {
-  <app-teaching-method-preview
-    [card]="created.result.proposal"
-    [remainingErrors]="created.result.remainingErrors"
-  />
-  } @case ('LESSON_PLAN') { @if (!approved()) {
-  <div class="edit-action no-print">
-    <button mat-button type="button" (click)="editing.set(true)">
-      <app-icon name="edit" class="button-icon" />Retoucher
+  <div class="form-actions">
+    <button mat-button type="button" (click)="cancel()">Annuler</button>
+  </div>
+</mat-card>
+} @case ('FAILED') {
+<mat-card appearance="outlined" class="phase no-print">
+  <app-icon name="error" class="phase-icon phase-icon--error" />
+  <h2 class="section-title">La génération n’a pas abouti</h2>
+  <p class="alert alert--error" role="alert">{{ errorMessage() }}</p>
+  <p class="muted">Votre demande est conservée.</p>
+  <div class="form-actions">
+    <button mat-button type="button" (click)="backToForm()">Modifier la demande</button>
+    <button mat-flat-button type="button" (click)="generate()">
+      <app-icon name="refresh" class="button-icon" />Réessayer
     </button>
   </div>
-  }
-  <app-lesson-plan-preview
-    [plan]="created.result.proposal"
-    [settings]="created.result.settings"
-    [remainingErrors]="created.result.remainingErrors"
-  />
-  } }
-</app-generation-review>
+</mat-card>
 } }

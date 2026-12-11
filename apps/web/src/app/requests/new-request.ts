@@ -5,7 +5,8 @@ import {
   DestroyRef,
   effect,
   inject,
-  linkedSignal,
+  input,
+  type OnInit,
   signal,
   untracked,
 } from '@angular/core';
@@ -30,17 +31,16 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatStepperModule } from '@angular/material/stepper';
-import type { CreatedLessonPlan, CreatedTeachingMethod, LearnerGroup } from '@tandem/schemas';
+import { Router } from '@angular/router';
+import { map, type Observable, type Subscription } from 'rxjs';
+import type { LearnerGroup } from '@tandem/schemas';
 import { type ActivityCode, ACTIVITY_LABELS } from '@tandem/schemas/activities';
 import {
   MAX_PLAN_DAYS,
   MAX_TEACHING_METHOD_DURATION_MIN,
   NOTION_MAX_LENGTH,
 } from '@tandem/schemas/limits';
-import { GenerationReview } from '../generations/generation-review';
 import { LessonPlanApi } from '../lesson-plan/lesson-plan-api';
-import { LessonPlanEditor } from '../lesson-plan/lesson-plan-editor';
-import { LessonPlanPreview } from '../lesson-plan/lesson-plan-preview';
 import { PreferencesApi } from '../preferences/preferences-api';
 import { apiErrorMessage } from '../shared/api-error-message';
 import { formatMinutes } from '../shared/durations';
@@ -48,7 +48,6 @@ import { Icon } from '../shared/icon';
 import { planDurationRules } from '../shared/plan-duration-rules';
 import { TrainingSelect } from '../shared/training-select';
 import { TeachingMethodApi } from '../teaching-method/teaching-method-api';
-import { TeachingMethodPreview } from '../teaching-method/teaching-method-preview';
 import {
   defaultTheoryMin,
   emptyRequest,
@@ -66,26 +65,18 @@ const KIND_LABELS: Record<RequestKind, string> = {
   LESSON_PLAN: 'Plan de cours',
 };
 
-/** The last answer, with its kind: each has its own preview. */
-type Created =
-  | { kind: 'TEACHING_METHOD'; result: CreatedTeachingMethod }
-  | { kind: 'LESSON_PLAN'; result: CreatedLessonPlan };
-
 /**
  * A new request in steps (CA1, CA2, CA3): what to prepare, for which notion and group, the settings
  * of a plan prefilled by the trainer's preferences, then a summary to generate from. The limits
  * come from @tandem/schemas, as for the API: never a copy. Comfort only: the API validates the
- * request again with its Zod schema (A03).
+ * request again with its Zod schema (A03). The generation then opens on its own page.
  */
 @Component({
   selector: 'app-new-request',
   imports: [
     DatePipe,
     FormField,
-    GenerationReview,
     Icon,
-    LessonPlanEditor,
-    LessonPlanPreview,
     MatButtonModule,
     MatButtonToggleModule,
     MatCardModule,
@@ -94,16 +85,19 @@ type Created =
     MatProgressBarModule,
     MatSelectModule,
     MatStepperModule,
-    TeachingMethodPreview,
     TrainingSelect,
   ],
   templateUrl: './new-request.html',
   styleUrl: './new-request.scss',
 })
-export class NewRequest {
+export class NewRequest implements OnInit {
+  /** From the query `?kind=`: the card of the home page chooses the kind ahead. */
+  readonly kind = input<string>();
+
   private readonly teachingMethodApi = inject(TeachingMethodApi);
   private readonly lessonPlanApi = inject(LessonPlanApi);
   private readonly preferencesApi = inject(PreferencesApi);
+  private readonly router = inject(Router);
 
   protected readonly notionMaxLength = NOTION_MAX_LENGTH;
   protected readonly maxDurationMin = MAX_TEACHING_METHOD_DURATION_MIN;
@@ -203,6 +197,10 @@ export class NewRequest {
     const kind = this.model().kind;
     return kind === '' ? '' : KIND_LABELS[kind];
   });
+  /** « Génération du plan… » or « de la fiche… ». */
+  protected readonly generatingLabel = computed(() =>
+    this.model().kind === 'LESSON_PLAN' ? 'du plan' : 'de la fiche',
+  );
   protected readonly chosenActivities = computed(
     () =>
       this.model()
@@ -210,12 +208,15 @@ export class NewRequest {
         .join(', ') || 'aucune',
   );
 
-  protected readonly generating = signal(false);
+  /**
+   * The form, then the generation running, then its failure: the last two take the form's place,
+   * which stays in the page (hidden) so that its fields and its step are kept.
+   */
+  protected readonly phase = signal<'FORM' | 'GENERATING' | 'FAILED'>('FORM');
   protected readonly errorMessage = signal('');
-  protected readonly created = signal<Created | undefined>(undefined);
-  /** Both start again with each answer: a new or edited plan is shown, waiting for validation. */
-  protected readonly editing = linkedSignal({ source: this.created, computation: () => false });
-  protected readonly approved = linkedSignal({ source: this.created, computation: () => false });
+  /** Only an error of loading the groups: shown with the form. */
+  protected readonly groupsError = signal('');
+  private generation?: Subscription;
 
   constructor() {
     // The prefilled theory follows the day count, as the API's default would (150 min a day), until
@@ -231,13 +232,22 @@ export class NewRequest {
     });
 
     const destroyRef = inject(DestroyRef);
+    // Leaving the page cancels a generation still running, as « Annuler » does.
+    destroyRef.onDestroy(() => this.generation?.unsubscribe());
     this.teachingMethodApi
       .myGroups()
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe({
         next: (groups) => this.groups.set(groups),
-        error: (error: unknown) => this.errorMessage.set(apiErrorMessage(error)),
+        error: (error: unknown) => this.groupsError.set(apiErrorMessage(error)),
       });
+  }
+
+  ngOnInit(): void {
+    const kind = this.kind();
+    if (kind === 'TEACHING_METHOD' || kind === 'LESSON_PLAN') {
+      this.model.update((model) => ({ ...model, kind }));
+    }
   }
 
   protected stepShown({ selectedStep }: StepperSelectionEvent): void {
@@ -261,37 +271,48 @@ export class NewRequest {
   }
 
   protected generate(): void {
-    void submit(this.requestForm, async () => {
-      const model = this.model();
-      this.generating.set(true);
+    void submit(this.requestForm, () => {
+      const generation = this.send(this.model());
+      if (generation === undefined) return Promise.resolve();
+      this.phase.set('GENERATING');
       this.errorMessage.set('');
-      this.created.set(undefined);
-      try {
-        this.created.set(await this.send(model));
-      } catch (error) {
-        this.errorMessage.set(apiErrorMessage(error));
-      } finally {
-        this.generating.set(false);
-      }
+      this.generation = generation.subscribe({
+        next: (generationId) => void this.router.navigate(['/generations', generationId]),
+        error: (error: unknown) => {
+          this.errorMessage.set(apiErrorMessage(error));
+          this.phase.set('FAILED');
+        },
+      });
+      return Promise.resolve();
     });
   }
 
-  /** The edited plan replaces the shown one, with the errors the API found again. */
-  protected planEdited(result: CreatedLessonPlan): void {
-    this.created.set({ kind: 'LESSON_PLAN', result });
+  /**
+   * Back to the summary, the request kept. Unsubscribing cancels the HTTP request; the server may
+   * still finish the generation and save it: it then shows in the trainer's list.
+   */
+  protected cancel(): void {
+    this.generation?.unsubscribe();
+    this.backToForm();
   }
 
-  /** `undefined` only for a request the form already refuses: this narrows the type. */
-  private async send(model: NewRequestModel): Promise<Created | undefined> {
+  protected backToForm(): void {
+    this.phase.set('FORM');
+  }
+
+  /** The id of the generation saved. `undefined` only for a request the form already refuses. */
+  private send(model: NewRequestModel): Observable<string> | undefined {
     if (model.kind === 'TEACHING_METHOD') {
       const request = toTeachingMethodRequest(model);
       if (!request.success) return undefined;
-      return { kind: model.kind, result: await this.teachingMethodApi.create(request.data) };
+      return this.teachingMethodApi
+        .create(request.data)
+        .pipe(map(({ generationId }) => generationId));
     }
     if (model.kind === 'LESSON_PLAN') {
       const request = toLessonPlanRequest(model, this.ownDurations());
       if (!request.success) return undefined;
-      return { kind: model.kind, result: await this.lessonPlanApi.create(request.data) };
+      return this.lessonPlanApi.create(request.data).pipe(map(({ generationId }) => generationId));
     }
     return undefined;
   }

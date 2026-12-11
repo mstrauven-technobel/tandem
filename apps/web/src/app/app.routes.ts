@@ -11,12 +11,22 @@ export const routes: Routes = [
     loadComponent: () => import('./shell/shell').then((module) => module.Shell),
     canActivate: [requireSession],
     children: [
-      // The home page (list of generations) needs its API route first: the request meanwhile.
-      { path: '', pathMatch: 'full', redirectTo: 'requests/new' },
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./home/home').then((module) => module.Home),
+        title: 'Accueil',
+      },
       {
         path: 'requests/new',
         loadComponent: () => import('./requests/new-request').then((module) => module.NewRequest),
         title: 'Nouvelle demande',
+      },
+      {
+        path: 'generations/:generationId',
+        loadComponent: () =>
+          import('./generations/generation-page').then((module) => module.GenerationPage),
+        title: 'Résultat',
       },
       {
         // Out of the side menu: opened from the trainer's menu.

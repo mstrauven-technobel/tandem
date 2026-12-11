@@ -6,7 +6,9 @@
   <mat-card-content>
     @if (errorMessages().length > 0) {
     <section class="alert alert--error" aria-labelledby="remaining-errors-title">
-      <h3 id="remaining-errors-title">À vérifier avant de valider</h3>
+      <h3 id="remaining-errors-title">
+        Tandem n’a pas réussi à respecter {{ errorMessages().length }} règle(s)
+      </h3>
       <ul>
         @for (message of errorMessages(); track $index) {
         <li>{{ message }}</li>
@@ -17,7 +19,6 @@
 
     <h3>Pourquoi cette méthode</h3>
     <p class="text">{{ card().justification.text }}</p>
-    <p class="sources muted">Sources : {{ justificationSources().join(' ; ') || 'aucune' }}</p>
 
     <h3>Déroulé</h3>
     <ol>
@@ -41,13 +42,29 @@
     <h3>Variante</h3>
     <p class="text">{{ card().variant }}</p>
 
-    <h3>Matière à enseigner</h3>
-    @for (section of sections(); track $index) {
+    <h3>Matière prête à l’emploi</h3>
+    @for (section of card().content; track $index) {
     <section>
       <h4>{{ section.title }}</h4>
       <p class="text">{{ section.text }}</p>
-      <p class="sources muted">Sources : {{ section.sourceLabels.join(' ; ') || 'aucune' }}</p>
     </section>
     }
+
+    <h3>Sources</h3>
+    @if (sources().length > 0) {
+    <ul class="sources">
+      @for (source of sources(); track source) {
+      <li><app-icon name="menu_book" class="inline-icon" />{{ source }}</li>
+      }
+    </ul>
+    } @else {
+    <p class="muted">Aucune source citée.</p>
+    }
+
+    <app-rule-checklist
+      title="Règles de la fiche"
+      [rules]="rules"
+      [remainingErrors]="remainingErrors()"
+    />
   </mat-card-content>
 </mat-card>

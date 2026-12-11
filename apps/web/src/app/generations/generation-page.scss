@@ -5,3 +5,21 @@
     margin: 0.25rem 0 0;
   }
 }
+
+.changes-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 0.5rem;
+  font: var(--mat-sys-title-small);
+}
+
+.changes-icon {
+  width: 20px;
+  height: 20px;
+  margin-right: 0.5rem;
+}
+
+.alert ul,
+.alert p {
+  margin: 0.25rem 0 0;
+}

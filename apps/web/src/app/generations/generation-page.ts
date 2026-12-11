@@ -93,6 +93,27 @@ export class GenerationPage {
     ].join(' · ');
   });
 
+  /** CA9, one line per change, with the version cited and the current one. */
+  protected readonly changeLines = computed(() => {
+    const changes = this.detail()?.changes;
+    if (!changes) return [];
+    const lines = changes.materials.map(
+      ({ title, citedVersion, currentVersion }) =>
+        `Support « ${title} » : construit sur la v${citedVersion}, support en v${currentVersion}.`,
+    );
+    if (changes.profile) {
+      const { citedVersion, currentVersion } = changes.profile;
+      lines.push(
+        `Profil du groupe : construit sur la v${citedVersion}, profil en v${currentVersion}.`,
+      );
+    }
+    return lines;
+  });
+  protected readonly changesTitle = computed(
+    () =>
+      `Ce qui a changé depuis ${this.detail()?.kind === 'LESSON_PLAN' ? 'ce plan' : 'cette fiche'}`,
+  );
+
   protected readonly loadError = computed(() => {
     const error = this.generation.error();
     if (!error) return '';

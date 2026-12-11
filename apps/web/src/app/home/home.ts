@@ -29,6 +29,9 @@ interface Row {
   createdAt: string;
   approved: boolean;
   remainingErrorCount: number;
+  /** CA9: a cited material, or the group profile, has a newer version since. */
+  materialChanged: boolean;
+  profileChanged: boolean;
 }
 
 type Column = 'notion' | 'group' | 'createdAt' | 'state';
@@ -117,6 +120,7 @@ export class Home {
       createdAt,
       status,
       remainingErrorCount,
+      changes,
     }: GenerationSummary,
     groups: ReadonlyMap<string, LearnerGroup>,
   ): Row {
@@ -131,6 +135,8 @@ export class Home {
       createdAt,
       approved: status === 'APPROVED',
       remainingErrorCount,
+      materialChanged: changes.materials.length > 0,
+      profileChanged: changes.profile !== null,
     };
   }
 

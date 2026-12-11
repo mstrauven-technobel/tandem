@@ -103,7 +103,8 @@ body {
   }
 }
 
-/** A message block (no Material equivalent); `alert--error` for a failure. */
+/** A message block (no Material equivalent); `alert--error` for a failure, `alert--warning` for
+ *  what the trainer should know without it blocking anything. */
 .alert {
   margin: 0 0 1rem;
   padding: 0.875rem 1rem;
@@ -114,6 +115,11 @@ body {
   &--error {
     background: var(--mat-sys-error-container);
     color: var(--mat-sys-on-error-container);
+  }
+
+  &--warning {
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
   }
 }
 

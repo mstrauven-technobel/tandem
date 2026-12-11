@@ -91,6 +91,14 @@
                 <app-icon matChipAvatar name="error" />{{ row.remainingErrorCount }} règle(s) non
                 respectée(s)
               </mat-chip>
+              } @if (row.materialChanged) {
+              <mat-chip class="chip chip--pending" disableRipple>
+                <app-icon matChipAvatar name="warning" />Support modifié
+              </mat-chip>
+              } @if (row.profileChanged) {
+              <mat-chip class="chip chip--pending" disableRipple>
+                <app-icon matChipAvatar name="warning" />Profil modifié
+              </mat-chip>
               }
             </mat-chip-set>
           </td>

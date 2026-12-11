@@ -1,0 +1,5 @@
+// Away from « Enregistrer », on the other side: a deletion is never one click off a save.
+.delete {
+  margin-right: auto;
+  --mat-button-text-label-text-color: var(--mat-sys-error);
+}

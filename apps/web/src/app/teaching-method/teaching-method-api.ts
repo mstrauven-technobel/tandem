@@ -1,11 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type {
-  CreatedTeachingMethod,
-  LearnerGroup,
-  Trainer,
-  TeachingMethodRequest,
-} from '@tandem/schemas';
+import type { CreatedTeachingMethod, LearnerGroup, TeachingMethodRequest } from '@tandem/schemas';
 import { firstValueFrom, type Observable } from 'rxjs';
 import { API_URL } from '../api-url';
 
@@ -14,11 +9,6 @@ import { API_URL } from '../api-url';
 export class TeachingMethodApi {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = inject(API_URL);
-
-  /** The signed-in trainer's own profile: the trainings they teach. */
-  myProfile(): Observable<Trainer> {
-    return this.http.get<Trainer>(`${this.apiUrl}/trainers/me`);
-  }
 
   /** The signed-in trainer's groups, the only ones the API returns. */
   myGroups(): Observable<LearnerGroup[]> {

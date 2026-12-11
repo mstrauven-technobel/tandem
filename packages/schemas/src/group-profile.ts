@@ -70,6 +70,9 @@ export const MINORITY_THRESHOLD = 2;
 /** Below this size, an "aggregated" profile would describe individuals. */
 export const MIN_GROUP_SIZE = 5;
 
+/** A group's profile is kept until the end of its session plus this many months, then purged. */
+export const PROFILE_RETENTION_MONTHS = 3;
+
 /** Well above a Technobel group: a larger size is a typing error (and overflows the database). */
 export const MAX_GROUP_SIZE = 50;
 
@@ -195,8 +198,8 @@ export type GroupProfile = z.infer<typeof GroupProfileSchema>;
 export const NewLearnerGroupSchema = z.strictObject({
   description: GroupDescriptionSchema,
   /**
-   * Last day of the session: the profile is purged 3 months later. Beside the profile rather than
-   * in it: it says when to forget the group, not what the group is like.
+   * Last day of the session: the profile is purged PROFILE_RETENTION_MONTHS later. Beside the
+   * profile rather than in it: it says when to forget the group, not what the group is like.
    */
   endDate: z.iso.date(),
 });

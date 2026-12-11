@@ -121,8 +121,55 @@ body {
   color: var(--mat-sys-on-surface-variant);
 }
 
+/** A short error text outside a form field's own mat-error (a hint, a load failure). */
+.text-error {
+  color: var(--mat-sys-error);
+}
+
+/** The title of a part of a form (a group of fields), under the section title. */
+.part-title {
+  margin: 0.5rem 0 0;
+  font: var(--mat-sys-title-medium);
+}
+
 /** A titled part of a page, under the page title. */
 .section-title {
   margin: 0 0 0.75rem;
   font: var(--mat-sys-title-large);
+}
+
+/** A form in one column; its buttons keep their own width. */
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+
+  > button {
+    align-self: flex-start;
+  }
+}
+
+/** Fields side by side, wrapping on a narrow screen. */
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: flex-start;
+}
+
+/** The buttons that end a form or a step, at its bottom right. */
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+/** An icon before the text of a button, the size and spacing Material gives its own. */
+.button-icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  vertical-align: middle;
 }

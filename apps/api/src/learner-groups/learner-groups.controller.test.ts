@@ -409,6 +409,55 @@ describe('PUT /learner-groups/:groupId/profile', () => {
   });
 });
 
+describe('DELETE /learner-groups/:groupId', () => {
+  const remove = (groupId: string, cookie: string, origin: string = webOrigin) =>
+    fetch(`${url}/learner-groups/${groupId}`, { method: 'DELETE', headers: { origin, cookie } });
+
+  it('deletes the group and its levels: it is no longer found', async () => {
+    const { groupId } = (await createGroup(cookies.alice)).profile;
+
+    const response = await remove(groupId, cookies.alice);
+
+    expect(response.status).toBe(204);
+    expect((await get(`/learner-groups/${groupId}`, cookies.alice)).status).toBe(404);
+    await expect(database.prisma.groupCompetencyLevel.count({ where: { groupId } })).resolves.toBe(
+      0,
+    );
+  });
+
+  it("answers another trainer's group with a bare 404, and keeps it", async () => {
+    const created = await createGroup(cookies.alice);
+    const { groupId } = created.profile;
+
+    const response = await remove(groupId, cookies.bob);
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toEqual({ statusCode: 404 });
+    const stored = await get(`/learner-groups/${groupId}`, cookies.alice);
+    await expect(stored.json()).resolves.toEqual(created);
+  });
+
+  it('answers a group already deleted with a 404', async () => {
+    const { groupId } = (await createGroup(cookies.alice)).profile;
+    expect((await remove(groupId, cookies.alice)).status).toBe(204);
+
+    expect((await remove(groupId, cookies.alice)).status).toBe(404);
+  });
+
+  it('refuses a deletion sent from another origin, and keeps the group', async () => {
+    const { groupId } = (await createGroup(cookies.alice)).profile;
+
+    const response = await remove(groupId, cookies.alice, 'http://localhost:5000');
+
+    expect(response.status).toBe(403);
+    expect((await get(`/learner-groups/${groupId}`, cookies.alice)).status).toBe(200);
+  });
+
+  it('refuses a group id that is not a UUID', async () => {
+    expect((await remove('not-a-uuid', cookies.alice)).status).toBe(400);
+  });
+});
+
 describe('GET /group-personas', () => {
   it('lists the personas of data/personas.json, shared by every training', async () => {
     const response = await get('/group-personas', cookies.alice);

@@ -9,6 +9,10 @@ const MESSAGES: Record<string, string> = {
     'Une génération est déjà en cours pour vous. Attendez qu’elle se termine.',
   TRAINING_NOT_TAUGHT: 'Vous n’enseignez pas cette formation.',
   GROUP_NOT_FOUND: 'Ce groupe est introuvable.',
+  VERSION_CONFLICT:
+    'Ce profil a été modifié ailleurs entre-temps, dans un autre onglet par exemple. Rechargez la page pour repartir de la dernière version.',
+  TRAINING_CHANGED: 'La formation d’un groupe ne change pas : créez un autre groupe.',
+  UNKNOWN_COMPETENCY: 'Une compétence du profil n’existe pas dans le référentiel.',
   DOCUMENT_NOT_FOUND: 'Ce document est introuvable.',
   NO_EXCERPT: 'Aucun extrait de support ne correspond à cette notion.',
   NO_METHOD: 'Aucune fiche méthode ne convient à ce groupe.',

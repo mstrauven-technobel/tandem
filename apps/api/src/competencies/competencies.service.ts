@@ -1,6 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaClient } from '@tandem/db';
-import type { CompetencyCode } from '@tandem/schemas';
+import {
+  type Competency,
+  type CompetencyCode,
+  CompetencySchema,
+  type TrainingCode,
+} from '@tandem/schemas';
 
 /**
  * The competencies module (simple form): the only one that reads the `competencies` and
@@ -23,5 +28,30 @@ export class CompetenciesService {
       select: { competencyCode: true, prerequisiteCode: true },
       orderBy: [{ competencyCode: 'asc' }, { prerequisiteCode: 'asc' }],
     });
+  }
+
+  /**
+   * The framework of a training: what the group profile form ticks and prefills (`applyPersona`).
+   * Checked by `CompetencySchema` after the read: `level_descriptions` is a JSON column, which
+   * accepts any JSON.
+   */
+  async listForTraining(trainingCode: TrainingCode): Promise<Competency[]> {
+    const rows = await this.prisma.competency.findMany({
+      where: { trainingCode },
+      select: {
+        code: true,
+        trainingCode: true,
+        label: true,
+        levelDescriptions: true,
+        prerequisites: { select: { prerequisiteCode: true }, orderBy: { prerequisiteCode: 'asc' } },
+      },
+      orderBy: { code: 'asc' },
+    });
+    return rows.map(({ prerequisites, ...competency }) =>
+      CompetencySchema.parse({
+        ...competency,
+        prerequisites: prerequisites.map((pair) => pair.prerequisiteCode),
+      }),
+    );
   }
 }

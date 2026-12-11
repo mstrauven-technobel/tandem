@@ -8,6 +8,7 @@ import type {
   Trainer,
 } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { provideDates } from '../shared/dates';
 import { TeachingMethodRequest } from './teaching-method-request';
 
 const API = 'http://localhost:3000';
@@ -42,11 +43,13 @@ describe('TeachingMethodRequest', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideDates()],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(TeachingMethodRequest);
     element = fixture.nativeElement as HTMLElement;
+    // The training select asks once rendered (ngOnInit).
+    await fixture.whenStable();
     http.expectOne(`${API}/trainers/me`).flush(profile);
     http.expectOne(`${API}/learner-groups`).flush(groups);
     await fixture.whenStable();
@@ -55,7 +58,7 @@ describe('TeachingMethodRequest', () => {
   afterEach(() => http.verify());
 
   const notion = () => element.querySelector<HTMLInputElement>('input:not([type])')!;
-  const groupSelect = () => element.querySelectorAll<HTMLSelectElement>('select')[1];
+  const groupSelect = () => element.querySelectorAll<HTMLSelectElement>('select')[0];
 
   const fill = async (text: string) => {
     notion().value = text;
@@ -77,7 +80,7 @@ describe('TeachingMethodRequest', () => {
 
     expect(options).toEqual([
       'Sans groupe (fiche standard)',
-      'Groupe de 12 apprenants, fin le 2027-03-01',
+      'Groupe de 12 apprenants, fin le 01/03/2027',
     ]);
   });
 

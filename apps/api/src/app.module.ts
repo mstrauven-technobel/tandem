@@ -1,6 +1,7 @@
 import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { CompetenciesModule } from './competencies/competencies.module.js';
 import { AppConfigSchema } from './config/app-config.js';
 import { CourseMaterialsModule } from './course-materials/course-materials.module.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -17,6 +18,7 @@ import { TrainersModule } from './trainers/trainers.module.js';
     IdentityModule,
     TrainersModule,
     LearnerGroupsModule,
+    CompetenciesModule,
     CourseMaterialsModule,
     TeachingAssistantModule,
   ],

@@ -1,18 +1,3 @@
-.request {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
-}
-
-.request button {
-  align-self: flex-start;
-}
-
 .progress {
   margin-bottom: 1rem;
-}
-
-.error {
-  color: var(--mat-sys-error);
 }

@@ -1,15 +1,8 @@
-<form class="request" novalidate (submit)="onSubmit($event)">
+<form class="form-stack" novalidate (submit)="onSubmit($event)">
   <h2 class="section-title">Préparer une notion</h2>
 
-  <mat-form-field>
-    <mat-label>Formation</mat-label>
-    <select matNativeControl [formField]="requestForm.trainingCode">
-      <option value="">Choisir une formation</option>
-      @for (code of trainings(); track code) {
-      <option [value]="code">{{ code }}</option>
-      }
-    </select>
-  </mat-form-field>
+  <h3 class="part-title">Formation</h3>
+  <app-training-select [formField]="requestForm.trainingCode" />
 
   <mat-form-field>
     <mat-label>Notion à enseigner</mat-label>
@@ -29,7 +22,9 @@
     <select matNativeControl [formField]="requestForm.groupId">
       <option value="">Sans groupe (fiche standard)</option>
       @for (group of trainingGroups(); track group.profile.groupId) {
-      <option [value]="group.profile.groupId">{{ groupLabel(group) }}</option>
+      <option [value]="group.profile.groupId">
+        Groupe de {{ group.profile.size }} apprenants, fin le {{ group.endDate | date }}
+      </option>
       }
     </select>
   </mat-form-field>

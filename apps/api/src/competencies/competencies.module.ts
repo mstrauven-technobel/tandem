@@ -1,8 +1,12 @@
 import { Module } from '@nestjs/common';
+import { TrainersModule } from '../trainers/trainers.module.js';
+import { CompetenciesController } from './competencies.controller.js';
 import { CompetenciesService } from './competencies.service.js';
 
-/** No route in V1: the competency framework is read by the other modules only. */
+/** One route, read only: the framework of a training, for the group profile form (n° 16). */
 @Module({
+  imports: [TrainersModule],
+  controllers: [CompetenciesController],
   providers: [CompetenciesService],
   exports: [CompetenciesService],
 })

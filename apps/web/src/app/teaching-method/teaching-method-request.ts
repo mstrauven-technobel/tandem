@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -21,7 +22,8 @@ import type {
   TrainingCode,
 } from '@tandem/schemas';
 import { MAX_TEACHING_METHOD_DURATION_MIN, NOTION_MAX_LENGTH } from '@tandem/schemas/limits';
-import { apiErrorMessage } from './api-error-message';
+import { apiErrorMessage } from '../shared/api-error-message';
+import { TrainingSelect } from '../shared/training-select';
 import { TeachingMethodApi } from './teaching-method-api';
 import { TeachingMethodPreview } from './teaching-method-preview';
 
@@ -41,12 +43,14 @@ interface RequestModel {
 @Component({
   selector: 'app-teaching-method-request',
   imports: [
+    DatePipe,
     FormField,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
     MatProgressBarModule,
     TeachingMethodPreview,
+    TrainingSelect,
   ],
   templateUrl: './teaching-method-request.html',
   styleUrl: './teaching-method-request.scss',
@@ -75,7 +79,6 @@ export class TeachingMethodRequest {
     );
   });
 
-  protected readonly trainings = signal<readonly TrainingCode[]>([]);
   private readonly groups = signal<readonly LearnerGroup[]>([]);
   /** Only the groups of the chosen training: the API refuses the others (GROUP_NOT_FOUND). */
   protected readonly trainingGroups = computed(() =>
@@ -89,29 +92,12 @@ export class TeachingMethodRequest {
   constructor() {
     const destroyRef = inject(DestroyRef);
     this.api
-      .myProfile()
-      .pipe(takeUntilDestroyed(destroyRef))
-      .subscribe({
-        next: ({ trainings }) => {
-          this.trainings.set(trainings);
-          const [only] = trainings;
-          if (trainings.length === 1 && only) {
-            this.model.update((model) => ({ ...model, trainingCode: only }));
-          }
-        },
-        error: (error: unknown) => this.errorMessage.set(apiErrorMessage(error)),
-      });
-    this.api
       .myGroups()
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe({
         next: (groups) => this.groups.set(groups),
         error: (error: unknown) => this.errorMessage.set(apiErrorMessage(error)),
       });
-  }
-
-  protected groupLabel({ profile, endDate }: LearnerGroup): string {
-    return `Groupe de ${profile.size} apprenants, fin le ${endDate}`;
   }
 
   protected onSubmit(event: Event): void {

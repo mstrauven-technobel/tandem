@@ -2,14 +2,32 @@ import type { Routes } from '@angular/router';
 import { requireSession } from './session/require-session';
 import { TrainerSelection } from './trainer-selection/trainer-selection';
 
+// Each `title` is the page name, shown in the toolbar and the browser tab (PageTitle).
 export const routes: Routes = [
-  { path: 'select-trainer', component: TrainerSelection, title: 'Tandem · Choix du formateur' },
+  { path: 'select-trainer', component: TrainerSelection, title: 'Choix du formateur' },
   {
     path: '',
-    // Loaded once signed in: the form and the preview stay out of the first download.
-    loadComponent: () => import('./home/home').then((module) => module.Home),
+    // Loaded once signed in: the shell and its pages stay out of the first download.
+    loadComponent: () => import('./shell/shell').then((module) => module.Shell),
     canActivate: [requireSession],
-    title: 'Tandem',
+    children: [
+      // The home page (list of generations) needs its API route first: the request meanwhile.
+      { path: '', pathMatch: 'full', redirectTo: 'requests/new' },
+      {
+        path: 'requests/new',
+        loadComponent: () =>
+          import('./teaching-method/teaching-method-request').then(
+            (module) => module.TeachingMethodRequest,
+          ),
+        title: 'Nouvelle demande',
+      },
+      {
+        path: 'groups/new',
+        loadComponent: () =>
+          import('./learner-groups/group-profile-form').then((module) => module.GroupProfileForm),
+        title: 'Nouveau groupe',
+      },
+    ],
   },
   { path: '**', redirectTo: '' },
 ];

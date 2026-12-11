@@ -1,0 +1,39 @@
+.shell {
+  min-height: 100vh;
+}
+
+mat-sidenav {
+  width: 15rem;
+  border-right: 1px solid var(--mat-sys-outline-variant);
+}
+
+.brand {
+  padding: 1.25rem 1rem;
+  font: var(--mat-sys-title-large);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.brand-dot {
+  color: var(--mat-sys-tertiary);
+}
+
+mat-toolbar {
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.heading {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.menu-header {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  font: var(--mat-sys-title-small);
+}

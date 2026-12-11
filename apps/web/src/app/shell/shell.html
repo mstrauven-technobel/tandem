@@ -1,0 +1,45 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav mode="side" opened>
+    <div class="brand">Tandem<span class="brand-dot">.</span></div>
+    <mat-nav-list>
+      @for (entry of nav; track entry.label) { @if (entry.link) {
+      <a
+        mat-list-item
+        [routerLink]="entry.link"
+        routerLinkActive
+        #active="routerLinkActive"
+        [activated]="active.isActive"
+      >
+        {{ entry.label }}
+      </a>
+      } @else {
+      <a mat-list-item disabled>{{ entry.label }}</a>
+      } }
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <mat-toolbar>
+      <h1 class="heading">{{ heading() }}</h1>
+      <span class="spacer"></span>
+      <button
+        mat-icon-button
+        type="button"
+        [matMenuTriggerFor]="account"
+        matTooltip="Mon compte"
+        aria-label="Mon compte"
+      >
+        <app-icon name="account_circle" />
+      </button>
+      <mat-menu #account="matMenu" xPosition="before">
+        <p class="menu-header">{{ trainer()?.displayName }}</p>
+        <!-- n° 17. -->
+        <button mat-menu-item type="button" disabled>Mes préférences</button>
+        <button mat-menu-item type="button" (click)="switchTrainer()">Changer de formateur</button>
+      </mat-menu>
+    </mat-toolbar>
+    <main class="page">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

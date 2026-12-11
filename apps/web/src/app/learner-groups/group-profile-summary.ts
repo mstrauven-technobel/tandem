@@ -6,6 +6,7 @@ import {
   PROFILE_RETENTION_MONTHS,
 } from '@tandem/schemas';
 import { addMonths } from '../shared/dates';
+import type { IconName } from '../shared/icon';
 import {
   EXPERIENCE_LABELS,
   PARTICIPATION_LABELS,
@@ -22,13 +23,13 @@ export type ProfileSection =
 export type SectionKey = ProfileSection | 'sources';
 
 /** The folded sections of the profile, in order: in the wizard and on the profile page. */
-export const PROFILE_SECTIONS: readonly { key: SectionKey; title: string }[] = [
-  { key: 'sizeAndParticipation', title: 'Taille et participation' },
-  { key: 'backgrounds', title: 'Secteurs d’origine' },
-  { key: 'experience', title: 'Expérience professionnelle' },
-  { key: 'competencies', title: 'Compétences' },
-  { key: 'softSkills', title: 'Soft skills' },
-  { key: 'sources', title: 'Sources du profil' },
+export const PROFILE_SECTIONS: readonly { key: SectionKey; title: string; icon: IconName }[] = [
+  { key: 'sizeAndParticipation', title: 'Taille et participation', icon: 'groups' },
+  { key: 'backgrounds', title: 'Secteurs d’origine', icon: 'work' },
+  { key: 'experience', title: 'Expérience professionnelle', icon: 'timeline' },
+  { key: 'competencies', title: 'Compétences', icon: 'school' },
+  { key: 'softSkills', title: 'Soft skills', icon: 'diversity_3' },
+  { key: 'sources', title: 'Sources du profil', icon: 'fact_check' },
 ];
 
 /** "Informatique 10 · Autres 2": the non-zero counts, in the order of the labels. */

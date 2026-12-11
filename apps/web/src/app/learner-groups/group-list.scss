@@ -1,6 +1,24 @@
 .toolbar {
   display: flex;
   justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+
+.list-header {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 1rem;
+  font: var(--mat-sys-title-small);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.retention {
+  color: var(--mat-sys-primary);
+}
+
+.size-header {
+  margin-left: auto;
 }
 
 .empty {
@@ -10,4 +28,16 @@
   gap: 0.5rem;
   padding: 3rem 1rem;
   text-align: center;
+}
+
+.empty-icon {
+  width: 48px;
+  height: 48px;
+  color: var(--mat-sys-primary);
+}
+
+// The size, as readable as the group it belongs to.
+mat-nav-list {
+  --mat-list-list-item-trailing-supporting-text-size: var(--mat-sys-body-large-size);
+  --mat-list-list-item-trailing-supporting-text-color: var(--mat-sys-on-surface);
 }

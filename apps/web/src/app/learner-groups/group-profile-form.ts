@@ -19,6 +19,7 @@ import {
   type TrainingCode,
 } from '@tandem/schemas';
 import { apiErrorMessage } from '../shared/api-error-message';
+import { Icon } from '../shared/icon';
 import { TrainingSelect } from '../shared/training-select';
 import {
   emptyGroupProfileModel,
@@ -51,6 +52,7 @@ import { LearnerGroupApi } from './learner-group-api';
     DatePipe,
     FormField,
     GroupProfileSections,
+    Icon,
     MatButtonModule,
     MatCardModule,
     MatFormFieldModule,

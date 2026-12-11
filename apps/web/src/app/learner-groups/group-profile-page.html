@@ -1,4 +1,6 @@
-<a mat-button routerLink="/groups">Retour aux groupes</a>
+<a mat-icon-button routerLink="/groups" aria-label="Retour aux groupes">
+  <app-icon name="arrow_back" />
+</a>
 
 @if (group.error(); as error) {
 <p class="alert alert--error" role="alert">{{ loadError(error) }}</p>
@@ -14,8 +16,11 @@
 <p class="alert alert--error" role="alert">{{ errorMessage() }}</p>
 }
 <div class="form-actions">
+  <button mat-button type="button" class="delete" [disabled]="saving()" (click)="delete()">
+    <app-icon name="delete" class="button-icon" />Supprimer le groupe
+  </button>
   <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()">
-    Enregistrer
+    <app-icon name="save" class="button-icon" />Enregistrer
   </button>
 </div>
 }

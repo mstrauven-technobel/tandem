@@ -222,4 +222,18 @@ export class LearnerGroupsService {
       throw error;
     }
   }
+
+  /**
+   * Deletes the group, only if it belongs to this trainer (the filter is in the query, A01): the
+   * same deletion as the purge at the end of the session. Its levels go with it (cascade); its
+   * generations stay, without their group link, and lose their cache key (trigger), so that no
+   * generation is served again for a group that no longer exists.
+   * @returns whether a group was deleted.
+   */
+  async deleteForTrainer(trainerId: string, groupId: string): Promise<boolean> {
+    const { count } = await this.prisma.learnerGroup.deleteMany({
+      where: { id: groupId, trainerId },
+    });
+    return count === 1;
+  }
 }

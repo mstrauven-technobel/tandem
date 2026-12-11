@@ -1,10 +1,12 @@
 import {
   Body,
   ConflictException,
+  Delete,
   Controller,
   ForbiddenException,
   Get,
   Header,
+  HttpCode,
   Inject,
   Logger,
   NotFoundException,
@@ -121,5 +123,22 @@ export class LearnerGroupsController {
         );
         return result.group;
     }
+  }
+
+  /**
+   * Deletes the group before the end-of-session purge (data minimisation). Another trainer's group
+   * answers 404, as for `GET`; the session guard and the origin guard have run before.
+   */
+  @Delete(':groupId')
+  @HttpCode(204)
+  async remove(
+    @Param('groupId', { schema: z.uuid() }) groupId: string,
+    @CurrentTrainer() trainer: TrainerIdentity,
+  ): Promise<void> {
+    if (!(await this.groups.deleteForTrainer(trainer.trainerId, groupId))) {
+      throw new NotFoundException();
+    }
+    // A09: ids only.
+    this.logger.log(`Learner group ${groupId} deleted by trainer ${trainer.trainerId}`);
   }
 }

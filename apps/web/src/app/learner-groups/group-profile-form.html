@@ -1,5 +1,8 @@
 <mat-card appearance="outlined" class="wizard">
   <mat-stepper linear #stepper>
+    <!-- Material draws these with its icon font, which the app does not load. -->
+    <ng-template matStepperIcon="edit"><app-icon name="check" class="step-icon" /></ng-template>
+    <ng-template matStepperIcon="done"><app-icon name="check" class="step-icon" /></ng-template>
     <mat-step label="Le groupe" [completed]="groupStepComplete()">
       <h2 class="section-title">Décrivez le groupe</h2>
       <p class="muted">Des effectifs seulement, jamais le nom ni le parcours d’un apprenant.</p>
@@ -129,7 +132,7 @@
       <div class="form-actions">
         <button mat-button type="button" matStepperPrevious [disabled]="saved()">Retour</button>
         <button mat-flat-button type="button" [disabled]="saving() || saved()" (click)="create()">
-          Créer le groupe
+          <app-icon name="add" class="button-icon" />Créer le groupe
         </button>
       </div>
     </mat-step>

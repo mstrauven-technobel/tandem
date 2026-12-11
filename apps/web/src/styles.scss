@@ -165,3 +165,11 @@ body {
   gap: 0.5rem;
   margin-top: 1.5rem;
 }
+
+/** An icon before the text of a button, the size and spacing Material gives its own. */
+.button-icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  vertical-align: middle;
+}

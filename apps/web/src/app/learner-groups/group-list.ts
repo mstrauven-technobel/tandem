@@ -2,10 +2,13 @@ import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
 import { MatListModule } from '@angular/material/list';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { PROFILE_RETENTION_MONTHS } from '@tandem/schemas';
 import { apiErrorMessage } from '../shared/api-error-message';
+import { Icon } from '../shared/icon';
 import { LearnerGroupApi } from './learner-group-api';
 
 /**
@@ -14,7 +17,15 @@ import { LearnerGroupApi } from './learner-group-api';
  */
 @Component({
   selector: 'app-group-list',
-  imports: [DatePipe, MatButtonModule, MatListModule, RouterLink],
+  imports: [
+    DatePipe,
+    Icon,
+    MatButtonModule,
+    MatCardModule,
+    MatListModule,
+    MatTooltipModule,
+    RouterLink,
+  ],
   templateUrl: './group-list.html',
   styleUrl: './group-list.scss',
 })
@@ -22,6 +33,6 @@ export class GroupList {
   private readonly api = inject(LearnerGroupApi);
 
   protected readonly groups = rxResource({ stream: () => this.api.list() });
-  protected readonly retentionMonths = PROFILE_RETENTION_MONTHS;
+  protected readonly retention = `Conservé jusqu’à la fin de la session + ${PROFILE_RETENTION_MONTHS} mois, puis supprimé. Effectifs agrégés uniquement, aucune donnée individuelle.`;
   protected readonly apiErrorMessage = apiErrorMessage;
 }

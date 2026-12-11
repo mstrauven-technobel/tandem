@@ -4,9 +4,13 @@ import { Component, computed, inject, input, linkedSignal, signal } from '@angul
 import { rxResource } from '@angular/core/rxjs-interop';
 import { apply, form, submit } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../shared/api-error-message';
+import { ConfirmDialog, type ConfirmDialogData } from '../shared/confirm-dialog';
+import { Icon } from '../shared/icon';
 import { GroupProfileSections, sectionRules } from './group-profile-sections';
 import {
   emptyGroupProfileModel,
@@ -23,12 +27,15 @@ import { LearnerGroupApi } from './learner-group-api';
  */
 @Component({
   selector: 'app-group-profile-page',
-  imports: [DatePipe, GroupProfileSections, MatButtonModule, RouterLink],
+  imports: [DatePipe, GroupProfileSections, Icon, MatButtonModule, RouterLink],
   templateUrl: './group-profile-page.html',
+  styleUrl: './group-profile-page.scss',
 })
 export class GroupProfilePage {
   private readonly api = inject(LearnerGroupApi);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
 
   /** From the route `groups/:groupId`. */
   readonly groupId = input.required<string>();
@@ -104,5 +111,35 @@ export class GroupProfilePage {
         this.saving.set(false);
       }
     });
+  }
+
+  /** After a confirmation: the deletion cannot be undone. Back to the list once done. */
+  protected async delete(): Promise<void> {
+    const group = this.saved();
+    if (!group) return;
+    const confirmed = await firstValueFrom(
+      this.dialog
+        .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
+          data: {
+            title: 'Supprimer ce groupe ?',
+            message:
+              'Son profil est effacé définitivement. Les fiches et plans déjà générés restent, sans lien avec ce groupe.',
+            confirm: 'Supprimer',
+          },
+        })
+        .afterClosed(),
+    );
+    if (confirmed !== true) return;
+    this.saving.set(true);
+    this.errorMessage.set('');
+    try {
+      await this.api.delete(group.profile.groupId);
+      this.snackBar.open('Groupe supprimé.', 'OK', { duration: 5000 });
+      await this.router.navigateByUrl('/groups');
+    } catch (error) {
+      this.errorMessage.set(apiErrorMessage(error));
+    } finally {
+      this.saving.set(false);
+    }
   }
 }

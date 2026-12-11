@@ -5,6 +5,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { Icon } from '../shared/icon';
 import {
   type CompetencyCode,
   ExperienceRangeSchema,
@@ -47,6 +48,7 @@ export const sectionRules = schema<GroupProfileModel>((path) => {
   selector: 'app-group-profile-sections',
   imports: [
     FormField,
+    Icon,
     MatButtonToggleModule,
     MatChipsModule,
     MatExpansionModule,

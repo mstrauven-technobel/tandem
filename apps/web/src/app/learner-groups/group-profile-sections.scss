@@ -24,12 +24,17 @@
 
   th {
     text-align: left;
+    white-space: nowrap;
     font: var(--mat-sys-title-small);
     padding: 0.25rem 0.5rem;
   }
 
   td {
     padding: 0.25rem 0.5rem;
+  }
+
+  .level-name {
+    min-width: 12rem;
   }
 
   .count {
@@ -39,4 +44,33 @@
   .total {
     white-space: nowrap;
   }
+}
+
+// The titles in one column; on a narrow screen they give room to the summaries.
+mat-panel-title {
+  flex: 0 1 16rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+mat-panel-description {
+  flex: 1 1 0;
+  min-width: 6rem;
+}
+
+.summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The toggles as tall as the field beside them, both aligned on their bottom edge.
+.size-row {
+  align-items: flex-end;
+  --mat-button-toggle-height: 56px;
+}
+
+// A narrow screen scrolls the table rather than squeezing it.
+.table-scroll {
+  overflow-x: auto;
 }

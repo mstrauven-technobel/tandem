@@ -50,4 +50,9 @@ export class LearnerGroupApi {
       this.http.put<LearnerGroup>(`${this.apiUrl}/learner-groups/${groupId}/profile`, update),
     );
   }
+
+  /** Deletes one of the trainer's groups, before the end-of-session purge. */
+  delete(groupId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`${this.apiUrl}/learner-groups/${groupId}`));
+  }
 }

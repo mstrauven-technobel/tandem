@@ -47,12 +47,14 @@ describe('GroupList', () => {
       { profile: { groupId, trainingCode: 'DEV', size: 12 }, endDate: '2027-03-31' },
     ] as LearnerGroup[]);
 
-    // Title and line of the list item, without a space between them.
+    // The title, then the size at the end of the line.
     expect(links()).toEqual([
       { text: 'Nouveau groupe', href: '/groups/new' },
-      { text: 'DEV · fin le 31/03/202712 apprenants', href: `/groups/${groupId}` },
+      { text: 'DEV · fin le 31/03/202712', href: `/groups/${groupId}` },
     ]);
-    expect(element.textContent).toContain('fin de la session + 3 mois, puis supprimé');
+    expect(element.querySelector('.retention')?.getAttribute('aria-label')).toContain(
+      'fin de la session + 3 mois, puis supprimé',
+    );
   });
 
   it('offers to describe a first group when there is none', async () => {

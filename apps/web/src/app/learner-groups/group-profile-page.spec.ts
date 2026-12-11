@@ -2,19 +2,26 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import type { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { Component } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { MatButtonToggleGroupHarness } from '@angular/material/button-toggle/testing';
+import { MatDialogHarness } from '@angular/material/dialog/testing';
 import { MatExpansionPanelHarness } from '@angular/material/expansion/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatSnackBarHarness } from '@angular/material/snack-bar/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import type { Competency, LearnerGroup } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { provideDates } from '../shared/dates';
 import { GroupProfilePage } from './group-profile-page';
 
 const API = 'http://localhost:3000';
+
+/** Where the page goes once the group is deleted. */
+@Component({ template: '' })
+class GroupsPage {}
 const groupId = '7f1c2a4e-0000-4000-8000-000000000001';
 
 const group = (version: number): LearnerGroup => ({
@@ -64,8 +71,10 @@ describe('GroupProfilePage', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([]),
+        provideRouter([{ path: 'groups', component: GroupsPage }]),
         provideDates(),
+        // No animation: the dialog closes at once, and `afterClosed()` emits at once.
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -187,5 +196,37 @@ describe('GroupProfilePage', () => {
     );
 
     expect(element.querySelector('[role="alert"]')?.textContent).toBe('Ce groupe est introuvable.');
+  });
+
+  describe('deleting the group', () => {
+    const askToDelete = async () => {
+      await openGroup();
+      await (
+        await loader.getHarness(MatButtonHarness.with({ text: /Supprimer le groupe/ }))
+      ).click();
+      return TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(MatDialogHarness);
+    };
+
+    it('asks first, and sends nothing when the trainer cancels', async () => {
+      const dialog = await askToDelete();
+
+      expect(await dialog.getTitleText()).toBe('Supprimer ce groupe ?');
+      await (await dialog.getHarness(MatButtonHarness.with({ text: 'Annuler' }))).click();
+      await fixture.whenStable();
+      // afterEach: http.verify() fails on any request sent.
+    });
+
+    it('deletes the group once confirmed, then goes back to the list', async () => {
+      const dialog = await askToDelete();
+      await (await dialog.getHarness(MatButtonHarness.with({ text: 'Supprimer' }))).click();
+
+      const request = http.expectOne(`${API}/learner-groups/${groupId}`);
+      expect(request.request.method).toBe('DELETE');
+      request.flush(null, { status: 204, statusText: 'No Content' });
+      await new Promise((resolve) => setTimeout(resolve));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/groups');
+    });
   });
 });

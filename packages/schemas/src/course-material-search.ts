@@ -1,0 +1,49 @@
+// What a client outside the API may ask of the course materials: the MCP tools (n° 19) and, later,
+// the API's own MCP client (n° 20). Validated at the boundary, before the VectorStore or the
+// database is called. The `.describe()` texts are the only documentation the model gets.
+import { z } from 'zod';
+import { CompetencyCodeSchema, TrainingCodeSchema } from './common.js';
+
+/** A question, in a few words to a few sentences. */
+export const SEARCH_QUERY_MAX_LENGTH = 500;
+
+/** Ten sections of at most 512 tokens each (ADR-0004) keep an answer small (OWASP LLM10). */
+export const MAX_SEARCH_RESULTS = 10;
+
+export const CourseMaterialSearchSchema = z.strictObject({
+  query: z
+    .string()
+    .trim()
+    .min(2)
+    .max(SEARCH_QUERY_MAX_LENGTH)
+    .describe('What to look for, in French, e.g. "boucle while qui ne se termine pas"'),
+  trainingCode: TrainingCodeSchema.describe(
+    'Training whose materials are searched: DEV (developer) or NET (network). A search never mixes trainings',
+  ),
+  module: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .optional()
+    .describe('Only the materials of this module, as list_course_materials gives it'),
+  competencyCodes: z
+    .array(CompetencyCodeSchema)
+    .max(20)
+    .optional()
+    .describe('Only the sections covering at least one of these competencies, e.g. ["DEV-LOOPS"]'),
+  limit: z
+    .int()
+    .min(1)
+    .max(MAX_SEARCH_RESULTS)
+    .default(5)
+    .describe('Maximum number of sections to return'),
+});
+export type CourseMaterialSearch = z.infer<typeof CourseMaterialSearchSchema>;
+
+export const CourseMaterialListFilterSchema = z.strictObject({
+  trainingCode: TrainingCodeSchema.optional().describe(
+    'Only the materials of this training: DEV or NET. Omit it to list every material',
+  ),
+});
+export type CourseMaterialListFilter = z.infer<typeof CourseMaterialListFilterSchema>;

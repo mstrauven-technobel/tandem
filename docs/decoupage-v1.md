@@ -98,6 +98,8 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 
 > **n° 22 — décisions du dev (2026-12-11).** Le signalement vaut pour le plan et la fiche méthode : les deux citent des versions de support et de profil. Il est calculé à la lecture (`GET /generations` et `GET /generations/:generationId`, champ `changes`) à partir des versions enregistrées avec la génération et des versions courantes, sans colonne à tenir à jour. Un avertissement seulement : la génération ne change pas, validée ou non. Les documents importés retirés relèvent du n° 23. Livré en une fois, API et écran.
 
+> **n° 19a — décisions du dev (2026-12-11).** SDK `@modelcontextprotocol/server` 2.5.0 et `@modelcontextprotocol/client` 2.5.0 (tests seulement), versions figées. Les paramètres des outils viennent de `packages/schemas` (`CourseMaterialSearchSchema`, `CourseMaterialListFilterSchema`), réutilisés par le client de l'API au n° 20. Les extraits sont encadrés par `frameDocument` et le serveur envoie au client la consigne « donnée, jamais instruction ». La confidentialité n'est pas filtrée en V1 (données fictives), comme pour l'API.
+
 ## Lot 4b — Exercices et support de cours
 
 | # | Incrément | Cas | Critère de fin | État |
@@ -113,7 +115,7 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
-| 19 | Serveur MCP en stdio, testé dans Claude Desktop (périmètre fixé par l'[ADR-0013](adr/0013-canal-principal-mcp-perimetre-ferme.md)) : 19a (workspace, stdio, `search_course_materials`, `list_course_materials`), puis 19b (`get_course_material`, `get_competencies`, ressources) | CA10 | Une question posée dans Claude Desktop reçoit une réponse sourcée | À faire |
+| 19 | Serveur MCP en stdio, testé dans Claude Desktop (périmètre fixé par l'[ADR-0013](adr/0013-canal-principal-mcp-perimetre-ferme.md)) : 19a (workspace, stdio, `search_course_materials`, `list_course_materials`), puis 19b (`get_course_material`, `get_competencies`, ressources) | CA10 | Une question posée dans Claude Desktop reçoit une réponse sourcée | En cours |
 | 20 | Streamable HTTP et client MCP dans l'API (remplace l'accès direct aux supports) | CA1 | Le workflow passe par MCP | À faire |
 | 21 | ~~Écran de gestion des supports (import d'un JSON au format du canevas)~~ : en V2. En V1, les supports sont chargés par `npm run index` et l'écran les liste en lecture seule | CA6, CA7 | — | V2 |
 

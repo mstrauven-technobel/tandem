@@ -2,6 +2,7 @@ export * from './activities.js';
 export * from './apply-persona.js';
 export * from './common.js';
 export * from './competency.js';
+export * from './course-material-search.js';
 export * from './course-material.js';
 export * from './generation-history.js';
 export * from './generation.js';

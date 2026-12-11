@@ -113,7 +113,7 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
-| 19 | Serveur MCP en stdio, testé dans Claude Desktop (périmètre fixé par l'ADR du canal principal) | CA10 | Une question posée dans Claude Desktop reçoit une réponse sourcée | À faire |
+| 19 | Serveur MCP en stdio, testé dans Claude Desktop (périmètre fixé par l'[ADR-0013](adr/0013-canal-principal-mcp-perimetre-ferme.md)) : 19a (workspace, stdio, `search_course_materials`, `list_course_materials`), puis 19b (`get_course_material`, `get_competencies`, ressources) | CA10 | Une question posée dans Claude Desktop reçoit une réponse sourcée | À faire |
 | 20 | Streamable HTTP et client MCP dans l'API (remplace l'accès direct aux supports) | CA1 | Le workflow passe par MCP | À faire |
 | 21 | ~~Écran de gestion des supports (import d'un JSON au format du canevas)~~ : en V2. En V1, les supports sont chargés par `npm run index` et l'écran les liste en lecture seule | CA6, CA7 | — | V2 |
 
@@ -121,7 +121,7 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 
 | # | Incrément | Cas | État |
 |---|---|---|---|
-| 22 | Signalement des versions de support et de profil sur un plan | CA9 | En cours |
+| 22 | Signalement des versions de support et de profil sur un plan | CA9 | Fait |
 | — | Selon le temps : agent question libre (CA11), bonus (CA15 à CA17, CA27), générateur de données par LLM, indexation d'un support généré validé ([ADR-0010](adr/0010-generation-support-de-cours.md)) | — | — |
 | — | Documents de notion manquants, agents `security-auditor` et `jury-examiner` | — | — |
 
@@ -182,7 +182,7 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 | n° 14 | Le front surcharge `moduleResolution: "bundler"` (la base est en `NodeNext`) | Noté dans l'incrément |
 | n° 12 | Les unions discriminées Zod deviennent `oneOf` en JSON Schema : vérifier que les sorties structurées d'Anthropic l'acceptent, sinon passer à `z.union` (les objets stricts gardent les blocs exclusifs) | Vérifié : le SDK réécrit `oneOf` en `anyOf` (test sur `LessonPlanProposalSchema`) et Zod garde les variantes exclusives ; confirmé par un appel réel (`npm run llm:try -w apps/api`, Haiku 5.5) |
 | n° 12 | Clé API Anthropic et plafond de dépense | Configuration (`.env`), [ADR-0001](adr/0001-choix-sdk-llm.md) |
-| n° 19 | Canal principal : hybride actuel (A) ou étendu (B) | ADR via `/adr` |
+| n° 19 | Canal principal : hybride actuel (A) ou étendu (B) | **Tranché** : A ([ADR-0013](adr/0013-canal-principal-mcp-perimetre-ferme.md)) |
 | n° 4c | Renommer aussi dans `apps/api` : `LessonPlanViolation` → `GenerationViolation` (glossaire) ; le domaine `LessonPlan` garde son nom (c'est le contenu d'une génération de type plan) | Noté dans l'incrément |
 | n° 9c et 9d | `packages/untrusted-content` : nouveau package sans dépendance, créé au n° 9c, réutilisé par l'indexeur (n° 9d) et le serveur MCP (n° 19 et 20, encadrement des résultats) | Décidé ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04)) |
 | n° 9c | unpdf : dépendance acceptée ([ADR-0005](adr/0005-ingestion-documents-pdf.md)), installée dans l'incrément ; vérifier la version du jour et le lockfile | Accord du dev (obtenu) |

@@ -1,0 +1,25 @@
+.review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+
+  p {
+    margin: 0;
+  }
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  font: var(--mat-sys-title-small);
+}
+
+.status-icon {
+  width: 20px;
+  height: 20px;
+  margin-right: 0.5rem;
+  color: var(--mat-sys-primary);
+}

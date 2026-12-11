@@ -173,3 +173,44 @@ body {
   margin-right: 8px;
   vertical-align: middle;
 }
+
+// Printing (ADR-0006, V1): only the generation, once validated. The app around it, the request and
+// the buttons are not printed; a generation not yet validated gives way to a sentence.
+.print-only {
+  display: none;
+}
+
+@media print {
+  mat-sidenav,
+  mat-toolbar,
+  .no-print,
+  .print-hidden {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  // The content is no longer pushed by the side menu, and runs over several pages.
+  .mat-drawer-container,
+  .mat-drawer-content {
+    margin: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+
+  .mat-mdc-card {
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  tr,
+  h3 {
+    break-inside: avoid;
+  }
+
+  h3 {
+    break-after: avoid;
+  }
+}

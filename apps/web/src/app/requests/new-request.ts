@@ -28,6 +28,7 @@ import {
   MAX_TEACHING_METHOD_DURATION_MIN,
   NOTION_MAX_LENGTH,
 } from '@tandem/schemas/limits';
+import { GenerationReview } from '../generations/generation-review';
 import { LessonPlanApi } from '../lesson-plan/lesson-plan-api';
 import { LessonPlanPreview } from '../lesson-plan/lesson-plan-preview';
 import { PreferencesApi } from '../preferences/preferences-api';
@@ -71,6 +72,7 @@ type Created =
   imports: [
     DatePipe,
     FormField,
+    GenerationReview,
     Icon,
     LessonPlanPreview,
     MatButtonModule,

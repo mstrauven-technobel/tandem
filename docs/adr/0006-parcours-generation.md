@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-04
-- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, trois types de génération (exercices dans la fiche méthode, capsule remplacée par le support de cours généré), juge LLM hors du parcours de la V1, impression par le navigateur et port `DocumentExporter` reporté en V2 (voir [Révision du 2026-12-09](#révision-du-2026-12-09))
+- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, trois types de génération (exercices dans la fiche méthode, capsule remplacée par le support de cours généré), juge LLM hors du parcours de la V1, impression par le navigateur et port `DocumentExporter` reporté en V2 (voir [Révision du 2026-12-09](#révision-du-2026-12-09)) ; 2026-12-11, aperçu rendu par un composant Angular sans état au lieu d'une fonction qui construit du HTML, et route de validation (voir [Révision du 2026-12-11](#révision-du-2026-12-11))
 
 ## Contexte
 
@@ -256,6 +256,36 @@ Elles remplacent les règles correspondantes de la décision d'origine.
 | Série d'exercices | `ExerciseSet` | Retiré |
 | Exercice (fiche méthode ou support généré) | `Exercise` | Inchangé, schéma commun |
 | Support de cours généré | voir [ADR-0010](0010-generation-support-de-cours.md) | Ajouté |
+
+## Révision du 2026-12-11
+
+### Contexte
+
+La révision du 2026-12-09 demande qu'« une fonction pure construise le HTML à partir du JSON ». L'aperçu du plan et celui de la fiche méthode existent déjà dans le front (n° 13 et 17), sous forme de composants Angular : leur interpolation échappe tout le texte, sans `innerHTML`. Une fonction qui renvoie une chaîne HTML obligerait à échapper à la main, puis à l'afficher avec `[innerHTML]`.
+
+### Décision
+
+| Point | Avant | Après |
+|---|---|---|
+| Rendu de l'aperçu et de l'impression | Une fonction pure qui construit une chaîne HTML | Un **composant Angular sans état**, dont les seules entrées sont le JSON de la génération (et ses paramètres et erreurs restantes) |
+| Validation du formateur | Règle sans route | `POST /generations/:generationId/approve` : `PENDING_VALIDATION` → `APPROVED`, `validated_at` posé |
+
+### Options écartées
+
+| Option | Raison |
+|---|---|
+| Fonction qui renvoie du HTML, affichée par `[innerHTML]` | L'échappement est écrit à la main, donc une erreur d'oubli possible ; le nettoyage d'Angular s'ajoute mais retire aussi des balises voulues. Le composant obtient le même résultat avec l'échappement d'Angular |
+
+### Justification
+
+Ce qui compte pour l'export de la V2 est inchangé : on imprime toujours à partir du JSON validé, jamais à partir d'un HTML stocké, et une retouche modifie le JSON. Un composant sans état qui ne lit que ce JSON respecte ces deux règles, et Angular échappe chaque texte du LLM (OWASP LLM05).
+
+### Règles d'implémentation
+
+- **Composant :** aucune requête et aucun état propre ; ses entrées sont le JSON de la génération. Aucun `innerHTML`, aucun `bypassSecurityTrust*`.
+- **Validation :** seulement pour une génération du formateur connecté (sinon `404`, comme une génération qui n'existe pas) et seulement si elle est `PENDING_VALIDATION` (sinon `409 GENERATION_NOT_PENDING`). Le passage de statut et la condition tiennent dans une seule mise à jour : deux validations simultanées ne valident qu'une fois.
+- **Erreurs restantes :** une génération qui en a peut être validée. Le formateur décide (règle de la V1), et l'impression garde la liste des règles non respectées.
+- **Impression :** le bouton « Imprimer » n'apparaît qu'après la validation, et une feuille `@media print` n'imprime que le rendu de la génération.
 
 ## Liens
 

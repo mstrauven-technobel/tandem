@@ -24,8 +24,7 @@
       <p class="muted">
         @switch (model().kind) { @case ('TEACHING_METHOD') { Une méthode pour une notion, avec la
         matière prête à l’emploi. } @case ('LESSON_PLAN') { Un plan sur une ou plusieurs journées,
-        vérifié par les règles métier. } @default { Choisissez ce que vous voulez préparer ; le
-        support de cours arrivera plus tard. } }
+        vérifié par les règles métier. }}
       </p>
       <div class="form-actions">
         <button mat-flat-button type="button" matStepperNext [disabled]="model().kind === ''">

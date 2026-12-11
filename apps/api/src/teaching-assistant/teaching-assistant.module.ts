@@ -19,6 +19,7 @@ import { ApproveGeneration } from './application/approve-generation.js';
 import { CreateLessonPlan } from './application/create-lesson-plan.js';
 import { CreateTeachingMethod } from './application/create-teaching-method.js';
 import { EditLessonPlan } from './application/edit-lesson-plan.js';
+import { ReadGenerations } from './application/read-generations.js';
 import { GenerateLessonPlan } from './application/generate-lesson-plan.js';
 import { GenerateTeachingMethod } from './application/generate-teaching-method.js';
 import { LLM_PROVIDER, type LlmProvider } from './application/llm-provider.js';
@@ -37,6 +38,11 @@ import { VECTOR_STORE } from './teaching-assistant.tokens.js';
     {
       provide: EditLessonPlan,
       useFactory: (prisma: PrismaClient) => new EditLessonPlan(prisma),
+      inject: [PrismaClient],
+    },
+    {
+      provide: ReadGenerations,
+      useFactory: (prisma: PrismaClient) => new ReadGenerations(prisma),
       inject: [PrismaClient],
     },
     {

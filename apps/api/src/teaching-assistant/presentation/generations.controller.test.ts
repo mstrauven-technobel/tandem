@@ -1,6 +1,7 @@
 // The route through the real API (guards, pipe, filter), with a temporary database.
 import type { INestApplication } from '@nestjs/common';
 import type { PrismaClient } from '@tandem/db';
+import type { GenerationDetail, GenerationSummary, TeachingMethodProposal } from '@tandem/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   createTemporaryDatabase,
@@ -17,20 +18,64 @@ let cookie: string;
 let aliceId: string;
 let bobId: string;
 
+const planSettings = {
+  dayCount: 1,
+  theoryDurationMin: 45,
+  dayLengthMin: 420,
+  maxTheoryBlockMin: 45,
+  breakEveryMin: 90,
+  imposedActivities: [],
+};
+const plan = {
+  storyline: { context: 'Contexte', hooks: [] },
+  days: [{ day: 1, blocks: [{ kind: 'PRACTICE' as const, title: 'Exercice', durationMin: 30 }] }],
+};
+const card: TeachingMethodProposal = {
+  methodCode: 'ROLE_PLAY',
+  title: 'La boucle while en jeu de rôle',
+  justification: { text: 'Un groupe peu participatif entre par le concret.', sources: [] },
+  steps: [
+    { title: 'Jeu de rôle', durationMin: 30, instructions: 'Un apprenant joue la condition.' },
+  ],
+  materials: [],
+  variant: 'En binômes.',
+  content: [{ title: 'La boucle while', text: 'Elle répète son bloc.', sources: [] }],
+};
+
 /** A plan waiting for validation, with a remaining error: the trainer may still approve it. */
-const pendingGeneration = (trainerId: string) =>
+const pendingGeneration = (trainerId: string, createdAt?: Date) =>
   prisma.generation.create({
     data: {
       trainerId,
       kind: 'LESSON_PLAN',
-      settings: {},
-      content: { storyline: { context: 'Contexte', hooks: [] }, days: [] },
+      // As stored by the API: the request's training and notion next to the plan settings.
+      settings: { trainingCode: 'DEV', notion: 'La boucle for', ...planSettings },
+      content: plan,
+      ...(createdAt && { createdAt }),
       valid: false,
       attempts: 4,
       remainingErrors: [{ rule: 'THEORY_TOTAL', location: {} }],
       reviewNotes: [],
     },
   });
+
+const pendingTeachingMethod = (trainerId: string, createdAt: Date) =>
+  prisma.generation.create({
+    data: {
+      trainerId,
+      kind: 'TEACHING_METHOD',
+      settings: { trainingCode: 'DEV', notion: 'La boucle while', durationMin: 30 },
+      content: card,
+      valid: true,
+      attempts: 0,
+      remainingErrors: [],
+      reviewNotes: [],
+      createdAt,
+    },
+  });
+
+const get = (path: string, headers: Record<string, string> = { origin: webOrigin, cookie }) =>
+  fetch(`${url}${path}`, { headers });
 
 const approve = (
   generationId: string,
@@ -119,5 +164,96 @@ describe('POST /generations/:generationId/approve', () => {
     await expect(prisma.generation.findUniqueOrThrow({ where: { id } })).resolves.toMatchObject({
       status: 'PENDING_VALIDATION',
     });
+  });
+});
+
+describe('GET /generations', () => {
+  it('lists the trainer’s generations, most recent first, without their content', async () => {
+    const method = await pendingTeachingMethod(aliceId, new Date('2026-12-02T09:00:00Z'));
+    const lessonPlan = await pendingGeneration(aliceId, new Date('2026-12-03T09:00:00Z'));
+    const rejected = await pendingGeneration(aliceId, new Date('2026-12-04T09:00:00Z'));
+    await prisma.generation.update({
+      where: { id: rejected.id },
+      data: { status: 'REJECTED', cacheKey: null },
+    });
+    const ofBob = await pendingGeneration(bobId);
+
+    const response = await get('/generations');
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const list = (await response.json()) as GenerationSummary[];
+    const ids = list.map(({ generationId }) => generationId);
+    expect(ids).not.toContain(ofBob.id);
+    expect(ids).not.toContain(rejected.id);
+    expect(ids.indexOf(lessonPlan.id)).toBeLessThan(ids.indexOf(method.id));
+    expect(list.find(({ generationId }) => generationId === lessonPlan.id)).toEqual({
+      generationId: lessonPlan.id,
+      kind: 'LESSON_PLAN',
+      status: 'PENDING_VALIDATION',
+      trainingCode: 'DEV',
+      notion: 'La boucle for',
+      groupId: null,
+      createdAt: '2026-12-03T09:00:00.000Z',
+      validatedAt: null,
+      remainingErrorCount: 1,
+    });
+  });
+
+  it('answers 401 without a session', async () => {
+    expect((await get('/generations', { origin: webOrigin })).status).toBe(401);
+  });
+});
+
+describe('GET /generations/:generationId', () => {
+  it('reads a plan again as it was created, with its status', async () => {
+    const { id } = await pendingGeneration(aliceId, new Date('2026-12-05T09:00:00Z'));
+    await approve(id);
+
+    const response = await get(`/generations/${id}`);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const detail = (await response.json()) as GenerationDetail;
+    expect(detail).toEqual({
+      generationId: id,
+      kind: 'LESSON_PLAN',
+      status: 'APPROVED',
+      trainingCode: 'DEV',
+      notion: 'La boucle for',
+      groupId: null,
+      createdAt: '2026-12-05T09:00:00.000Z',
+      validatedAt: detail.validatedAt,
+      lessonPlan: {
+        generationId: id,
+        proposal: plan,
+        settings: planSettings,
+        remainingErrors: [{ rule: 'THEORY_TOTAL', location: {} }],
+      },
+    });
+    expect(detail.validatedAt).not.toBeNull();
+  });
+
+  it('reads a teaching method again', async () => {
+    const { id } = await pendingTeachingMethod(aliceId, new Date('2026-12-06T09:00:00Z'));
+
+    const detail = (await (await get(`/generations/${id}`)).json()) as GenerationDetail;
+
+    expect(detail).toMatchObject({
+      kind: 'TEACHING_METHOD',
+      notion: 'La boucle while',
+      teachingMethod: { generationId: id, proposal: card, remainingErrors: [] },
+    });
+  });
+
+  it('answers 404 for another trainer’s generation and for one that does not exist', async () => {
+    const { id } = await pendingGeneration(bobId);
+
+    expect((await get(`/generations/${id}`)).status).toBe(404);
+    expect((await get(`/generations/${crypto.randomUUID()}`)).status).toBe(404);
+  });
+
+  it('answers 400 for an id that is not a uuid', async () => {
+    expect((await get('/generations/not-a-uuid')).status).toBe(400);
   });
 });

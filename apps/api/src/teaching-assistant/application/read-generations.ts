@@ -1,0 +1,98 @@
+// The trainer's generations read again (n° 26): the home page lists them, the result page shows
+// one after a reload. Read only; another trainer's generation is never listed nor found (A01).
+import type { PrismaClient } from '@tandem/db';
+import {
+  type GenerationDetail,
+  type GenerationSummary,
+  LessonPlanProposalSchema,
+  TeachingMethodProposalSchema,
+} from '@tandem/schemas';
+import {
+  storedLessonPlanSettings,
+  storedRemainingErrors,
+  storedRequest,
+} from './stored-generation.js';
+
+const headerFields = {
+  id: true,
+  kind: true,
+  status: true,
+  settings: true,
+  groupId: true,
+  createdAt: true,
+  validatedAt: true,
+  remainingErrors: true,
+} as const;
+
+interface StoredHeader {
+  id: string;
+  status: GenerationSummary['status'];
+  settings: unknown;
+  groupId: string | null;
+  createdAt: Date;
+  validatedAt: Date | null;
+}
+
+function header({ id, status, settings, groupId, createdAt, validatedAt }: StoredHeader) {
+  return {
+    generationId: id,
+    status,
+    ...storedRequest(settings),
+    groupId,
+    createdAt: createdAt.toISOString(),
+    validatedAt: validatedAt?.toISOString() ?? null,
+  };
+}
+
+export class ReadGenerations {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  /** Most recent first. A rejected generation was replaced: it is not shown again. */
+  async list(trainerId: string): Promise<GenerationSummary[]> {
+    const rows = await this.prisma.generation.findMany({
+      where: { trainerId, status: { not: 'REJECTED' } },
+      select: headerFields,
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((row) => ({
+      ...header(row),
+      kind: row.kind,
+      remainingErrorCount: storedRemainingErrors(row.remainingErrors).length,
+    }));
+  }
+
+  /** Null when not found, another trainer's or of a kind not shown in V1: all answer 404. */
+  async findOne(trainerId: string, generationId: string): Promise<GenerationDetail | null> {
+    const row = await this.prisma.generation.findFirst({
+      where: { id: generationId, trainerId },
+      select: { ...headerFields, content: true },
+    });
+    if (!row) return null;
+    const remainingErrors = storedRemainingErrors(row.remainingErrors);
+    switch (row.kind) {
+      case 'LESSON_PLAN':
+        return {
+          ...header(row),
+          kind: 'LESSON_PLAN',
+          lessonPlan: {
+            generationId,
+            proposal: LessonPlanProposalSchema.parse(row.content),
+            settings: storedLessonPlanSettings(row.settings),
+            remainingErrors,
+          },
+        };
+      case 'TEACHING_METHOD':
+        return {
+          ...header(row),
+          kind: 'TEACHING_METHOD',
+          teachingMethod: {
+            generationId,
+            proposal: TeachingMethodProposalSchema.parse(row.content),
+            remainingErrors,
+          },
+        };
+      default:
+        return null;
+    }
+  }
+}

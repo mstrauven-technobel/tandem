@@ -3,6 +3,7 @@ export * from './apply-persona.js';
 export * from './common.js';
 export * from './competency.js';
 export * from './course-material.js';
+export * from './generation-history.js';
 export * from './generation.js';
 export * from './group-profile.js';
 export * from './hostile-evaluation.js';

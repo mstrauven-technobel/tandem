@@ -149,3 +149,19 @@ body {
     align-self: flex-start;
   }
 }
+
+/** Fields side by side, wrapping on a narrow screen. */
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: flex-start;
+}
+
+/** The buttons that end a form or a step, at its bottom right. */
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}

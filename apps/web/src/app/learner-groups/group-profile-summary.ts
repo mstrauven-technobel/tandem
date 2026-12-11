@@ -18,11 +18,18 @@ import { type GroupProfileModel, sumOf, toNewLearnerGroup } from './group-profil
 export type ProfileSection =
   'sizeAndParticipation' | 'backgrounds' | 'experience' | 'competencies' | 'softSkills';
 
-/** Labels of the targeted competencies and of their added prerequisites, in that order. */
-export interface CompetencyNames {
-  targets: string[];
-  prerequisites: string[];
-}
+/** A section of the profile form: one of the above, or the read-only sources. */
+export type SectionKey = ProfileSection | 'sources';
+
+/** The folded sections of the profile, in order: in the wizard and on the profile page. */
+export const PROFILE_SECTIONS: readonly { key: SectionKey; title: string }[] = [
+  { key: 'sizeAndParticipation', title: 'Taille et participation' },
+  { key: 'backgrounds', title: 'Secteurs d’origine' },
+  { key: 'experience', title: 'Expérience professionnelle' },
+  { key: 'competencies', title: 'Compétences' },
+  { key: 'softSkills', title: 'Soft skills' },
+  { key: 'sources', title: 'Sources du profil' },
+];
 
 /** "Informatique 10 · Autres 2": the non-zero counts, in the order of the labels. */
 function listCounts<K extends string>(counts: Record<K, number>, labels: Record<K, string>) {
@@ -32,39 +39,45 @@ function listCounts<K extends string>(counts: Record<K, number>, labels: Record<
     .join(' · ');
 }
 
-/** Which competencies of the model were ticked, and which were added as their prerequisites. */
-export function competencyNames(
+/**
+ * "Signaux (visée) · Fonctions, Tableaux (prérequis)" when the ticked competencies are known (the
+ * wizard), "Signaux · Fonctions · Tableaux" otherwise: a saved profile does not keep which ones
+ * were targeted.
+ */
+export function competencySummary(
   model: GroupProfileModel,
-  targetCodes: readonly CompetencyCode[],
   labelOf: ReadonlyMap<CompetencyCode, string>,
-): CompetencyNames {
-  const names: CompetencyNames = { targets: [], prerequisites: [] };
-  for (const { code } of model.competencies) {
-    const name = labelOf.get(code) ?? code;
-    (targetCodes.includes(code) ? names.targets : names.prerequisites).push(name);
-  }
-  return names;
+  targetCodes?: readonly CompetencyCode[],
+): string {
+  const names = model.competencies.map(({ code }) => ({
+    name: labelOf.get(code) ?? code,
+    target: targetCodes?.includes(code) ?? false,
+  }));
+  if (targetCodes === undefined) return names.map(({ name }) => name).join(' · ');
+  const targets = names.filter(({ target }) => target).map(({ name }) => name);
+  const prerequisites = names.filter(({ target }) => !target).map(({ name }) => name);
+  return [
+    targets.length > 0 && `${targets.join(', ')} (${targets.length > 1 ? 'visées' : 'visée'})`,
+    prerequisites.length > 0 && `${prerequisites.join(', ')} (prérequis)`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** The one-line summary of each section, read in its folded header and in the "Vérifier" step. */
 export function sectionSummaries(
   model: GroupProfileModel,
-  names: CompetencyNames,
+  competencies: string,
 ): Record<ProfileSection, string> {
   const participation =
     model.participation === ''
       ? 'participation à choisir'
       : `participation ${PARTICIPATION_LABELS[model.participation].toLowerCase()}`;
-  const competencies = [
-    names.targets.length > 0 &&
-      `${names.targets.join(', ')} (${names.targets.length > 1 ? 'visées' : 'visée'})`,
-    names.prerequisites.length > 0 && `${names.prerequisites.join(', ')} (prérequis)`,
-  ].filter(Boolean);
   return {
     sizeAndParticipation: `${model.size} apprenants · ${participation}`,
     backgrounds: listCounts(model.backgrounds, SECTOR_LABELS) || 'À saisir',
     experience: listCounts(model.experience, EXPERIENCE_LABELS) || 'À saisir',
-    competencies: competencies.join(' · '),
+    competencies,
     softSkills:
       listCounts(model.softSkills, SOFT_SKILL_LABELS) || 'Aucune : à saisir si vous les connaissez',
   };
@@ -133,3 +146,16 @@ export function sectionProblems(model: GroupProfileModel): Partial<Record<Profil
 
 /** The day the profile is purged, as `YYYY-MM-DD`: `PROFILE_RETENTION_MONTHS` after the session. */
 export const purgeDay = (endDate: string): string => addMonths(endDate, PROFILE_RETENTION_MONTHS);
+
+/**
+ * What the folded header of a section says: its problem if it has one, else its summary. V1: the
+ * trainer's input is the only source (ADR-0003); the learners' questionnaire comes in V2.
+ */
+export function sectionHeader(
+  key: SectionKey,
+  problems: Partial<Record<ProfileSection, string>>,
+  summaries: Record<ProfileSection, string>,
+): string {
+  if (key === 'sources') return 'Formateur';
+  return problems[key] ?? summaries[key];
+}

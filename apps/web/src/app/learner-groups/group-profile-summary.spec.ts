@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { emptyGroupProfileModel, type GroupProfileModel, withPrefill } from './group-profile-model';
 import {
-  competencyNames,
+  competencySummary,
   purgeDay,
+  sectionHeader,
   sectionProblems,
   sectionSummaries,
 } from './group-profile-summary';
@@ -44,7 +45,7 @@ describe('sectionSummaries', () => {
     const model = validModel();
     model.softSkills.AUTONOMY = 5;
 
-    const summaries = sectionSummaries(model, competencyNames(model, ['DEV-SIGNALS'], labelOf));
+    const summaries = sectionSummaries(model, competencySummary(model, labelOf, ['DEV-SIGNALS']));
 
     expect(summaries).toEqual({
       sizeAndParticipation: '12 apprenants · participation moyenne',
@@ -58,11 +59,32 @@ describe('sectionSummaries', () => {
   it('says what is still to enter', () => {
     const model = { ...emptyGroupProfileModel(), size: 8 };
 
-    const summaries = sectionSummaries(model, { targets: [], prerequisites: [] });
+    const summaries = sectionSummaries(model, '');
 
     expect(summaries.sizeAndParticipation).toBe('8 apprenants · participation à choisir');
     expect(summaries.backgrounds).toBe('À saisir');
     expect(summaries.softSkills).toBe('Aucune : à saisir si vous les connaissez');
+  });
+});
+
+describe('competencySummary', () => {
+  it('lists the competencies without roles when the ticked ones are not known', () => {
+    expect(competencySummary(validModel(), labelOf)).toBe('Signaux · Fonctions · Tableaux');
+  });
+});
+
+describe('sectionHeader', () => {
+  it('shows the problem of a section rather than its summary', () => {
+    const model = { ...validModel(), participation: '' as const };
+    const summaries = sectionSummaries(model, '');
+
+    expect(sectionHeader('sizeAndParticipation', sectionProblems(model), summaries)).toBe(
+      'Participation à choisir',
+    );
+    expect(sectionHeader('backgrounds', sectionProblems(model), summaries)).toBe(
+      'Informatique 10 · Autres 2',
+    );
+    expect(sectionHeader('sources', {}, summaries)).toBe('Formateur');
   });
 });
 

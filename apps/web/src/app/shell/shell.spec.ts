@@ -36,6 +36,7 @@ describe('Shell', () => {
             component: Shell,
             children: [
               { path: 'requests/new', component: Page, title: 'Nouvelle demande' },
+              { path: 'groups', component: Page, title: 'Groupes' },
               { path: 'groups/new', component: Page, title: 'Nouveau groupe' },
             ],
           },
@@ -69,7 +70,7 @@ describe('Shell', () => {
     expect(navEntries()).toEqual([
       { label: 'Accueil', href: null, disabled: true },
       { label: 'Nouvelle demande', href: '/requests/new', disabled: false },
-      { label: 'Groupes', href: '/groups/new', disabled: false },
+      { label: 'Groupes', href: '/groups', disabled: false },
       { label: 'Supports de cours', href: null, disabled: true },
     ]);
   });
@@ -90,6 +91,14 @@ describe('Shell', () => {
     const active = element.querySelector('mat-nav-list a.mdc-list-item--activated');
 
     expect(active?.textContent?.trim()).toBe('Nouvelle demande');
+  });
+
+  it('keeps « Groupes » active on the pages under it', async () => {
+    await harness.navigateByUrl('/groups/new');
+    await harness.fixture.whenStable();
+    const active = element.querySelector('mat-nav-list a.mdc-list-item--activated');
+
+    expect(active?.textContent?.trim()).toBe('Groupes');
   });
 
   it('shows the trainer in the account menu, preferences greyed until n° 17', async () => {

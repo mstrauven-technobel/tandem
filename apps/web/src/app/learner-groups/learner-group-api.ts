@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import type {
   Competency,
   GroupPersona,
+  GroupProfileUpdate,
   LearnerGroup,
   NewLearnerGroup,
   TrainingCode,
@@ -10,7 +11,7 @@ import type {
 import { firstValueFrom, type Observable } from 'rxjs';
 import { API_URL } from '../api-url';
 
-/** The routes the group profile form needs. The API decides who may see what (A01). */
+/** The routes of the group screens. The API decides who may see what (A01). */
 @Injectable({ providedIn: 'root' })
 export class LearnerGroupApi {
   private readonly http = inject(HttpClient);
@@ -31,5 +32,22 @@ export class LearnerGroupApi {
   /** Version 1 of a new group. */
   create(group: NewLearnerGroup): Promise<LearnerGroup> {
     return firstValueFrom(this.http.post<LearnerGroup>(`${this.apiUrl}/learner-groups`, group));
+  }
+
+  /** The trainer's groups. */
+  list(): Observable<LearnerGroup[]> {
+    return this.http.get<LearnerGroup[]>(`${this.apiUrl}/learner-groups`);
+  }
+
+  /** One of the trainer's groups: another trainer's answers 404, like a missing one. */
+  get(groupId: string): Observable<LearnerGroup> {
+    return this.http.get<LearnerGroup>(`${this.apiUrl}/learner-groups/${groupId}`);
+  }
+
+  /** The next version of a group's profile; 409 `VERSION_CONFLICT` if it changed meanwhile. */
+  updateProfile(groupId: string, update: GroupProfileUpdate): Promise<LearnerGroup> {
+    return firstValueFrom(
+      this.http.put<LearnerGroup>(`${this.apiUrl}/learner-groups/${groupId}/profile`, update),
+    );
   }
 }

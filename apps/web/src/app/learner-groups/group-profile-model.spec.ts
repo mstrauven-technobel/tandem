@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import type { LearnerGroup } from '@tandem/schemas';
 import {
   emptyGroupProfileModel,
+  fromLearnerGroup,
   fromScratchPrefill,
   type GroupProfileModel,
+  toGroupProfileUpdate,
   toNewLearnerGroup,
   withPrefill,
 } from './group-profile-model';
@@ -97,5 +100,49 @@ describe('fromScratchPrefill', () => {
     ]);
     expect(Object.values(model.backgrounds).every((count) => count === 0)).toBe(true);
     expect(Object.values(model.experience).every((count) => count === 0)).toBe(true);
+  });
+});
+
+describe('fromLearnerGroup', () => {
+  it('spreads a saved profile back into the grids of the form', () => {
+    const group: LearnerGroup = {
+      profile: {
+        groupId: '7f1c2a4e-0000-4000-8000-000000000001',
+        trainingCode: 'DEV',
+        size: 10,
+        backgrounds: [
+          { sector: 'NO_EXPERIENCE', count: 7 },
+          { sector: 'OTHER', count: 3 },
+        ],
+        experience: [
+          { range: '0-2', count: 8 },
+          { range: '3-5', count: 2 },
+        ],
+        competencies: [
+          { code: 'DEV-LOOPS', levels: { '0': 8, '1': 2, '2': 0, '3': 0, unknown: 0 } },
+        ],
+        softSkills: [],
+        participation: 'MEDIUM',
+        sources: ['TRAINER'],
+        version: 3,
+        updatedAt: '2026-12-01T10:00:00.000Z',
+      },
+      endDate: '2027-03-31',
+    };
+
+    expect(fromLearnerGroup(group)).toEqual({ ...validModel(), personaId: '' });
+  });
+});
+
+describe('toGroupProfileUpdate', () => {
+  it('sends the description and the version it started from', () => {
+    const result = toGroupProfileUpdate(validModel(), 3);
+
+    expect(result.success && result.data.expectedVersion).toBe(3);
+    expect(result.success && result.data.description.size).toBe(10);
+  });
+
+  it('refuses a profile whose totals do not match the size', () => {
+    expect(toGroupProfileUpdate({ ...validModel(), size: 12 }, 3).success).toBe(false);
   });
 });

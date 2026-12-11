@@ -1,0 +1,29 @@
+@if (groups.error(); as error) {
+<p class="alert alert--error" role="alert">{{ apiErrorMessage(error) }}</p>
+} @else if (groups.hasValue()) { @if (groups.value().length === 0) {
+<div class="empty">
+  <h2 class="section-title">Aucun groupe</h2>
+  <p class="muted">
+    Décrivez votre groupe (secteurs, niveaux, participation) pour adapter vos méthodes et vos plans.
+  </p>
+  <a mat-flat-button routerLink="/groups/new">Décrire un groupe</a>
+</div>
+} @else {
+<div class="toolbar">
+  <a mat-flat-button routerLink="/groups/new">Nouveau groupe</a>
+</div>
+<mat-nav-list>
+  @for (group of groups.value(); track group.profile.groupId) {
+  <a mat-list-item [routerLink]="['/groups', group.profile.groupId]">
+    <span matListItemTitle
+      >{{ group.profile.trainingCode }} · fin le {{ group.endDate | date }}</span
+    >
+    <span matListItemLine>{{ group.profile.size }} apprenants</span>
+  </a>
+  }
+</mat-nav-list>
+<p class="muted">
+  Chaque profil est conservé jusqu’à la fin de la session + {{ retentionMonths }} mois, puis
+  supprimé. Effectifs agrégés uniquement, aucune donnée individuelle.
+</p>
+} }

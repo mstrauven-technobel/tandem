@@ -1,0 +1,21 @@
+<a mat-button routerLink="/groups">Retour aux groupes</a>
+
+@if (group.error(); as error) {
+<p class="alert alert--error" role="alert">{{ loadError(error) }}</p>
+} @else if (saved(); as group) {
+<p>
+  <span class="muted">Formation · fin de session :</span>
+  {{ group.profile.trainingCode }} · {{ group.endDate | date }}
+</p>
+
+<app-group-profile-sections [fields]="profileForm" [labelOf]="labelOf()" />
+
+@if (errorMessage()) {
+<p class="alert alert--error" role="alert">{{ errorMessage() }}</p>
+}
+<div class="form-actions">
+  <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()">
+    Enregistrer
+  </button>
+</div>
+}

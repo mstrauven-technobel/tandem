@@ -1,12 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { form, FormField, max, min, required, submit } from '@angular/forms/signals';
+import { apply, form, FormField, required, submit } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
@@ -16,52 +13,32 @@ import { type MatStepper, MatStepperModule } from '@angular/material/stepper';
 import {
   applyPersona,
   type CompetencyCode,
-  ExperienceRangeSchema,
   type LearnerGroup,
-  LowMediumHighSchema,
   MAX_GROUP_SIZE,
   MIN_GROUP_SIZE,
-  MINORITY_THRESHOLD,
-  SectorSchema,
-  SoftSkillSchema,
   type TrainingCode,
 } from '@tandem/schemas';
 import { apiErrorMessage } from '../shared/api-error-message';
 import { TrainingSelect } from '../shared/training-select';
 import {
-  EXPERIENCE_LABELS,
-  LEVEL_COLUMNS,
-  PARTICIPATION_LABELS,
-  SECTOR_LABELS,
-  SOFT_SKILL_LABELS,
-} from './group-profile-labels';
-import {
   emptyGroupProfileModel,
   FROM_SCRATCH,
   fromScratchPrefill,
   type GroupProfileModel,
-  sumOf,
   toNewLearnerGroup,
   withPrefill,
 } from './group-profile-model';
+import { GroupProfileSections, sectionRules } from './group-profile-sections';
 import {
-  competencyNames,
-  type ProfileSection,
+  competencySummary,
+  PROFILE_SECTIONS,
   purgeDay,
+  type SectionKey,
+  sectionHeader,
   sectionProblems,
   sectionSummaries,
 } from './group-profile-summary';
 import { LearnerGroupApi } from './learner-group-api';
-
-/** The folded sections of the "Ajuster le profil" step, in order. `sources` is read only. */
-const SECTIONS: readonly { key: ProfileSection | 'sources'; title: string }[] = [
-  { key: 'sizeAndParticipation', title: 'Taille et participation' },
-  { key: 'backgrounds', title: 'Secteurs d’origine' },
-  { key: 'experience', title: 'Expérience professionnelle' },
-  { key: 'competencies', title: 'Compétences' },
-  { key: 'softSkills', title: 'Soft skills' },
-  { key: 'sources', title: 'Sources du profil' },
-];
 
 /**
  * Creation of a group profile (CA4, ADR-0003), in three steps: describe the group (training,
@@ -73,11 +50,9 @@ const SECTIONS: readonly { key: ProfileSection | 'sources'; title: string }[] = 
   imports: [
     DatePipe,
     FormField,
+    GroupProfileSections,
     MatButtonModule,
-    MatButtonToggleModule,
     MatCardModule,
-    MatChipsModule,
-    MatExpansionModule,
     MatFormFieldModule,
     MatInputModule,
     MatListModule,
@@ -94,27 +69,15 @@ export class GroupProfileForm {
 
   protected readonly minSize = MIN_GROUP_SIZE;
   protected readonly maxSize = MAX_GROUP_SIZE;
-  protected readonly minorityThreshold = MINORITY_THRESHOLD;
   protected readonly fromScratch = FROM_SCRATCH;
-  protected readonly sections = SECTIONS;
-  protected readonly sectors = SectorSchema.options;
-  protected readonly ranges = ExperienceRangeSchema.options;
-  protected readonly softSkills = SoftSkillSchema.options;
-  protected readonly participations = LowMediumHighSchema.options;
-  protected readonly levelColumns = LEVEL_COLUMNS;
-  protected readonly sectorLabels = SECTOR_LABELS;
-  protected readonly experienceLabels = EXPERIENCE_LABELS;
-  protected readonly softSkillLabels = SOFT_SKILL_LABELS;
-  protected readonly participationLabels = PARTICIPATION_LABELS;
+  protected readonly sections = PROFILE_SECTIONS;
   protected readonly apiErrorMessage = apiErrorMessage;
 
   protected readonly model = signal<GroupProfileModel>(emptyGroupProfileModel());
   protected readonly profileForm = form(this.model, (path) => {
     required(path.trainingCode);
-    min(path.size, MIN_GROUP_SIZE);
-    max(path.size, MAX_GROUP_SIZE);
     required(path.endDate);
-    required(path.participation);
+    apply(path, sectionRules);
   });
 
   /**
@@ -161,12 +124,12 @@ export class GroupProfileForm {
   private prefilledFrom = '';
 
   // Step 2, "Ajuster le profil": every section right.
-  protected readonly problems = computed(() => sectionProblems(this.model()));
+  private readonly problems = computed(() => sectionProblems(this.model()));
   protected readonly adjustStepComplete = computed(() => Object.keys(this.problems()).length === 0);
-  protected readonly summaries = computed(() =>
+  private readonly summaries = computed(() =>
     sectionSummaries(
       this.model(),
-      competencyNames(this.model(), this.targetCodes(), this.labelOf()),
+      competencySummary(this.model(), this.labelOf(), this.targetCodes()),
     ),
   );
 
@@ -177,24 +140,9 @@ export class GroupProfileForm {
   protected readonly errorMessage = signal('');
   protected readonly saved = signal<LearnerGroup | undefined>(undefined);
 
-  /** The problem of a section if it has one, else its summary: what its folded header says. */
-  protected headerOf(key: ProfileSection | 'sources'): string {
-    // V1: the trainer's input is the only source (ADR-0003); the questionnaire comes in V2.
-    if (key === 'sources') return 'Formateur';
-    return this.problems()[key] ?? this.summaries()[key];
-  }
-
-  protected hasProblem(key: ProfileSection | 'sources'): boolean {
-    return key !== 'sources' && this.problems()[key] !== undefined;
-  }
-
-  protected isTarget(code: CompetencyCode): boolean {
-    return this.targetCodes().includes(code);
-  }
-
-  protected levelTotal(index: number): number {
-    const competency = this.model().competencies[index];
-    return competency ? sumOf({ ...competency.levels }) : 0;
+  /** What step 3 says of a section: the same line as its folded header at step 2. */
+  protected headerOf(key: SectionKey): string {
+    return sectionHeader(key, this.problems(), this.summaries());
   }
 
   /**

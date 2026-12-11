@@ -1,0 +1,42 @@
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+
+  mat-form-field {
+    width: 10rem;
+  }
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.choice-label {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.levels {
+  border-collapse: collapse;
+
+  th {
+    text-align: left;
+    font: var(--mat-sys-title-small);
+    padding: 0.25rem 0.5rem;
+  }
+
+  td {
+    padding: 0.25rem 0.5rem;
+  }
+
+  .count {
+    width: 4.5rem;
+  }
+
+  .total {
+    white-space: nowrap;
+  }
+}

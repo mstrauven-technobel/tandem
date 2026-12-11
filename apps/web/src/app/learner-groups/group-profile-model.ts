@@ -2,6 +2,9 @@ import {
   type CompetencyCode,
   type ExperienceRange,
   ExperienceRangeSchema,
+  type GroupProfileUpdate,
+  GroupProfileUpdateSchema,
+  type LearnerGroup,
   type LowMediumHigh,
   type NewLearnerGroup,
   NewLearnerGroupSchema,
@@ -98,23 +101,53 @@ export const fromScratchPrefill = (
 const nonZero = <K extends string>(counts: Record<K, number>): [K, number][] =>
   (Object.entries(counts) as [K, number][]).filter(([, count]) => count !== 0);
 
+/** The description of the group, as the API takes it. The persona is never part of it. */
+const toDescription = (model: GroupProfileModel) => ({
+  trainingCode: model.trainingCode,
+  size: model.size,
+  backgrounds: nonZero(model.backgrounds).map(([sector, count]) => ({ sector, count })),
+  experience: nonZero(model.experience).map(([range, count]) => ({ range, count })),
+  competencies: model.competencies,
+  softSkills: nonZero(model.softSkills).map(([code, count]) => ({ code, count })),
+  participation: model.participation,
+});
+
 /**
  * What the form sends, checked by the same schema as the API's (A03 stays on the API: this check
  * only spares a round trip). The persona is left out: only the trainer's input is saved.
  */
 export function toNewLearnerGroup(model: GroupProfileModel) {
   return NewLearnerGroupSchema.safeParse({
-    description: {
-      trainingCode: model.trainingCode,
-      size: model.size,
-      backgrounds: nonZero(model.backgrounds).map(([sector, count]) => ({ sector, count })),
-      experience: nonZero(model.experience).map(([range, count]) => ({ range, count })),
-      competencies: model.competencies,
-      softSkills: nonZero(model.softSkills).map(([code, count]) => ({ code, count })),
-      participation: model.participation,
-    },
+    description: toDescription(model),
     endDate: model.endDate,
   } satisfies Record<keyof NewLearnerGroup, unknown>);
+}
+
+/**
+ * The next version of a saved profile. `expectedVersion` is the version the form was loaded from:
+ * if the profile changed in between, in another tab, the API refuses rather than overwrite it.
+ */
+export function toGroupProfileUpdate(model: GroupProfileModel, expectedVersion: number) {
+  return GroupProfileUpdateSchema.safeParse({
+    description: toDescription(model),
+    expectedVersion,
+  } satisfies Record<keyof GroupProfileUpdate, unknown>);
+}
+
+/** The form of a saved group: its lists spread back into grids, a count per closed value. */
+export function fromLearnerGroup({ profile, endDate }: LearnerGroup): GroupProfileModel {
+  const model = emptyGroupProfileModel();
+  for (const { sector, count } of profile.backgrounds) model.backgrounds[sector] = count;
+  for (const { range, count } of profile.experience) model.experience[range] = count;
+  for (const { code, count } of profile.softSkills) model.softSkills[code] = count;
+  return {
+    ...model,
+    trainingCode: profile.trainingCode,
+    size: profile.size,
+    endDate,
+    participation: profile.participation,
+    competencies: profile.competencies.map(({ code, levels }) => ({ code, levels: { ...levels } })),
+  };
 }
 
 export const sumOf = (counts: Record<string, number>): number =>

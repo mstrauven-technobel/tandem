@@ -22,10 +22,22 @@ export const routes: Routes = [
         title: 'Nouvelle demande',
       },
       {
+        path: 'groups',
+        loadComponent: () =>
+          import('./learner-groups/group-list').then((module) => module.GroupList),
+        title: 'Groupes',
+      },
+      {
         path: 'groups/new',
         loadComponent: () =>
           import('./learner-groups/group-profile-form').then((module) => module.GroupProfileForm),
         title: 'Nouveau groupe',
+      },
+      {
+        path: 'groups/:groupId',
+        loadComponent: () =>
+          import('./learner-groups/group-profile-page').then((module) => module.GroupProfilePage),
+        title: 'Profil de groupe',
       },
     ],
   },

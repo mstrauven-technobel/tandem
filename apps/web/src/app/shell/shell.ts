@@ -52,8 +52,7 @@ export class Shell {
     // The list of generations needs its API route first.
     { label: 'Accueil' },
     { label: 'Nouvelle demande', link: '/requests/new' },
-    // The new group until the list of groups exists (16d).
-    { label: 'Groupes', link: '/groups/new' },
+    { label: 'Groupes', link: '/groups' },
     // n° 23.
     { label: 'Supports de cours' },
   ];

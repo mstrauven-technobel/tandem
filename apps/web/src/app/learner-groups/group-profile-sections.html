@@ -1,0 +1,119 @@
+<mat-accordion multi>
+  @for (section of sections; track section.key) {
+  <mat-expansion-panel>
+    <mat-expansion-panel-header>
+      <mat-panel-title>{{ section.title }}</mat-panel-title>
+      <mat-panel-description [class.text-error]="hasProblem(section.key)">
+        {{ headerOf(section.key) }}
+      </mat-panel-description>
+    </mat-expansion-panel-header>
+
+    @switch (section.key) { @case ('sizeAndParticipation') {
+    <div class="field-row">
+      <mat-form-field>
+        <mat-label>Nombre d’apprenants</mat-label>
+        <input matInput type="number" [formField]="fields().size" />
+        <mat-error
+          >Au moins {{ minSize }} apprenants : en dessous, le profil décrirait des
+          personnes.</mat-error
+        >
+      </mat-form-field>
+      <div class="choice">
+        <span class="choice-label">Participation habituelle</span>
+        <mat-button-toggle-group
+          [formField]="fields().participation"
+          aria-label="Participation habituelle"
+        >
+          @for (participation of participations; track participation) {
+          <mat-button-toggle [value]="participation"
+            >{{ participationLabels[participation] }}</mat-button-toggle
+          >
+          }
+        </mat-button-toggle-group>
+      </div>
+    </div>
+    } @case ('backgrounds') {
+    <p class="muted">
+      Un secteur de moins de {{ minorityThreshold }} apprenants va dans « Autres » : seul, un
+      apprenant serait reconnaissable.
+    </p>
+    <div class="grid">
+      @for (sector of sectors; track sector) {
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ sectorLabels[sector] }}</mat-label>
+        <input matInput type="number" [formField]="fields().backgrounds[sector]" />
+      </mat-form-field>
+      }
+    </div>
+    } @case ('experience') {
+    <div class="grid">
+      @for (range of ranges; track range) {
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ experienceLabels[range] }}</mat-label>
+        <input matInput type="number" [formField]="fields().experience[range]" />
+      </mat-form-field>
+      }
+    </div>
+    } @case ('competencies') {
+    <table class="levels">
+      <thead>
+        <tr>
+          <th>Compétence</th>
+          @if (targetCodes()) {
+          <th>Rôle</th>
+          } @for (column of levelColumns; track column.key) {
+          <th>{{ column.label }}</th>
+          }
+          <th>Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (competency of fields().competencies; track $index) {
+        <tr>
+          <td class="level-name">
+            {{ labelOf().get(competency.code().value()) ?? competency.code().value() }}
+          </td>
+          @if (targetCodes()) {
+          <td>
+            <mat-chip [highlighted]="isTarget(competency.code().value())">
+              {{ isTarget(competency.code().value()) ? 'Visée' : 'Prérequis' }}
+            </mat-chip>
+          </td>
+          } @for (column of levelColumns; track column.key) {
+          <td>
+            <mat-form-field subscriptSizing="dynamic" class="count">
+              <input
+                matInput
+                type="number"
+                [attr.aria-label]="column.label"
+                [formField]="competency.levels[column.key]"
+              />
+            </mat-form-field>
+          </td>
+          }
+          <td class="total" [class.text-error]="levelTotal($index) !== model().size">
+            {{ levelTotal($index) }} / {{ model().size }}
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    <p class="muted">Des niveaux estimés : mettez-les à jour après les premières séances.</p>
+    } @case ('softSkills') {
+    <p class="muted">Déclarées par les apprenants : 0, ou au moins {{ minorityThreshold }}.</p>
+    <div class="grid">
+      @for (softSkill of softSkills; track softSkill) {
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ softSkillLabels[softSkill] }}</mat-label>
+        <input matInput type="number" [formField]="fields().softSkills[softSkill]" />
+      </mat-form-field>
+      }
+    </div>
+    } @case ('sources') {
+    <p class="muted">
+      Le profil est votre saisie. Le questionnaire rempli par les apprenants viendra plus tard.
+    </p>
+    } }
+  </mat-expansion-panel>
+  }
+</mat-accordion>

@@ -1,6 +1,6 @@
 import { type ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter, TitleStrategy } from '@angular/router';
+import { provideRouter, TitleStrategy, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
 import { credentialsInterceptor } from './credentials.interceptor';
 import { PageTitle } from './page-title';
@@ -11,7 +11,8 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideDates(),
     provideHttpClient(withInterceptors([credentialsInterceptor])),
-    provideRouter(routes),
+    // A route parameter reaches its page as an input: `groupId` of `groups/:groupId`.
+    provideRouter(routes, withComponentInputBinding()),
     { provide: TitleStrategy, useExisting: PageTitle },
   ],
 };

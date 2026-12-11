@@ -55,9 +55,7 @@ describe('LessonPlanPreview', () => {
   it('shows the settings the API applied', async () => {
     const element = await render();
 
-    expect(text(element.querySelector('mat-card-subtitle'))).toBe(
-      '2 jour(s) · 4 h de théorie · en attente de votre validation',
-    );
+    expect(text(element.querySelector('mat-card-subtitle'))).toBe('2 jour(s) · 4 h de théorie');
     const terms = Array.from(element.querySelectorAll('.settings dt, .settings dd')).map(text);
     expect(terms).toEqual([
       'Jours',

@@ -3,26 +3,40 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   ForbiddenException,
+  Header,
   HttpException,
   HttpStatus,
   Inject,
   Logger,
   NotFoundException,
+  Param,
   Post,
+  Put,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import {
   type CreatedLessonPlan,
+  type LessonPlanProposal,
+  LessonPlanProposalSchema,
   type LessonPlanRequest,
   LessonPlanRequestSchema,
   type TrainerIdentity,
 } from '@tandem/schemas';
+import { z } from 'zod';
 import { CurrentTrainer } from '../../identity/decorators.js';
 import { CreateLessonPlan } from '../application/create-lesson-plan.js';
+import { EditLessonPlan } from '../application/edit-lesson-plan.js';
 import { LlmProviderError } from '../application/llm-provider.js';
-import { GENERATION_IN_PROGRESS, llmErrorToHttp } from './generation-errors.js';
+import {
+  GENERATION_IN_PROGRESS,
+  GENERATION_NOT_PENDING,
+  llmErrorToHttp,
+} from './generation-errors.js';
+
+const FRAME_CHANGED = 'FRAME_CHANGED';
 import { GenerationLock } from './generation-lock.js';
 
 @Controller('lesson-plans')
@@ -31,6 +45,7 @@ export class LessonPlansController {
 
   constructor(
     @Inject(CreateLessonPlan) private readonly createLessonPlan: CreateLessonPlan,
+    @Inject(EditLessonPlan) private readonly editLessonPlan: EditLessonPlan,
     @Inject(GenerationLock) private readonly lock: GenerationLock,
   ) {}
 
@@ -73,6 +88,35 @@ export class LessonPlansController {
     } finally {
       // Released however the request ends: answered, refused or failed.
       this.lock.release(trainerId);
+    }
+  }
+
+  /**
+   * The trainer's edit before validation: texts and durations only, revalidated by Zod (the pipe)
+   * and the rules of the plan. No LLM call, so no lock. Answers the plan as `POST` does, with its
+   * remaining errors computed again.
+   */
+  @Put(':generationId/content')
+  @Header('Cache-Control', 'no-store')
+  async editContent(
+    @Param('generationId', { schema: z.uuid() }) generationId: string,
+    @Body({ schema: LessonPlanProposalSchema }) proposal: LessonPlanProposal,
+    @CurrentTrainer() { trainerId }: TrainerIdentity,
+  ): Promise<CreatedLessonPlan> {
+    const result = await this.editLessonPlan.execute(trainerId, generationId, proposal);
+    switch (result.status) {
+      case 'NOT_FOUND':
+        throw new NotFoundException();
+      case 'NOT_PENDING':
+        throw new ConflictException(GENERATION_NOT_PENDING, { errorCode: GENERATION_NOT_PENDING });
+      case 'FRAME_CHANGED':
+        throw new UnprocessableEntityException(FRAME_CHANGED, { errorCode: FRAME_CHANGED });
+      case 'EDITED':
+        // A09: ids and counts, never the plan.
+        this.logger.log(
+          `Lesson plan ${generationId} edited by trainer ${trainerId}, ${result.plan.remainingErrors.length} remaining error(s)`,
+        );
+        return result.plan;
     }
   }
 }

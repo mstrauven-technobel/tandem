@@ -1,5 +1,14 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   applyWhen,
@@ -28,7 +37,9 @@ import {
   MAX_TEACHING_METHOD_DURATION_MIN,
   NOTION_MAX_LENGTH,
 } from '@tandem/schemas/limits';
+import { GenerationReview } from '../generations/generation-review';
 import { LessonPlanApi } from '../lesson-plan/lesson-plan-api';
+import { LessonPlanEditor } from '../lesson-plan/lesson-plan-editor';
 import { LessonPlanPreview } from '../lesson-plan/lesson-plan-preview';
 import { PreferencesApi } from '../preferences/preferences-api';
 import { apiErrorMessage } from '../shared/api-error-message';
@@ -71,7 +82,9 @@ type Created =
   imports: [
     DatePipe,
     FormField,
+    GenerationReview,
     Icon,
+    LessonPlanEditor,
     LessonPlanPreview,
     MatButtonModule,
     MatButtonToggleModule,
@@ -200,6 +213,9 @@ export class NewRequest {
   protected readonly generating = signal(false);
   protected readonly errorMessage = signal('');
   protected readonly created = signal<Created | undefined>(undefined);
+  /** Both start again with each answer: a new or edited plan is shown, waiting for validation. */
+  protected readonly editing = linkedSignal({ source: this.created, computation: () => false });
+  protected readonly approved = linkedSignal({ source: this.created, computation: () => false });
 
   constructor() {
     // The prefilled theory follows the day count, as the API's default would (150 min a day), until
@@ -258,6 +274,11 @@ export class NewRequest {
         this.generating.set(false);
       }
     });
+  }
+
+  /** The edited plan replaces the shown one, with the errors the API found again. */
+  protected planEdited(result: CreatedLessonPlan): void {
+    this.created.set({ kind: 'LESSON_PLAN', result });
   }
 
   /** `undefined` only for a request the form already refuses: this narrows the type. */

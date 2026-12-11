@@ -1,0 +1,41 @@
+.editor {
+  padding: 1rem 1.5rem;
+}
+
+h3 {
+  margin: 1.5rem 0 0.5rem;
+  font: var(--mat-sys-title-medium);
+}
+
+.wide {
+  width: 100%;
+}
+
+.duration {
+  width: 8rem;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.blocks {
+  border-collapse: collapse;
+  width: 100%;
+
+  th {
+    text-align: left;
+    font: var(--mat-sys-title-small);
+    padding: 0.5rem;
+  }
+
+  td {
+    padding: 0.5rem;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+    vertical-align: middle;
+  }
+
+  td:first-child {
+    white-space: nowrap;
+  }
+}

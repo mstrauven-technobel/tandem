@@ -5,6 +5,8 @@ import type { LlmProviderErrorCode } from '../application/llm-provider.js';
 
 /** Another generation of this trainer is running: they try again once it is done. */
 export const GENERATION_IN_PROGRESS = 'GENERATION_IN_PROGRESS';
+/** The generation is no longer waiting for the trainer: already approved or rejected (409). */
+export const GENERATION_NOT_PENDING = 'GENERATION_NOT_PENDING';
 
 const LLM_STATUS_OF: Record<LlmProviderErrorCode, HttpStatus> = {
   // The request was understood, the model declined it: asking again the same way changes nothing.

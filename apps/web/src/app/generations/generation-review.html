@@ -1,0 +1,23 @@
+<div class="review no-print">
+  @if (approval(); as approval) {
+  <p class="status">
+    <app-icon name="task_alt" class="status-icon" />Validée le {{ approval.validatedAt | date }}
+  </p>
+  <button mat-flat-button type="button" (click)="print()">
+    <app-icon name="print" class="button-icon" />Imprimer
+  </button>
+  } @else {
+  <p class="muted">À relire avant de valider : une génération validée ne change plus.</p>
+  <button mat-flat-button type="button" [disabled]="approving()" (click)="approve()">
+    <app-icon name="task_alt" class="button-icon" />Valider
+  </button>
+  }
+</div>
+@if (errorMessage()) {
+<p class="alert alert--error no-print" role="alert">{{ errorMessage() }}</p>
+} @if (!approval()) {
+<p class="print-only">Validez cette génération dans Tandem avant de l’imprimer.</p>
+}
+<div class="generation" [class.print-hidden]="!approval()">
+  <ng-content />
+</div>

@@ -123,3 +123,11 @@ export const GenerationSourceSchema = z.discriminatedUnion('kind', [
   GenerationDocumentSourceSchema,
 ]);
 export type GenerationSource = z.infer<typeof GenerationSourceSchema>;
+
+/** The answer of `POST /generations/:generationId/approve`: the generation is now frozen. */
+export interface ApprovedGeneration {
+  generationId: string;
+  status: 'APPROVED';
+  /** ISO 8601, as JSON carries a date. */
+  validatedAt: string;
+}

@@ -15,22 +15,35 @@ import { LearnerGroupsModule } from '../learner-groups/learner-groups.module.js'
 import { LearnerGroupsService } from '../learner-groups/learner-groups.service.js';
 import { TrainersModule } from '../trainers/trainers.module.js';
 import { TrainersService } from '../trainers/trainers.service.js';
+import { ApproveGeneration } from './application/approve-generation.js';
 import { CreateLessonPlan } from './application/create-lesson-plan.js';
 import { CreateTeachingMethod } from './application/create-teaching-method.js';
+import { EditLessonPlan } from './application/edit-lesson-plan.js';
 import { GenerateLessonPlan } from './application/generate-lesson-plan.js';
 import { GenerateTeachingMethod } from './application/generate-teaching-method.js';
 import { LLM_PROVIDER, type LlmProvider } from './application/llm-provider.js';
 import { createAnthropicLlmProvider } from './infrastructure/anthropic-llm-provider.js';
 import { GenerationLock } from './presentation/generation-lock.js';
+import { GenerationsController } from './presentation/generations.controller.js';
 import { LessonPlansController } from './presentation/lesson-plans.controller.js';
 import { TeachingMethodsController } from './presentation/teaching-methods.controller.js';
 import { VECTOR_STORE } from './teaching-assistant.tokens.js';
 
 @Module({
   imports: [TrainersModule, LearnerGroupsModule, CourseMaterialsModule, CompetenciesModule],
-  controllers: [TeachingMethodsController, LessonPlansController],
+  controllers: [TeachingMethodsController, LessonPlansController, GenerationsController],
   providers: [
     GenerationLock,
+    {
+      provide: EditLessonPlan,
+      useFactory: (prisma: PrismaClient) => new EditLessonPlan(prisma),
+      inject: [PrismaClient],
+    },
+    {
+      provide: ApproveGeneration,
+      useFactory: (prisma: PrismaClient) => new ApproveGeneration(prisma),
+      inject: [PrismaClient],
+    },
     {
       provide: LLM_PROVIDER,
       // The key and the model come from the validated configuration only (ADR-0001, A02).

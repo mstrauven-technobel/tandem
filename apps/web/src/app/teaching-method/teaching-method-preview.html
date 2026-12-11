@@ -1,9 +1,7 @@
 <mat-card appearance="outlined">
   <mat-card-header>
     <mat-card-title><h2>{{ card().title }}</h2></mat-card-title>
-    <mat-card-subtitle>
-      Méthode {{ card().methodCode }} · {{ totalMin() }} min · en attente de votre validation
-    </mat-card-subtitle>
+    <mat-card-subtitle> Méthode {{ card().methodCode }} · {{ totalMin() }} min </mat-card-subtitle>
   </mat-card-header>
   <mat-card-content>
     @if (errorMessages().length > 0) {

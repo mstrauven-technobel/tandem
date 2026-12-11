@@ -226,6 +226,41 @@ describe('NewRequest', () => {
     expect(await (await input('Théorie totale')).getValue()).toBe('200');
   });
 
+  it('lets the trainer edit the plan before validating it, then no more', async () => {
+    await chooseKind('Plan de cours');
+    await (await input('Notion')).setValue('La boucle while');
+    await next();
+    await next();
+    await (await stepButton(/Générer/)).click();
+    http.expectOne(`${API}/lesson-plans`).flush(plan);
+    await settle();
+
+    await (await loader.getHarness(MatButtonHarness.with({ text: /Retoucher/ }))).click();
+    expect(element.querySelector('app-lesson-plan-preview')).toBeNull();
+    await (await input('Durée du bloc 1')).setValue('150');
+    await (await loader.getHarness(MatButtonHarness.with({ text: /Enregistrer/ }))).click();
+    const put = http.expectOne({ method: 'PUT', url: `${API}/lesson-plans/g-2/content` });
+    const edited = structuredClone(plan.proposal);
+    edited.days[0].blocks[0].durationMin = 150;
+    put.flush({ ...plan, proposal: edited, remainingErrors: [] });
+    await settle();
+
+    // Back to the preview of the edited plan, its errors computed again by the API.
+    const preview = element.querySelector('app-lesson-plan-preview')!;
+    expect(preview.textContent).toContain('Jour 1 · 2 h 30');
+    expect(preview.querySelector('.alert')).toBeNull();
+
+    await (await loader.getHarness(MatButtonHarness.with({ text: /Valider/ }))).click();
+    http
+      .expectOne(`${API}/generations/g-2/approve`)
+      .flush({ generationId: 'g-2', status: 'APPROVED', validatedAt: '2026-12-11T10:00:00.000Z' });
+    await settle();
+
+    expect(await loader.getAllHarnesses(MatButtonHarness.with({ text: /Retoucher/ }))).toHaveLength(
+      0,
+    );
+  });
+
   it('sends the durations changed for this request, the theory fitting in the days', async () => {
     await chooseKind('Plan de cours');
     await (await input('Notion')).setValue('La boucle while');

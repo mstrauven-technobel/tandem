@@ -1,4 +1,4 @@
-<mat-card appearance="outlined" class="wizard">
+<mat-card appearance="outlined" class="wizard no-print">
   <mat-stepper linear (selectionChange)="stepShown($event)">
     <!-- Material draws these with its icon font, which the app does not load. -->
     <ng-template matStepperIcon="edit"><app-icon name="check" class="step-icon" /></ng-template>
@@ -198,21 +198,38 @@
 </mat-card>
 
 @if (generating()) {
-<div class="progress" role="status">
+<div class="progress no-print" role="status">
   <mat-progress-bar mode="indeterminate" />
   <p class="muted">Génération en cours. Cela peut prendre une minute.</p>
 </div>
 } @if (errorMessage()) {
-<p class="alert alert--error" role="alert">{{ errorMessage() }}</p>
-} @if (created(); as created) { @switch (created.kind) { @case ('TEACHING_METHOD') {
-<app-teaching-method-preview
-  [card]="created.result.proposal"
-  [remainingErrors]="created.result.remainingErrors"
-/>
-} @case ('LESSON_PLAN') {
-<app-lesson-plan-preview
+<p class="alert alert--error no-print" role="alert">{{ errorMessage() }}</p>
+} @if (created(); as created) { @if (created.kind === 'LESSON_PLAN' && editing()) {
+<app-lesson-plan-editor
+  [generationId]="created.result.generationId"
   [plan]="created.result.proposal"
-  [settings]="created.result.settings"
-  [remainingErrors]="created.result.remainingErrors"
+  (saved)="planEdited($event)"
+  (cancelled)="editing.set(false)"
 />
-} } }
+} @else {
+<app-generation-review [generationId]="created.result.generationId" (approved)="approved.set(true)">
+  @switch (created.kind) { @case ('TEACHING_METHOD') {
+  <app-teaching-method-preview
+    [card]="created.result.proposal"
+    [remainingErrors]="created.result.remainingErrors"
+  />
+  } @case ('LESSON_PLAN') { @if (!approved()) {
+  <div class="edit-action no-print">
+    <button mat-button type="button" (click)="editing.set(true)">
+      <app-icon name="edit" class="button-icon" />Retoucher
+    </button>
+  </div>
+  }
+  <app-lesson-plan-preview
+    [plan]="created.result.proposal"
+    [settings]="created.result.settings"
+    [remainingErrors]="created.result.remainingErrors"
+  />
+  } }
+</app-generation-review>
+} }

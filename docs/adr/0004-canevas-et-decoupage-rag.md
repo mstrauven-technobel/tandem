@@ -143,6 +143,26 @@ La décision ne change pas. Le support de cours généré ([ADR-0010](0010-gener
 - Les supports de `data/` restent en `1.0` : leurs empreintes ne changent pas, aucune réindexation.
 - Le statut d'un corrigé (`SolutionStatus`) n'entre pas dans le canevas : il appartient à la génération ([ADR-0006](0006-parcours-generation.md)).
 
+## Révision du 2026-12-11
+
+La décision ne change pas : le découpage, le texte vectorisé et les métadonnées des morceaux restent ceux de cet ADR. Un point s'ajoute : **chaque version d'un support garde aussi le support entier, en SQLite**.
+
+**Pourquoi.** Le serveur MCP doit rendre un support complet dans sa version courante (`get_course_material`, ressource `material://{id}`, [ADR-0013](0013-canal-principal-mcp-perimetre-ferme.md)). Or rien ne le permettait. ChromaDB ne garde que le texte de chaque section, sans son titre ni sa place dans le support, et ni les objectifs ni le corrigé des exercices n'étaient stockés nulle part.
+
+| Option | Ce qu'on relit | Coût | Retenue |
+|---|---|---|---|
+| **Support validé en JSON dans `material_versions.content`** | Le support exact, au format du canevas, corrigés compris | Une colonne, une migration, l'indexeur l'écrit | **Oui** |
+| Titre et position de chaque section dans les métadonnées ChromaDB | Les sections ordonnées et titrées, sans objectifs ni corrigés | Réindexer tout | Non : `material://` ne serait pas le canevas |
+| Relire les fichiers de `data/` | Le fichier, s'il existe encore | Aucun | Non : les fichiers ne sont qu'une source d'import, qui disparaît en V2 |
+
+**Règles d'implémentation ajoutées**
+
+- `material_versions.content` (JSON) : le support tel que validé par Zod, celui dont `content_hash` est l'empreinte. Écrit par l'indexeur avec la version.
+- La colonne est facultative pour les seules versions indexées avant elle. `npm run index` la remplit une fois, après avoir vérifié l'empreinte. Le déclencheur `material_versions_immutable` n'autorise que ce remplissage : une version reste immuable, et un contenu enregistré ne change jamais. Pas de remise à zéro de la base, les générations sont gardées.
+- Toute lecture de `content` est revalidée par `CourseMaterialSchema` (une donnée relue est revalidée). Une version sans contenu est signalée comme telle, jamais reconstruite depuis ChromaDB.
+- ChromaDB reste la seule source de la recherche. SQLite garde le support pour le relire, pas pour chercher dedans.
+- Le corrigé d'un exercice (`solution`) est désormais stocké : c'est là que le relira tout code qui en a besoin.
+
 ## Liens
 
 - [ADR-0010 — Génération d'un support de cours](0010-generation-support-de-cours.md) : sections du canevas `1.1` dans les chapitres générés
@@ -151,3 +171,4 @@ La décision ne change pas. Le support de cours généré ([ADR-0010](0010-gener
 - [Récapitulatif du projet](../recap-copilote-pedagogique.md) : sections « Données », « Serveur MCP », « Performance et optimisation » (réindexation par section), jeu d'évaluation
 - [Découpage de la V1](../decoupage-v1.md) : incréments n° 3 (schémas), n° 7 (embeddings), n° 9 (indexation), n° 10 (évaluation)
 - [ADR-0002 — Version du SDK MCP](0002-version-sdk-mcp.md) : la ressource `template://course-material` expose ce canevas
+- [ADR-0013 — Canal principal et périmètre du serveur MCP](0013-canal-principal-mcp-perimetre-ferme.md) : `get_course_material` et `material://{id}` relisent le support entier

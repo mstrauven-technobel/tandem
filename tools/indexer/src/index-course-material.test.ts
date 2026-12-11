@@ -96,6 +96,8 @@ describe('indexCourseMaterial', () => {
       ['DEV-CONDITIONS', 'PREREQUISITE'],
       ['DEV-LOOPS', 'TARGET'],
     ]);
+    // The whole material, in the canvas format, read back by the MCP server.
+    expect(version.content).toEqual(material(1, 'La boucle while.'));
     const results = await vectorStore.searchSections(question, { trainingCode: 'DEV' }, 10);
     expect(results.map(({ sectionId, version }) => [sectionId, version])).toEqual([
       ['concept-while-loop', 1],
@@ -132,6 +134,28 @@ describe('indexCourseMaterial', () => {
 
     expect(await prisma.materialVersion.count()).toBe(1);
     expect(await emptyStore.searchSections(question, { trainingCode: 'DEV' }, 10)).toHaveLength(1);
+  });
+
+  it('fills the material of a version indexed before it was stored, with the same content', async () => {
+    const indexed = material(1, 'La boucle while.');
+    // As the versions indexed before the content column: same fingerprint, no content.
+    await prisma.courseMaterial.create({
+      data: {
+        id: 'dev-loops',
+        trainingCode: 'DEV',
+        title: indexed.title,
+        module: indexed.module,
+        currentVersion: 1,
+        versions: {
+          create: { version: 1, templateVersion: '1.0', contentHash: contentHash(indexed) },
+        },
+      },
+    });
+
+    await expect(indexCourseMaterial(indexed, deps)).resolves.toBe('REINDEXED');
+
+    const version = await prisma.materialVersion.findFirstOrThrow();
+    expect(version.content).toEqual(indexed);
   });
 
   it('refuses an older version and changes nothing', async () => {

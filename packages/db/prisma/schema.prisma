@@ -183,7 +183,8 @@ model GroupCompetencyLevel {
   @@map("group_competency_levels")
 }
 
-/// The text (sections) lives in ChromaDB; this table and the next one track the versions (ADR-0004).
+/// The text (sections) is indexed in ChromaDB; this table and the next one track the versions, and
+/// keep each one whole (ADR-0004).
 /// CHECK (hand-written in the migration add_materials_and_lesson_plans): current_version >= 1.
 model CourseMaterial {
   /// The `id` of the material JSON (a slug like `dev-loops`), also part of the ChromaDB chunk id.
@@ -200,7 +201,7 @@ model CourseMaterial {
 }
 
 /// A new version is a new row, so the generations that cite an older one still point to what they
-/// were built from (CA9). Hand-written in the migration add_materials_and_lesson_plans, because
+/// were built from (CA9). The text of the sections is also in ChromaDB, for the search. Hand-written in the migration add_materials_and_lesson_plans, because
 /// Prisma models neither: a trigger refuses any UPDATE, and a CHECK keeps version >= 1. Deleting a
 /// version is refused only while a generation cites it (RESTRICT). If a later migration redefines
 /// this table, add them back.
@@ -214,6 +215,10 @@ model MaterialVersion {
   /// SHA-256 of the validated material: the same version number must always mean the same content,
   /// in SQLite and in ChromaDB (the indexer refuses a changed content under an existing version).
   contentHash     String                     @map("content_hash")
+  /// The material as validated by Zod (ADR-0004, revision of 2026-12-11): read back whole, in the
+  /// canvas format, by the MCP server. Null only for a version indexed before this column: the
+  /// indexer fills it once, and the trigger allows nothing else (migration add_material_version_content).
+  content         Json?
   createdAt       DateTime                   @default(now()) @map("created_at")
   competencies    MaterialCompetency[]
   citedBy         GenerationMaterialSource[]

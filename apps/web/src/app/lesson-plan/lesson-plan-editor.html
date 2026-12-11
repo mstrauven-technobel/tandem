@@ -1,0 +1,66 @@
+<mat-card appearance="outlined" class="editor">
+  <h2 class="section-title">Retoucher le plan</h2>
+  <p class="muted">
+    Les textes et les durées seulement : les blocs, leurs notions et leurs sources restent ceux du
+    plan. Les règles sont vérifiées à nouveau à l’enregistrement.
+  </p>
+
+  <mat-form-field class="wide">
+    <mat-label>Fil conducteur</mat-label>
+    <textarea matInput rows="3" [formField]="editForm.context"></textarea>
+    <mat-error>Le fil conducteur ne peut pas être vide.</mat-error>
+  </mat-form-field>
+
+  @for (day of editForm.days; track $index) { @let dayNumber = day.day().value();
+  <section [attr.aria-labelledby]="'edit-day-' + $index">
+    <h3 [id]="'edit-day-' + $index">Jour {{ dayNumber }}</h3>
+    @for (hook of editForm.hooks; track $index) { @if (hook.day().value() === dayNumber) {
+    <mat-form-field class="wide">
+      <mat-label>Rappel du fil conducteur</mat-label>
+      <input matInput [formField]="hook.text" />
+      <mat-error>Un rappel ne peut pas être vide.</mat-error>
+    </mat-form-field>
+    } }
+    <div class="table-scroll">
+      <table class="blocks">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Titre</th>
+            <th>Durée (min)</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (block of day.blocks; track $index) {
+          <tr>
+            <td>{{ kindLabels[block.kind().value()] }}</td>
+            <td>
+              <mat-form-field subscriptSizing="dynamic" class="wide">
+                <mat-label>Titre du bloc {{ $index + 1 }}</mat-label>
+                <input matInput [formField]="block.title" />
+                <mat-error>Un titre ne peut pas être vide.</mat-error>
+              </mat-form-field>
+            </td>
+            <td>
+              <mat-form-field subscriptSizing="dynamic" class="duration">
+                <mat-label>Durée du bloc {{ $index + 1 }}</mat-label>
+                <input matInput type="number" [formField]="block.durationMin" />
+                <mat-error>Un nombre entier de minutes.</mat-error>
+              </mat-form-field>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+  } @if (errorMessage()) {
+  <p class="alert alert--error" role="alert">{{ errorMessage() }}</p>
+  }
+  <div class="form-actions">
+    <button mat-button type="button" (click)="cancelled.emit()">Annuler</button>
+    <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()">
+      <app-icon name="save" class="button-icon" />Enregistrer
+    </button>
+  </div>
+</mat-card>

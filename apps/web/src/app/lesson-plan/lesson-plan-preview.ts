@@ -12,7 +12,7 @@ import { Icon } from '../shared/icon';
 import { remainingErrorMessage } from '../teaching-method/remaining-error-message';
 import { sourceLabel } from '../teaching-method/teaching-method-preview';
 
-const KIND_LABELS: Record<LessonBlock['kind'], string> = {
+export const KIND_LABELS: Record<LessonBlock['kind'], string> = {
   THEORY: 'Théorie',
   PRACTICE: 'Pratique',
   ACTIVITY: 'Activité',

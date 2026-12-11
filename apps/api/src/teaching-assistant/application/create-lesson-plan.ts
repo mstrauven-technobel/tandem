@@ -116,7 +116,7 @@ export class CreateLessonPlan {
 }
 
 /** Only the theory blocks cite (ADR-0012). */
-function citedSources(proposal: LessonPlanProposal) {
+export function citedSources(proposal: LessonPlanProposal) {
   return proposal.days.flatMap((day) =>
     day.blocks.flatMap((block) => (block.kind === 'THEORY' ? block.sources : [])),
   );

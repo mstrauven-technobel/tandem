@@ -15,8 +15,7 @@ import type { ApprovedGeneration, TrainerIdentity } from '@tandem/schemas';
 import { z } from 'zod';
 import { CurrentTrainer } from '../../identity/decorators.js';
 import { ApproveGeneration } from '../application/approve-generation.js';
-
-const GENERATION_NOT_PENDING = 'GENERATION_NOT_PENDING';
+import { GENERATION_NOT_PENDING } from './generation-errors.js';
 
 @Controller('generations')
 export class GenerationsController {

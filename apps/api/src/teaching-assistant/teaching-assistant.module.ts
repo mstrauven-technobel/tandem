@@ -18,6 +18,7 @@ import { TrainersService } from '../trainers/trainers.service.js';
 import { ApproveGeneration } from './application/approve-generation.js';
 import { CreateLessonPlan } from './application/create-lesson-plan.js';
 import { CreateTeachingMethod } from './application/create-teaching-method.js';
+import { EditLessonPlan } from './application/edit-lesson-plan.js';
 import { GenerateLessonPlan } from './application/generate-lesson-plan.js';
 import { GenerateTeachingMethod } from './application/generate-teaching-method.js';
 import { LLM_PROVIDER, type LlmProvider } from './application/llm-provider.js';
@@ -33,6 +34,11 @@ import { VECTOR_STORE } from './teaching-assistant.tokens.js';
   controllers: [TeachingMethodsController, LessonPlansController, GenerationsController],
   providers: [
     GenerationLock,
+    {
+      provide: EditLessonPlan,
+      useFactory: (prisma: PrismaClient) => new EditLessonPlan(prisma),
+      inject: [PrismaClient],
+    },
     {
       provide: ApproveGeneration,
       useFactory: (prisma: PrismaClient) => new ApproveGeneration(prisma),

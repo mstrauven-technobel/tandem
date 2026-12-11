@@ -1,5 +1,5 @@
 import { DatePipe, DOCUMENT } from '@angular/common';
-import { Component, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import type { ApprovedGeneration } from '@tandem/schemas';
 import { apiErrorMessage } from '../shared/api-error-message';
@@ -19,6 +19,8 @@ import { GenerationApi } from './generation-api';
 })
 export class GenerationReview {
   readonly generationId = input.required<string>();
+  /** Once approved, the generation no longer changes: the page hides what would edit it. */
+  readonly approved = output<ApprovedGeneration>();
 
   private readonly api = inject(GenerationApi);
   private readonly document = inject(DOCUMENT);
@@ -38,7 +40,9 @@ export class GenerationReview {
     this.approving.set(true);
     this.errorMessage.set('');
     try {
-      this.approval.set(await this.api.approve(this.generationId()));
+      const approval = await this.api.approve(this.generationId());
+      this.approval.set(approval);
+      this.approved.emit(approval);
     } catch (error) {
       this.errorMessage.set(apiErrorMessage(error));
     } finally {

@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-04
-- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, trois types de génération (exercices dans la fiche méthode, capsule remplacée par le support de cours généré), juge LLM hors du parcours de la V1, impression par le navigateur et port `DocumentExporter` reporté en V2 (voir [Révision du 2026-12-09](#révision-du-2026-12-09)) ; 2026-12-11, aperçu rendu par un composant Angular sans état au lieu d'une fonction qui construit du HTML, et route de validation (voir [Révision du 2026-12-11](#révision-du-2026-12-11))
+- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, trois types de génération (exercices dans la fiche méthode, capsule remplacée par le support de cours généré), juge LLM hors du parcours de la V1, impression par le navigateur et port `DocumentExporter` reporté en V2 (voir [Révision du 2026-12-09](#révision-du-2026-12-09)) ; 2026-12-11, aperçu rendu par un composant Angular sans état au lieu d'une fonction qui construit du HTML, route de validation et retouche du plan limitée aux textes et aux durées (voir [Révision du 2026-12-11](#révision-du-2026-12-11))
 
 ## Contexte
 
@@ -286,6 +286,7 @@ Ce qui compte pour l'export de la V2 est inchangé : on imprime toujours à part
 - **Validation :** seulement pour une génération du formateur connecté (sinon `404`, comme une génération qui n'existe pas) et seulement si elle est `PENDING_VALIDATION` (sinon `409 GENERATION_NOT_PENDING`). Le passage de statut et la condition tiennent dans une seule mise à jour : deux validations simultanées ne valident qu'une fois.
 - **Erreurs restantes :** une génération qui en a peut être validée. Le formateur décide (règle de la V1), et l'impression garde la liste des règles non respectées.
 - **Impression :** le bouton « Imprimer » n'apparaît qu'après la validation, et une feuille `@media print` n'imprime que le rendu de la génération.
+- **Retouche (V1, plan de cours seulement) :** `PUT /lesson-plans/:generationId/content`, tant que le plan est `PENDING_VALIDATION`. Seuls les textes et les durées changent : mêmes jours, mêmes blocs du même type avec les mêmes notions, sources et activités, mêmes rappels (sinon `422 FRAME_CHANGED`). Le plan est revalidé par Zod et par les règles du plan, jamais par le LLM, et ses erreurs restantes sont recalculées. Comme les sources ne changent pas, leur vérification non plus : les `UNKNOWN_SOURCE` trouvées à la génération sont gardées telles quelles. La retouche de la fiche méthode demanderait d'enregistrer ses contraintes (fiches proposées, exclusions, extraits) : elle est reportée.
 
 ## Liens
 

@@ -18,6 +18,7 @@ const MESSAGES: Record<string, string> = {
   INVALID_SETTINGS:
     'Ces paramètres ne tiennent pas ensemble : la théorie doit tenir dans les journées, et un bloc ou le temps sans pause dans une journée.',
   GENERATION_NOT_PENDING: 'Cette génération a déjà été validée ou rejetée.',
+  FRAME_CHANGED: 'Seuls les textes et les durées du plan peuvent être retouchés.',
   NO_EXCERPT: 'Aucun extrait de support ne correspond à cette notion.',
   NO_METHOD: 'Aucune fiche méthode ne convient à ce groupe.',
   LLM_REFUSED: 'Le modèle a refusé cette demande. Reformulez la notion.',

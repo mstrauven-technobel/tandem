@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -42,6 +43,7 @@ interface RequestModel {
 @Component({
   selector: 'app-teaching-method-request',
   imports: [
+    DatePipe,
     FormField,
     MatButtonModule,
     MatFormFieldModule,
@@ -96,10 +98,6 @@ export class TeachingMethodRequest {
         next: (groups) => this.groups.set(groups),
         error: (error: unknown) => this.errorMessage.set(apiErrorMessage(error)),
       });
-  }
-
-  protected groupLabel({ profile, endDate }: LearnerGroup): string {
-    return `Groupe de ${profile.size} apprenants, fin le ${endDate}`;
   }
 
   protected onSubmit(event: Event): void {

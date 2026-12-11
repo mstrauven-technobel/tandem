@@ -126,6 +126,12 @@ body {
   color: var(--mat-sys-error);
 }
 
+/** The title of a part of a form (a group of fields), under the section title. */
+.part-title {
+  margin: 0.5rem 0 0;
+  font: var(--mat-sys-title-medium);
+}
+
 /** A titled part of a page, under the page title. */
 .section-title {
   margin: 0 0 0.75rem;

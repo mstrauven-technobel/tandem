@@ -2,33 +2,28 @@ import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, inject, model, type OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { FormValueControl } from '@angular/forms/signals';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { MatChipsModule } from '@angular/material/chips';
 import type { Trainer, TrainingCode } from '@tandem/schemas';
 import { API_URL } from '../api-url';
 import { apiErrorMessage } from './api-error-message';
 
 /**
- * The trainings the signed-in trainer teaches, to pick one: shared by every request form. Bound
+ * The trainings the signed-in trainer teaches, as chips to pick one: shared by every form. Bound
  * with `[formField]` like a native field (`FormValueControl`: a `value` model). A trainer who
  * teaches only one training gets it chosen. '' means "not chosen": no null in a signal form.
  */
 @Component({
   selector: 'app-training-select',
-  imports: [MatFormFieldModule, MatInputModule],
+  imports: [MatChipsModule],
   template: `
-    <mat-form-field>
-      <mat-label>Formation</mat-label>
-      <select matNativeControl [value]="value()" (change)="choose($event)">
-        <option value="">Choisir une formation</option>
-        @for (code of trainings(); track code) {
-          <option [value]="code">{{ code }}</option>
-        }
-      </select>
-      @if (loadError()) {
-        <mat-hint class="text-error">{{ loadError() }}</mat-hint>
+    <mat-chip-listbox aria-label="Formation" [value]="value()" (change)="choose($event.value)">
+      @for (code of trainings(); track code) {
+        <mat-chip-option [value]="code">{{ code }}</mat-chip-option>
       }
-    </mat-form-field>
+    </mat-chip-listbox>
+    @if (loadError()) {
+      <p class="text-error">{{ loadError() }}</p>
+    }
   `,
 })
 export class TrainingSelect implements FormValueControl<TrainingCode | ''>, OnInit {
@@ -61,8 +56,8 @@ export class TrainingSelect implements FormValueControl<TrainingCode | ''>, OnIn
       });
   }
 
-  protected choose(event: Event): void {
-    // Only the options above can be chosen: the value is one of the trainer's trainings, or ''.
-    this.value.set((event.target as HTMLSelectElement).value as TrainingCode | '');
+  /** A click on the chosen chip unselects it: `undefined`, kept as '' ("not chosen"). */
+  protected choose(code: TrainingCode | undefined): void {
+    this.value.set(code ?? '');
   }
 }

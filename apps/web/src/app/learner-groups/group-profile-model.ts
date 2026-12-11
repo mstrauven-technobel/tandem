@@ -117,29 +117,5 @@ export function toNewLearnerGroup(model: GroupProfileModel) {
   } satisfies Record<keyof NewLearnerGroup, unknown>);
 }
 
-const SECTION_LABELS: Record<string, string> = {
-  trainingCode: 'Formation',
-  size: 'Taille du groupe',
-  backgrounds: 'Secteurs d’origine',
-  experience: 'Expérience',
-  competencies: 'Niveaux par compétence',
-  softSkills: 'Soft skills',
-  participation: 'Participation',
-  endDate: 'Date de fin de session',
-};
-
-/**
- * The parts of the form to correct, in French and without duplicates. The schema's messages are
- * in English and name codes: the trainer reads the section instead, next to its total.
- */
-export function sectionsToCorrect(model: GroupProfileModel): string[] {
-  const result = toNewLearnerGroup(model);
-  if (result.success) return [];
-  const keys = result.error.issues.map(({ path }) =>
-    String(path[0] === 'description' ? path[1] : path[0]),
-  );
-  return [...new Set(keys.map((key) => SECTION_LABELS[key] ?? key))];
-}
-
 export const sumOf = (counts: Record<string, number>): number =>
   Object.values(counts).reduce((total, count) => total + count, 0);

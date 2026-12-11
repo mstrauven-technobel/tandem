@@ -1,12 +1,18 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { form, FormField, max, min, required, submit } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatListModule } from '@angular/material/list';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
+import { type MatStepper, MatStepperModule } from '@angular/material/stepper';
 import {
   applyPersona,
   type CompetencyCode,
@@ -34,28 +40,50 @@ import {
   FROM_SCRATCH,
   fromScratchPrefill,
   type GroupProfileModel,
-  sectionsToCorrect,
   sumOf,
   toNewLearnerGroup,
   withPrefill,
 } from './group-profile-model';
+import {
+  competencyNames,
+  type ProfileSection,
+  purgeDay,
+  sectionProblems,
+  sectionSummaries,
+} from './group-profile-summary';
 import { LearnerGroupApi } from './learner-group-api';
 
+/** The folded sections of the "Ajuster le profil" step, in order. `sources` is read only. */
+const SECTIONS: readonly { key: ProfileSection | 'sources'; title: string }[] = [
+  { key: 'sizeAndParticipation', title: 'Taille et participation' },
+  { key: 'backgrounds', title: 'Secteurs d’origine' },
+  { key: 'experience', title: 'Expérience professionnelle' },
+  { key: 'competencies', title: 'Compétences' },
+  { key: 'softSkills', title: 'Soft skills' },
+  { key: 'sources', title: 'Sources du profil' },
+];
+
 /**
- * Creation of a group profile (CA4, ADR-0003): the trainer ticks the targeted competencies, picks
- * a persona (or starts from scratch), `applyPersona` prefills the counts, the trainer adjusts them,
- * then saves. Closed values only (security.md): every field is a choice or a count, never free text.
+ * Creation of a group profile (CA4, ADR-0003), in three steps: describe the group (training,
+ * session, targeted competencies, persona), adjust the prefilled counts, check, then create.
+ * Closed values only (security.md): every field is a choice or a count, never free text.
  */
 @Component({
   selector: 'app-group-profile-form',
   imports: [
+    DatePipe,
     FormField,
     MatButtonModule,
+    MatButtonToggleModule,
     MatCardModule,
+    MatChipsModule,
+    MatExpansionModule,
     MatFormFieldModule,
     MatInputModule,
+    MatListModule,
     MatRadioModule,
     MatSelectModule,
+    MatStepperModule,
     TrainingSelect,
   ],
   templateUrl: './group-profile-form.html',
@@ -68,6 +96,7 @@ export class GroupProfileForm {
   protected readonly maxSize = MAX_GROUP_SIZE;
   protected readonly minorityThreshold = MINORITY_THRESHOLD;
   protected readonly fromScratch = FROM_SCRATCH;
+  protected readonly sections = SECTIONS;
   protected readonly sectors = SectorSchema.options;
   protected readonly ranges = ExperienceRangeSchema.options;
   protected readonly softSkills = SoftSkillSchema.options;
@@ -105,33 +134,22 @@ export class GroupProfileForm {
   protected readonly competencies = computed(() =>
     this.framework.hasValue() ? this.framework.value() : [],
   );
+  protected readonly labelOf = computed(
+    () => new Map(this.competencies().map(({ code, label }) => [code, label])),
+  );
 
   /** The ticked competencies, emptied when the training changes: codes belong to one training. */
   protected readonly targetCodes = linkedSignal<TrainingCode | '', CompetencyCode[]>({
     source: this.trainingCode,
     computation: () => [],
   });
-  /** The training the counts were prefilled for: the grid is hidden for any other. */
-  private readonly prefilledFor = signal<TrainingCode | ''>('');
-  protected readonly prefilled = computed(
-    () => this.prefilledFor() !== '' && this.prefilledFor() === this.trainingCode(),
-  );
 
-  protected readonly labelOf = computed(
-    () => new Map(this.competencies().map(({ code, label }) => [code, label])),
-  );
-  protected readonly totals = computed(() => {
-    const { backgrounds, experience } = this.model();
-    return { backgrounds: sumOf(backgrounds), experience: sumOf(experience) };
-  });
-
-  protected readonly saving = signal(false);
-  protected readonly errorMessage = signal('');
-  protected readonly saved = signal<LearnerGroup | undefined>(undefined);
-
-  protected readonly canPrefill = computed(() => {
-    const { personaId, size } = this.model();
+  // Step 1, "Le groupe": everything the prefill needs.
+  protected readonly groupStepComplete = computed(() => {
+    const { trainingCode, endDate, personaId, size } = this.model();
     return (
+      trainingCode !== '' &&
+      endDate !== '' &&
       personaId !== '' &&
       Number.isInteger(size) &&
       size >= MIN_GROUP_SIZE &&
@@ -139,23 +157,39 @@ export class GroupProfileForm {
       this.targetCodes().length > 0
     );
   });
+  /** What the counts were last prefilled from: back at step 1, unchanged, they are kept. */
+  private prefilledFrom = '';
 
-  /**
-   * Replaces the counts with the persona's, scaled to the group, or with zeros when starting from
-   * scratch: the trainer adjusts them after.
-   */
-  protected prefill(): void {
-    const { personaId, size, trainingCode } = this.model();
-    if (!this.canPrefill()) return;
-    const persona = this.personas.value()?.find(({ id }) => id === personaId);
-    const prefill =
-      personaId === FROM_SCRATCH
-        ? fromScratchPrefill(size, this.targetCodes())
-        : persona && applyPersona(persona, size, this.targetCodes(), this.competencies());
-    if (!prefill) return;
-    this.model.update((model) => withPrefill(model, prefill));
-    this.prefilledFor.set(trainingCode);
-    this.saved.set(undefined);
+  // Step 2, "Ajuster le profil": every section right.
+  protected readonly problems = computed(() => sectionProblems(this.model()));
+  protected readonly adjustStepComplete = computed(() => Object.keys(this.problems()).length === 0);
+  protected readonly summaries = computed(() =>
+    sectionSummaries(
+      this.model(),
+      competencyNames(this.model(), this.targetCodes(), this.labelOf()),
+    ),
+  );
+
+  // Step 3, "Vérifier".
+  protected readonly purgeDay = computed(() => purgeDay(this.model().endDate));
+
+  protected readonly saving = signal(false);
+  protected readonly errorMessage = signal('');
+  protected readonly saved = signal<LearnerGroup | undefined>(undefined);
+
+  /** The problem of a section if it has one, else its summary: what its folded header says. */
+  protected headerOf(key: ProfileSection | 'sources'): string {
+    // V1: the trainer's input is the only source (ADR-0003); the questionnaire comes in V2.
+    if (key === 'sources') return 'Formateur';
+    return this.problems()[key] ?? this.summaries()[key];
+  }
+
+  protected hasProblem(key: ProfileSection | 'sources'): boolean {
+    return key !== 'sources' && this.problems()[key] !== undefined;
+  }
+
+  protected isTarget(code: CompetencyCode): boolean {
+    return this.targetCodes().includes(code);
   }
 
   protected levelTotal(index: number): number {
@@ -163,18 +197,32 @@ export class GroupProfileForm {
     return competency ? sumOf({ ...competency.levels }) : 0;
   }
 
-  protected onSubmit(event: Event): void {
-    event.preventDefault();
+  /**
+   * Prefills the counts from the persona, scaled to the group, or with zeros when starting from
+   * scratch, then opens step 2. Back at step 1 with nothing changed, the adjusted counts are kept.
+   */
+  protected toAdjustStep(stepper: MatStepper): void {
+    if (!this.groupStepComplete()) return;
+    const { personaId, size, trainingCode } = this.model();
+    const from = JSON.stringify([trainingCode, personaId, size, this.targetCodes()]);
+    if (from !== this.prefilledFrom) {
+      const persona = this.personas.value()?.find(({ id }) => id === personaId);
+      const prefill =
+        personaId === FROM_SCRATCH
+          ? fromScratchPrefill(size, this.targetCodes())
+          : persona && applyPersona(persona, size, this.targetCodes(), this.competencies());
+      if (!prefill) return;
+      this.model.update((model) => withPrefill(model, prefill));
+      this.prefilledFrom = from;
+    }
+    stepper.next();
+  }
+
+  protected create(): void {
     void submit(this.profileForm, async () => {
       const result = toNewLearnerGroup(this.model());
-      if (!result.success || !this.prefilled()) {
-        this.errorMessage.set(
-          this.prefilled()
-            ? `À corriger : ${sectionsToCorrect(this.model()).join(', ')}.`
-            : 'Choisissez d’abord un groupe type, puis préremplissez le profil.',
-        );
-        return;
-      }
+      // The steps already refuse an invalid profile: this only narrows the type.
+      if (!result.success) return;
       this.saving.set(true);
       this.errorMessage.set('');
       try {

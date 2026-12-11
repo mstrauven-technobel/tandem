@@ -3,7 +3,6 @@ import {
   emptyGroupProfileModel,
   fromScratchPrefill,
   type GroupProfileModel,
-  sectionsToCorrect,
   toNewLearnerGroup,
   withPrefill,
 } from './group-profile-model';
@@ -85,25 +84,6 @@ describe('toNewLearnerGroup', () => {
     model.experience['0-2'] = 7;
 
     expect(toNewLearnerGroup(model).success).toBe(false);
-  });
-});
-
-describe('sectionsToCorrect', () => {
-  it('is empty for a valid profile', () => {
-    expect(sectionsToCorrect(validModel())).toEqual([]);
-  });
-
-  it('names each section to correct once, in French', () => {
-    const model = validModel();
-    model.backgrounds.IT = 1; // A minority of one, and a wrong total.
-    model.softSkills.TEAMWORK = 1;
-    model.endDate = '';
-
-    expect(sectionsToCorrect(model)).toEqual([
-      'Secteurs d’origine',
-      'Soft skills',
-      'Date de fin de session',
-    ]);
   });
 });
 

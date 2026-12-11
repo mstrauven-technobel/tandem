@@ -3,10 +3,15 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import type { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatButtonToggleGroupHarness } from '@angular/material/button-toggle/testing';
+import { MatExpansionPanelHarness } from '@angular/material/expansion/testing';
 import { MatRadioGroupHarness } from '@angular/material/radio/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
+import { MatStepperHarness } from '@angular/material/stepper/testing';
 import type { Competency, GroupPersona } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { provideDates } from '../shared/dates';
 import { GroupProfileForm } from './group-profile-form';
 
 const API = 'http://localhost:3000';
@@ -48,7 +53,7 @@ describe('GroupProfileForm', () => {
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideDates()],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(GroupProfileForm);
@@ -66,36 +71,38 @@ describe('GroupProfileForm', () => {
 
   afterEach(() => http.verify());
 
-  const button = (text: string) =>
-    Array.from(element.querySelectorAll('button')).find((b) => b.textContent?.includes(text))!;
-  const select = (index: number, value: string) => {
-    const field = element.querySelectorAll('select')[index];
-    field.value = value;
-    field.dispatchEvent(new Event('input'));
-  };
-  const type = (selector: string, value: string) => {
-    const input = element.querySelector<HTMLInputElement>(selector)!;
-    input.value = value;
-    input.dispatchEvent(new Event('input'));
-  };
   const targets = () => loader.getHarness(MatSelectHarness);
-  /** Picks the card of a persona, by the start of its name. */
-  const pickPersona = async (name: string) =>
-    (await loader.getHarness(MatRadioGroupHarness)).checkRadioButton({
-      label: new RegExp(`^${name}`),
-    });
-  /** Ticks DEV-LOOPS, picks the persona, then prefills a group of 12. */
-  const prefill = async (personaName = 'Renforcement') => {
-    await (await targets()).clickOptions({ text: 'Label of DEV-LOOPS' });
-    await pickPersona(personaName);
-    await fixture.whenStable();
-    button('Préremplir').click();
-    await fixture.whenStable();
+  /** The button of the step shown: every step keeps its own « Suivant ». */
+  const stepButton = async (text: string) => {
+    const stepper = await loader.getHarness(MatStepperHarness);
+    const [step] = await stepper.getSteps({ selected: true });
+    return step.getHarness(MatButtonHarness.with({ text }));
   };
-  /** Lets the submit callback resume after the answer, then renders. */
-  const settle = async () => {
-    await new Promise((resolve) => setTimeout(resolve));
-    await fixture.whenStable();
+  /** What each folded section of step 2 says, by its title. */
+  const headers = async () => {
+    const panels = await loader.getAllHarnesses(MatExpansionPanelHarness);
+    const entries = await Promise.all(
+      panels.map(async (panel) => [await panel.getTitle(), (await panel.getDescription())?.trim()]),
+    );
+    return Object.fromEntries(entries) as Record<string, string>;
+  };
+  /** Step 1 for a group of 12 targeting DEV-LOOPS, ending on 31/03/2027, then « Suivant ». */
+  const describeGroup = async (personaName = 'Renforcement') => {
+    const date = element.querySelector<HTMLInputElement>('input[type="date"]')!;
+    date.value = '2027-03-31';
+    date.dispatchEvent(new Event('input'));
+    await (await targets()).clickOptions({ text: 'Label of DEV-LOOPS' });
+    await (
+      await loader.getHarness(MatRadioGroupHarness)
+    ).checkRadioButton({
+      label: new RegExp(`^${personaName}`),
+    });
+    await (await stepButton('Suivant')).click();
+  };
+  const chooseParticipation = async (label: string) => {
+    const group = await loader.getHarness(MatButtonToggleGroupHarness);
+    const [toggle] = await group.getToggles({ text: label });
+    await toggle.check();
   };
 
   it('offers the framework of the only training in a multiple select', async () => {
@@ -128,39 +135,50 @@ describe('GroupProfileForm', () => {
     ]);
   });
 
-  it('starting from scratch lists only the targeted competencies, levels to enter', async () => {
-    await prefill('Partir de zéro');
+  it('opens step 2 only once the group is described', async () => {
+    expect(await (await stepButton('Suivant')).isDisabled()).toBe(true);
 
-    const levelRows = Array.from(element.querySelectorAll('.level-name')).map((row) =>
-      row.textContent?.replace(/\s+/g, ' ').trim(),
-    );
-    expect(levelRows).toEqual(['Label of DEV-LOOPS · total 0 / 12']);
-    expect(element.textContent).toContain('Secteurs d’origine · total 0 / 12');
+    await describeGroup();
+
+    expect(
+      await (await loader.getHarness(MatStepperHarness)).getSteps({ selected: true }),
+    ).toHaveLength(1);
+    expect(Object.keys(await headers())).toContain('Secteurs d’origine');
   });
 
-  it('prefills the counts from the persona, with the direct prerequisites', async () => {
-    await prefill();
+  it('sums up the prefilled sections, and asks for the participation', async () => {
+    await describeGroup();
 
-    const levelRows = Array.from(element.querySelectorAll('.level-name')).map((row) =>
-      row.textContent?.replace(/\s+/g, ' ').trim(),
-    );
-    expect(levelRows).toEqual([
-      'Label of DEV-LOOPS · total 12 / 12',
-      'Label of DEV-VARIABLES · total 12 / 12',
-    ]);
-    expect(element.textContent).toContain('Secteurs d’origine · total 12 / 12');
+    expect(await headers()).toEqual({
+      'Taille et participation': 'Participation à choisir',
+      'Secteurs d’origine': 'Informatique 10 · Autres 2',
+      'Expérience professionnelle': '0 à 2 ans 4 · 3 à 5 ans 3 · 6 à 10 ans 3 · 11 ans et plus 2',
+      Compétences: 'Label of DEV-LOOPS (visée) · Label of DEV-VARIABLES (prérequis)',
+      'Soft skills': 'Aucune : à saisir si vous les connaissez',
+      'Sources du profil': 'Formateur',
+    });
+    expect(await (await stepButton('Suivant')).isDisabled()).toBe(true);
   });
 
-  it('saves the trainer’s input, without the persona, and shows version 1', async () => {
-    await prefill();
-    type('input[type="date"]', '2027-03-31');
-    select(1, 'MEDIUM');
-    await fixture.whenStable();
+  it('starting from scratch leaves the counts to enter', async () => {
+    await describeGroup('Partir de zéro');
 
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
-    await fixture.whenStable();
+    const sections = await headers();
+    expect(sections['Secteurs d’origine']).toBe('Total 0 / 12');
+    expect(sections['Compétences']).toBe('Le total de chaque compétence doit faire 12');
+  });
+
+  it('creates the group from the trainer’s input, without the persona', async () => {
+    await describeGroup();
+    await chooseParticipation('Moyenne');
+    await (await stepButton('Suivant')).click();
+
+    const text = element.textContent?.replace(/\s+/g, ' ');
+    expect(text).toContain('DEV · 31/03/2027');
+    expect(text).toContain('Conservé jusqu’au 30/06/2027');
+
+    await (await stepButton('Créer le groupe')).click();
     const request = http.expectOne(`${API}/learner-groups`);
-
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
       description: {
@@ -191,24 +209,29 @@ describe('GroupProfileForm', () => {
     expect(body).not.toContain(persona.summary);
     expect(body).not.toContain(persona.id);
 
-    request.flush({ profile: { size: 12, version: 1 } });
-    await settle();
-    expect(element.querySelector('[role="status"]')?.textContent).toContain('version 1');
+    request.flush({ profile: { size: 12, version: 1 }, endDate: '2027-03-31' });
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    expect(element.querySelector('[role="status"]')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Groupe créé : 12 apprenants, fin de session le 31/03/2027.',
+    );
+    expect(await (await stepButton('Créer le groupe')).isDisabled()).toBe(true);
   });
 
-  it('names the sections to correct instead of sending a wrong total', async () => {
-    await prefill();
-    type('input[type="date"]', '2027-03-31');
-    select(1, 'MEDIUM');
-    type('.grid input', '1'); // Administration: a minority of one, and a total of 13.
+  it('shows why the API refused the group', async () => {
+    await describeGroup();
+    await chooseParticipation('Faible');
+    await (await stepButton('Suivant')).click();
+    await (await stepButton('Créer le groupe')).click();
+
+    http
+      .expectOne(`${API}/learner-groups`)
+      .flush({ errorCode: 'TRAINING_NOT_TAUGHT' }, { status: 403, statusText: 'Forbidden' });
+    await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
 
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
-    await settle();
-
-    http.expectNone(`${API}/learner-groups`);
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(
-      'À corriger : Secteurs d’origine.',
+      'Vous n’enseignez pas cette formation.',
     );
   });
 });

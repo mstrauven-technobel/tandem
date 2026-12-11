@@ -22,6 +22,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatStepperModule } from '@angular/material/stepper';
 import { Router } from '@angular/router';
+import { map, type Observable, type Subscription } from 'rxjs';
 import type { LearnerGroup } from '@tandem/schemas';
 import { type ActivityCode, ACTIVITY_LABELS } from '@tandem/schemas/activities';
 import {
@@ -183,6 +184,10 @@ export class NewRequest {
     const kind = this.model().kind;
     return kind === '' ? '' : KIND_LABELS[kind];
   });
+  /** « Génération du plan… » or « de la fiche… ». */
+  protected readonly generatingLabel = computed(() =>
+    this.model().kind === 'LESSON_PLAN' ? 'du plan' : 'de la fiche',
+  );
   protected readonly chosenActivities = computed(
     () =>
       this.model()
@@ -190,8 +195,15 @@ export class NewRequest {
         .join(', ') || 'aucune',
   );
 
-  protected readonly generating = signal(false);
+  /**
+   * The form, then the generation running, then its failure: the last two take the form's place,
+   * which stays in the page (hidden) so that its fields and its step are kept.
+   */
+  protected readonly phase = signal<'FORM' | 'GENERATING' | 'FAILED'>('FORM');
   protected readonly errorMessage = signal('');
+  /** Only an error of loading the groups: shown with the form. */
+  protected readonly groupsError = signal('');
+  private generation?: Subscription;
 
   constructor() {
     // The prefilled theory follows the day count, as the API's default would (150 min a day), until
@@ -207,12 +219,14 @@ export class NewRequest {
     });
 
     const destroyRef = inject(DestroyRef);
+    // Leaving the page cancels a generation still running, as « Annuler » does.
+    destroyRef.onDestroy(() => this.generation?.unsubscribe());
     this.teachingMethodApi
       .myGroups()
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe({
         next: (groups) => this.groups.set(groups),
-        error: (error: unknown) => this.errorMessage.set(apiErrorMessage(error)),
+        error: (error: unknown) => this.groupsError.set(apiErrorMessage(error)),
       });
   }
 
@@ -237,32 +251,48 @@ export class NewRequest {
   }
 
   protected generate(): void {
-    void submit(this.requestForm, async () => {
-      const model = this.model();
-      this.generating.set(true);
+    void submit(this.requestForm, () => {
+      const generation = this.send(this.model());
+      if (generation === undefined) return Promise.resolve();
+      this.phase.set('GENERATING');
       this.errorMessage.set('');
-      try {
-        const generationId = await this.send(model);
-        if (generationId !== undefined) await this.router.navigate(['/generations', generationId]);
-      } catch (error) {
-        this.errorMessage.set(apiErrorMessage(error));
-      } finally {
-        this.generating.set(false);
-      }
+      this.generation = generation.subscribe({
+        next: (generationId) => void this.router.navigate(['/generations', generationId]),
+        error: (error: unknown) => {
+          this.errorMessage.set(apiErrorMessage(error));
+          this.phase.set('FAILED');
+        },
+      });
+      return Promise.resolve();
     });
   }
 
+  /**
+   * Back to the summary, the request kept. Unsubscribing cancels the HTTP request; the server may
+   * still finish the generation and save it: it then shows in the trainer's list.
+   */
+  protected cancel(): void {
+    this.generation?.unsubscribe();
+    this.backToForm();
+  }
+
+  protected backToForm(): void {
+    this.phase.set('FORM');
+  }
+
   /** The id of the generation saved. `undefined` only for a request the form already refuses. */
-  private async send(model: NewRequestModel): Promise<string | undefined> {
+  private send(model: NewRequestModel): Observable<string> | undefined {
     if (model.kind === 'TEACHING_METHOD') {
       const request = toTeachingMethodRequest(model);
       if (!request.success) return undefined;
-      return (await this.teachingMethodApi.create(request.data)).generationId;
+      return this.teachingMethodApi
+        .create(request.data)
+        .pipe(map(({ generationId }) => generationId));
     }
     if (model.kind === 'LESSON_PLAN') {
       const request = toLessonPlanRequest(model, this.ownDurations());
       if (!request.success) return undefined;
-      return (await this.lessonPlanApi.create(request.data)).generationId;
+      return this.lessonPlanApi.create(request.data).pipe(map(({ generationId }) => generationId));
     }
     return undefined;
   }

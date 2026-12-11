@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type { CreatedTeachingMethod, LearnerGroup, TeachingMethodRequest } from '@tandem/schemas';
-import { firstValueFrom, type Observable } from 'rxjs';
+import type { Observable } from 'rxjs';
 import { API_URL } from '../api-url';
 
 /** The routes the teaching method request needs. The API decides who may see what (A01). */
@@ -15,10 +15,11 @@ export class TeachingMethodApi {
     return this.http.get<LearnerGroup[]>(`${this.apiUrl}/learner-groups`);
   }
 
-  /** Calls the LLM: from a few seconds to a minute or more (up to 3 corrections). */
-  create(request: TeachingMethodRequest): Promise<CreatedTeachingMethod> {
-    return firstValueFrom(
-      this.http.post<CreatedTeachingMethod>(`${this.apiUrl}/teaching-methods`, request),
-    );
+  /**
+   * Calls the LLM: from a few seconds to a minute or more (up to 3 corrections). An Observable, so
+   * that unsubscribing cancels the request (the server may still finish and save it).
+   */
+  create(request: TeachingMethodRequest): Observable<CreatedTeachingMethod> {
+    return this.http.post<CreatedTeachingMethod>(`${this.apiUrl}/teaching-methods`, request);
   }
 }

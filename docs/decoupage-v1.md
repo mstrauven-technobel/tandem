@@ -94,6 +94,8 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 
 > **n° 18 — décisions du dev (2026-12-11).** L'aperçu reste un composant Angular sans état, qui ne lit que le JSON de la génération ; ce n'est pas une fonction qui construit du HTML ([ADR-0006, révision du 2026-12-11](adr/0006-parcours-generation.md#révision-du-2026-12-11)). La validation et l'impression valent pour le plan et pour la fiche méthode. 18a est livré d'abord, la retouche suit en 18b. En 18b, la retouche ne vaut que pour le plan de cours, et seulement pour ses textes et ses durées : la structure reste celle générée. La route et l'écran sont livrés ensemble.
 
+> **n° 26 — décisions du dev (2026-12-11).** 26b est livré en trois morceaux : la page de résultat (26b-1), l'écran de génération en cours (26b-2), la mise en page des aperçus (26b-3). « Annuler » abandonne la requête côté front et revient au récapitulatif, la demande conservée ; le serveur peut finir la génération et l'enregistrer : elle apparaît alors dans la liste des générations, sans mécanisme d'annulation côté API.
+
 ## Lot 4b — Exercices et support de cours
 
 | # | Incrément | Cas | Critère de fin | État |

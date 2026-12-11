@@ -255,6 +255,37 @@ describe('NewRequest', () => {
     await settle();
 
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('déjà en cours');
+    expect(element.querySelector('.wizard')?.classList).toContain('is-hidden');
+    expect(navigate).not.toHaveBeenCalled();
+
+    // « Réessayer » sends the same request again.
+    await (await loader.getHarness(MatButtonHarness.with({ text: /Réessayer/ }))).click();
+    const retry = http.expectOne({ method: 'POST', url: `${API}/lesson-plans` });
+    expect(retry.request.body).toEqual(post.request.body);
+    retry.flush(plan);
+    await settle();
+    expect(navigate).toHaveBeenCalledWith(['/generations', 'g-2']);
+  });
+
+  it('cancels a generation running, back to the summary with the request kept', async () => {
+    await chooseKind('Fiche méthode');
+    await (await input('Notion')).setValue('La boucle while');
+    await next();
+    await (await stepButton(/Générer/)).click();
+    const post = http.expectOne({ method: 'POST', url: `${API}/teaching-methods` });
+    await fixture.whenStable();
+
+    expect(element.querySelector('[role="status"]')?.textContent).toContain(
+      'Génération de la fiche…',
+    );
+    expect(element.querySelector('.wizard')?.classList).toContain('is-hidden');
+
+    await (await loader.getHarness(MatButtonHarness.with({ text: 'Annuler' }))).click();
+
+    expect(post.cancelled).toBe(true);
+    expect(element.querySelector('[role="status"]')).toBeNull();
+    expect(element.querySelector('.wizard')?.classList).not.toContain('is-hidden');
+    expect(element.querySelector('.summary')?.textContent).toContain('La boucle while');
     expect(navigate).not.toHaveBeenCalled();
   });
 });

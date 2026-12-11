@@ -49,8 +49,7 @@ export class Shell {
   protected readonly heading = inject(PageTitle).heading;
 
   protected readonly nav: readonly NavEntry[] = [
-    // The list of generations needs its API route first.
-    { label: 'Accueil' },
+    { label: 'Accueil', link: '/' },
     { label: 'Nouvelle demande', link: '/requests/new' },
     { label: 'Groupes', link: '/groups' },
     // n° 23.

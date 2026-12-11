@@ -1,5 +1,15 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  type OnInit,
+  signal,
+  untracked,
+} from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   applyWhen,
@@ -80,7 +90,10 @@ const KIND_LABELS: Record<RequestKind, string> = {
   templateUrl: './new-request.html',
   styleUrl: './new-request.scss',
 })
-export class NewRequest {
+export class NewRequest implements OnInit {
+  /** From the query `?kind=`: the card of the home page chooses the kind ahead. */
+  readonly kind = input<string>();
+
   private readonly teachingMethodApi = inject(TeachingMethodApi);
   private readonly lessonPlanApi = inject(LessonPlanApi);
   private readonly preferencesApi = inject(PreferencesApi);
@@ -228,6 +241,13 @@ export class NewRequest {
         next: (groups) => this.groups.set(groups),
         error: (error: unknown) => this.groupsError.set(apiErrorMessage(error)),
       });
+  }
+
+  ngOnInit(): void {
+    const kind = this.kind();
+    if (kind === 'TEACHING_METHOD' || kind === 'LESSON_PLAN') {
+      this.model.update((model) => ({ ...model, kind }));
+    }
   }
 
   protected stepShown({ selectedStep }: StepperSelectionEvent): void {

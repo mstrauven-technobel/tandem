@@ -146,6 +146,21 @@ describe('NewRequest', () => {
     ]);
   });
 
+  it('starts with the kind chosen on the home page', async () => {
+    const chosen = TestBed.createComponent(NewRequest);
+    chosen.componentRef.setInput('kind', 'LESSON_PLAN');
+    chosen.detectChanges();
+    for (const request of http.match(`${API}/trainers/me`)) request.flush(trainer);
+    http.expectOne(`${API}/learner-groups`).flush(groups);
+    await chosen.whenStable();
+    const kinds = await TestbedHarnessEnvironment.loader(chosen).getHarness(
+      MatButtonToggleGroupHarness.with({ selector: '[aria-label="Type de demande"]' }),
+    );
+
+    const [checked] = await kinds.getToggles({ checked: true });
+    expect(await checked.getText()).toContain('Plan de cours');
+  });
+
   it('goes no further than the context while the notion is blank', async () => {
     await chooseKind('Fiche méthode');
     await (await input('Notion')).setValue('   ');

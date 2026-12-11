@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { ApprovedGeneration, GenerationDetail } from '@tandem/schemas';
+import type { ApprovedGeneration, GenerationDetail, GenerationSummary } from '@tandem/schemas';
 import { firstValueFrom, type Observable } from 'rxjs';
 import { API_URL } from '../api-url';
 
@@ -9,6 +9,11 @@ import { API_URL } from '../api-url';
 export class GenerationApi {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = inject(API_URL);
+
+  /** The trainer's generations, most recent first, without their content. */
+  list(): Observable<GenerationSummary[]> {
+    return this.http.get<GenerationSummary[]>(`${this.apiUrl}/generations`);
+  }
 
   /** A generation read again, as it was created, with its status. */
   get(generationId: string): Observable<GenerationDetail> {

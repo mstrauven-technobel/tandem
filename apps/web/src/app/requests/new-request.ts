@@ -1,14 +1,5 @@
 import { DatePipe } from '@angular/common';
-import {
-  Component,
-  computed,
-  DestroyRef,
-  effect,
-  inject,
-  linkedSignal,
-  signal,
-  untracked,
-} from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   applyWhen,
@@ -30,17 +21,15 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatStepperModule } from '@angular/material/stepper';
-import type { CreatedLessonPlan, CreatedTeachingMethod, LearnerGroup } from '@tandem/schemas';
+import { Router } from '@angular/router';
+import type { LearnerGroup } from '@tandem/schemas';
 import { type ActivityCode, ACTIVITY_LABELS } from '@tandem/schemas/activities';
 import {
   MAX_PLAN_DAYS,
   MAX_TEACHING_METHOD_DURATION_MIN,
   NOTION_MAX_LENGTH,
 } from '@tandem/schemas/limits';
-import { GenerationReview } from '../generations/generation-review';
 import { LessonPlanApi } from '../lesson-plan/lesson-plan-api';
-import { LessonPlanEditor } from '../lesson-plan/lesson-plan-editor';
-import { LessonPlanPreview } from '../lesson-plan/lesson-plan-preview';
 import { PreferencesApi } from '../preferences/preferences-api';
 import { apiErrorMessage } from '../shared/api-error-message';
 import { formatMinutes } from '../shared/durations';
@@ -48,7 +37,6 @@ import { Icon } from '../shared/icon';
 import { planDurationRules } from '../shared/plan-duration-rules';
 import { TrainingSelect } from '../shared/training-select';
 import { TeachingMethodApi } from '../teaching-method/teaching-method-api';
-import { TeachingMethodPreview } from '../teaching-method/teaching-method-preview';
 import {
   defaultTheoryMin,
   emptyRequest,
@@ -66,26 +54,18 @@ const KIND_LABELS: Record<RequestKind, string> = {
   LESSON_PLAN: 'Plan de cours',
 };
 
-/** The last answer, with its kind: each has its own preview. */
-type Created =
-  | { kind: 'TEACHING_METHOD'; result: CreatedTeachingMethod }
-  | { kind: 'LESSON_PLAN'; result: CreatedLessonPlan };
-
 /**
  * A new request in steps (CA1, CA2, CA3): what to prepare, for which notion and group, the settings
  * of a plan prefilled by the trainer's preferences, then a summary to generate from. The limits
  * come from @tandem/schemas, as for the API: never a copy. Comfort only: the API validates the
- * request again with its Zod schema (A03).
+ * request again with its Zod schema (A03). The generation then opens on its own page.
  */
 @Component({
   selector: 'app-new-request',
   imports: [
     DatePipe,
     FormField,
-    GenerationReview,
     Icon,
-    LessonPlanEditor,
-    LessonPlanPreview,
     MatButtonModule,
     MatButtonToggleModule,
     MatCardModule,
@@ -94,7 +74,6 @@ type Created =
     MatProgressBarModule,
     MatSelectModule,
     MatStepperModule,
-    TeachingMethodPreview,
     TrainingSelect,
   ],
   templateUrl: './new-request.html',
@@ -104,6 +83,7 @@ export class NewRequest {
   private readonly teachingMethodApi = inject(TeachingMethodApi);
   private readonly lessonPlanApi = inject(LessonPlanApi);
   private readonly preferencesApi = inject(PreferencesApi);
+  private readonly router = inject(Router);
 
   protected readonly notionMaxLength = NOTION_MAX_LENGTH;
   protected readonly maxDurationMin = MAX_TEACHING_METHOD_DURATION_MIN;
@@ -212,10 +192,6 @@ export class NewRequest {
 
   protected readonly generating = signal(false);
   protected readonly errorMessage = signal('');
-  protected readonly created = signal<Created | undefined>(undefined);
-  /** Both start again with each answer: a new or edited plan is shown, waiting for validation. */
-  protected readonly editing = linkedSignal({ source: this.created, computation: () => false });
-  protected readonly approved = linkedSignal({ source: this.created, computation: () => false });
 
   constructor() {
     // The prefilled theory follows the day count, as the API's default would (150 min a day), until
@@ -265,9 +241,9 @@ export class NewRequest {
       const model = this.model();
       this.generating.set(true);
       this.errorMessage.set('');
-      this.created.set(undefined);
       try {
-        this.created.set(await this.send(model));
+        const generationId = await this.send(model);
+        if (generationId !== undefined) await this.router.navigate(['/generations', generationId]);
       } catch (error) {
         this.errorMessage.set(apiErrorMessage(error));
       } finally {
@@ -276,22 +252,17 @@ export class NewRequest {
     });
   }
 
-  /** The edited plan replaces the shown one, with the errors the API found again. */
-  protected planEdited(result: CreatedLessonPlan): void {
-    this.created.set({ kind: 'LESSON_PLAN', result });
-  }
-
-  /** `undefined` only for a request the form already refuses: this narrows the type. */
-  private async send(model: NewRequestModel): Promise<Created | undefined> {
+  /** The id of the generation saved. `undefined` only for a request the form already refuses. */
+  private async send(model: NewRequestModel): Promise<string | undefined> {
     if (model.kind === 'TEACHING_METHOD') {
       const request = toTeachingMethodRequest(model);
       if (!request.success) return undefined;
-      return { kind: model.kind, result: await this.teachingMethodApi.create(request.data) };
+      return (await this.teachingMethodApi.create(request.data)).generationId;
     }
     if (model.kind === 'LESSON_PLAN') {
       const request = toLessonPlanRequest(model, this.ownDurations());
       if (!request.success) return undefined;
-      return { kind: model.kind, result: await this.lessonPlanApi.create(request.data) };
+      return (await this.lessonPlanApi.create(request.data)).generationId;
     }
     return undefined;
   }

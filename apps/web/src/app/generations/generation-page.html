@@ -1,0 +1,44 @@
+@if (detail(); as detail) {
+<header class="page-header no-print">
+  <h2 class="page-title">{{ detail.notion }}</h2>
+  <p class="muted">
+    {{ kindLabel() }} · {{ detail.trainingCode }} · {{ groupLabel() }} · créée le {{
+    detail.createdAt | date }}
+  </p>
+</header>
+
+@if (detail.kind === 'LESSON_PLAN' && editing()) {
+<app-lesson-plan-editor
+  [generationId]="detail.generationId"
+  [plan]="detail.lessonPlan.proposal"
+  (saved)="planEdited($event)"
+  (cancelled)="editing.set(false)"
+/>
+} @else {
+<app-generation-review
+  [generationId]="detail.generationId"
+  [validatedAt]="detail.validatedAt"
+  (approved)="approved($event)"
+>
+  @if (detail.kind === 'LESSON_PLAN' && detail.status === 'PENDING_VALIDATION') {
+  <button reviewAction mat-button type="button" (click)="editing.set(true)">
+    <app-icon name="edit" class="button-icon" />Retoucher
+  </button>
+  } @switch (detail.kind) { @case ('TEACHING_METHOD') {
+  <app-teaching-method-preview
+    [card]="detail.teachingMethod.proposal"
+    [remainingErrors]="detail.teachingMethod.remainingErrors"
+  />
+  } @case ('LESSON_PLAN') {
+  <app-lesson-plan-preview
+    [plan]="detail.lessonPlan.proposal"
+    [settings]="detail.lessonPlan.settings"
+    [remainingErrors]="detail.lessonPlan.remainingErrors"
+  />
+  } }
+</app-generation-review>
+} } @else if (loadError()) {
+<p class="alert alert--error" role="alert">{{ loadError() }}</p>
+} @else {
+<mat-progress-bar mode="indeterminate" />
+}

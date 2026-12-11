@@ -19,6 +19,12 @@ export const routes: Routes = [
         title: 'Nouvelle demande',
       },
       {
+        path: 'generations/:generationId',
+        loadComponent: () =>
+          import('./generations/generation-page').then((module) => module.GenerationPage),
+        title: 'Résultat',
+      },
+      {
         // Out of the side menu: opened from the trainer's menu.
         path: 'preferences',
         loadComponent: () =>

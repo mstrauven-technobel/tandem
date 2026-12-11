@@ -1,0 +1,52 @@
+.row,
+.grid,
+.level-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.grid mat-form-field,
+.level-row mat-form-field {
+  width: 10rem;
+}
+
+.level-name {
+  flex-basis: 100%;
+  font: var(--mat-sys-title-small);
+}
+
+.targets {
+  max-width: 40rem;
+}
+
+.part-title {
+  margin: 0.5rem 0 0;
+  font: var(--mat-sys-title-medium);
+}
+
+// Angular Material has no selectable card: a mat-card holding a mat-radio-button, in a group.
+.persona-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
+.persona-grid mat-card {
+  padding: 0.75rem;
+
+  &.selected {
+    border-color: var(--mat-sys-primary);
+    background: var(--mat-sys-primary-container);
+  }
+}
+
+.persona-name {
+  display: block;
+  font: var(--mat-sys-title-medium);
+}
+
+.persona-summary {
+  display: block;
+  font: var(--mat-sys-body-medium);
+}

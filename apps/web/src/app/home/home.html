@@ -6,5 +6,9 @@
 </mat-toolbar>
 <main class="page">
   <h1 class="page-title">Bonjour {{ trainer()?.displayName }}</h1>
-  <app-teaching-method-request />
+  <!-- A tab is rebuilt each time it is shown: back on the method, the new groups are listed. -->
+  <mat-tab-group>
+    <mat-tab label="Fiche méthode"><app-teaching-method-request /></mat-tab>
+    <mat-tab label="Nouveau groupe"><app-group-profile-form /></mat-tab>
+  </mat-tab-group>
 </main>

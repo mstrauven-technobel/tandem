@@ -1,0 +1,153 @@
+<form class="form-stack" novalidate (submit)="onSubmit($event)">
+  <h2 class="section-title">Décrire un groupe</h2>
+  <p class="muted">Des effectifs seulement, jamais le nom ni le parcours d’un apprenant.</p>
+
+  <div class="row">
+    <app-training-select [formField]="profileForm.trainingCode" />
+
+    <mat-form-field>
+      <mat-label>Nombre d’apprenants</mat-label>
+      <input matInput type="number" [formField]="profileForm.size" />
+      <mat-error>De {{ minSize }} à {{ maxSize }} apprenants.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Fin de la session</mat-label>
+      <input matInput type="date" [formField]="profileForm.endDate" />
+      <mat-hint>Le profil est effacé 3 mois après.</mat-hint>
+    </mat-form-field>
+  </div>
+
+  <mat-form-field class="targets">
+    <mat-label>Compétences visées</mat-label>
+    <mat-select
+      multiple
+      [value]="targetCodes()"
+      (selectionChange)="targetCodes.set($event.value)"
+      [disabled]="competencies().length === 0"
+    >
+      <mat-select-trigger>
+        {{ labelOf().get(targetCodes()[0] ?? '') }} @if (targetCodes().length > 1) {
+        <span class="muted">(+{{ targetCodes().length - 1 }} autres)</span>
+        }
+      </mat-select-trigger>
+      @for (competency of competencies(); track competency.code) {
+      <mat-option [value]="competency.code">{{ competency.label }}</mat-option>
+      }
+    </mat-select>
+    <mat-hint>Leurs prérequis directs sont ajoutés au préremplissage.</mat-hint>
+    @if (framework.error(); as error) {
+    <mat-hint class="text-error">{{ apiErrorMessage(error) }}</mat-hint>
+    }
+  </mat-form-field>
+
+  <h3 class="part-title">Groupe type</h3>
+  <p class="muted">
+    D’après le parcours d’entrée des apprenants. Il préremplit des valeurs estimées : vous les
+    ajustez ensuite.
+  </p>
+  <mat-radio-group class="persona-grid" [formField]="profileForm.personaId">
+    @for (persona of personas.value(); track persona.id) {
+    <mat-card appearance="outlined" [class.selected]="model().personaId === persona.id">
+      <mat-radio-button [value]="persona.id">
+        <span class="persona-name">{{ persona.name }}</span>
+        <span class="persona-summary muted">{{ persona.summary }}</span>
+      </mat-radio-button>
+    </mat-card>
+    }
+    <mat-card appearance="outlined" [class.selected]="model().personaId === fromScratch">
+      <mat-radio-button [value]="fromScratch">
+        <span class="persona-name">Partir de zéro</span>
+        <span class="persona-summary muted"
+          >Aucune valeur préremplie : vous décrivez le groupe section par section.</span
+        >
+      </mat-radio-button>
+    </mat-card>
+  </mat-radio-group>
+  @if (personas.error(); as error) {
+  <p class="alert alert--error" role="alert">{{ apiErrorMessage(error) }}</p>
+  }
+
+  <button mat-stroked-button type="button" [disabled]="!canPrefill()" (click)="prefill()">
+    Préremplir le profil
+  </button>
+
+  @if (prefilled()) {
+  <h3 class="part-title">
+    Secteurs d’origine · total {{ totals().backgrounds }} / {{ model().size }}
+  </h3>
+  <p class="muted">
+    Un secteur de moins de {{ minorityThreshold }} apprenants va dans « Autres » : seul, un
+    apprenant serait reconnaissable.
+  </p>
+  <div class="grid">
+    @for (sector of sectors; track sector) {
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>{{ sectorLabels[sector] }}</mat-label>
+      <input matInput type="number" [formField]="profileForm.backgrounds[sector]" />
+    </mat-form-field>
+    }
+  </div>
+
+  <h3 class="part-title">
+    Expérience professionnelle · total {{ totals().experience }} / {{ model().size }}
+  </h3>
+  <div class="grid">
+    @for (range of ranges; track range) {
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>{{ experienceLabels[range] }}</mat-label>
+      <input matInput type="number" [formField]="profileForm.experience[range]" />
+    </mat-form-field>
+    }
+  </div>
+
+  <h3 class="part-title">Niveaux par compétence</h3>
+  <p class="muted">Pour chaque compétence, le total des niveaux fait la taille du groupe.</p>
+  @for (competency of profileForm.competencies; track $index) {
+  <div class="level-row">
+    <span class="level-name"
+      >{{ labelOf().get(competency.code().value()) ?? competency.code().value() }} · total {{
+      levelTotal($index) }} / {{ model().size }}</span
+    >
+    @for (column of levelColumns; track column.key) {
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>{{ column.label }}</mat-label>
+      <input matInput type="number" [formField]="competency.levels[column.key]" />
+    </mat-form-field>
+    }
+  </div>
+  }
+
+  <mat-form-field>
+    <mat-label>Participation habituelle</mat-label>
+    <select matNativeControl [formField]="profileForm.participation">
+      <option value="">Choisir</option>
+      @for (participation of participations; track participation) {
+      <option [value]="participation">{{ participationLabels[participation] }}</option>
+      }
+    </select>
+  </mat-form-field>
+
+  <h3 class="part-title">Soft skills déclarées (facultatif)</h3>
+  <p class="muted">0, ou au moins {{ minorityThreshold }} apprenants.</p>
+  <div class="grid">
+    @for (softSkill of softSkills; track softSkill) {
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>{{ softSkillLabels[softSkill] }}</mat-label>
+      <input matInput type="number" [formField]="profileForm.softSkills[softSkill]" />
+    </mat-form-field>
+    }
+  </div>
+
+  <button mat-flat-button type="submit" [disabled]="saving()">Enregistrer le profil</button>
+  }
+</form>
+
+@if (errorMessage()) {
+<p class="alert alert--error" role="alert">{{ errorMessage() }}</p>
+} @if (saved(); as group) {
+<p class="alert" role="status">
+  Profil enregistré : groupe de {{ group.profile.size }} apprenants, version {{
+  group.profile.version }}.
+</p>
+}

@@ -121,8 +121,25 @@ body {
   color: var(--mat-sys-on-surface-variant);
 }
 
+/** A short error text outside a form field's own mat-error (a hint, a load failure). */
+.text-error {
+  color: var(--mat-sys-error);
+}
+
 /** A titled part of a page, under the page title. */
 .section-title {
   margin: 0 0 0.75rem;
   font: var(--mat-sys-title-large);
+}
+
+/** A form in one column; its buttons keep their own width. */
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+
+  > button {
+    align-self: flex-start;
+  }
 }

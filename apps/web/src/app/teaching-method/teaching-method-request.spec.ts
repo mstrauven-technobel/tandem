@@ -47,6 +47,8 @@ describe('TeachingMethodRequest', () => {
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(TeachingMethodRequest);
     element = fixture.nativeElement as HTMLElement;
+    // The training select asks once rendered (ngOnInit).
+    await fixture.whenStable();
     http.expectOne(`${API}/trainers/me`).flush(profile);
     http.expectOne(`${API}/learner-groups`).flush(groups);
     await fixture.whenStable();

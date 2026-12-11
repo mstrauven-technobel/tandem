@@ -1,15 +1,7 @@
-<form class="request" novalidate (submit)="onSubmit($event)">
+<form class="form-stack" novalidate (submit)="onSubmit($event)">
   <h2 class="section-title">Préparer une notion</h2>
 
-  <mat-form-field>
-    <mat-label>Formation</mat-label>
-    <select matNativeControl [formField]="requestForm.trainingCode">
-      <option value="">Choisir une formation</option>
-      @for (code of trainings(); track code) {
-      <option [value]="code">{{ code }}</option>
-      }
-    </select>
-  </mat-form-field>
+  <app-training-select [formField]="requestForm.trainingCode" />
 
   <mat-form-field>
     <mat-label>Notion à enseigner</mat-label>

@@ -10,7 +10,15 @@ import { PrismaClient } from './generated/prisma/client.js';
  * `url` is a file path such as `file:./dev.db`, relative to the current directory. The file must
  * already exist (created by the migrations): a wrong path fails at once instead of silently
  * opening a new, empty database.
+ *
+ * `readonly`: SQLite itself refuses every write. The MCP server opens the database this way, so its
+ * read-only scope (ADR-0013) does not rest on its code alone.
  */
-export function createPrismaClient(url: string): PrismaClient {
-  return new PrismaClient({ adapter: new PrismaBetterSqlite3({ url, fileMustExist: true }) });
+export function createPrismaClient(
+  url: string,
+  { readonly = false }: { readonly?: boolean } = {},
+): PrismaClient {
+  return new PrismaClient({
+    adapter: new PrismaBetterSqlite3({ url, fileMustExist: true, readonly }),
+  });
 }

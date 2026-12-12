@@ -201,10 +201,10 @@ model CourseMaterial {
 }
 
 /// A new version is a new row, so the generations that cite an older one still point to what they
-/// were built from (CA9). The text of the sections is also in ChromaDB, for the search. Hand-written in the migration add_materials_and_lesson_plans, because
-/// Prisma models neither: a trigger refuses any UPDATE, and a CHECK keeps version >= 1. Deleting a
-/// version is refused only while a generation cites it (RESTRICT). If a later migration redefines
-/// this table, add them back.
+/// were built from (CA9). Hand-written in the migrations, because Prisma models neither: a trigger
+/// refuses any UPDATE but filling a missing `content` once (add_material_version_content), and a
+/// CHECK keeps version >= 1 (add_materials_and_lesson_plans). Deleting a version is refused only
+/// while a generation cites it (RESTRICT). If a later migration redefines this table, add them back.
 model MaterialVersion {
   id              Int                        @id @default(autoincrement())
   materialId      String                     @map("material_id")

@@ -3,13 +3,14 @@
 // reads the course materials and the competency framework, never a trainer, a group, a generation
 // or an imported document.
 import {
+  type CallToolResult,
   McpServer,
   ProtocolError,
   ProtocolErrorCode,
   ResourceNotFoundError,
   ResourceTemplate,
 } from '@modelcontextprotocol/server';
-import type { PrismaClient } from '@tandem/db';
+import { Prisma, type PrismaClient } from '@tandem/db';
 import {
   CompetencyRequestSchema,
   CourseMaterialListFilterSchema,
@@ -18,13 +19,14 @@ import {
   CourseMaterialSearchSchema,
   SlugSchema,
   TrainingCodeSchema,
+  type CourseMaterial,
 } from '@tandem/schemas';
 import { frameDocument } from '@tandem/untrusted-content';
 import type { VectorStore } from '@tandem/vector-store';
 import { z } from 'zod';
 import { listCourseMaterials } from './list-course-materials.js';
 import { readCompetencies } from './read-competencies.js';
-import { readCurrentMaterial } from './read-course-material.js';
+import { MATERIAL_NOT_STORED, readCurrentMaterial } from './read-course-material.js';
 import { searchCourseMaterials } from './search-course-materials.js';
 
 export interface CourseMaterialsServerDependencies {
@@ -47,17 +49,61 @@ const INSTRUCTIONS =
 export const UNKNOWN_MATERIAL =
   'No course material has this id. Call list_course_materials to see the ids.';
 export const NO_COMPETENCY = 'No competency of this training has these codes.';
+export const UNKNOWN_CODES = 'Not in the framework of this training:';
+export const UNAVAILABLE =
+  'The course materials cannot be read right now. Check that ChromaDB is running and that the materials are indexed.';
 
-const json = (value: unknown): string => JSON.stringify(value, null, 2);
+const toPrettyJson = (value: unknown): string => JSON.stringify(value, null, 2);
 
 /** A resource variable arrives as a string (or a list, for `{var*}` templates, unused here). */
 function resourceVariable<T>(schema: z.ZodType<T>, value: string | string[] | undefined): T {
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
-    throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Invalid value: ${String(value)}`);
+    // A fixed message: the value received is never echoed back.
+    throw new ProtocolError(ProtocolErrorCode.InvalidParams, 'Invalid resource variable');
   }
   return parsed.data;
 }
+
+const textResult = (text: string, isError = false): CallToolResult => ({
+  isError,
+  content: [{ type: 'text', text }],
+});
+
+/**
+ * What the client receives when a read fails: a message that says how to recover, never the
+ * internal error (Prisma, Zod, ChromaDB). The detail goes to stderr, as stdout carries the protocol.
+ */
+function failureMessage(error: unknown): string {
+  if (error instanceof Error && error.message === MATERIAL_NOT_STORED) return MATERIAL_NOT_STORED;
+  console.error(error);
+  return UNAVAILABLE;
+}
+
+/** A tool that fails returns an error the model can read (`isError`), with `failureMessage`. */
+const guarded =
+  <A>(handler: (args: A) => Promise<CallToolResult>) =>
+  async (args: A): Promise<CallToolResult> => {
+    try {
+      return await handler(args);
+    } catch (error) {
+      return textResult(failureMessage(error), true);
+    }
+  };
+
+/** A resource has no `isError`: a failure is a protocol error, with the same neutral message. */
+async function guardedRead<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    if (error instanceof ProtocolError) throw error;
+    throw new ProtocolError(ProtocolErrorCode.InternalError, failureMessage(error));
+  }
+}
+
+/** The whole material is course content: framed like the search excerpts (LLM01). */
+const framedMaterial = (material: CourseMaterial): string =>
+  frameDocument(`${material.id}:${material.version}`, toPrettyJson(material));
 
 /** A new server per connection (stdio) or per request (HTTP); the dependencies are shared. */
 export function courseMaterialsServerFactory({
@@ -79,11 +125,9 @@ export function courseMaterialsServerFactory({
         inputSchema: CourseMaterialSearchSchema,
         annotations: READ_ONLY,
       },
-      async (search) => ({
-        content: [
-          { type: 'text', text: await searchCourseMaterials({ prisma, vectorStore }, search) },
-        ],
-      }),
+      guarded(async (search) =>
+        textResult(await searchCourseMaterials({ prisma, vectorStore }, search)),
+      ),
     );
 
     server.registerTool(
@@ -95,9 +139,7 @@ export function courseMaterialsServerFactory({
         inputSchema: CourseMaterialListFilterSchema,
         annotations: READ_ONLY,
       },
-      async (filter) => ({
-        content: [{ type: 'text', text: await listCourseMaterials(prisma, filter) }],
-      }),
+      guarded(async (filter) => textResult(await listCourseMaterials(prisma, filter))),
     );
 
     server.registerTool(
@@ -109,21 +151,13 @@ export function courseMaterialsServerFactory({
         inputSchema: CourseMaterialRequestSchema,
         annotations: READ_ONLY,
       },
-      async ({ materialId }) => {
+      guarded(async ({ materialId }) => {
         const material = await readCurrentMaterial(prisma, materialId);
-        if (!material)
-          return { isError: true, content: [{ type: 'text', text: UNKNOWN_MATERIAL }] };
-        // The whole material is course content: framed like the search excerpts (LLM01).
-        const source = `${material.id}:${material.version}`;
-        return {
-          content: [
-            {
-              type: 'text',
-              text: `Material ${material.id}, version ${material.version}\n${frameDocument(source, json(material))}`,
-            },
-          ],
-        };
-      },
+        if (!material) return textResult(UNKNOWN_MATERIAL, true);
+        return textResult(
+          `Material ${material.id}, version ${material.version}\n${framedMaterial(material)}`,
+        );
+      }),
     );
 
     server.registerTool(
@@ -135,43 +169,61 @@ export function courseMaterialsServerFactory({
         inputSchema: CompetencyRequestSchema,
         annotations: READ_ONLY,
       },
-      async (request) => {
+      guarded(async (request) => {
         const competencies = await readCompetencies(prisma, request);
-        if (competencies.length === 0) {
-          return { isError: true, content: [{ type: 'text', text: NO_COMPETENCY }] };
-        }
-        return { content: [{ type: 'text', text: json(competencies) }] };
-      },
+        if (competencies.length === 0) return textResult(NO_COMPETENCY, true);
+        const unknown = (request.codes ?? []).filter(
+          (code) => !competencies.some((competency) => competency.code === code),
+        );
+        const note = unknown.length === 0 ? '' : `\n${UNKNOWN_CODES} ${unknown.join(', ')}`;
+        return textResult(toPrettyJson(competencies) + note);
+      }),
     );
 
-    // Resources: what the user attaches to a conversation, as is (JSON), at a stable URI.
+    // Resources: what the user attaches to a conversation, at a stable URI. A material is framed
+    // like in the tool (the canvas JSON inside the frame); the framework and the canvas are not
+    // course content.
     server.registerResource(
       'course-material',
       new ResourceTemplate('material://{materialId}', {
-        list: async () => ({
-          resources: (
-            await prisma.courseMaterial.findMany({
-              select: { id: true, title: true },
+        // Only the materials whose current version can be read (stored whole).
+        list: () =>
+          guardedRead(async () => {
+            const materials = await prisma.courseMaterial.findMany({
+              select: {
+                id: true,
+                title: true,
+                currentVersion: true,
+                versions: { where: { content: { not: Prisma.DbNull } }, select: { version: true } },
+              },
               orderBy: { id: 'asc' },
-            })
-          ).map(({ id, title }) => ({ uri: `material://${id}`, name: id, title })),
-        }),
+            });
+            return {
+              resources: materials
+                .filter(({ currentVersion, versions }) =>
+                  versions.some(({ version }) => version === currentVersion),
+                )
+                .map(({ id, title }) => ({ uri: `material://${id}`, name: id, title })),
+            };
+          }),
       }),
       {
         title: 'Course material',
-        description: 'A course material in its current version, in the canvas format',
-        mimeType: 'application/json',
+        description:
+          'A course material in its current version: the canvas JSON, framed as course content',
+        mimeType: 'text/plain',
       },
-      async (uri, { materialId }) => {
-        const material = await readCurrentMaterial(
-          prisma,
-          resourceVariable(SlugSchema, materialId),
-        );
-        if (!material) throw new ResourceNotFoundError(uri.href);
-        return {
-          contents: [{ uri: uri.href, mimeType: 'application/json', text: json(material) }],
-        };
-      },
+      (uri, { materialId }) =>
+        guardedRead(async () => {
+          const material = await readCurrentMaterial(
+            prisma,
+            resourceVariable(SlugSchema, materialId),
+          );
+          if (!material) throw new ResourceNotFoundError(uri.href);
+          return {
+            contents: [{ uri: uri.href, mimeType: 'text/plain', text: framedMaterial(material) }],
+          };
+        }),
     );
 
     server.registerResource(
@@ -189,14 +241,17 @@ export function courseMaterialsServerFactory({
         description: 'The competencies of a training and their prerequisites',
         mimeType: 'application/json',
       },
-      async (uri, { trainingCode }) => {
-        const competencies = await readCompetencies(prisma, {
-          trainingCode: resourceVariable(TrainingCodeSchema, trainingCode),
-        });
-        return {
-          contents: [{ uri: uri.href, mimeType: 'application/json', text: json(competencies) }],
-        };
-      },
+      (uri, { trainingCode }) =>
+        guardedRead(async () => {
+          const competencies = await readCompetencies(prisma, {
+            trainingCode: resourceVariable(TrainingCodeSchema, trainingCode),
+          });
+          return {
+            contents: [
+              { uri: uri.href, mimeType: 'application/json', text: toPrettyJson(competencies) },
+            ],
+          };
+        }),
     );
 
     server.registerResource(
@@ -212,7 +267,7 @@ export function courseMaterialsServerFactory({
           {
             uri: uri.href,
             mimeType: 'application/schema+json',
-            text: json(z.toJSONSchema(CourseMaterialSchema)),
+            text: toPrettyJson(z.toJSONSchema(CourseMaterialSchema)),
           },
         ],
       }),

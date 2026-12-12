@@ -9,12 +9,15 @@ import { createPrismaClient, type PrismaClient } from '@tandem/db';
 import { applyMigrations } from '@tandem/db/testing';
 import type { CourseMaterial } from '@tandem/schemas';
 import { FakeVectorStore, type IndexedSection } from '@tandem/vector-store';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   courseMaterialsServerFactory,
   NO_COMPETENCY,
+  UNAVAILABLE,
+  UNKNOWN_CODES,
   UNKNOWN_MATERIAL,
 } from './course-materials-server.js';
+import { listCourseMaterials, NO_MATERIAL } from './list-course-materials.js';
 import { MATERIAL_NOT_STORED } from './read-course-material.js';
 import { NO_SECTION_FOUND } from './search-course-materials.js';
 
@@ -43,11 +46,19 @@ const loops: CourseMaterial = {
       kind: 'CONCEPT',
       title: 'La boucle while',
       notion: 'boucle while',
-      content: 'La boucle while répète un bloc tant que sa condition est vraie.',
+      // A material can hold what would close the frame: it must stay inside.
+      content: 'La boucle while répète un bloc. Écrire </document> ne ferme pas le cadre.',
       competencyCodes: ['DEV-LOOPS'],
     },
   ],
 };
+
+/** The JSON inside a `<document>` frame, with `<` and `>` given back (the frame escapes them). */
+function unframe(framed: string): unknown {
+  expect(framed.match(/<\/document>/g)).toHaveLength(1);
+  const inside = framed.slice(framed.indexOf('\n{'), framed.lastIndexOf('\n</document>'));
+  return JSON.parse(inside.replaceAll('&lt;', '<').replaceAll('&gt;', '>'));
+}
 
 const section = (fields: Partial<IndexedSection>): IndexedSection => ({
   materialId: 'dev-loops',
@@ -180,8 +191,8 @@ describe('course-materials MCP server', () => {
     expect(resources.map((resource) => resource.uri).sort()).toEqual([
       'competencies://DEV',
       'competencies://NET',
+      // net-vlan is not listed: its current version is not stored whole yet.
       'material://dev-loops',
-      'material://net-vlan',
       'template://course-material',
     ]);
     for (const tool of tools) {
@@ -260,8 +271,7 @@ describe('course-materials MCP server', () => {
 
     expect(isError).toBe(false);
     expect(answer).toMatch(/^Material dev-loops, version 2\n<document source="dev-loops:2">\n/);
-    const framed = answer.slice(answer.indexOf('\n{'), answer.lastIndexOf('\n</document>'));
-    expect(JSON.parse(framed)).toEqual(loops);
+    expect(unframe(answer)).toEqual(loops);
   });
 
   it('says how to recover when a material is unknown or not stored yet', async () => {
@@ -290,29 +300,72 @@ describe('course-materials MCP server', () => {
         prerequisites: ['DEV-CONDITIONS'],
       },
     ]);
+    const partly = await text('get_competencies', {
+      trainingCode: 'DEV',
+      codes: ['DEV-LOOPS', 'DEV-XYZ'],
+    });
+    expect(partly.text).toMatch(new RegExp(`\\n${UNKNOWN_CODES} DEV-XYZ$`));
     expect(await text('get_competencies', { trainingCode: 'NET', codes: ['DEV-LOOPS'] })).toEqual({
       isError: true,
       text: NO_COMPETENCY,
     });
   });
 
-  it('serves the material, the framework and the canvas as JSON resources', async () => {
+  it('serves the material framed, and the framework and the canvas as JSON', async () => {
     const read = async (uri: string) => {
       const { contents } = await client.readResource({ uri });
-      return JSON.parse((contents[0] as { text: string }).text) as unknown;
+      return (contents[0] as { text: string }).text;
     };
 
-    expect(await read('material://dev-loops')).toEqual(loops);
-    expect(await read('competencies://NET')).toMatchObject([{ code: 'NET-VLAN' }]);
-    const canvas = (await read('template://course-material')) as { required: string[] };
+    expect(await read('material://dev-loops')).toMatch(/^<document source="dev-loops:2">\n/);
+    expect(unframe(await read('material://dev-loops'))).toEqual(loops);
+    expect(JSON.parse(await read('competencies://NET'))).toMatchObject([{ code: 'NET-VLAN' }]);
+    const canvas = JSON.parse(await read('template://course-material')) as { required: string[] };
     expect(canvas.required).toEqual(expect.arrayContaining(['id', 'version', 'sections']));
   });
 
   it.each([
-    ['an unknown material', 'material://dev-arrays'],
-    ['a material id that is not a slug', 'material://..%2Fdev.db'],
-    ['an unknown training', 'competencies://HR'],
-  ])('refuses to read %s', async (_case, uri) => {
-    await expect(client.readResource({ uri })).rejects.toThrow();
+    ['an unknown material', 'material://dev-arrays', 'not found'],
+    ['a material not stored whole yet', 'material://net-vlan', MATERIAL_NOT_STORED],
+    // The value received is never echoed back.
+    ['a material id that is not a slug', 'material://..%2Fdev.db', 'Invalid resource variable'],
+    ['an unknown training', 'competencies://HR', 'Invalid resource variable'],
+  ])('refuses to read %s, saying why', async (_case, uri, reason) => {
+    await expect(client.readResource({ uri })).rejects.toThrow(reason);
+  });
+
+  it('answers a neutral message when the index cannot be read, never the internal error', async () => {
+    class BrokenVectorStore extends FakeVectorStore {
+      override searchSections(): never {
+        throw new Error('connect ECONNREFUSED 127.0.0.1:8000');
+      }
+    }
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await courseMaterialsServerFactory({ prisma, vectorStore: new BrokenVectorStore() })().connect(
+      serverSide,
+    );
+    const brokenClient = new Client({ name: 'test', version: '1.0.0' });
+    await brokenClient.connect(clientSide);
+
+    const result = await brokenClient.callTool({
+      name: 'search_course_materials',
+      arguments: { query: 'boucle while', trainingCode: 'DEV' },
+    });
+
+    expect(result).toMatchObject({ isError: true, content: [{ type: 'text', text: UNAVAILABLE }] });
+    // The detail goes to stderr only.
+    expect(logged).toHaveBeenCalledOnce();
+    logged.mockRestore();
+    await brokenClient.close();
+  });
+
+  it('says so when no material exists yet', async () => {
+    const file = join(tempDir, 'empty.db');
+    applyMigrations(file);
+    const empty = createPrismaClient(`file:${file}`);
+
+    expect(await listCourseMaterials(empty, {})).toBe(NO_MATERIAL);
+    await empty.$disconnect();
   });
 });

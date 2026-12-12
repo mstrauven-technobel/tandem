@@ -15,7 +15,7 @@ const url =
   process.env.DATABASE_URL ??
   `file:${join(import.meta.dirname, '..', '..', '..', 'packages', 'db', 'dev.db')}`;
 
-const prisma = createPrismaClient(url);
+const prisma = createPrismaClient(url, { readonly: true });
 const vectorStore = await createChromaVectorStore({ embedder: await createLocalEmbedder() });
 serveStdio(courseMaterialsServerFactory({ prisma, vectorStore }));
 console.error('course-materials MCP server ready on stdio');

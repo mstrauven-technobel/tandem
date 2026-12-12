@@ -197,9 +197,9 @@ Fonctions partagées entre le workflow (appelées par le code) et l'agent (appel
 |---|---|---|---|---|---|
 | `get_trainer_profile` | `trainerId` | Préférences de plan, aisance par méthode, méthodes exclues | SQLite | ✓ | ✓ |
 | `get_group_profile` | `groupId` | Bagage dominant, minorités, dispersion par compétence, participation | SQLite | ✓ | ✓ |
-| `get_competencies` | `training`, `codes?` | Compétences et leurs prérequis | MCP | ✓ | ✓ |
+| `get_competencies` | `trainingCode`, `codes?` | Compétences et leurs prérequis | MCP | ✓ | ✓ |
 | `detect_prerequisite_gaps` | `groupId` (le profil sert de périmètre, [ADR-0011](adr/0011-detection-ecarts-prerequis.md)) | Prérequis non acquis, nombre d'apprenants concernés et nombre de niveaux inconnus | SQLite | ✓ | ✓ |
-| `search_course_materials` | `query`, `training`, `module?`, `competencies?` | Passages pertinents + référence et version du support | MCP → ChromaDB | ✓ | ✓ |
+| `search_course_materials` | `query`, `trainingCode`, `module?`, `competencyCodes?`, `limit?` | Passages pertinents + référence et version du support | MCP → ChromaDB | ✓ | ✓ |
 | `search_teaching_methods` | `goal`, `audience`, `constraints` | Fiches méthode pertinentes + source | ChromaDB | ✓ | ✓ |
 | `search_reference_documents` | `query`, `trainingCode`, `documentId?` | Passages des PDF importés + référence de page, pages signalées | ChromaDB | ✓ (support de cours) | ✓ |
 | `get_default_settings` | — | Valeurs par défaut du plan (durée max. de théorie, pauses…) | SQLite | ✓ | — |
@@ -244,7 +244,7 @@ Le même code sert les deux transports.
 | Donnée | Contenu | Stockage | Volume démo |
 |---|---|---|---|
 | Référentiel de compétences | Code, intitulé, formation, prérequis, niveaux 0-3 | SQLite (exposé par MCP) | ~25 compétences |
-| Supports de cours | Sections typées du canevas (introduction, notion, exercice, piège, convention, résumé ; une section = un morceau indexé, [ADR-0004](adr/0004-canevas-et-decoupage-rag.md)) + métadonnées (formation, module, compétences visées et prérequises, objectifs, **propriétaire**, niveau de confidentialité, version, version du canevas) | ChromaDB `course_materials` + SQLite (versions) | 6 à 8 supports (Dev + Réseaux) |
+| Supports de cours | Sections typées du canevas (introduction, notion, exercice, piège, convention, résumé ; une section = un morceau indexé, [ADR-0004](adr/0004-canevas-et-decoupage-rag.md)) + métadonnées (formation, module, compétences visées et prérequises, objectifs, **propriétaire**, niveau de confidentialité, version, version du canevas) | ChromaDB `course_materials` + SQLite (versions et support entier, [ADR-0004, révision du 2026-12-11](adr/0004-canevas-et-decoupage-rag.md#révision-du-2026-12-11)) | 6 à 8 supports (Dev + Réseaux) |
 | Profils de groupe | Bagage dominant, minorités, dispersion par compétence, participation habituelle (données agrégées, pas de profils nominatifs). Sources : persona prédéfini puis saisie du formateur (V1) ; questionnaire apprenant, questionnaire commanditaire et résultats d'un test technique (V2, [ADR-0003, révision](adr/0003-sources-profil-groupe.md#révision-du-2026-12-09--périmètre-de-la-v1)). Optionnel pour toute génération — [ADR-0003](adr/0003-sources-profil-groupe.md) | SQLite | 2 à 4 groupes contrastés |
 | Profils formateurs | Formations enseignées, préférences de plan (durée max. d'un bloc de théorie, durée de journée, pauses), aisance par méthode (à l'aise / à découvrir), méthodes exclues, organisation (V3). Pas de CV ni d'ancienneté | SQLite | 2 à 3 formateurs contrastés |
 | Personas de groupe | Parcours d'entrée types, communs à toutes les formations (débutant complet, reconversion, jeune diplômé, renforcement, groupe mixte), en proportions et niveaux estimés « visées / prérequis », qui préremplissent la saisie du formateur ([ADR-0003](adr/0003-sources-profil-groupe.md)) | Fichier `data/personas.json`, validé à l'amorçage et lu par l'API à son démarrage (`GET /group-personas`) ; pas de table en V1 | 5 personas |
@@ -534,6 +534,8 @@ erDiagram
     string material_id FK "ON UPDATE RESTRICT"
     int version "unique avec material_id, CHECK >= 1"
     string template_version
+    string content_hash "SHA-256 du support validé"
+    json content "support entier, rempli une fois"
     datetime created_at
   }
   MATERIAL_COMPETENCIES {

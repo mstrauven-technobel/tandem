@@ -5,11 +5,11 @@ Read-only access to the Technobel course materials and competency framework (ADR
 - Tools: `search_course_materials`, `list_course_materials`, `get_course_material`, `get_competencies`.
 - Resources: `material://{materialId}`, `competencies://{trainingCode}`, `template://course-material`.
 
-Before starting it: seeded database, indexed materials (`npm run index -w tools/indexer`), ChromaDB running (`docker compose up -d`) and the model downloaded.
+The server opens the database read-only. Before starting it: seeded database, indexed materials (`npm run index -w tools/indexer`), ChromaDB running (`docker compose up -d`) and the model downloaded.
 
 ## Claude Desktop
 
-Add the server to `claude_desktop_config.json` (Settings → Developer → Edit Config), with the absolute paths of this checkout, then restart Claude Desktop:
+Add the server to `claude_desktop_config.json` (Settings → Developer → Edit Config), replacing `<checkout>` with the absolute path of this repository (forward slashes), then restart Claude Desktop:
 
 ```json
 {
@@ -17,8 +17,8 @@ Add the server to `claude_desktop_config.json` (Settings → Developer → Edit 
     "course-materials": {
       "command": "node",
       "args": [
-        "C:/Users/Student/tandem/node_modules/tsx/dist/cli.mjs",
-        "C:/Users/Student/tandem/apps/mcp-server/src/main.ts"
+        "<checkout>/node_modules/tsx/dist/cli.mjs",
+        "<checkout>/apps/mcp-server/src/main.ts"
       ]
     }
   }
@@ -29,4 +29,4 @@ Add the server to `claude_desktop_config.json` (Settings → Developer → Edit 
 
 ## Try it
 
-`npx @modelcontextprotocol/inspector node node_modules/tsx/dist/cli.mjs apps/mcp-server/src/main.ts` opens an interactive UI (downloads the inspector).
+`npx @modelcontextprotocol/inspector@2.19.0 node node_modules/tsx/dist/cli.mjs apps/mcp-server/src/main.ts` opens an interactive UI (downloads the inspector, version pinned: check for a newer one before use).

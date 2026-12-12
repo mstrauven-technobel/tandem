@@ -98,6 +98,10 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 
 > **n° 22 — décisions du dev (2026-12-11).** Le signalement vaut pour le plan et la fiche méthode : les deux citent des versions de support et de profil. Il est calculé à la lecture (`GET /generations` et `GET /generations/:generationId`, champ `changes`) à partir des versions enregistrées avec la génération et des versions courantes, sans colonne à tenir à jour. Un avertissement seulement : la génération ne change pas, validée ou non. Les documents importés retirés relèvent du n° 23. Livré en une fois, API et écran.
 
+> **n° 19a — décisions du dev (2026-12-11).** SDK `@modelcontextprotocol/server` 2.5.0 et `@modelcontextprotocol/client` 2.5.0 (tests seulement), versions figées. Les paramètres des outils viennent de `packages/schemas` (`CourseMaterialSearchSchema`, `CourseMaterialListFilterSchema`), réutilisés par le client de l'API au n° 20. Les extraits sont encadrés par `frameDocument` et le serveur envoie au client la consigne « donnée, jamais instruction ». La confidentialité n'est pas filtrée en V1 (données fictives), comme pour l'API.
+
+> **n° 19b — décisions du dev (2026-12-12).** Le support entier est gardé en JSON avec chaque version (`material_versions.content`, [ADR-0004, révision du 2026-12-11](adr/0004-canevas-et-decoupage-rag.md#révision-du-2026-12-11)), plutôt que des titres et un ordre ajoutés aux métadonnées ChromaDB. Livré en deux morceaux : 19b-1 (stockage, migration, indexeur), 19b-2 (outils `get_course_material` et `get_competencies`, ressources). L'outil et la ressource `material://` encadrent le support comme les extraits (relecture : la règle de l'ADR-0013 vaut aussi pour ce que l'utilisateur joint) ; le référentiel et le canevas restent en JSON. Le serveur ouvre la base en lecture seule (`createPrismaClient(url, { readonly: true })`) et ne renvoie jamais une erreur interne au client.
+
 ## Lot 4b — Exercices et support de cours
 
 | # | Incrément | Cas | Critère de fin | État |
@@ -113,7 +117,7 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 
 | # | Incrément | Cas | Critère de fin | État |
 |---|---|---|---|---|
-| 19 | Serveur MCP en stdio, testé dans Claude Desktop (périmètre fixé par l'[ADR-0013](adr/0013-canal-principal-mcp-perimetre-ferme.md)) : 19a (workspace, stdio, `search_course_materials`, `list_course_materials`), puis 19b (`get_course_material`, `get_competencies`, ressources) | CA10 | Une question posée dans Claude Desktop reçoit une réponse sourcée | À faire |
+| 19 | Serveur MCP en stdio, testé dans Claude Desktop (périmètre fixé par l'[ADR-0013](adr/0013-canal-principal-mcp-perimetre-ferme.md)) : 19a (workspace, stdio, `search_course_materials`, `list_course_materials`), puis 19b-1 (support entier gardé en SQLite, [ADR-0004, révision](adr/0004-canevas-et-decoupage-rag.md#révision-du-2026-12-11)) et 19b-2 (`get_course_material`, `get_competencies`, ressources) | CA10 | Une question posée dans Claude Desktop reçoit une réponse sourcée | En cours |
 | 20 | Streamable HTTP et client MCP dans l'API (remplace l'accès direct aux supports) | CA1 | Le workflow passe par MCP | À faire |
 | 21 | ~~Écran de gestion des supports (import d'un JSON au format du canevas)~~ : en V2. En V1, les supports sont chargés par `npm run index` et l'écran les liste en lecture seule | CA6, CA7 | — | V2 |
 
@@ -162,7 +166,7 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 | n° 13 | Un résultat de recherche dont la `version` n'est pas la version courante du support (SQLite) est écarté : filet si `removeOtherVersions` a échoué entre deux lancements | Test dans l'incrément |
 | n° 13 | Découpage en quatre commits sur une seule branche (`feat/teaching-method-workflow`), relus un à un : (1) schéma `TeachingMethodProposal` et règles pures ; (2) prompts et contexte ; (3) cas d'usage et boucle de 3 corrections ; (4) recherche, enregistrement, route et câblage de `LLM_PROVIDER` | Décision du dev (2026-12-09) |
 | n° 13 | `ViolationLocation` reçoit `step` (étape du déroulé d'une fiche méthode), précision de l'ADR-0006 comme `chapter` pour l'ADR-0010 ; les sources suivent la forme de l'ADR-0010 (`MATERIAL` ou `DOCUMENT`) ; la matière est en sections simples `{ title, text, sources }` | Décision du dev (2026-12-09) |
-| Avant n° 15 | La `solution` d'un exercice n'est stockée nulle part (ni SQLite ni ChromaDB) : choisir où la relire (fichier, colonne, document du morceau) avant que le workflow plan de cours en ait besoin | Accord du dev |
+| Avant n° 15 | La `solution` d'un exercice n'est stockée nulle part (ni SQLite ni ChromaDB) : choisir où la relire (fichier, colonne, document du morceau) avant que le workflow plan de cours en ait besoin | **Tranché** : dans `material_versions.content`, le support entier ([ADR-0004, révision du 2026-12-11](adr/0004-canevas-et-decoupage-rag.md#révision-du-2026-12-11)) |
 | n° 19 et 20 | Le filtre de recherche (`trainingCode`, `module`, `competencyCodes`) et `limit` viennent de l'extérieur : les valider par un schéma Zod à la frontière (outil MCP, route) avant d'appeler le `VectorStore` | Tests dans l'incrément |
 | V2 (n° 21) | Retirer un support de `data/` ne le désindexe jamais (`npm run index` ne supprime rien) : prévoir la suppression explicite (SQLite et ChromaDB) dans l'écran de gestion | Accord du dev |
 | V2 (n° 21) | Import d'un support : refuser une adresse e-mail dans le texte libre (contenu, titres, solution) : un support ne doit porter aucune donnée personnelle | Test dans l'incrément |

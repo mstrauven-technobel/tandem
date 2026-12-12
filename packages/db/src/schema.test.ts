@@ -103,6 +103,18 @@ const approvedImmutableError = {
   },
 };
 
+// Prisma reports a trigger abort as P2003 ("foreign key"), but keeps SQLite's own message.
+const materialVersionImmutableError = {
+  meta: {
+    driverAdapterError: {
+      cause: {
+        originalCode: 'SQLITE_CONSTRAINT_TRIGGER',
+        originalMessage: 'material versions are immutable: insert a new version',
+      },
+    },
+  },
+};
+
 const newDocument = (fingerprint: string) => ({
   trainingCode: 'DEV',
   title: 'Documentation officielle',
@@ -354,17 +366,37 @@ describe('course materials', () => {
 
     await expect(
       db().materialVersion.update({ where: { id: version.id }, data: { templateVersion: '2.0' } }),
-    ).rejects.toMatchObject({
-      // Prisma reports a trigger abort as P2003 ("foreign key"), but keeps SQLite's own message.
-      meta: {
-        driverAdapterError: {
-          cause: {
-            originalCode: 'SQLITE_CONSTRAINT_TRIGGER',
-            originalMessage: 'material versions are immutable: insert a new version',
-          },
-        },
-      },
+    ).rejects.toMatchObject(materialVersionImmutableError);
+  });
+
+  it('fills the missing content of a material version once, and never changes it after', async () => {
+    const version = await newMaterial('dev-content-fill');
+
+    await db().materialVersion.update({
+      where: { id: version.id },
+      data: { content: { id: 'dev-content-fill' } },
     });
+
+    await expect(
+      db().materialVersion.update({
+        where: { id: version.id },
+        data: { content: { id: 'dev-content-fill', title: 'Autre contenu' } },
+      }),
+    ).rejects.toMatchObject(materialVersionImmutableError);
+    expect(
+      (await db().materialVersion.findUniqueOrThrow({ where: { id: version.id } })).content,
+    ).toEqual({ id: 'dev-content-fill' });
+  });
+
+  it('refuses to change another column while filling the content', async () => {
+    const version = await newMaterial('dev-content-other');
+
+    await expect(
+      db().materialVersion.update({
+        where: { id: version.id },
+        data: { content: { id: 'dev-content-other' }, contentHash: 'other' },
+      }),
+    ).rejects.toMatchObject(materialVersionImmutableError);
   });
 
   it('refuses a version number below 1 (CHECK constraint)', async () => {

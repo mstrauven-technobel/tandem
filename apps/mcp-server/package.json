@@ -1,0 +1,27 @@
+{
+  "name": "@tandem/mcp-server",
+  "version": "0.0.0",
+  "private": true,
+  "description": "course-materials MCP server: read-only access to the course materials and the competency framework (ADR-0002, ADR-0013)",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "pretest": "npm run generate -w @tandem/db",
+    "test": "vitest run",
+    "pretypecheck": "npm run generate -w @tandem/db",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.5.0",
+    "@tandem/db": "*",
+    "@tandem/embeddings": "*",
+    "@tandem/schemas": "*",
+    "@tandem/untrusted-content": "*",
+    "@tandem/vector-store": "*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0",
+    "tsx": "4.23.15"
+  }
+}

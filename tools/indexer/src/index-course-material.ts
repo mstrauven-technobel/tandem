@@ -107,14 +107,15 @@ const newVersion = (material: CourseMaterial) => ({
   version: material.version,
   templateVersion: material.templateVersion,
   contentHash: contentHash(material),
+  content: material,
   competencies: { create: competencyRows(material) },
 });
 
 /**
  * Version rules: unknown material → created; higher version → new version (the old ones stay in
  * SQLite for the plans that cite them); same version and same content → chunks rebuilt only (after
- * a ChromaDB reset or a model change); same version with another content, or lower version →
- * refused. A version number always means one content, in SQLite and in ChromaDB (CA9).
+ * a ChromaDB reset or a model change), and the stored material filled if it was missing; same
+ * version with another content, or lower version → refused. A version number always means one content, in SQLite and in ChromaDB (CA9).
  *
  * Write order: SQLite and ChromaDB share no transaction. Everything is checked first, then the new
  * chunks are written, then the version in SQLite, then the old chunks are removed: whatever step
@@ -177,6 +178,15 @@ export async function indexCourseMaterial(
     });
     outcome = 'NEW_VERSION';
   } else {
+    // Indexed before the content column existed: filled once (the trigger allows nothing else).
+    // The fingerprint checked above proves it is the same material. The only place that fills it:
+    // any other writer would have to check the fingerprint first (the trigger cannot).
+    if (sameVersion.content === null) {
+      await prisma.materialVersion.update({
+        where: { id: sameVersion.id },
+        data: { content: material },
+      });
+    }
     outcome = 'REINDEXED';
   }
 

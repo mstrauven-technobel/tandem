@@ -100,6 +100,8 @@ Les lots 0 à 4b forment le **minimum présentable**. Le lot 6 est la variable d
 
 > **n° 19a — décisions du dev (2026-12-11).** SDK `@modelcontextprotocol/server` 2.5.0 et `@modelcontextprotocol/client` 2.5.0 (tests seulement), versions figées. Les paramètres des outils viennent de `packages/schemas` (`CourseMaterialSearchSchema`, `CourseMaterialListFilterSchema`), réutilisés par le client de l'API au n° 20. Les extraits sont encadrés par `frameDocument` et le serveur envoie au client la consigne « donnée, jamais instruction ». La confidentialité n'est pas filtrée en V1 (données fictives), comme pour l'API.
 
+> **n° 19b — décisions du dev (2026-12-12).** Le support entier est gardé en JSON avec chaque version (`material_versions.content`, [ADR-0004, révision du 2026-12-11](adr/0004-canevas-et-decoupage-rag.md#révision-du-2026-12-11)), plutôt que des titres et un ordre ajoutés aux métadonnées ChromaDB. Livré en deux morceaux : 19b-1 (stockage, migration, indexeur), 19b-2 (outils `get_course_material` et `get_competencies`, ressources). L'outil encadre le support comme les extraits ; les ressources rendent le JSON tel quel, puisque c'est l'utilisateur qui les joint à la conversation.
+
 ## Lot 4b — Exercices et support de cours
 
 | # | Incrément | Cas | Critère de fin | État |

@@ -1,8 +1,8 @@
-// What a client outside the API may ask of the course materials: the MCP tools (n° 19) and, later,
-// the API's own MCP client (n° 20). Validated at the boundary, before the VectorStore or the
-// database is called. The `.describe()` texts are the only documentation the model gets.
+// What a client outside the API may ask of the course materials and the competency framework: the
+// MCP tools (n° 19) and, later, the API's own MCP client (n° 20). Validated at the boundary, before
+// the VectorStore or the database is called. The `.describe()` texts are the only documentation the model gets.
 import { z } from 'zod';
-import { CompetencyCodeSchema, TrainingCodeSchema } from './common.js';
+import { CompetencyCodeSchema, SlugSchema, TrainingCodeSchema } from './common.js';
 
 /** A question, in a few words to a few sentences. */
 export const SEARCH_QUERY_MAX_LENGTH = 500;
@@ -47,3 +47,21 @@ export const CourseMaterialListFilterSchema = z.strictObject({
   ),
 });
 export type CourseMaterialListFilter = z.infer<typeof CourseMaterialListFilterSchema>;
+
+export const CourseMaterialRequestSchema = z.strictObject({
+  materialId: SlugSchema.describe(
+    'Id of the material, as list_course_materials or search_course_materials gives it, e.g. "dev-loops"',
+  ),
+});
+export type CourseMaterialRequest = z.infer<typeof CourseMaterialRequestSchema>;
+
+/** A training has about 25 competencies: 50 codes is more than any real question needs. */
+export const CompetencyRequestSchema = z.strictObject({
+  trainingCode: TrainingCodeSchema.describe('Training whose competencies are read: DEV or NET'),
+  codes: z
+    .array(CompetencyCodeSchema)
+    .max(50)
+    .optional()
+    .describe('Only these competencies, e.g. ["DEV-LOOPS"]. Omit it to read the whole framework'),
+});
+export type CompetencyRequest = z.infer<typeof CompetencyRequestSchema>;

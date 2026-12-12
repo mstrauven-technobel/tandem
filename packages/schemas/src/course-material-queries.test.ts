@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CompetencyRequestSchema,
   CourseMaterialListFilterSchema,
+  CourseMaterialRequestSchema,
   CourseMaterialSearchSchema,
   MAX_SEARCH_RESULTS,
-} from './course-material-search.js';
+} from './course-material-queries.js';
 
 describe('CourseMaterialSearchSchema', () => {
   it('needs a query and a training, and returns five sections by default', () => {
@@ -37,5 +39,29 @@ describe('CourseMaterialListFilterSchema', () => {
     expect(CourseMaterialListFilterSchema.safeParse({ confidentiality: 'PUBLIC' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('CourseMaterialRequestSchema', () => {
+  it('takes a material id, never a path or a free text', () => {
+    expect(CourseMaterialRequestSchema.parse({ materialId: 'dev-loops' })).toEqual({
+      materialId: 'dev-loops',
+    });
+    for (const materialId of ['../dev.db', 'Les boucles', '']) {
+      expect(CourseMaterialRequestSchema.safeParse({ materialId }).success).toBe(false);
+    }
+  });
+});
+
+describe('CompetencyRequestSchema', () => {
+  it('needs a training, and takes up to 50 competency codes', () => {
+    expect(CompetencyRequestSchema.parse({ trainingCode: 'DEV' })).toEqual({ trainingCode: 'DEV' });
+    expect(CompetencyRequestSchema.safeParse({ codes: ['DEV-LOOPS'] }).success).toBe(false);
+    expect(
+      CompetencyRequestSchema.safeParse({
+        trainingCode: 'DEV',
+        codes: Array.from({ length: 51 }, (_, index) => `DEV-C${index}`),
+      }).success,
+    ).toBe(false);
   });
 });

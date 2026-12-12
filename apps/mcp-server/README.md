@@ -1,6 +1,9 @@
 # course-materials MCP server
 
-Read-only access to the Technobel course materials (ADR-0002, ADR-0013). Tools: `search_course_materials`, `list_course_materials`.
+Read-only access to the Technobel course materials and competency framework (ADR-0002, ADR-0013).
+
+- Tools: `search_course_materials`, `list_course_materials`, `get_course_material`, `get_competencies`.
+- Resources: `material://{materialId}`, `competencies://{trainingCode}`, `template://course-material`.
 
 Before starting it: seeded database, indexed materials (`npm run index -w tools/indexer`), ChromaDB running (`docker compose up -d`) and the model downloaded.
 

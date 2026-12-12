@@ -231,7 +231,9 @@ Fonctions partagées entre le workflow (appelées par le code) et l'agent (appel
 
 **Transport :**
 - **stdio** pour Claude Desktop (démonstration de réutilisation, avec l'abonnement Claude) ;
-- **Streamable HTTP** pour l'API NestJS (le serveur tourne comme un service séparé).
+- **Streamable HTTP** pour l'API NestJS (le serveur tourne comme un service séparé) : écoute sur `127.0.0.1` seulement, contrôles d'hôte et d'origine, jeton *bearer* partagé avec l'API, ère `2026-07-28` seulement.
+
+`search_course_materials` renvoie les sections deux fois : en texte encadré, pour le modèle d'un assistant, et en données brutes (`structuredContent`, schéma `CourseMaterialSearchResultSchema`), pour l'API qui les encadre elle-même avec sa ligne de citation.
 
 Le même code sert les deux transports.
 

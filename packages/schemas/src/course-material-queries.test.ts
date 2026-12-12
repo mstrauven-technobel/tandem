@@ -3,6 +3,7 @@ import {
   CompetencyRequestSchema,
   CourseMaterialListFilterSchema,
   CourseMaterialRequestSchema,
+  CourseMaterialSearchResultSchema,
   CourseMaterialSearchSchema,
   MAX_SEARCH_RESULTS,
 } from './course-material-queries.js';
@@ -63,5 +64,32 @@ describe('CompetencyRequestSchema', () => {
         codes: Array.from({ length: 51 }, (_, index) => `DEV-C${index}`),
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('CourseMaterialSearchResultSchema', () => {
+  const found = {
+    materialId: 'dev-loops',
+    version: 2,
+    sectionId: 'concept-while-loop',
+    content: 'La boucle while répète un bloc.',
+  };
+
+  it('takes the found sections, possibly none', () => {
+    expect(CourseMaterialSearchResultSchema.parse({ sections: [found] })).toEqual({
+      sections: [found],
+    });
+    expect(CourseMaterialSearchResultSchema.parse({ sections: [] })).toEqual({ sections: [] });
+  });
+
+  it.each([
+    [
+      'more sections than a search returns',
+      { sections: Array(MAX_SEARCH_RESULTS + 1).fill(found) },
+    ],
+    ['a version zero', { sections: [{ ...found, version: 0 }] }],
+    ['an unknown field', { sections: [{ ...found, score: 0.9 }] }],
+  ])('refuses %s', (_case, result) => {
+    expect(CourseMaterialSearchResultSchema.safeParse(result).success).toBe(false);
   });
 });

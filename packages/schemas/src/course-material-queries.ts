@@ -65,3 +65,20 @@ export const CompetencyRequestSchema = z.strictObject({
     .describe('Only these competencies, e.g. ["DEV-LOOPS"]. Omit it to read the whole framework'),
 });
 export type CompetencyRequest = z.infer<typeof CompetencyRequestSchema>;
+
+/**
+ * A section found by search_course_materials, as data (`structuredContent`) for a client that
+ * cites its sources, like the API (n° 20). The content is raw: the client frames it itself.
+ */
+export const FoundSectionSchema = z.strictObject({
+  materialId: SlugSchema,
+  version: z.int().min(1),
+  sectionId: SlugSchema,
+  content: z.string(),
+});
+export type FoundSection = z.infer<typeof FoundSectionSchema>;
+
+export const CourseMaterialSearchResultSchema = z.strictObject({
+  sections: z.array(FoundSectionSchema).max(MAX_SEARCH_RESULTS),
+});
+export type CourseMaterialSearchResult = z.infer<typeof CourseMaterialSearchResultSchema>;

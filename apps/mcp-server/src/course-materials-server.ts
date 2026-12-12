@@ -16,6 +16,7 @@ import {
   CourseMaterialListFilterSchema,
   CourseMaterialRequestSchema,
   CourseMaterialSchema,
+  CourseMaterialSearchResultSchema,
   CourseMaterialSearchSchema,
   SlugSchema,
   TrainingCodeSchema,
@@ -123,11 +124,15 @@ export function courseMaterialsServerFactory({
         description:
           'Finds the sections of the Technobel course materials closest to a question, in one training, in their current version. Each section comes with its source (material, version, section) to cite in the answer. Use list_course_materials first to know the modules of a training.',
         inputSchema: CourseMaterialSearchSchema,
+        // For a client that reads data (the API, n° 20). The text block stays the framed rendering
+        // rather than this JSON (the spec's SHOULD): a model must see the frame (LLM01).
+        outputSchema: CourseMaterialSearchResultSchema,
         annotations: READ_ONLY,
       },
-      guarded(async (search) =>
-        textResult(await searchCourseMaterials({ prisma, vectorStore }, search)),
-      ),
+      guarded(async (search) => {
+        const { text, sections } = await searchCourseMaterials({ prisma, vectorStore }, search);
+        return { ...textResult(text), structuredContent: { sections } };
+      }),
     );
 
     server.registerTool(

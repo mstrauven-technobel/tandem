@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@tandem/db';
-import type { CourseMaterialSearch } from '@tandem/schemas';
+import type { CourseMaterialSearch, FoundSection } from '@tandem/schemas';
 import { frameDocument } from '@tandem/untrusted-content';
 import type { VectorStore } from '@tandem/vector-store';
 
@@ -10,11 +10,12 @@ export const NO_SECTION_FOUND =
  * The closest sections, in the current version of their material only (CA7): the index may still
  * hold an older version if a reindexing failed halfway. Each one is framed as untrusted content
  * (LLM01): the materials hold exercises written as orders, which the client must not follow.
+ * The same sections come back as data too, raw, for a client that frames them itself (the API).
  */
 export async function searchCourseMaterials(
   { prisma, vectorStore }: { prisma: PrismaClient; vectorStore: VectorStore },
   { query, trainingCode, module, competencyCodes, limit }: CourseMaterialSearch,
-): Promise<string> {
+): Promise<{ text: string; sections: FoundSection[] }> {
   const results = await vectorStore.searchSections(
     query,
     { trainingCode, module, competencyCodes },
@@ -28,13 +29,20 @@ export async function searchCourseMaterials(
   const current = results.filter(
     (result) => currentVersion.get(result.materialId) === result.version,
   );
-  if (current.length === 0) return NO_SECTION_FOUND;
+  const sections = current.map(({ materialId, version, sectionId, content }) => ({
+    materialId,
+    version,
+    sectionId,
+    content,
+  }));
+  if (current.length === 0) return { text: NO_SECTION_FOUND, sections };
 
   // The source is built from identifiers only, never from a title: it is what the answer cites.
-  return current
+  const text = current
     .map(({ materialId, version, sectionId, kind, content }) => {
       const source = `${materialId}:${version}:${sectionId}`;
       return `Material ${materialId}, version ${version}, section ${sectionId} (${kind})\n${frameDocument(source, content)}`;
     })
     .join('\n\n');
+  return { text, sections };
 }

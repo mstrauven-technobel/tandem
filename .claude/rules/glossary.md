@@ -51,7 +51,7 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Erreur restante (règle violée enregistrée, sans message : `{ rule, location }`) | `RemainingError` |
 | Source d'une génération : version de support / page d'un document importé | `GenerationMaterialSource` / `GenerationDocumentSource` |
 | Avis du juge LLM (non bloquant ; aucun juge en V1, `review_notes` reste vide, ADR-0006 révisé) | `ReviewNote` |
-| Exercice (fiche méthode ou chapitre d'un support généré ; niveau visé ou bonus) | `Exercise` (niveau : `targetLevel`, bonus : `bonus`) |
+| Exercice (fiche méthode ou chapitre d'un support généré ; niveau visé ou bonus) | `Exercise` (niveau : `targetLevel`, bonus : `bonus`) ; tel que proposé par le LLM, sans statut du corrigé : `ExerciseProposal` |
 | Demande d'exercices dans une fiche méthode | `withExercises` |
 | Support de cours généré (sommaire, ADR-0010) | `CourseMaterialOutline` |
 | Chapitre d'un support généré | `CourseMaterialChapter` |

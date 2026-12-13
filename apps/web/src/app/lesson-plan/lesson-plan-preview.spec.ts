@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { LessonPlanProposal, LessonPlanSettings, RemainingError } from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
 import { RULE_MESSAGES } from '../teaching-method/remaining-error-message';
-import { TEACHING_METHOD_RULES } from '../teaching-method/teaching-method-preview';
+import { EXERCISE_RULES, TEACHING_METHOD_RULES } from '../teaching-method/teaching-method-preview';
 import { lessonPlanRules, LessonPlanPreview } from './lesson-plan-preview';
 
 const source = { kind: 'MATERIAL' as const, materialId: 'dev-loops', version: 2, sectionId: 'for' };
@@ -78,9 +78,11 @@ describe('LessonPlanPreview', () => {
   });
 
   it('leaves no rule of the API out of the lines of a plan or a card', () => {
-    const checked = [...lessonPlanRules(settings), ...TEACHING_METHOD_RULES].flatMap(
-      ({ rules }) => rules,
-    );
+    const checked = [
+      ...lessonPlanRules(settings),
+      ...TEACHING_METHOD_RULES,
+      ...EXERCISE_RULES,
+    ].flatMap(({ rules }) => rules);
 
     expect(new Set(checked)).toEqual(new Set(Object.keys(RULE_MESSAGES)));
   });

@@ -250,8 +250,7 @@ model MaterialCompetency {
 enum GenerationKind {
   TEACHING_METHOD
   LESSON_PLAN
-  CAPSULE
-  EXERCISES
+  COURSE_MATERIAL
 }
 
 enum GenerationStatus {
@@ -260,7 +259,7 @@ enum GenerationStatus {
   REJECTED
 }
 
-/// A generated method card, lesson plan, capsule or exercise set (ADR-0006), kept for the preview,
+/// A generated method card, lesson plan or course material (ADR-0006), kept for the preview,
 /// the export and the history. Hand-written in the migration rename_lesson_plans_to_generations
 /// (Prisma models neither CHECK nor triggers):
 /// - CHECK: a generation linked to a group gives the profile version it was built from;

@@ -4,12 +4,7 @@ import { z } from 'zod';
 import { TextSchema } from './common.js';
 
 /** What a stored generation is (`generations.kind`). */
-export const GenerationKindSchema = z.enum([
-  'TEACHING_METHOD',
-  'LESSON_PLAN',
-  'CAPSULE',
-  'EXERCISES',
-]);
+export const GenerationKindSchema = z.enum(['TEACHING_METHOD', 'LESSON_PLAN', 'COURSE_MATERIAL']);
 export type GenerationKind = z.infer<typeof GenerationKindSchema>;
 
 /** Only an APPROVED generation can be exported; a REJECTED one is never served by the cache. */
@@ -48,6 +43,9 @@ export const GenerationViolationRuleSchema = z.enum([
   'CONTENT_MISSING',
   'SECTION_SOURCE_MISSING',
   'JUSTIFICATION_SOURCE_MISSING',
+  // Exercises by level, teaching method and course material chapters (n° 25).
+  'EXERCISE_LEVEL_MISSING',
+  'EXERCISE_BONUS_MISSING',
 ]);
 export type GenerationViolationRule = z.infer<typeof GenerationViolationRuleSchema>;
 

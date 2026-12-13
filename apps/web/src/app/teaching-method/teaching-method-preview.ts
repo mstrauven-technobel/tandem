@@ -20,6 +20,14 @@ export const TEACHING_METHOD_RULES: readonly CheckedRule[] = [
   { label: 'Des durées en minutes entières', rules: ['INVALID_DURATION'] },
 ];
 
+/** Only for a card asked with exercises (`withExercises`, n° 25): shown from n° 25b. */
+export const EXERCISE_RULES: readonly CheckedRule[] = [
+  {
+    label: 'Un exercice par niveau du groupe et un bonus',
+    rules: ['EXERCISE_LEVEL_MISSING', 'EXERCISE_BONUS_MISSING'],
+  },
+];
+
 /**
  * The card as the LLM wrote it, waiting for the trainer's validation. Every text of the LLM goes
  * through interpolation, which escapes it: never innerHTML (OWASP LLM05).

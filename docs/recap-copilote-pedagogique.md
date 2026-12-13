@@ -975,6 +975,7 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Source d'une génération : version de support / page d'un document importé | `GenerationMaterialSource` / `GenerationDocumentSource` |
 | Avis du juge LLM (non bloquant ; aucun en V1) | `ReviewNote` |
 | Exercice (fiche méthode ou chapitre ; niveau visé ou bonus) | `Exercise` |
+| Exercice tel que proposé par le LLM (sans statut du corrigé, n° 25) | `ExerciseProposal` |
 | Demande d'exercices dans une fiche méthode | `withExercises` |
 | Sommaire d'un support de cours généré | `CourseMaterialOutline` |
 | Chapitre d'un support généré / son statut | `CourseMaterialChapter` / `ChapterStatus` |

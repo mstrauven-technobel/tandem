@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
-import { InMemoryTransport } from '@modelcontextprotocol/server';
+import { InMemoryTransport, type McpServer } from '@modelcontextprotocol/server';
 import { createPrismaClient, type PrismaClient } from '@tandem/db';
 import { applyMigrations } from '@tandem/db/testing';
 import type { CourseMaterial } from '@tandem/schemas';
@@ -24,6 +24,7 @@ import { NO_SECTION_FOUND } from './search-course-materials.js';
 const tempDir = mkdtempSync(join(tmpdir(), 'tandem-mcp-server-'));
 let prisma: PrismaClient;
 let client: Client;
+let apiClient: Client;
 
 const levelDescriptions = ['Aucune notion', 'Débutant', 'Autonome', 'Expert'];
 
@@ -153,14 +154,24 @@ beforeAll(async () => {
     }),
   ]);
 
-  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-  await courseMaterialsServerFactory({ prisma, vectorStore })().connect(serverTransport);
-  client = new Client({ name: 'test', version: '1.0.0' });
-  await client.connect(clientTransport);
+  // As served on stdio (Claude Desktop), and as served on HTTP to the API (structured sections).
+  client = await connectTo(courseMaterialsServerFactory({ prisma, vectorStore }));
+  apiClient = await connectTo(
+    courseMaterialsServerFactory({ prisma, vectorStore }, { structuredSections: true }),
+  );
 });
+
+async function connectTo(factory: () => McpServer): Promise<Client> {
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await factory().connect(serverTransport);
+  const connected = new Client({ name: 'test', version: '1.0.0' });
+  await connected.connect(clientTransport);
+  return connected;
+}
 
 afterAll(async () => {
   await client.close();
+  await apiClient.close();
   await prisma.$disconnect();
   rmSync(tempDir, { recursive: true, force: true });
 });
@@ -230,8 +241,8 @@ describe('course-materials MCP server', () => {
     expect(answer).not.toContain('<b>');
   });
 
-  it('gives the same sections as raw data, for a client that frames them itself', async () => {
-    const result = await client.callTool({
+  it('gives the same sections as raw data to the API, which frames them itself', async () => {
+    const result = await apiClient.callTool({
       name: 'search_course_materials',
       arguments: { query: 'compte à rebours', trainingCode: 'DEV', limit: 1 },
     });
@@ -248,14 +259,27 @@ describe('course-materials MCP server', () => {
         },
       ],
     });
-    const { tools } = await client.listTools();
+    const { tools } = await apiClient.listTools();
     expect(
       tools.find((tool) => tool.name === 'search_course_materials')?.outputSchema,
     ).toBeDefined();
   });
 
-  it('gives no section as data when nothing matches', async () => {
+  it('never gives the raw sections on stdio: a host could hand them to its model unframed', async () => {
     const result = await client.callTool({
+      name: 'search_course_materials',
+      arguments: { query: 'compte à rebours', trainingCode: 'DEV', limit: 1 },
+    });
+
+    expect(result.structuredContent).toBeUndefined();
+    const { tools } = await client.listTools();
+    expect(
+      tools.find((tool) => tool.name === 'search_course_materials')?.outputSchema,
+    ).toBeUndefined();
+  });
+
+  it('gives no section as data to the API when nothing matches', async () => {
+    const result = await apiClient.callTool({
       name: 'search_course_materials',
       arguments: { query: 'boucle while', trainingCode: 'DEV', competencyCodes: ['DEV-FUNCTIONS'] },
     });

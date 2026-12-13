@@ -19,7 +19,7 @@ import type { LearnerGroupsService } from '../../learner-groups/learner-groups.s
 import type { TrainersService } from '../../trainers/trainers.service.js';
 import { detectPrerequisiteGaps, type PrerequisiteGap } from '../domain/prerequisite-gap.js';
 import type { DocumentExcerpt } from './build-teaching-method-prompt.js';
-import { searchCurrentSections, sourceRows } from './generation-context.js';
+import { sourceRows } from './generation-context.js';
 import type { GenerateTeachingMethod } from './generate-teaching-method.js';
 
 /** How many excerpts and cards the LLM receives: enough to choose, little enough to stay focused. */
@@ -77,12 +77,7 @@ export class CreateTeachingMethod {
       return { status: 'DOCUMENT_NOT_FOUND' };
     }
 
-    const materialExcerpts = await searchCurrentSections(
-      this.vectorStore,
-      this.materials,
-      request,
-      CONTEXT_LIMITS.sections,
-    );
+    const materialExcerpts = await this.materials.searchSections(request, CONTEXT_LIMITS.sections);
     const documentExcerpts = await this.searchDocument(request);
     if (materialExcerpts.length === 0 && documentExcerpts.length === 0) {
       return { status: 'NO_EXCERPT' };

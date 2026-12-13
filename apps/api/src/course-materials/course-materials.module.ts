@@ -6,6 +6,7 @@ import { PrismaClient } from '@tandem/db';
 import { createLocalEmbedder, type LocalEmbedder } from '@tandem/embeddings';
 import { createChromaVectorStore, type VectorStore } from '@tandem/vector-store';
 import type { AppConfig } from '../config/app-config.js';
+import { COURSE_MATERIAL_SEARCH } from './application/course-material-search.js';
 import { DOCUMENT_EXTRACTOR, type DocumentExtractor } from './application/document-extractor.js';
 import { ImportReferenceDocument } from './application/import-reference-document.js';
 import {
@@ -16,6 +17,7 @@ import { CourseMaterialsService } from './course-materials.service.js';
 import { LOCAL_EMBEDDER, VECTOR_STORE } from './course-materials.tokens.js';
 import { DOCUMENT_LIMITS, type DocumentLimits } from './domain/document-extraction.js';
 import { indexInWorker } from './infrastructure/index-in-worker.js';
+import { McpCourseMaterialSearch } from './infrastructure/mcp-client/mcp-course-material-search.js';
 import { UnpdfDocumentExtractor } from './infrastructure/unpdf-document-extractor.js';
 import { TrainersModule } from '../trainers/trainers.module.js';
 import { ImportLock, ImportLockInterceptor } from './presentation/import-lock.interceptor.js';
@@ -40,6 +42,16 @@ const limitsFrom = (config: ConfigService<AppConfig, true>): DocumentLimits => (
       provide: VECTOR_STORE,
       useFactory: (embedder: LocalEmbedder) => createChromaVectorStore({ embedder }),
       inject: [LOCAL_EMBEDDER],
+    },
+    // The materials are read through the MCP server, like any other client (n° 20).
+    {
+      provide: COURSE_MATERIAL_SEARCH,
+      useFactory: (config: ConfigService<AppConfig, true>) =>
+        new McpCourseMaterialSearch({
+          url: config.get('MCP_SERVER_URL', { infer: true }),
+          token: config.get('MCP_SERVER_TOKEN', { infer: true }),
+        }),
+      inject: [ConfigService],
     },
     {
       provide: DOCUMENT_EXTRACTOR,

@@ -4,14 +4,14 @@ import {
   CourseMaterialListFilterSchema,
   CourseMaterialRequestSchema,
   CourseMaterialSearchResultSchema,
-  CourseMaterialSearchSchema,
+  CourseMaterialSearchQuerySchema,
   MAX_SEARCH_RESULTS,
 } from './course-material-queries.js';
 
-describe('CourseMaterialSearchSchema', () => {
+describe('CourseMaterialSearchQuerySchema', () => {
   it('needs a query and a training, and returns five sections by default', () => {
     expect(
-      CourseMaterialSearchSchema.parse({ query: ' boucle while ', trainingCode: 'DEV' }),
+      CourseMaterialSearchQuerySchema.parse({ query: ' boucle while ', trainingCode: 'DEV' }),
     ).toEqual({ query: 'boucle while', trainingCode: 'DEV', limit: 5 });
   });
 
@@ -27,7 +27,7 @@ describe('CourseMaterialSearchSchema', () => {
     ],
     ['an unknown field', { query: 'boucle', trainingCode: 'DEV', owner: 'TECHNOBEL' }],
   ])('refuses %s', (_case, search) => {
-    expect(CourseMaterialSearchSchema.safeParse(search).success).toBe(false);
+    expect(CourseMaterialSearchQuerySchema.safeParse(search).success).toBe(false);
   });
 });
 

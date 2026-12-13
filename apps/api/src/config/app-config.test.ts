@@ -6,6 +6,7 @@ const SECRET = {
   SESSION_SECRET: 'x'.repeat(32),
   ANTHROPIC_API_KEY: 'test-only-key',
   LLM_MODEL: 'claude-haiku-5-5',
+  MCP_SERVER_TOKEN: 'y'.repeat(32),
 };
 
 describe('AppConfigSchema', () => {
@@ -19,6 +20,8 @@ describe('AppConfigSchema', () => {
       ANTHROPIC_API_KEY: SECRET.ANTHROPIC_API_KEY,
       LLM_MODEL: 'claude-haiku-5-5',
       LLM_EFFORT: 'medium',
+      MCP_SERVER_URL: new URL('http://127.0.0.1:3001/mcp'),
+      MCP_SERVER_TOKEN: SECRET.MCP_SERVER_TOKEN,
     });
   });
 
@@ -74,5 +77,28 @@ describe('AppConfigSchema', () => {
     expect(
       AppConfigSchema.safeParse({ ...SECRET, DATABASE_URL: 'postgres://localhost/tandem' }).success,
     ).toBe(false);
+  });
+
+  it('refuses to start without the MCP server token, or with a short one', () => {
+    expect(AppConfigSchema.safeParse({ ...SECRET, MCP_SERVER_TOKEN: undefined }).success).toBe(
+      false,
+    );
+    expect(AppConfigSchema.safeParse({ ...SECRET, MCP_SERVER_TOKEN: 'y'.repeat(31) }).success).toBe(
+      false,
+    );
+  });
+
+  it.each(['http://mcp.example.com/mcp', 'http://localhost:3001/mcp', 'http://[::1]:3001/mcp'])(
+    'refuses an MCP server elsewhere than on 127.0.0.1, where the token would travel (%s)',
+    (url) => {
+      expect(AppConfigSchema.safeParse({ ...SECRET, MCP_SERVER_URL: url }).success).toBe(false);
+    },
+  );
+
+  it('takes another port of 127.0.0.1', () => {
+    expect(
+      AppConfigSchema.parse({ ...SECRET, MCP_SERVER_URL: 'http://127.0.0.1:3101/mcp' })
+        .MCP_SERVER_URL.href,
+    ).toBe('http://127.0.0.1:3101/mcp');
   });
 });

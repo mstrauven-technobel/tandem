@@ -1,6 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaClient } from '@tandem/db';
-import type { TrainingCode } from '@tandem/schemas';
+import type { FoundSection, TrainingCode } from '@tandem/schemas';
+import {
+  COURSE_MATERIAL_SEARCH,
+  type CourseMaterialSearch,
+  type MaterialSectionQuery,
+} from './application/course-material-search.js';
 
 /**
  * What the other modules may read of the course materials and the imported documents: the tables
@@ -8,18 +13,17 @@ import type { TrainingCode } from '@tandem/schemas';
  */
 @Injectable()
 export class CourseMaterialsService {
-  constructor(@Inject(PrismaClient) private readonly prisma: PrismaClient) {}
+  constructor(
+    @Inject(PrismaClient) private readonly prisma: PrismaClient,
+    @Inject(COURSE_MATERIAL_SEARCH) private readonly search: CourseMaterialSearch,
+  ) {}
 
   /**
-   * The current version of each material (a material unknown to SQLite is absent). A search result
-   * of another version is left out: a safety net if the index still holds an old version.
+   * The sections closest to the notion, in the current version of their material (CA7): read
+   * through the MCP server (n° 20), which keeps only the current version.
    */
-  async currentVersions(materialIds: readonly string[]): Promise<Map<string, number>> {
-    const materials = await this.prisma.courseMaterial.findMany({
-      where: { id: { in: [...materialIds] } },
-      select: { id: true, currentVersion: true },
-    });
-    return new Map(materials.map(({ id, currentVersion }) => [id, currentVersion]));
+  searchSections(query: MaterialSectionQuery, limit: number): Promise<FoundSection[]> {
+    return this.search.searchSections(query, limit);
   }
 
   /** Whether a generation may cite this document: of this training, and not withdrawn (ADR-0005). */

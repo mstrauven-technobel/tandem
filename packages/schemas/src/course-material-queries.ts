@@ -3,18 +3,22 @@
 // the VectorStore or the database is called. The `.describe()` texts are the only documentation the model gets.
 import { z } from 'zod';
 import { CompetencyCodeSchema, SlugSchema, TrainingCodeSchema } from './common.js';
+import { SEARCH_QUERY_MIN_LENGTH } from './limits.js';
 
 /** A question, in a few words to a few sentences. */
 export const SEARCH_QUERY_MAX_LENGTH = 500;
 
-/** Ten sections of at most 512 tokens each (ADR-0004) keep an answer small (OWASP LLM10). */
-export const MAX_SEARCH_RESULTS = 10;
+/**
+ * Twelve sections of at most 512 tokens each (ADR-0004) keep an answer small (OWASP LLM10): the
+ * most a generation asks for, a lesson plan (ADR-0012).
+ */
+export const MAX_SEARCH_RESULTS = 12;
 
-export const CourseMaterialSearchSchema = z.strictObject({
+export const CourseMaterialSearchQuerySchema = z.strictObject({
   query: z
     .string()
     .trim()
-    .min(2)
+    .min(SEARCH_QUERY_MIN_LENGTH)
     .max(SEARCH_QUERY_MAX_LENGTH)
     .describe('What to look for, in French, e.g. "boucle while qui ne se termine pas"'),
   trainingCode: TrainingCodeSchema.describe(
@@ -39,7 +43,7 @@ export const CourseMaterialSearchSchema = z.strictObject({
     .default(5)
     .describe('Maximum number of sections to return'),
 });
-export type CourseMaterialSearch = z.infer<typeof CourseMaterialSearchSchema>;
+export type CourseMaterialSearchQuery = z.infer<typeof CourseMaterialSearchQuerySchema>;
 
 export const CourseMaterialListFilterSchema = z.strictObject({
   trainingCode: TrainingCodeSchema.optional().describe(
@@ -81,4 +85,3 @@ export type FoundSection = z.infer<typeof FoundSectionSchema>;
 export const CourseMaterialSearchResultSchema = z.strictObject({
   sections: z.array(FoundSectionSchema).max(MAX_SEARCH_RESULTS),
 });
-export type CourseMaterialSearchResult = z.infer<typeof CourseMaterialSearchResultSchema>;

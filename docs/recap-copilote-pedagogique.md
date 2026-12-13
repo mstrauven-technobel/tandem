@@ -233,7 +233,7 @@ Fonctions partagées entre le workflow (appelées par le code) et l'agent (appel
 - **stdio** pour Claude Desktop (démonstration de réutilisation, avec l'abonnement Claude) ;
 - **Streamable HTTP** pour l'API NestJS (le serveur tourne comme un service séparé) : écoute sur `127.0.0.1` seulement, contrôles d'hôte et d'origine, jeton *bearer* partagé avec l'API, ère `2026-07-28` seulement.
 
-`search_course_materials` renvoie les sections deux fois : en texte encadré, pour le modèle d'un assistant, et en données brutes (`structuredContent`, schéma `CourseMaterialSearchResultSchema`), pour l'API qui les encadre elle-même avec sa ligne de citation.
+`search_course_materials` renvoie toujours les sections en texte encadré, pour le modèle d'un assistant. En HTTP seulement, il les renvoie aussi en données brutes (`structuredContent`, schéma `CourseMaterialSearchResultSchema`), pour l'API qui les encadre elle-même avec sa ligne de citation ; en stdio, un hôte pourrait donner ce JSON brut à son modèle sans le cadre (LLM01).
 
 Le même code sert les deux transports.
 
@@ -913,6 +913,7 @@ sequenceDiagram
 |---|---|---|
 | `LlmProvider` | Claude (API Anthropic, SDK officiel) | Autre fournisseur sous contrat (hébergé dans l'UE), routage selon la confidentialité ; faux fournisseur pour les tests |
 | `VectorStore` | ChromaDB | — (isolé pour les tests) |
+| `CourseMaterialSearch` | Client MCP du serveur `course-materials` ([ADR-0002, révision](adr/0002-version-sdk-mcp.md#révision-du-2026-12-12)) | — (faux pour les tests) |
 | `GroupProfileSource` | Pas de port en V1 : `learner-groups` enregistre la saisie du formateur | Saisie et import du questionnaire apprenant, puis questionnaire commanditaire et résultats de test (V2) — [ADR-0003, révision](adr/0003-sources-profil-groupe.md#révision-du-2026-12-09--périmètre-de-la-v1) |
 | `DocumentExtractor` | PDF, avec unpdf ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | Page web (URL), PPTX, DOCX |
 | `DocumentExporter` | Pas de port en V1 : impression par le navigateur (`window.print()`, [ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-09)) | PPTX, Google Drive ou OneDrive (V2, côté serveur) ; sorties filtrées selon la confidentialité (V3) |
@@ -938,6 +939,8 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Support de cours | `CourseMaterial` |
 | Section de support (une section = un morceau indexé, ADR-0004) | `CourseMaterialSection` ; telle qu'indexée : `IndexedSection` |
 | Morceau indexé (dans ChromaDB) | `chunk` (identifiant : `chunkId`) |
+| Recherche dans les supports (port de l'API, par le serveur MCP, n° 20) | `CourseMaterialSearch` ; la recherche envoyée à l'outil : `CourseMaterialSearchQuery` |
+| Section trouvée par la recherche (identifiants, version, texte brut) | `FoundSection` |
 | Canevas | `Template` |
 | Formation | `Training` |
 | Compétence / référentiel | `Competency` / `CompetencyFramework` |
@@ -1047,7 +1050,7 @@ Briques du produit, selon les rôles MCP : l'**hôte** est l'application qui pil
 | Canevas | Schémas Zod : support (canevas `1.1`), fiche méthode, profil de groupe, profil formateur, propositions (méthode, plan, sommaire et chapitre d'un support), exercice |
 | Données fictives | Générateur et jeu de données : supports Dev et Réseaux, référentiel, profils, fiches méthode |
 | Jeu d'évaluation du RAG | Questions, passages attendus, script de mesure (avec / sans RAG) |
-| Ports et adaptateurs | `LlmProvider`, `VectorStore`, `DocumentExtractor`, `IdentityProvider` (`GroupProfileSource` et `DocumentExporter` en V2) |
+| Ports et adaptateurs | `LlmProvider`, `VectorStore`, `DocumentExtractor`, `IdentityProvider`, `CourseMaterialSearch` (`GroupProfileSource` et `DocumentExporter` en V2) |
 
 ## Éléments réutilisés
 

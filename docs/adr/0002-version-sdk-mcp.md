@@ -83,6 +83,37 @@ Tous dans [`examples/`](https://github.com/modelcontextprotocol/typescript-sdk/t
 - Outils et ressources en lecture seule, périmètre fermé : voir la section Tandem du skill `mcp-builder`.
 - **Tester** avec MCP Inspector et avec Claude Desktop.
 
+## Révision du 2026-12-12
+
+La décision ne change pas (SDK v2). Le n° 20 branche l'API sur le serveur en Streamable HTTP. Trois points s'ajoutent.
+
+**1. Un port `CourseMaterialSearch` dans l'API.** Le workflow lisait les sections dans ChromaDB (`VectorStore`) et filtrait la version courante lui-même. Il les lit maintenant par le serveur MCP. Les tests n'ont pas de réseau (`testing.md`) : il leur faut un faux, donc un port.
+
+| Option | Pour | Contre | Retenue |
+|---|---|---|---|
+| **Port `CourseMaterialSearch`** (application de `course-materials`), adaptateur client MCP, faux et contrat de tests communs | Remplacement réel (ChromaDB direct → MCP) ; le workflow ne connaît pas MCP ; faux vérifié par le même contrat que l'adaptateur | Un port de plus dans la liste | **Oui** |
+| Client MCP injecté sans port | Moins de fichiers | Les tests remplacent une classe à la main : un port qui ne dit pas son nom | Non |
+| Adaptateur MCP de `VectorStore` | Aucun port nouveau | `VectorStore` cherche aussi les fiches méthode et les documents importés, hors MCP (ADR-0013, ADR-0005) : adaptateur à moitié vide | Non |
+
+**2. Un client par recherche.** Connexion, appel de `search_course_materials`, fermeture. L'API démarre et continue de tourner que le serveur MCP soit démarré ou non ; une recherche pendant son redémarrage échoue seule. Le coût est un aller-retour local de plus, négligeable face à l'appel au LLM.
+
+**3. Le transport HTTP, vérifié le 2026-12-12 sur npm** (`@modelcontextprotocol/node` 2.1.2, `server` et `client` 2.5.0) :
+
+- côté serveur, `node:http` avec `@modelcontextprotocol/node` (`toNodeHandler`, contrôles d'hôte et d'origine), plutôt qu'Express et deux paquets ;
+- un jeton *bearer* partagé (`MCP_SERVER_TOKEN`, 32 caractères minimum), en plus de l'écoute sur `127.0.0.1` : un autre processus de la machine ne lit pas les supports ;
+- seule l'ère 2026-07-28 est servie en HTTP (`legacy: 'reject'`) ; Claude Desktop passe par stdio, qui garde les deux ères ;
+- en HTTP seulement, `search_course_materials` déclare un `outputSchema` et renvoie les sections brutes en `structuredContent`, que l'API encadre elle-même ; le bloc texte reste le rendu encadré, pour le modèle d'un assistant (LLM01), un écart assumé au « SHOULD » de la spécification. En stdio, pas de `structuredContent` : un hôte pourrait donner ce JSON brut à son modèle.
+
+**Règles d'implémentation ajoutées**
+
+- Le port parle métier : `searchSections({ notion, trainingCode }, limit)` renvoie des `FoundSection` (`packages/schemas`), sans type du SDK.
+- L'adaptateur valide la recherche avant l'envoi (`CourseMaterialSearchSchema`) et la réponse à l'arrivée (`CourseMaterialSearchResultSchema`) : c'est une donnée d'un autre processus.
+- La version courante (CA7) n'est filtrée qu'à un endroit : le serveur MCP.
+- `MCP_SERVER_URL` ne désigne que `127.0.0.1`, l'adresse où le serveur écoute : le jeton part avec chaque requête.
+- Le faux valide la recherche avec le même schéma que l'adaptateur, et le contrat le vérifie : une recherche que le serveur refuserait échoue aussi dans les tests.
+- Serveur arrêté, trop lent (15 s) ou en échec, réponse non conforme : `CourseMaterialsUnavailableError`, que l'API traduit en `503 COURSE_MATERIALS_UNAVAILABLE`.
+- `@modelcontextprotocol/server` est une dépendance de test de l'API : l'adaptateur passe le contrat contre un serveur de remplacement, sans réseau.
+
 ## Liens
 
 - [ADR-0001 — SDK d'accès au LLM](0001-choix-sdk-llm.md)

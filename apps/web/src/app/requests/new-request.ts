@@ -39,6 +39,7 @@ import {
   MAX_PLAN_DAYS,
   MAX_TEACHING_METHOD_DURATION_MIN,
   NOTION_MAX_LENGTH,
+  NOTION_MIN_LENGTH,
 } from '@tandem/schemas/limits';
 import { LessonPlanApi } from '../lesson-plan/lesson-plan-api';
 import { PreferencesApi } from '../preferences/preferences-api';
@@ -99,6 +100,7 @@ export class NewRequest implements OnInit {
   private readonly preferencesApi = inject(PreferencesApi);
   private readonly router = inject(Router);
 
+  protected readonly notionMinLength = NOTION_MIN_LENGTH;
   protected readonly notionMaxLength = NOTION_MAX_LENGTH;
   protected readonly maxDurationMin = MAX_TEACHING_METHOD_DURATION_MIN;
   protected readonly maxPlanDays = MAX_PLAN_DAYS;
@@ -131,7 +133,10 @@ export class NewRequest implements OnInit {
     required(path.kind);
     required(path.trainingCode);
     required(path.notion);
-    validate(path.notion, ({ value }) => (value().trim() === '' ? { kind: 'blank' } : undefined));
+    // Counted without the spaces around, as the API trims the notion before checking it.
+    validate(path.notion, ({ value }) =>
+      value().trim().length < NOTION_MIN_LENGTH ? { kind: 'tooShort' } : undefined,
+    );
     maxLength(path.notion, NOTION_MAX_LENGTH);
     applyWhen(
       path,

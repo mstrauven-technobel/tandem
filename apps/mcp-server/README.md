@@ -35,7 +35,7 @@ Add the server to `claude_desktop_config.json` (Settings → Developer → Edit 
 - `403` when the `Host` or `Origin` is not local (DNS rebinding), `401` without the bearer token.
 - Only clients of the 2026-07-28 era: the API pins it (ADR-0002).
 
-`search_course_materials` also returns its sections as data (`structuredContent`, raw content); its text block stays the framed rendering, for a model to read.
+Over HTTP only, `search_course_materials` also returns its sections as data (`structuredContent`, raw content) for the API, which frames them itself; its text block stays the framed rendering. On stdio there is no `structuredContent`: a host could hand that raw JSON to its model.
 
 ## Try it
 

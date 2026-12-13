@@ -16,8 +16,11 @@ Run these once, from the root of the repository:
 5. `npm run index -w tools/indexer`: the course materials and the teaching methods, into ChromaDB.
 6. A `SESSION_SECRET` of at least 32 characters, in `apps/api/.env` (never versioned) or in the
    environment.
+7. The same `MCP_SERVER_TOKEN` (32 characters at least) in `apps/api/.env` and
+   `apps/mcp-server/.env`: the API reads the course materials through the MCP server (n° 20).
 
-Then: `npm run start -w apps/api`.
+Then, in two terminals: `npm run start:http -w apps/mcp-server`, then `npm run start -w apps/api`.
+The API starts without the MCP server, but every generation answers `503 COURSE_MATERIALS_UNAVAILABLE` until it runs.
 
 ## Configuration
 
@@ -31,6 +34,8 @@ Read from the environment and from `apps/api/.env`, checked by `AppConfigSchema`
 | `WEB_ORIGIN` | `http://localhost:4200` | The only origin allowed by CORS and the origin guard |
 | `DATABASE_URL` | `packages/db/dev.db` | The SQLite database, the same as the other scripts |
 | `PDF_READER_MAX_HEAP_MB` | `64` (32 at least) | Heap of the PDF reader worker (ADR-0005) |
+| `MCP_SERVER_TOKEN` | none: required | Bearer token of the course-materials MCP server, the same value on both sides |
+| `MCP_SERVER_URL` | `http://127.0.0.1:3001/mcp` | The course-materials MCP server, on `127.0.0.1` only (ADR-0002) |
 
 ## When the API does not start
 
@@ -40,6 +45,8 @@ Read from the environment and from `apps/api/.env`, checked by `AppConfigSchema`
 | `Cannot open the ChromaDB collection … at 127.0.0.1:8000 (is docker compose up -d running?)` | ChromaDB is not running | `docker compose up -d`, then start the API again |
 | `The ChromaDB collection … uses the … distance, not cosine` | A collection was created by hand with another distance | Delete that collection, then index again (`npm run index -w tools/indexer`) |
 | `Config validation error: SESSION_SECRET: …` | The secret is missing or too short | Set it, as in step 6 above |
+| `Config validation error: MCP_SERVER_TOKEN: …` | The token is missing or too short | Set it, as in step 7 above |
+| `Config validation error: MCP_SERVER_URL: …` | Not on `127.0.0.1`, where the MCP server listens | Keep `127.0.0.1`; change the port only |
 
 The API does not start without ChromaDB on purpose: an API that started without it would only fail
 later, on the first import or the first search.

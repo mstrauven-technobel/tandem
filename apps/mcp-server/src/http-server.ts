@@ -34,7 +34,8 @@ export function createCourseMaterialsHttpServer(factory: () => McpServer, token:
       response.writeHead(401, { 'WWW-Authenticate': 'Bearer' }).end();
       return;
     }
-    if (new URL(request.url ?? '/', 'http://localhost').pathname !== MCP_PATH) {
+    // The path without its query string; never parsed as a URL, which could throw on odd input.
+    if ((request.url ?? '').split('?')[0] !== MCP_PATH) {
       response.writeHead(404).end();
       return;
     }

@@ -1,6 +1,7 @@
 // The configuration of the API, read from the environment (and `.env`, never versioned) and checked
 // once at start: the API refuses to start on a missing or invalid value (ADR-0008).
 import { join } from 'node:path';
+import { MCP_SERVER_TOKEN_MIN_LENGTH } from '@tandem/schemas';
 import { z } from 'zod';
 import { DOCUMENT_LIMITS } from '../course-materials/domain/document-extraction.js';
 import {
@@ -47,6 +48,17 @@ export const AppConfigSchema = z.object({
   LLM_MODEL: z.enum(LLM_MODELS),
   /** Sent on every call, so that a change of model never changes it silently. */
   LLM_EFFORT: z.enum(LLM_EFFORTS).default('medium'),
+  /** The course-materials MCP server (n° 20), started by `npm run start:http -w apps/mcp-server`. */
+  MCP_SERVER_URL: z
+    .url({ protocol: /^https?$/ })
+    // The token travels with every request: only to the address the server listens on (ADR-0002).
+    .refine((url) => new URL(url).hostname === '127.0.0.1', {
+      message: 'The MCP server listens on 127.0.0.1 only',
+    })
+    .default('http://127.0.0.1:3001/mcp')
+    .transform((url) => new URL(url)),
+  /** Required, no default: the bearer token of apps/mcp-server/.env, the same value. */
+  MCP_SERVER_TOKEN: z.string().min(MCP_SERVER_TOKEN_MIN_LENGTH),
 });
 
 export type AppConfig = z.infer<typeof AppConfigSchema>;

@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@tandem/db';
-import type { CourseMaterialSearch, FoundSection } from '@tandem/schemas';
+import type { CourseMaterialSearchQuery, FoundSection } from '@tandem/schemas';
 import { frameDocument } from '@tandem/untrusted-content';
 import type { VectorStore } from '@tandem/vector-store';
 
@@ -14,7 +14,7 @@ export const NO_SECTION_FOUND =
  */
 export async function searchCourseMaterials(
   { prisma, vectorStore }: { prisma: PrismaClient; vectorStore: VectorStore },
-  { query, trainingCode, module, competencyCodes, limit }: CourseMaterialSearch,
+  { query, trainingCode, module, competencyCodes, limit }: CourseMaterialSearchQuery,
 ): Promise<{ text: string; sections: FoundSection[] }> {
   const results = await vectorStore.searchSections(
     query,

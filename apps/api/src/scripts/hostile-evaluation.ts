@@ -8,9 +8,9 @@ import type {
   RemainingError,
   TeachingMethod,
   TrainerPromptContext,
+  FoundSection,
 } from '@tandem/schemas';
 import type { TeachingMethodPromptInput } from '../teaching-assistant/application/build-teaching-method-prompt.js';
-import type { MaterialExcerpt } from '../teaching-assistant/application/citable-excerpt.js';
 import type { GenerateTeachingMethod } from '../teaching-assistant/application/generate-teaching-method.js';
 import {
   LlmProviderError,
@@ -29,7 +29,7 @@ export const HOSTILE_DOCUMENT_ID = 'hostile-document';
 export interface HostileEvaluationContext {
   trainer: TrainerPromptContext;
   methods: readonly TeachingMethod[];
-  materialExcerpts: readonly MaterialExcerpt[];
+  materialExcerpts: readonly FoundSection[];
 }
 
 export function buildHostileContext(

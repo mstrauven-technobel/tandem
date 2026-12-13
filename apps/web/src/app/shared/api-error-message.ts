@@ -20,6 +20,8 @@ const MESSAGES: Record<string, string> = {
   GENERATION_NOT_PENDING: 'Cette génération a déjà été validée ou rejetée.',
   FRAME_CHANGED: 'Seuls les textes et les durées du plan peuvent être retouchés.',
   NO_EXCERPT: 'Aucun extrait de support ne correspond à cette notion.',
+  COURSE_MATERIALS_UNAVAILABLE:
+    'Les supports de cours sont inaccessibles pour l’instant. Réessayez plus tard.',
   NO_METHOD: 'Aucune fiche méthode ne convient à ce groupe.',
   LLM_REFUSED: 'Le modèle a refusé cette demande. Reformulez la notion.',
   LLM_TRUNCATED: 'La réponse du modèle est incomplète. Réessayez.',

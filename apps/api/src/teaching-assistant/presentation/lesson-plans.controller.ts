@@ -29,8 +29,10 @@ import { z } from 'zod';
 import { CurrentTrainer } from '../../identity/decorators.js';
 import { CreateLessonPlan } from '../application/create-lesson-plan.js';
 import { EditLessonPlan } from '../application/edit-lesson-plan.js';
+import { CourseMaterialsUnavailableError } from '../../course-materials/application/course-material-search.js';
 import { LlmProviderError } from '../application/llm-provider.js';
 import {
+  courseMaterialsUnavailable,
   GENERATION_IN_PROGRESS,
   GENERATION_NOT_PENDING,
   llmErrorToHttp,
@@ -84,6 +86,7 @@ export class LessonPlansController {
       }
     } catch (error) {
       if (error instanceof LlmProviderError) throw llmErrorToHttp(error.code);
+      if (error instanceof CourseMaterialsUnavailableError) throw courseMaterialsUnavailable();
       throw error;
     } finally {
       // Released however the request ends: answered, refused or failed.

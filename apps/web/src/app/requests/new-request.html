@@ -43,7 +43,7 @@
           <mat-label>Notion à enseigner</mat-label>
           <input matInput [formField]="requestForm.notion" />
           <mat-hint>Le sujet seulement, jamais le nom d’un apprenant.</mat-hint>
-          <mat-error>Entre 1 et {{ notionMaxLength }} caractères.</mat-error>
+          <mat-error>Entre {{ notionMinLength }} et {{ notionMaxLength }} caractères.</mat-error>
         </mat-form-field>
 
         @if (model().kind === 'TEACHING_METHOD') {

@@ -161,12 +161,15 @@ describe('NewRequest', () => {
     expect(await checked.getText()).toContain('Plan de cours');
   });
 
-  it('goes no further than the context while the notion is blank', async () => {
-    await chooseKind('Fiche méthode');
-    await (await input('Notion')).setValue('   ');
+  it.each(['   ', ' C '])(
+    'goes no further than the context while the notion is shorter than two characters (%j)',
+    async (notion) => {
+      await chooseKind('Fiche méthode');
+      await (await input('Notion')).setValue(notion);
 
-    expect(await (await stepButton(/Suivant/)).isDisabled()).toBe(true);
-  });
+      expect(await (await stepButton(/Suivant/)).isDisabled()).toBe(true);
+    },
+  );
 
   it('asks for a teaching method, then opens it on its own page', async () => {
     await chooseKind('Fiche méthode');

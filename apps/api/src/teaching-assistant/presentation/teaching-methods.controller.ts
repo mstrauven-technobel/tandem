@@ -19,8 +19,13 @@ import {
 } from '@tandem/schemas';
 import { CurrentTrainer } from '../../identity/decorators.js';
 import { CreateTeachingMethod } from '../application/create-teaching-method.js';
+import { CourseMaterialsUnavailableError } from '../../course-materials/application/course-material-search.js';
 import { LlmProviderError } from '../application/llm-provider.js';
-import { GENERATION_IN_PROGRESS, llmErrorToHttp } from './generation-errors.js';
+import {
+  courseMaterialsUnavailable,
+  GENERATION_IN_PROGRESS,
+  llmErrorToHttp,
+} from './generation-errors.js';
 import { GenerationLock } from './generation-lock.js';
 
 @Controller('teaching-methods')
@@ -66,6 +71,7 @@ export class TeachingMethodsController {
       }
     } catch (error) {
       if (error instanceof LlmProviderError) throw llmErrorToHttp(error.code);
+      if (error instanceof CourseMaterialsUnavailableError) throw courseMaterialsUnavailable();
       throw error;
     } finally {
       // Released however the request ends: answered, refused or failed.

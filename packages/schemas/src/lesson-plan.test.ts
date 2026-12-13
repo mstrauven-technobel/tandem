@@ -216,8 +216,9 @@ describe('LessonPlanRequestSchema (ADR-0012)', () => {
     expect(LessonPlanRequestSchema.parse(request)).toEqual(request);
   });
 
-  it('refuses an empty notion, more than 5 days and an unknown field', () => {
+  it('refuses an empty or one-letter notion, more than 5 days and an unknown field', () => {
     expect(LessonPlanRequestSchema.safeParse({ ...minimal, notion: ' ' }).success).toBe(false);
+    expect(LessonPlanRequestSchema.safeParse({ ...minimal, notion: ' C ' }).success).toBe(false);
     expect(LessonPlanRequestSchema.safeParse({ ...minimal, dayCount: 6 }).success).toBe(false);
     expect(LessonPlanRequestSchema.safeParse({ ...minimal, trainerId: 'x' }).success).toBe(false);
   });

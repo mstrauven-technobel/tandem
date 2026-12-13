@@ -12,7 +12,7 @@ import {
   uniqueArray,
 } from './common.js';
 import { GenerationSourceSchema, type RemainingError } from './generation.js';
-import { MAX_PLAN_DAYS, NOTION_MAX_LENGTH } from './limits.js';
+import { MAX_PLAN_DAYS, NOTION_MAX_LENGTH, NOTION_MIN_LENGTH } from './limits.js';
 
 /** Closed list (ADR-0012, revision of 2026-12-10): sent to the model as an enum, so it constrains the output too. */
 export const ActivityCodeSchema = z.enum(ACTIVITY_CODES);
@@ -168,7 +168,7 @@ export type LessonPlanSettings = z.infer<typeof LessonPlanSettingsSchema>;
 export const LessonPlanRequestSchema = z.strictObject({
   trainingCode: TrainingCodeSchema,
   /** The query of the search, as for a teaching method card. */
-  notion: TextSchema.max(NOTION_MAX_LENGTH),
+  notion: TextSchema.min(NOTION_MIN_LENGTH).max(NOTION_MAX_LENGTH),
   /** Without a group, a standard plan (ADR-0003). */
   groupId: IdSchema.optional(),
   dayCount: z.int().min(1).max(MAX_PLAN_DAYS).optional(),

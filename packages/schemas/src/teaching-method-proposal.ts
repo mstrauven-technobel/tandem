@@ -6,7 +6,11 @@
 import { z } from 'zod';
 import { IdSchema, TextSchema, TrainingCodeSchema } from './common.js';
 import { GenerationSourceSchema, type RemainingError } from './generation.js';
-import { MAX_TEACHING_METHOD_DURATION_MIN, NOTION_MAX_LENGTH } from './limits.js';
+import {
+  MAX_TEACHING_METHOD_DURATION_MIN,
+  NOTION_MAX_LENGTH,
+  NOTION_MIN_LENGTH,
+} from './limits.js';
 
 export const TeachingMethodStepSchema = z.strictObject({
   title: z.string(),
@@ -49,7 +53,7 @@ export type TeachingMethodProposal = z.infer<typeof TeachingMethodProposalSchema
  */
 export const TeachingMethodRequestSchema = z.strictObject({
   trainingCode: TrainingCodeSchema,
-  notion: TextSchema.max(NOTION_MAX_LENGTH),
+  notion: TextSchema.min(NOTION_MIN_LENGTH).max(NOTION_MAX_LENGTH),
   durationMin: z.int().min(1).max(MAX_TEACHING_METHOD_DURATION_MIN),
   /** Without a group, a standard card (ADR-0003). */
   groupId: IdSchema.optional(),

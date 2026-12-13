@@ -8,6 +8,12 @@ export const GENERATION_IN_PROGRESS = 'GENERATION_IN_PROGRESS';
 /** The generation is no longer waiting for the trainer: already approved or rejected (409). */
 export const GENERATION_NOT_PENDING = 'GENERATION_NOT_PENDING';
 
+/** The MCP server is stopped, too slow or failing (n° 20): try again once it runs. */
+export const courseMaterialsUnavailable = (): HttpException =>
+  new HttpException('COURSE_MATERIALS_UNAVAILABLE', HttpStatus.SERVICE_UNAVAILABLE, {
+    errorCode: 'COURSE_MATERIALS_UNAVAILABLE',
+  });
+
 const LLM_STATUS_OF: Record<LlmProviderErrorCode, HttpStatus> = {
   // The request was understood, the model declined it: asking again the same way changes nothing.
   REFUSED: HttpStatus.UNPROCESSABLE_ENTITY,

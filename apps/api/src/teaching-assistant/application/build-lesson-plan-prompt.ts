@@ -6,8 +6,9 @@ import {
   type GenerationSource,
   type GroupDescription,
   type LessonPlanSettings,
+  type FoundSection,
 } from '@tandem/schemas';
-import { citable, materialChunkId, type MaterialExcerpt } from './citable-excerpt.js';
+import { citable, materialChunkId } from './citable-excerpt.js';
 import { LESSON_PLAN_SYSTEM_PROMPT } from './prompts/lesson-plan.prompt.js';
 
 export interface LessonPlanPromptInput {
@@ -18,7 +19,7 @@ export interface LessonPlanPromptInput {
   /** `toGroupPromptContext(profile)`, or `null` without a group: a standard plan (ADR-0003). */
   group: GroupDescription | null;
   /** The sections found by the search, in their current version. No imported document (ADR-0012). */
-  materialExcerpts: readonly MaterialExcerpt[];
+  materialExcerpts: readonly FoundSection[];
 }
 
 export interface LessonPlanPrompt {

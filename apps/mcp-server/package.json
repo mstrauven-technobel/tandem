@@ -6,12 +6,14 @@
   "type": "module",
   "scripts": {
     "start": "tsx src/main.ts",
+    "start:http": "tsx --env-file=.env src/main-http.ts",
     "pretest": "npm run generate -w @tandem/db",
     "test": "vitest run",
     "pretypecheck": "npm run generate -w @tandem/db",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@modelcontextprotocol/node": "2.1.2",
     "@modelcontextprotocol/server": "2.5.0",
     "@tandem/db": "*",
     "@tandem/embeddings": "*",

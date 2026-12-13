@@ -4,6 +4,7 @@
 // for the trainer's validation. Prisma is used directly for the generations (ADR-0007).
 import type { PrismaClient } from '@tandem/db';
 import {
+  MAX_SEARCH_RESULTS,
   toGroupPromptContext,
   type GroupProfile,
   type LessonPlanProposal,
@@ -11,16 +12,18 @@ import {
   type LessonPlanSettings,
   type RemainingError,
 } from '@tandem/schemas';
-import type { VectorStore } from '@tandem/vector-store';
 import type { CourseMaterialsService } from '../../course-materials/course-materials.service.js';
 import type { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
 import type { TrainersService } from '../../trainers/trainers.service.js';
-import { searchCurrentSections, sourceRows } from './generation-context.js';
+import { sourceRows } from './generation-context.js';
 import type { GenerateLessonPlan } from './generate-lesson-plan.js';
 import { completeLessonPlanSettings } from './lesson-plan-settings.js';
 
-/** Sections given to the LLM: more than a card's 6, for a plan of several days (ADR-0012). */
-const PLAN_SECTION_LIMIT = 12;
+/**
+ * Sections given to the LLM: 12, more than a card's 6, for a plan of several days (ADR-0012). The
+ * most one search returns: the limit of the search is set by this need.
+ */
+const PLAN_SECTION_LIMIT = MAX_SEARCH_RESULTS;
 
 export type CreateLessonPlanResult =
   | {
@@ -44,7 +47,6 @@ export class CreateLessonPlan {
     private readonly trainers: TrainersService,
     private readonly groups: LearnerGroupsService,
     private readonly materials: CourseMaterialsService,
-    private readonly vectorStore: VectorStore,
     private readonly generate: GenerateLessonPlan,
   ) {}
 
@@ -70,12 +72,7 @@ export class CreateLessonPlan {
     const settings = completeLessonPlanSettings(request, trainer.planPreferences);
     if (settings === null) return { status: 'INVALID_SETTINGS' };
 
-    const materialExcerpts = await searchCurrentSections(
-      this.vectorStore,
-      this.materials,
-      request,
-      PLAN_SECTION_LIMIT,
-    );
+    const materialExcerpts = await this.materials.searchSections(request, PLAN_SECTION_LIMIT);
     if (materialExcerpts.length === 0) return { status: 'NO_EXCERPT' };
 
     const { proposal, remainingErrors, corrections, providedSources } = await this.generate.execute(

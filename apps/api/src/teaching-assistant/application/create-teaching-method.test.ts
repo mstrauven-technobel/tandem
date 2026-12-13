@@ -8,10 +8,14 @@ import type {
   TeachingMethodProposal,
   TeachingMethodRequest,
 } from '@tandem/schemas';
-import { FakeVectorStore, type IndexedSection } from '@tandem/vector-store';
+import { FakeVectorStore } from '@tandem/vector-store';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CompetenciesService } from '../../competencies/competencies.service.js';
 import { CourseMaterialsService } from '../../course-materials/course-materials.service.js';
+import {
+  FakeCourseMaterialSearch,
+  type SearchableSection,
+} from '../../course-materials/testing/fake-course-material-search.js';
 import { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
 import {
   createTemporaryDatabase,
@@ -37,20 +41,14 @@ const card = (code: string, name: string): TeachingMethod => ({
   source: { reference: 'Référence' },
 });
 
-const section = (version: number, content: string): IndexedSection => ({
-  materialId: 'dev-loops',
-  materialTitle: 'Les boucles',
-  version,
-  sectionId: 'concept-while-loop',
-  sectionTitle: 'La boucle while',
-  kind: 'CONCEPT',
+/** The section the MCP server finds: the current version only (it is tested for it). */
+const currentSection: SearchableSection = {
   trainingCode: 'DEV',
-  module: 'Bases',
-  competencyCodes: ['DEV-LOOPS'],
-  owner: 'TECHNOBEL',
-  confidentiality: 'INTERNAL',
-  content,
-});
+  materialId: 'dev-loops',
+  version: 2,
+  sectionId: 'concept-while-loop',
+  content: 'La boucle while répète son bloc tant que la condition est vraie.',
+};
 
 const materialSource = {
   kind: 'MATERIAL' as const,
@@ -102,6 +100,7 @@ let prisma: PrismaClient;
 let aliceId: string;
 let bobId: string;
 let vectorStore: FakeVectorStore;
+let materialSearch: FakeCourseMaterialSearch;
 
 const createTrainer = async (displayName: string): Promise<string> => {
   const { id } = await prisma.trainer.create({
@@ -123,7 +122,7 @@ const createUseCase = (llm: FakeLlmProvider) =>
     prisma,
     new TrainersService(prisma),
     new LearnerGroupsService(prisma),
-    new CourseMaterialsService(prisma),
+    new CourseMaterialsService(prisma, materialSearch),
     new CompetenciesService(prisma),
     vectorStore,
     new GenerateTeachingMethod(llm),
@@ -207,11 +206,8 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+  materialSearch = new FakeCourseMaterialSearch([currentSection]);
   vectorStore = new FakeVectorStore();
-  await vectorStore.indexSections([
-    section(1, 'Ancienne version : la boucle while.'),
-    section(2, 'La boucle while répète son bloc tant que la condition est vraie.'),
-  ]);
   await vectorStore.replaceTeachingMethods([
     card('ROLE_PLAY', 'Jeu de rôle'),
     card('LECTURE', 'Exposé'),
@@ -255,14 +251,13 @@ describe('CreateTeachingMethod', () => {
     ]);
   });
 
-  it('sends only the current version of a material and never an excluded method', async () => {
+  it('sends the sections found and never an excluded method', async () => {
     const llm = new FakeLlmProvider(proposal());
 
     await createUseCase(llm).execute(aliceId, request);
 
     const { input } = llm.requests[0]!;
     expect(input).toContain('tant que la condition est vraie');
-    expect(input).not.toContain('Ancienne version');
     expect(input).not.toContain('<document source="LECTURE">');
   });
 
@@ -402,7 +397,7 @@ describe('CreateTeachingMethod', () => {
   });
 
   it('does not call the LLM when no excerpt matches the training', async () => {
-    vectorStore = new FakeVectorStore();
+    materialSearch = new FakeCourseMaterialSearch([]);
     const llm = new FakeLlmProvider();
 
     await expect(createUseCase(llm).execute(aliceId, request)).resolves.toEqual({

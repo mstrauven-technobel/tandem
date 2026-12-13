@@ -3,14 +3,15 @@ import {
   CompetencyRequestSchema,
   CourseMaterialListFilterSchema,
   CourseMaterialRequestSchema,
-  CourseMaterialSearchSchema,
+  CourseMaterialSearchResultSchema,
+  CourseMaterialSearchQuerySchema,
   MAX_SEARCH_RESULTS,
 } from './course-material-queries.js';
 
-describe('CourseMaterialSearchSchema', () => {
+describe('CourseMaterialSearchQuerySchema', () => {
   it('needs a query and a training, and returns five sections by default', () => {
     expect(
-      CourseMaterialSearchSchema.parse({ query: ' boucle while ', trainingCode: 'DEV' }),
+      CourseMaterialSearchQuerySchema.parse({ query: ' boucle while ', trainingCode: 'DEV' }),
     ).toEqual({ query: 'boucle while', trainingCode: 'DEV', limit: 5 });
   });
 
@@ -26,7 +27,7 @@ describe('CourseMaterialSearchSchema', () => {
     ],
     ['an unknown field', { query: 'boucle', trainingCode: 'DEV', owner: 'TECHNOBEL' }],
   ])('refuses %s', (_case, search) => {
-    expect(CourseMaterialSearchSchema.safeParse(search).success).toBe(false);
+    expect(CourseMaterialSearchQuerySchema.safeParse(search).success).toBe(false);
   });
 });
 
@@ -63,5 +64,32 @@ describe('CompetencyRequestSchema', () => {
         codes: Array.from({ length: 51 }, (_, index) => `DEV-C${index}`),
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('CourseMaterialSearchResultSchema', () => {
+  const found = {
+    materialId: 'dev-loops',
+    version: 2,
+    sectionId: 'concept-while-loop',
+    content: 'La boucle while répète un bloc.',
+  };
+
+  it('takes the found sections, possibly none', () => {
+    expect(CourseMaterialSearchResultSchema.parse({ sections: [found] })).toEqual({
+      sections: [found],
+    });
+    expect(CourseMaterialSearchResultSchema.parse({ sections: [] })).toEqual({ sections: [] });
+  });
+
+  it.each([
+    [
+      'more sections than a search returns',
+      { sections: Array(MAX_SEARCH_RESULTS + 1).fill(found) },
+    ],
+    ['a version zero', { sections: [{ ...found, version: 0 }] }],
+    ['an unknown field', { sections: [{ ...found, score: 0.9 }] }],
+  ])('refuses %s', (_case, result) => {
+    expect(CourseMaterialSearchResultSchema.safeParse(result).success).toBe(false);
   });
 });

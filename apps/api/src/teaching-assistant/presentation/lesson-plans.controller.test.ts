@@ -3,12 +3,16 @@
 import type { INestApplication } from '@nestjs/common';
 import type { PrismaClient } from '@tandem/db';
 import type { LessonPlanProposal } from '@tandem/schemas';
-import { FakeVectorStore, type IndexedSection } from '@tandem/vector-store';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   createTemporaryDatabase,
   type TemporaryDatabase,
 } from '../../testing/temporary-database.js';
+import { CourseMaterialsUnavailableError } from '../../course-materials/application/course-material-search.js';
+import {
+  FakeCourseMaterialSearch,
+  type SearchableSection,
+} from '../../course-materials/testing/fake-course-material-search.js';
 import { startTestApp } from '../../testing/test-app.js';
 import {
   type LlmProvider,
@@ -48,18 +52,11 @@ const plan: LessonPlanProposal = {
   ],
 };
 
-const loopsSection: IndexedSection = {
+const loopsSection: SearchableSection = {
+  trainingCode: 'DEV',
   materialId: 'dev-loops',
-  materialTitle: 'Les boucles',
   version: 1,
   sectionId: 'concept-while-loop',
-  sectionTitle: 'La boucle while',
-  kind: 'CONCEPT',
-  trainingCode: 'DEV',
-  module: 'Bases',
-  competencyCodes: [],
-  owner: 'TECHNOBEL',
-  confidentiality: 'INTERNAL',
   content: 'La boucle while répète son bloc tant que la condition est vraie.',
 };
 
@@ -73,7 +70,8 @@ let webOrigin: string;
 let cookie: string;
 /** The LLM of the current test: the app keeps one provider, which hands each call to it. */
 let llm: LlmProvider;
-let vectorStore: FakeVectorStore;
+/** The app keeps one search: a test changes what it finds with `replace`. */
+const materialSearch = new FakeCourseMaterialSearch([loopsSection]);
 
 const post = (path: string, body: unknown) =>
   fetch(`${url}/${path}`, {
@@ -111,13 +109,10 @@ beforeAll(async () => {
     },
   });
 
-  vectorStore = new FakeVectorStore();
-  await vectorStore.indexSections([loopsSection]);
-
   const llmProvider: LlmProvider = {
     generateObject: <T>(call: StructuredOutputRequest<T>) => llm.generateObject(call),
   };
-  ({ app, url, webOrigin } = await startTestApp({ prisma, vectorStore, llmProvider }));
+  ({ app, url, webOrigin } = await startTestApp({ prisma, materialSearch, llmProvider }));
   const session = await fetch(`${url}/session`, {
     method: 'POST',
     headers: { origin: webOrigin, 'content-type': 'application/json' },
@@ -184,7 +179,7 @@ describe('POST /lesson-plans', () => {
 
   it('answers 422 when the training has no section, without calling the LLM', async () => {
     llm = new FakeLlmProvider();
-    await vectorStore.removeOtherVersions('dev-loops', 0);
+    materialSearch.replace([]);
 
     try {
       const response = await post('lesson-plans', request);
@@ -192,9 +187,24 @@ describe('POST /lesson-plans', () => {
       expect(response.status).toBe(422);
       await expect(response.json()).resolves.toEqual({ statusCode: 422, errorCode: 'NO_EXCERPT' });
     } finally {
-      // The app keeps this store: the next tests need the section back.
-      await vectorStore.indexSections([loopsSection]);
+      // The next tests need the section back.
+      materialSearch.replace([loopsSection]);
     }
+  });
+
+  it('answers 503 with a closed code when the course materials cannot be read', async () => {
+    llm = new FakeLlmProvider();
+    vi.spyOn(materialSearch, 'searchSections').mockRejectedValueOnce(
+      new CourseMaterialsUnavailableError({ cause: new TypeError('fetch failed') }),
+    );
+
+    const response = await post('lesson-plans', request);
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({
+      statusCode: 503,
+      errorCode: 'COURSE_MATERIALS_UNAVAILABLE',
+    });
   });
 
   it('turns an LLM failure into a closed code only', async () => {

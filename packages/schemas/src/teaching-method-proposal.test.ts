@@ -68,6 +68,7 @@ describe('TeachingMethodRequestSchema', () => {
   it.each([
     ['a duration longer than half a day', { durationMin: MAX_TEACHING_METHOD_DURATION_MIN + 1 }],
     ['a notion longer than 200 characters', { notion: 'x'.repeat(201) }],
+    ['a one-letter notion, shorter than a search accepts', { notion: ' C ' }],
     ['a trainer id, which comes from the session only', { trainerId: 'someone-else' }],
   ])('rejects %s', (_case, change) => {
     expect(TeachingMethodRequestSchema.safeParse({ ...request, ...change }).success).toBe(false);

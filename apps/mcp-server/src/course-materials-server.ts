@@ -16,7 +16,8 @@ import {
   CourseMaterialListFilterSchema,
   CourseMaterialRequestSchema,
   CourseMaterialSchema,
-  CourseMaterialSearchSchema,
+  CourseMaterialSearchResultSchema,
+  CourseMaterialSearchQuerySchema,
   SlugSchema,
   TrainingCodeSchema,
   type CourseMaterial,
@@ -105,11 +106,20 @@ async function guardedRead<T>(read: () => Promise<T>): Promise<T> {
 const framedMaterial = (material: CourseMaterial): string =>
   frameDocument(`${material.id}:${material.version}`, toPrettyJson(material));
 
+export interface CourseMaterialsServerOptions {
+  /**
+   * Also give the found sections as data (`outputSchema`, raw `structuredContent`): only for the
+   * API over HTTP (n° 20), which frames them itself. Off on stdio: a host could hand that raw JSON
+   * to its model instead of the framed text (LLM01).
+   */
+  structuredSections?: boolean;
+}
+
 /** A new server per connection (stdio) or per request (HTTP); the dependencies are shared. */
-export function courseMaterialsServerFactory({
-  prisma,
-  vectorStore,
-}: CourseMaterialsServerDependencies): () => McpServer {
+export function courseMaterialsServerFactory(
+  { prisma, vectorStore }: CourseMaterialsServerDependencies,
+  { structuredSections = false }: CourseMaterialsServerOptions = {},
+): () => McpServer {
   return () => {
     const server = new McpServer(
       { name: 'course-materials', version: '0.1.0' },
@@ -122,12 +132,18 @@ export function courseMaterialsServerFactory({
         title: 'Search the course materials',
         description:
           'Finds the sections of the Technobel course materials closest to a question, in one training, in their current version. Each section comes with its source (material, version, section) to cite in the answer. Use list_course_materials first to know the modules of a training.',
-        inputSchema: CourseMaterialSearchSchema,
+        inputSchema: CourseMaterialSearchQuerySchema,
+        // For the API only. The text block stays the framed rendering rather than this JSON (the
+        // spec's SHOULD): a model must see the frame (LLM01).
+        ...(structuredSections && { outputSchema: CourseMaterialSearchResultSchema }),
         annotations: READ_ONLY,
       },
-      guarded(async (search) =>
-        textResult(await searchCourseMaterials({ prisma, vectorStore }, search)),
-      ),
+      guarded(async (search) => {
+        const { text, sections } = await searchCourseMaterials({ prisma, vectorStore }, search);
+        return structuredSections
+          ? { ...textResult(text), structuredContent: { sections } }
+          : textResult(text);
+      }),
     );
 
     server.registerTool(

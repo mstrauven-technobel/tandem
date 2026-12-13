@@ -13,6 +13,8 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Support de cours | `CourseMaterial` |
 | Section de support (une section = un morceau indexé, ADR-0004) | `CourseMaterialSection` ; telle qu'indexée : `IndexedSection` |
 | Morceau indexé (dans ChromaDB) | `chunk` (identifiant : `chunkId`) |
+| Recherche dans les supports (port de l'API, par le serveur MCP, n° 20) | `CourseMaterialSearch` ; la recherche envoyée à l'outil : `CourseMaterialSearchQuery` |
+| Section trouvée par la recherche (identifiants, version, texte brut) | `FoundSection` |
 | Canevas | `Template` |
 | Formation | `Training` |
 | Compétence / référentiel | `Competency` / `CompetencyFramework` |

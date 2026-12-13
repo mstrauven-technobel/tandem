@@ -1,7 +1,11 @@
-// The real AppModule on a free port of 127.0.0.1, with what must stay out of the tests replaced:
-// the database by a temporary one, ChromaDB by the fake VectorStore, the model by a word counter
-// (no network, no model to load, testing.md), the indexing worker by the same indexing run in the
-// thread, on that fake, and the LLM by the fake LlmProvider (no cost). The rest (guards, pipes, filter) is the real one.
+// The real AppModule on a free port of 127.0.0.1, with what must stay out of the tests replaced
+// (no network, no model to load, no cost, testing.md):
+// - the database by a temporary one;
+// - ChromaDB by the fake VectorStore, and the MCP server by the fake CourseMaterialSearch;
+// - the model by a word counter;
+// - the indexing worker by the same indexing run in the thread, on that fake;
+// - the LLM by the fake LlmProvider.
+// The rest (guards, pipes, filter) is the real one.
 import 'reflect-metadata';
 import type { INestApplication, Type } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -13,6 +17,10 @@ import { AppModule } from '../app.module.js';
 import type { AppConfig } from '../config/app-config.js';
 import { configureApp } from '../configure-app.js';
 import {
+  COURSE_MATERIAL_SEARCH,
+  type CourseMaterialSearch,
+} from '../course-materials/application/course-material-search.js';
+import {
   DOCUMENT_EXTRACTOR,
   type DocumentExtractor,
 } from '../course-materials/application/document-extractor.js';
@@ -23,6 +31,7 @@ import {
 } from '../course-materials/application/index-reference-pages.js';
 import { LOCAL_EMBEDDER, VECTOR_STORE } from '../course-materials/course-materials.tokens.js';
 import { DOCUMENT_LIMITS } from '../course-materials/domain/document-extraction.js';
+import { FakeCourseMaterialSearch } from '../course-materials/testing/fake-course-material-search.js';
 import { FakeDocumentExtractor } from '../course-materials/testing/fake-document-extractor.js';
 import { IDENTITY_PROVIDER, type IdentityProvider } from '../identity/identity-provider.js';
 import { LLM_PROVIDER, type LlmProvider } from '../teaching-assistant/application/llm-provider.js';
@@ -44,6 +53,8 @@ export interface TestAppOptions {
   identityProvider?: IdentityProvider;
   documentExtractor?: DocumentExtractor;
   vectorStore?: VectorStore;
+  /** No section when absent. */
+  materialSearch?: CourseMaterialSearch;
   /** A fake with no answer when absent: a test that reaches the LLM must give its answers. */
   llmProvider?: LlmProvider;
 }
@@ -76,6 +87,8 @@ export async function startTestApp(options: TestAppOptions): Promise<TestApp> {
     .useValue(vectorStore)
     .overrideProvider(TEACHING_ASSISTANT_VECTOR_STORE)
     .useValue(vectorStore)
+    .overrideProvider(COURSE_MATERIAL_SEARCH)
+    .useValue(options.materialSearch ?? new FakeCourseMaterialSearch([]))
     .overrideProvider(LLM_PROVIDER)
     .useValue(options.llmProvider ?? new FakeLlmProvider())
     .overrideProvider(INDEX_REFERENCE_PAGES)

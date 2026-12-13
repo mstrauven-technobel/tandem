@@ -9,6 +9,7 @@ import {
   createTemporaryDatabase,
   type TemporaryDatabase,
 } from '../../testing/temporary-database.js';
+import { FakeCourseMaterialSearch } from '../../course-materials/testing/fake-course-material-search.js';
 import { startTestApp } from '../../testing/test-app.js';
 import {
   type LlmProvider,
@@ -100,19 +101,12 @@ beforeAll(async () => {
   });
 
   const vectorStore = new FakeVectorStore();
-  await vectorStore.indexSections([
+  const materialSearch = new FakeCourseMaterialSearch([
     {
+      trainingCode: 'DEV',
       materialId: 'dev-loops',
-      materialTitle: 'Les boucles',
       version: 1,
       sectionId: 'concept-while-loop',
-      sectionTitle: 'La boucle while',
-      kind: 'CONCEPT',
-      trainingCode: 'DEV',
-      module: 'Bases',
-      competencyCodes: [],
-      owner: 'TECHNOBEL',
-      confidentiality: 'INTERNAL',
       content: 'La boucle while répète son bloc tant que la condition est vraie.',
     },
   ]);
@@ -121,7 +115,12 @@ beforeAll(async () => {
   const llmProvider: LlmProvider = {
     generateObject: <T>(call: StructuredOutputRequest<T>) => llm.generateObject(call),
   };
-  ({ app, url, webOrigin } = await startTestApp({ prisma, vectorStore, llmProvider }));
+  ({ app, url, webOrigin } = await startTestApp({
+    prisma,
+    vectorStore,
+    materialSearch,
+    llmProvider,
+  }));
   const session = await fetch(`${url}/session`, {
     method: 'POST',
     headers: { origin: webOrigin, 'content-type': 'application/json' },

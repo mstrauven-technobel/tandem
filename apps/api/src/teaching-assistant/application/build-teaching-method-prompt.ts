@@ -7,11 +7,12 @@ import type {
   GroupDescription,
   TeachingMethod,
   TrainerPromptContext,
+  FoundSection,
 } from '@tandem/schemas';
 import { frameDocument } from '@tandem/untrusted-content';
 import type { PrerequisiteGap } from '../domain/prerequisite-gap.js';
 import type { TeachingMethodConstraints } from '../domain/teaching-method-proposal.js';
-import { citable, materialChunkId, type MaterialExcerpt } from './citable-excerpt.js';
+import { citable, materialChunkId } from './citable-excerpt.js';
 import { TEACHING_METHOD_SYSTEM_PROMPT } from './prompts/teaching-method.prompt.js';
 
 /** A chunk of an imported document found by the search (`ReferenceChunkSearchResult`). */
@@ -31,7 +32,7 @@ export interface TeachingMethodPromptInput {
   prerequisiteGaps: readonly PrerequisiteGap[];
   /** The cards found by the search; the excluded ones are dropped here. */
   methods: readonly TeachingMethod[];
-  materialExcerpts: readonly MaterialExcerpt[];
+  materialExcerpts: readonly FoundSection[];
   documentExcerpts: readonly DocumentExcerpt[];
 }
 

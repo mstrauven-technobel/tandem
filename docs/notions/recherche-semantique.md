@@ -19,7 +19,7 @@ C'est ce qui permettra de donner au LLM les **bons extraits** de nos supports : 
 | Import d'un PDF de documentation | Le texte est découpé, transformé en vecteurs et indexé ([ADR-0005](../adr/0005-ingestion-documents-pdf.md)) | Fait |
 | Évaluation | `npm run eval -w tools/indexer` pose 16 questions au vrai index et mesure la qualité de la recherche | Fait |
 | Génération (fiche méthode, plan, capsule) | Le workflow cherche les sections utiles, puis les donne au LLM | À venir (n° 13) |
-| Serveur MCP | L'outil `search_course_materials` expose cette recherche à Claude Desktop | À venir |
+| Serveur MCP | L'outil `search_course_materials` expose cette recherche à Claude Desktop et à l'API ([MCP](mcp.md)) | Fait |
 
 Trois collections ChromaDB : `course_materials` (sections des supports), `teaching_methods` (fiches méthode) et `reference_documents` (PDF importés).
 

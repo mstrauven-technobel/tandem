@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type Prisma, PrismaClient } from '@tandem/db';
+import { isForeignKeyViolation, isRecordNotFound, type Prisma, PrismaClient } from '@tandem/db';
 import {
   type GroupDescription,
   type GroupProfileUpdate,
@@ -109,20 +109,6 @@ export type ProfileUpdateResult =
   | { status: 'VERSION_CONFLICT' }
   | UnknownCompetency;
 
-const hasPrismaCode = (error: unknown, code: string): boolean =>
-  typeof error === 'object' && error !== null && 'code' in error && error.code === code;
-
-/** Prisma's code for an update whose `where` matched no row. */
-const isRecordNotFound = (error: unknown): boolean => hasPrismaCode(error, 'P2025');
-
-/**
- * Prisma's code for a foreign key that points to nothing. On these writes, only the competency can
- * be missing: the training is checked by `teaches()`, the trainer by the session guard on each
- * request (only a deletion in between would get here), and no trigger runs on these tables. To be
- * replaced by a read through the competencies module when it exists.
- */
-const isForeignKeyViolation = (error: unknown): boolean => hasPrismaCode(error, 'P2003');
-
 /**
  * The learner-groups module (simple form): the only one that reads the `learner_groups` and
  * `group_competency_levels` tables. Every read is filtered by the trainer of the group (A01).
@@ -152,6 +138,10 @@ export class LearnerGroupsService {
       });
       return { status: 'CREATED', group: toLearnerGroup(row) };
     } catch (error) {
+      // On these writes, only the competency can be missing: the training is checked by
+      // `teaches()`, the trainer by the session guard on each request (only a deletion in between
+      // would get here), and no trigger runs on these tables. To be replaced by a read through the
+      // competencies module when it exists.
       if (isForeignKeyViolation(error)) return { status: 'UNKNOWN_COMPETENCY' };
       throw error;
     }

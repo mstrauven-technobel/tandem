@@ -1,5 +1,13 @@
-import { Logger } from '@nestjs/common';
-import { GENERATION_IN_PROGRESS, GENERATION_QUOTA_REACHED } from './generation-errors.js';
+import { HttpException, Logger } from '@nestjs/common';
+import { CourseMaterialsUnavailableError } from '../../course-materials/application/course-material-search.js';
+import { LlmProviderError } from '../application/llm-provider.js';
+import {
+  courseMaterialsUnavailable,
+  GENERATION_IN_PROGRESS,
+  GENERATION_QUOTA_REACHED,
+  llmErrorToHttp,
+  tooManyGenerations,
+} from './generation-errors.js';
 
 /** Starting values (ADR-0014): a hypothesis to adjust once measured, without a new ADR. */
 export const MAX_GENERATIONS_PER_TRAINER_PER_HOUR = 20;
@@ -82,5 +90,38 @@ export class GenerationLock {
       if (kept.length === 0) this.recentByTrainer.delete(trainerId);
       else this.recentByTrainer.set(trainerId, kept);
     }
+  }
+}
+
+/**
+ * Runs a generation under the lock of its trainer, for the two routes that call the LLM. Called in
+ * the controller, after the Zod pipe: an invalid request still gets 400 during a generation.
+ *
+ * @param trainerId From the session only.
+ * @param generate Gives the answer, or throws an `HttpException` for a refusal known to come
+ * before the LLM: the only failure not counted in the quota (ADR-0014, revision of 2026-12-14).
+ */
+export async function runWithGenerationLock<T>(
+  lock: GenerationLock,
+  trainerId: string,
+  generate: () => Promise<T>,
+): Promise<T> {
+  const access = lock.tryAcquire(trainerId);
+  if (access !== 'GRANTED') throw tooManyGenerations(access);
+  try {
+    const answer = await generate();
+    // The LLM was called: counted in the quota (ADR-0014).
+    lock.recordGeneration(trainerId);
+    return answer;
+  } catch (error) {
+    // Anything else may have called the LLM, a failed save included.
+    if (error instanceof HttpException) throw error;
+    if (error instanceof CourseMaterialsUnavailableError) throw courseMaterialsUnavailable();
+    lock.recordGeneration(trainerId);
+    if (error instanceof LlmProviderError) throw llmErrorToHttp(error.code);
+    throw error;
+  } finally {
+    // Released however the request ends: answered, refused or failed.
+    lock.release(trainerId);
   }
 }

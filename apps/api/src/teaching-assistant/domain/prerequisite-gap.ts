@@ -1,14 +1,14 @@
 // Prerequisite gaps of a group (CA8, ADR-0011): from the levels of the group profile, how many
 // learners lack a prerequisite, and how many have an unknown level. A pure rule: the profile and
 // the prerequisite pairs are read by the use case.
-import type { CompetencyCode, GroupDescription } from '@tandem/schemas';
+import { type CompetencyCode, ExerciseLevelSchema, type GroupDescription } from '@tandem/schemas';
 
 /** A prerequisite is acquired from this level: at level 1 the learner reads, at 2 they do it alone. */
 const ACQUIRED_LEVEL = 2;
 
-const NOT_ACQUIRED_LEVELS = (['0', '1', '2', '3'] as const).filter(
-  (level) => Number(level) < ACQUIRED_LEVEL,
-);
+const NOT_ACQUIRED_LEVELS = [...ExerciseLevelSchema.values]
+  .filter((level) => level < ACQUIRED_LEVEL)
+  .map((level) => `${level}` as const);
 
 export interface PrerequisiteGap {
   competencyCode: CompetencyCode;

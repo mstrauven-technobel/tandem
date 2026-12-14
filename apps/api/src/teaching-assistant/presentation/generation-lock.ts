@@ -28,7 +28,7 @@ const GENERATION_QUOTA: GenerationQuota = {
 };
 
 /** `GRANTED`, or the closed code of the refusal (429). */
-type GenerationAccess = 'GRANTED' | typeof GENERATION_IN_PROGRESS | typeof GENERATION_QUOTA_REACHED;
+type LockAccess = 'GRANTED' | typeof GENERATION_IN_PROGRESS | typeof GENERATION_QUOTA_REACHED;
 
 /**
  * Bounds what a trainer costs (OWASP LLM10, ADR-0014): one generation at a time, and at most
@@ -50,7 +50,7 @@ export class GenerationLock {
   ) {}
 
   /** A refusal takes nothing: the trainer holds no lock and has nothing to release. */
-  tryAcquire(trainerId: string): GenerationAccess {
+  tryAcquire(trainerId: string): LockAccess {
     if (this.running.has(trainerId)) return GENERATION_IN_PROGRESS;
     this.forgetOutsideWindow();
     const trainerCount = this.recentByTrainer.get(trainerId)?.length ?? 0;
@@ -94,7 +94,8 @@ export class GenerationLock {
 }
 
 /**
- * Runs a generation under the lock of its trainer, for the two routes that call the LLM. Called in
+ * Runs a generation under the lock of its trainer, for the two routes that call the LLM, and turns
+ * the failures of the LLM and of the course materials into their closed HTTP answers. Called in
  * the controller, after the Zod pipe: an invalid request still gets 400 during a generation.
  *
  * @param trainerId From the session only.

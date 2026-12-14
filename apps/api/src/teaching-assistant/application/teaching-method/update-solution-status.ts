@@ -5,7 +5,7 @@ import type { PrismaClient } from '@tandem/db';
 import { GeneratedTeachingMethodSchema, type SolutionStatus } from '@tandem/schemas';
 
 export type UpdateSolutionStatusResult = {
-  status: 'SET' | 'NOT_FOUND' | 'NOT_PENDING' | 'EXERCISE_NOT_FOUND';
+  status: 'UPDATED' | 'NOT_FOUND' | 'NOT_PENDING' | 'EXERCISE_NOT_FOUND';
 };
 
 export class UpdateSolutionStatus {
@@ -42,6 +42,6 @@ export class UpdateSolutionStatus {
       where: { id: generationId, trainerId, status: 'PENDING_VALIDATION' },
       data: { content },
     });
-    return { status: count === 1 ? 'SET' : 'NOT_PENDING' };
+    return { status: count === 1 ? 'UPDATED' : 'NOT_PENDING' };
   }
 }

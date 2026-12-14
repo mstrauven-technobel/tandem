@@ -130,7 +130,8 @@ flowchart TD
 | [generation-sources.ts](../../apps/api/src/teaching-assistant/domain/generation-sources.ts) | La vérification des sources, commune à tous les types (`checkUnknownSources`) |
 | [build-teaching-method-prompt.ts](../../apps/api/src/teaching-assistant/application/teaching-method/build-teaching-method-prompt.ts) | Construit la demande **et** les contraintes : la liste des sources fournies est celle-là même que la validation utilise |
 | [generate-teaching-method.ts](../../apps/api/src/teaching-assistant/application/teaching-method/generate-teaching-method.ts) | Branche la fiche méthode sur la boucle, `max_tokens` à 16 000 |
-| [create-teaching-method.ts](../../apps/api/src/teaching-assistant/application/teaching-method/create-teaching-method.ts) | Enregistre la génération et seulement les sources citées **et** fournies (`sourceRows`) |
+| [create-teaching-method.ts](../../apps/api/src/teaching-assistant/application/teaching-method/create-teaching-method.ts) | Le cas d'usage complet : contrôle d'accès, contexte, génération, enregistrement |
+| [save-generation.ts](../../apps/api/src/teaching-assistant/application/generation/save-generation.ts) | Enregistre la génération et seulement les sources citées **et** fournies (`sourceRows`) |
 | [anthropic-llm-provider.ts](../../apps/api/src/teaching-assistant/infrastructure/anthropic-llm-provider.ts) | L'adaptateur : refus, réponse coupée, JSON invalide deviennent des erreurs fermées |
 | [fake-llm-provider.ts](../../apps/api/src/teaching-assistant/testing/fake-llm-provider.ts) | Le faux LLM des tests : il rend ses réponses une par une, ce qui permet de tester chaque tour de boucle |
 

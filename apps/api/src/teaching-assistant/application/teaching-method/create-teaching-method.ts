@@ -131,6 +131,16 @@ export class CreateTeachingMethod {
     return { materialExcerpts, documentExcerpts };
   }
 
+  private async searchDocument(request: TeachingMethodRequest): Promise<DocumentExcerpt[]> {
+    if (request.referenceDocumentId === undefined) return [];
+    const results = await this.vectorStore.searchReferenceChunks(
+      request.notion,
+      { trainingCode: request.trainingCode, documentId: request.referenceDocumentId },
+      TEACHING_METHOD_CONTEXT_LIMITS.documentChunks,
+    );
+    return results.map(({ documentId, page, content }) => ({ documentId, page, content }));
+  }
+
   /** The cards closest to the notion, suited to the group, without those the trainer excluded. */
   private async searchMethods(
     notion: string,
@@ -150,6 +160,15 @@ export class CreateTeachingMethod {
       .slice(0, TEACHING_METHOD_CONTEXT_LIMITS.methods);
   }
 
+  /** Without a group, no gap: the card stays standard (ADR-0003, ADR-0011). */
+  private async prerequisiteGaps(profile: GroupProfile | null): Promise<PrerequisiteGap[]> {
+    if (profile === null) return [];
+    const pairs = await this.competencies.listPrerequisitePairs(
+      profile.competencies.map((competency) => competency.code),
+    );
+    return detectPrerequisiteGaps(profile.competencies, pairs);
+  }
+
   private save(
     trainerId: string,
     request: TeachingMethodRequest,
@@ -167,25 +186,6 @@ export class CreateTeachingMethod {
       citedSources: teachingMethodCitedSources(proposal),
       providedSources,
     });
-  }
-
-  /** Without a group, no gap: the card stays standard (ADR-0003, ADR-0011). */
-  private async prerequisiteGaps(profile: GroupProfile | null): Promise<PrerequisiteGap[]> {
-    if (profile === null) return [];
-    const pairs = await this.competencies.listPrerequisitePairs(
-      profile.competencies.map((competency) => competency.code),
-    );
-    return detectPrerequisiteGaps(profile.competencies, pairs);
-  }
-
-  private async searchDocument(request: TeachingMethodRequest): Promise<DocumentExcerpt[]> {
-    if (request.referenceDocumentId === undefined) return [];
-    const results = await this.vectorStore.searchReferenceChunks(
-      request.notion,
-      { trainingCode: request.trainingCode, documentId: request.referenceDocumentId },
-      TEACHING_METHOD_CONTEXT_LIMITS.documentChunks,
-    );
-    return results.map(({ documentId, page, content }) => ({ documentId, page, content }));
   }
 }
 

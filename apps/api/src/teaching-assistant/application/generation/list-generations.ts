@@ -5,6 +5,10 @@ import type { GenerationSummary, ReferenceDocumentCitations } from '@tandem/sche
 import { overviewFields, toGenerationOverview } from './generation-overview.js';
 import { storedRemainingErrors } from './generation-json-columns.js';
 
+/**
+ * Two entry points rather than `execute`: both lists are the same summaries of the same query,
+ * filtered differently.
+ */
 export class ListGenerations {
   constructor(private readonly prisma: PrismaClient) {}
 

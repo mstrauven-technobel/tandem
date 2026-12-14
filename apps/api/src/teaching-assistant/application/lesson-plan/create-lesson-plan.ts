@@ -23,10 +23,10 @@ import type { GenerateLessonPlan, LessonPlanGeneration } from './generate-lesson
 import { completeLessonPlanSettings } from './lesson-plan-settings.js';
 
 /**
- * Sections given to the LLM: 12, more than a card's 6, for a plan of several days (ADR-0012). The
+ * Sections given to the LLM: more than a card gets, for a plan of several days (ADR-0012). The
  * most one search returns: the limit of the search is set by this need.
  */
-const PLAN_SECTION_LIMIT = MAX_SEARCH_RESULTS;
+const LESSON_PLAN_SECTION_LIMIT = MAX_SEARCH_RESULTS;
 
 export type CreateLessonPlanResult =
   | {
@@ -68,7 +68,10 @@ export class CreateLessonPlan {
     const settings = completeLessonPlanSettings(request, access.trainer.planPreferences);
     if (settings === null) return { status: 'INVALID_SETTINGS' };
 
-    const materialExcerpts = await this.materials.searchSections(request, PLAN_SECTION_LIMIT);
+    const materialExcerpts = await this.materials.searchSections(
+      request,
+      LESSON_PLAN_SECTION_LIMIT,
+    );
     if (materialExcerpts.length === 0) return { status: 'NO_EXCERPT' };
 
     const generation = await this.generate.execute({

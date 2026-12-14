@@ -115,7 +115,7 @@ export class GenerationsController {
         throw new NotFoundException(EXERCISE_NOT_FOUND, { errorCode: EXERCISE_NOT_FOUND });
       case 'NOT_PENDING':
         throw new ConflictException(GENERATION_NOT_PENDING, { errorCode: GENERATION_NOT_PENDING });
-      case 'SET':
+      case 'UPDATED':
         // A09: ids only.
         this.logger.log(
           `Solution ${exerciseNumber} of generation ${generationId} set ${solutionStatus} by trainer ${trainerId}`,

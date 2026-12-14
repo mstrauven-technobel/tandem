@@ -30,6 +30,16 @@ const MESSAGES: Record<string, string> = {
   LLM_TRUNCATED: 'La réponse du modèle est incomplète. Réessayez.',
   LLM_INVALID_OUTPUT: 'La réponse du modèle est inutilisable. Réessayez.',
   LLM_UNAVAILABLE: 'Le modèle est indisponible pour l’instant. Réessayez plus tard.',
+  // Import of a PDF: the limits are those of ADR-0005.
+  IMPORT_IN_PROGRESS: 'Un autre PDF est en cours d’import. Réessayez dans un moment.',
+  NOT_A_PDF: 'Ce fichier n’est pas un PDF.',
+  FILE_TOO_LARGE: 'Ce PDF dépasse 20 Mo.',
+  TOO_MANY_PAGES: 'Ce PDF dépasse 200 pages : découpez-le.',
+  TOO_MUCH_TEXT: 'Ce PDF contient trop de texte : découpez-le.',
+  ENCRYPTED: 'Ce PDF est protégé par un mot de passe.',
+  COPY_NOT_ALLOWED: 'Ce PDF interdit la copie de son texte.',
+  NO_TEXT: 'Aucun texte lisible dans ce PDF (un scan, peut-être).',
+  TIMEOUT: 'La lecture de ce PDF a pris trop de temps.',
 };
 
 const UNREACHABLE = 'L’API ne répond pas. Vérifiez qu’elle est démarrée.';

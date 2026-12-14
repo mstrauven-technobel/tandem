@@ -52,8 +52,8 @@ export class Shell {
     { label: 'Accueil', link: '/' },
     { label: 'Nouvelle demande', link: '/requests/new' },
     { label: 'Groupes', link: '/groups' },
-    // n° 23.
-    { label: 'Supports de cours' },
+    // The imported PDF (ADR-0005): the name a trainer looks for.
+    { label: 'Supports de cours', link: '/reference-documents' },
   ];
 
   protected async switchTrainer(): Promise<void> {

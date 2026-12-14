@@ -22,6 +22,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ConfidentialitySchema,
+  type ReferenceDocumentImportResult,
   type ReferenceDocumentSummary,
   type TrainerIdentity,
   TrainingCodeSchema,
@@ -30,10 +31,7 @@ import { removeInvisibleCharacters } from '@tandem/untrusted-content';
 import { z } from 'zod';
 import { CurrentTrainer } from '../../identity/decorators.js';
 import { TrainersService } from '../../trainers/trainers.service.js';
-import {
-  ImportReferenceDocument,
-  type ReferenceDocumentImportResult,
-} from '../application/import-reference-document.js';
+import { ImportReferenceDocument } from '../application/import-reference-document.js';
 import { ListReferenceDocuments } from '../application/list-reference-documents.js';
 import { WithdrawReferenceDocument } from '../application/withdraw-reference-document.js';
 import { DOCUMENT_LIMITS, DocumentExtractionError } from '../domain/document-extraction.js';

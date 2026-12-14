@@ -53,6 +53,23 @@ export const routes: Routes = [
           import('./learner-groups/group-profile-page').then((module) => module.GroupProfilePage),
         title: 'Profil de groupe',
       },
+      {
+        // « Supports de cours » for the trainer: the imported PDF (ADR-0005).
+        path: 'reference-documents',
+        loadComponent: () =>
+          import('./reference-documents/reference-document-list').then(
+            (module) => module.ReferenceDocumentList,
+          ),
+        title: 'Supports de cours',
+      },
+      {
+        path: 'reference-documents/import',
+        loadComponent: () =>
+          import('./reference-documents/reference-document-import').then(
+            (module) => module.ReferenceDocumentImport,
+          ),
+        title: 'Importer un PDF',
+      },
     ],
   },
   { path: '**', redirectTo: '' },

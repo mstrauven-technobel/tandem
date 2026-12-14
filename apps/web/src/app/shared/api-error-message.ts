@@ -7,6 +7,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 const MESSAGES: Record<string, string> = {
   GENERATION_IN_PROGRESS:
     'Une génération est déjà en cours pour vous. Attendez qu’elle se termine.',
+  // The same code for the trainer's quota and the API's (ADR-0014): no blame on the trainer.
+  GENERATION_QUOTA_REACHED: 'Trop de générations en une heure. Réessayez plus tard.',
   TRAINING_NOT_TAUGHT: 'Vous n’enseignez pas cette formation.',
   GROUP_NOT_FOUND: 'Ce groupe est introuvable.',
   COMPETENCY_NOT_FOUND: 'Cette compétence n’existe pas dans le référentiel de la formation.',

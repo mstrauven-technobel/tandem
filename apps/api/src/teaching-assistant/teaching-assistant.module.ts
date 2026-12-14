@@ -41,7 +41,8 @@ import { VECTOR_STORE } from './teaching-assistant.tokens.js';
     ReferenceDocumentCitationsController,
   ],
   providers: [
-    GenerationLock,
+    // One instance for the API: the lock and the quota of every kind of generation (ADR-0014).
+    { provide: GenerationLock, useFactory: () => new GenerationLock(Date.now) },
     {
       provide: EditLessonPlan,
       useFactory: (prisma: PrismaClient) => new EditLessonPlan(prisma),

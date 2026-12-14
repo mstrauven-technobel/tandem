@@ -2,6 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-14
+- **Révision :** 2026-12-14, après la relecture de sécurité de l'incrément : toute erreur après les refus connus est comptée, et le plafond de l'API compte les générations en cours (voir [Révision du 2026-12-14](#révision-du-2026-12-14))
 
 ## Contexte
 
@@ -60,7 +61,7 @@ Faits vérifiés le 14/12/2026 dans le dépôt (aucune bibliothèque en jeu) :
 
 - **Compteur perdu au redémarrage.** Accepté en V1 (justification 5). Avec plusieurs instances de l'API (V3), il faudra un compteur partagé : nouvel ADR.
 - **Un formateur peut être bloqué par les autres** quand le plafond global est atteint. Le message doit le dire sans accuser le formateur.
-- **Une génération qui échoue après le LLM** (enregistrement en base en échec) n'est pas comptée. C'est rare, et le plafond de la console reste la dernière barrière.
+- ~~Une génération qui échoue après le LLM n'est pas comptée.~~ Corrigé par la [révision du 2026-12-14](#révision-du-2026-12-14) : le formateur pouvait provoquer cet échec.
 - **Les valeurs peuvent gêner une démo** si elles sont trop basses : elles sont des constantes nommées, faciles à régler.
 - Le support de cours ([ADR-0010](0010-generation-support-de-cours.md)) garde ses propres limites pour les chapitres de la file (12 au plus, un à la fois, un support en file par formateur). Seule la demande de sommaire, lancée par le formateur, passe par ce quota.
 
@@ -70,12 +71,26 @@ Faits vérifiés le 14/12/2026 dans le dépôt (aucune bibliothèque en jeu) :
 - Le quota vit dans `GenerationLock`, qui reçoit une horloge (`() => number`, `Date.now` dans l'API) pour que les tests fixent le temps, comme `SimulatedIdentityProvider`.
 - Ordre des contrôles à l'entrée d'une génération : verrou d'abord (`GENERATION_IN_PROGRESS`), puis quota (`GENERATION_QUOTA_REACHED`). Un refus de quota ne prend pas le verrou.
 - La clé est toujours le `trainerId` de la session (`@CurrentTrainer`), jamais une valeur du client.
-- Une génération est comptée quand le LLM a été appelé : résultat `CREATED`, ou `LlmProviderError`. Un refus métier, `CourseMaterialsUnavailableError` et un 400 du pipe ne comptent pas.
+- Une génération est comptée dans tous les cas, sauf un refus connu survenu avant le LLM : refus métier (`HttpException` levée par le contrôleur), `CourseMaterialsUnavailableError`, et un 400 du pipe, qui n'atteint pas le contrôleur (révision du 2026-12-14).
+- Le plafond de l'API compte aussi les générations en cours : `enregistrées + en cours >= 100` refuse (révision du 2026-12-14).
 - On garde les dates des générations de la dernière heure, et on retire les plus anciennes à chaque contrôle : la mémoire est bornée par les deux plafonds.
 - Le refus est un `429` avec le seul code fermé `GENERATION_QUOTA_REACHED`, le même pour le quota du formateur et pour le plafond global. Aucun nombre ni aucune date dans la réponse.
 - Le front ajoute le message dans `api-error-message.ts`, sans accuser le formateur : « Trop de générations en une heure. Réessayez plus tard. »
 - Journal (A09) d'un refus de quota : l'id du formateur seulement.
 - Tests à écrire : 20 générations passent et la 21e est refusée ; une génération redevient possible une heure après la plus ancienne ; un refus métier ou une indisponibilité des supports n'est pas compté ; une erreur du LLM est comptée ; le plafond global refuse un autre formateur ; la fiche et le plan partagent le même quota.
+
+## Révision du 2026-12-14
+
+La relecture de sécurité de l'incrément a trouvé un contournement du quota.
+
+**Le problème.** Seuls `CREATED` et `LlmProviderError` étaient comptés. Une erreur levée **après** la boucle de correction, au moment d'enregistrer la génération, remontait en 500 sans être comptée. Or le formateur peut provoquer cette erreur quand il veut : il lance une fiche avec son groupe, puis supprime ce groupe (`DELETE /learner-groups/:groupId`) pendant l'appel au LLM. L'enregistrement échoue sur la clé étrangère `generations.group_id`, après jusqu'à 4 appels au LLM. En boucle, le quota ne se remplit jamais. L'hypothèse « c'est rare » ne tenait pas.
+
+**La décision.** On compte tout, sauf ce qui est connu pour arriver avant le LLM : un refus métier (une `HttpException` levée par le contrôleur) et `CourseMaterialsUnavailableError`. Une erreur de base survenue avant le LLM est donc comptée aussi : c'est une erreur dans le sens prudent, et elle est rare, elle.
+
+**Deux corrections de la même relecture.**
+
+1. Le plafond de l'API compte aussi les générations en cours. Avant, si plusieurs formateurs démarraient en même temps à 99 générations, tous passaient. Le quota d'un formateur n'est pas concerné : le verrou ne lui laisse qu'une génération à la fois.
+2. Un refus de quota écrit une ligne de journal à chaque requête : un script qui insiste fait grossir le journal, sans fuite (l'id seul). Accepté en V1.
 
 ## Liens
 

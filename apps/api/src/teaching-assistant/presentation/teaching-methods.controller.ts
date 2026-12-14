@@ -4,7 +4,6 @@ import {
   Controller,
   ForbiddenException,
   HttpException,
-  HttpStatus,
   Inject,
   Logger,
   NotFoundException,
@@ -23,8 +22,8 @@ import { CourseMaterialsUnavailableError } from '../../course-materials/applicat
 import { LlmProviderError } from '../application/llm-provider.js';
 import {
   courseMaterialsUnavailable,
-  GENERATION_IN_PROGRESS,
   llmErrorToHttp,
+  tooManyGenerations,
 } from './generation-errors.js';
 import { GenerationLock } from './generation-lock.js';
 
@@ -43,11 +42,8 @@ export class TeachingMethodsController {
     @Body({ schema: TeachingMethodRequestSchema }) request: TeachingMethodRequest,
     @CurrentTrainer() { trainerId }: TrainerIdentity,
   ): Promise<CreatedTeachingMethod> {
-    if (!this.lock.tryAcquire(trainerId)) {
-      throw new HttpException(GENERATION_IN_PROGRESS, HttpStatus.TOO_MANY_REQUESTS, {
-        errorCode: GENERATION_IN_PROGRESS,
-      });
-    }
+    const access = this.lock.tryAcquire(trainerId);
+    if (access !== 'GRANTED') throw tooManyGenerations(access);
     try {
       const result = await this.createTeachingMethod.execute(trainerId, request);
       switch (result.status) {
@@ -67,12 +63,18 @@ export class TeachingMethodsController {
           this.logger.log(
             `Teaching method ${generationId} by trainer ${trainerId}, ${remainingErrors.length} remaining error(s)`,
           );
+          // The LLM was called: counted in the quota (ADR-0014).
+          this.lock.recordGeneration(trainerId);
           return { generationId, proposal, remainingErrors };
         }
       }
     } catch (error) {
-      if (error instanceof LlmProviderError) throw llmErrorToHttp(error.code);
+      // Only the refusals known to come before the LLM cost nothing: anything else may have called
+      // it, a failed save included (ADR-0014, revision of 2026-12-14).
+      if (error instanceof HttpException) throw error;
       if (error instanceof CourseMaterialsUnavailableError) throw courseMaterialsUnavailable();
+      this.lock.recordGeneration(trainerId);
+      if (error instanceof LlmProviderError) throw llmErrorToHttp(error.code);
       throw error;
     } finally {
       // Released however the request ends: answered, refused or failed.

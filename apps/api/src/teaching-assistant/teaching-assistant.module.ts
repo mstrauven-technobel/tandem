@@ -15,14 +15,15 @@ import { LearnerGroupsModule } from '../learner-groups/learner-groups.module.js'
 import { LearnerGroupsService } from '../learner-groups/learner-groups.service.js';
 import { TrainersModule } from '../trainers/trainers.module.js';
 import { TrainersService } from '../trainers/trainers.service.js';
-import { ApproveGeneration } from './application/approve-generation.js';
-import { CreateLessonPlan } from './application/create-lesson-plan.js';
-import { CreateTeachingMethod } from './application/create-teaching-method.js';
-import { EditLessonPlan } from './application/edit-lesson-plan.js';
-import { SetSolutionStatus } from './application/set-solution-status.js';
-import { ReadGenerations } from './application/read-generations.js';
-import { GenerateLessonPlan } from './application/generate-lesson-plan.js';
-import { GenerateTeachingMethod } from './application/generate-teaching-method.js';
+import { ApproveGeneration } from './application/generation/approve-generation.js';
+import { CreateLessonPlan } from './application/lesson-plan/create-lesson-plan.js';
+import { CreateTeachingMethod } from './application/teaching-method/create-teaching-method.js';
+import { UpdateLessonPlanContent } from './application/lesson-plan/update-lesson-plan-content.js';
+import { UpdateSolutionStatus } from './application/teaching-method/update-solution-status.js';
+import { GetGeneration } from './application/generation/get-generation.js';
+import { ListGenerations } from './application/generation/list-generations.js';
+import { GenerateLessonPlan } from './application/lesson-plan/generate-lesson-plan.js';
+import { GenerateTeachingMethod } from './application/teaching-method/generate-teaching-method.js';
 import { LLM_PROVIDER, type LlmProvider } from './application/llm-provider.js';
 import { createAnthropicLlmProvider } from './infrastructure/anthropic-llm-provider.js';
 import { GenerationLock } from './presentation/generation-lock.js';
@@ -44,13 +45,18 @@ import { VECTOR_STORE } from './teaching-assistant.tokens.js';
     // One instance for the API: the lock and the quota of every kind of generation (ADR-0014).
     { provide: GenerationLock, useFactory: () => new GenerationLock(Date.now) },
     {
-      provide: EditLessonPlan,
-      useFactory: (prisma: PrismaClient) => new EditLessonPlan(prisma),
+      provide: UpdateLessonPlanContent,
+      useFactory: (prisma: PrismaClient) => new UpdateLessonPlanContent(prisma),
       inject: [PrismaClient],
     },
     {
-      provide: ReadGenerations,
-      useFactory: (prisma: PrismaClient) => new ReadGenerations(prisma),
+      provide: GetGeneration,
+      useFactory: (prisma: PrismaClient) => new GetGeneration(prisma),
+      inject: [PrismaClient],
+    },
+    {
+      provide: ListGenerations,
+      useFactory: (prisma: PrismaClient) => new ListGenerations(prisma),
       inject: [PrismaClient],
     },
     {
@@ -59,8 +65,8 @@ import { VECTOR_STORE } from './teaching-assistant.tokens.js';
       inject: [PrismaClient],
     },
     {
-      provide: SetSolutionStatus,
-      useFactory: (prisma: PrismaClient) => new SetSolutionStatus(prisma),
+      provide: UpdateSolutionStatus,
+      useFactory: (prisma: PrismaClient) => new UpdateSolutionStatus(prisma),
       inject: [PrismaClient],
     },
     {

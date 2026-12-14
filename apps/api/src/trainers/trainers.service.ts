@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { PrismaClient } from '@tandem/db';
+import { isForeignKeyViolation, isRecordNotFound, type Prisma, PrismaClient } from '@tandem/db';
 import {
   type TeachingMethodSummary,
   TeachingMethodSummarySchema,
@@ -9,12 +9,25 @@ import {
   TrainerSchema,
 } from '@tandem/schemas';
 
+/** The columns of a trainer's full profile, for a Prisma `select`. */
+const PROFILE_COLUMNS = {
+  id: true,
+  displayName: true,
+  dayLengthMin: true,
+  maxTheoryBlockMin: true,
+  breakEveryMin: true,
+  trainings: { select: { trainingCode: true }, orderBy: { trainingCode: 'asc' } },
+  methods: {
+    select: { methodCode: true, comfort: true, excluded: true, exclusionReason: true },
+    orderBy: { methodCode: 'asc' },
+  },
+} satisfies Prisma.TrainerSelect;
+
+type ProfileRow = Prisma.TrainerGetPayload<{ select: typeof PROFILE_COLUMNS }>;
+
 /** Why a change of preferences was refused, or the profile once changed. */
 export type PreferencesUpdateResult =
   { status: 'UPDATED'; trainer: Trainer } | { status: 'UNKNOWN_METHOD' } | { status: 'NOT_FOUND' };
-
-const hasPrismaCode = (error: unknown, code: string): boolean =>
-  typeof error === 'object' && error !== null && 'code' in error && error.code === code;
 
 /**
  * The trainers module (simple form): the only one that reads the `trainers`, `trainer_trainings`,
@@ -25,13 +38,13 @@ const hasPrismaCode = (error: unknown, code: string): boolean =>
 export class TrainersService {
   constructor(@Inject(PrismaClient) private readonly prisma: PrismaClient) {}
 
-  /** The trainer as the other modules may see them (no preference), or `undefined` if unknown. */
-  async findById(trainerId: string): Promise<TrainerIdentity | undefined> {
+  /** The trainer as the other modules may see them (no preference), or `null` if unknown. */
+  async getIdentity(trainerId: string): Promise<TrainerIdentity | null> {
     const trainer = await this.prisma.trainer.findUnique({
       where: { id: trainerId },
       select: { id: true, displayName: true },
     });
-    return trainer ? { trainerId: trainer.id, displayName: trainer.displayName } : undefined;
+    return trainer ? { trainerId: trainer.id, displayName: trainer.displayName } : null;
   }
 
   /** Whether the trainer teaches this training: they only work on the trainings they teach. */
@@ -44,7 +57,7 @@ export class TrainersService {
   }
 
   /** The codes of the trainings the trainer teaches, sorted; empty for an unknown trainer. */
-  async trainingCodes(trainerId: string): Promise<string[]> {
+  async listTrainingCodes(trainerId: string): Promise<string[]> {
     const links = await this.prisma.trainerTraining.findMany({
       where: { trainerId },
       select: { trainingCode: true },
@@ -64,50 +77,14 @@ export class TrainersService {
 
   /**
    * The full profile of a trainer, for that trainer only: comfort levels and exclusions are never
-   * shown to anyone else. Checked by `TrainerSchema` after the read, as the database does not hold
-   * every rule (a theory block longer than the day, for instance).
+   * shown to anyone else.
    */
-  async findProfile(trainerId: string): Promise<Trainer | undefined> {
-    const trainer = await this.prisma.trainer.findUnique({
+  async getProfile(trainerId: string): Promise<Trainer | null> {
+    const row = await this.prisma.trainer.findUnique({
       where: { id: trainerId },
-      select: {
-        id: true,
-        displayName: true,
-        dayLengthMin: true,
-        maxTheoryBlockMin: true,
-        breakEveryMin: true,
-        trainings: { select: { trainingCode: true }, orderBy: { trainingCode: 'asc' } },
-        methods: {
-          select: { methodCode: true, comfort: true, excluded: true, exclusionReason: true },
-          orderBy: { methodCode: 'asc' },
-        },
-      },
+      select: PROFILE_COLUMNS,
     });
-    if (!trainer) return undefined;
-
-    // One row per method in the database, two lists in the profile: the CHECK constraint
-    // guarantees a row is either excluded or has a comfort level, never both.
-    const methodComfort = trainer.methods.flatMap(({ methodCode, comfort }) =>
-      comfort === null ? [] : [{ methodCode, level: comfort }],
-    );
-    const excludedMethods = trainer.methods
-      .filter(({ excluded }) => excluded)
-      .map(({ methodCode, exclusionReason }) =>
-        exclusionReason === null ? { methodCode } : { methodCode, reason: exclusionReason },
-      );
-
-    return TrainerSchema.parse({
-      trainerId: trainer.id,
-      displayName: trainer.displayName,
-      trainings: trainer.trainings.map(({ trainingCode }) => trainingCode),
-      planPreferences: {
-        dayLengthMin: trainer.dayLengthMin,
-        maxTheoryBlockMin: trainer.maxTheoryBlockMin,
-        breakEveryMin: trainer.breakEveryMin,
-      },
-      methodComfort,
-      excludedMethods,
-    });
+    return row ? toTrainer(row) : null;
   }
 
   /** The catalogue of methods, by name: the rows of the preferences screen. */
@@ -133,30 +110,65 @@ export class TrainersService {
         this.prisma.trainer.update({ where: { id: trainerId }, data: planPreferences }),
         this.prisma.trainerMethod.deleteMany({ where: { trainerId } }),
         this.prisma.trainerMethod.createMany({
-          data: [
-            ...methodComfort.map(({ methodCode, level }) => ({
-              trainerId,
-              methodCode,
-              comfort: level,
-            })),
-            ...excludedMethods.map(({ methodCode, reason }) => ({
-              trainerId,
-              methodCode,
-              excluded: true,
-              exclusionReason: reason ?? null,
-            })),
-          ],
+          data: toMethodRows(trainerId, methodComfort, excludedMethods),
         }),
       ]);
     } catch (error) {
       // The transaction is rolled back: the previous preferences are still there.
       // P2003: a method code missing from the catalogue (foreign key).
-      if (hasPrismaCode(error, 'P2003')) return { status: 'UNKNOWN_METHOD' };
+      if (isForeignKeyViolation(error)) return { status: 'UNKNOWN_METHOD' };
       // P2025: the trainer was deleted since the session guard read them.
-      if (hasPrismaCode(error, 'P2025')) return { status: 'NOT_FOUND' };
+      if (isRecordNotFound(error)) return { status: 'NOT_FOUND' };
       throw error;
     }
-    const trainer = await this.findProfile(trainerId);
+    const trainer = await this.getProfile(trainerId);
     return trainer ? { status: 'UPDATED', trainer } : { status: 'NOT_FOUND' };
   }
+}
+
+/**
+ * Checked by `TrainerSchema` after the read, as the database does not hold every rule (a theory
+ * block longer than the day, for instance).
+ */
+function toTrainer(row: ProfileRow): Trainer {
+  // One row per method in the database, two lists in the profile: the CHECK constraint
+  // guarantees a row is either excluded or has a comfort level, never both.
+  const methodComfort = row.methods.flatMap(({ methodCode, comfort }) =>
+    comfort === null ? [] : [{ methodCode, level: comfort }],
+  );
+  const excludedMethods = row.methods
+    .filter(({ excluded }) => excluded)
+    .map(({ methodCode, exclusionReason }) =>
+      exclusionReason === null ? { methodCode } : { methodCode, reason: exclusionReason },
+    );
+
+  return TrainerSchema.parse({
+    trainerId: row.id,
+    displayName: row.displayName,
+    trainings: row.trainings.map(({ trainingCode }) => trainingCode),
+    planPreferences: {
+      dayLengthMin: row.dayLengthMin,
+      maxTheoryBlockMin: row.maxTheoryBlockMin,
+      breakEveryMin: row.breakEveryMin,
+    },
+    methodComfort,
+    excludedMethods,
+  });
+}
+
+/** The two lists of the preferences, back to one row per method. */
+function toMethodRows(
+  trainerId: string,
+  methodComfort: TrainerPreferencesUpdate['methodComfort'],
+  excludedMethods: TrainerPreferencesUpdate['excludedMethods'],
+) {
+  return [
+    ...methodComfort.map(({ methodCode, level }) => ({ trainerId, methodCode, comfort: level })),
+    ...excludedMethods.map(({ methodCode, reason }) => ({
+      trainerId,
+      methodCode,
+      excluded: true,
+      exclusionReason: reason ?? null,
+    })),
+  ];
 }

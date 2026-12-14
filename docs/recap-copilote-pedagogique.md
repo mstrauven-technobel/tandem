@@ -881,6 +881,8 @@ sequenceDiagram
 | **CQRS** | Non | Pas de besoin de modèles de lecture et d'écriture séparés, ni d'event sourcing. La séparation naturelle entre ingestion (écriture) et recherche RAG (lecture) existe déjà sans le formaliser |
 | **Microservices** | Non | Surcoût d'infrastructure injustifié. Le serveur MCP est séparé parce que le protocole l'impose (clients multiples), pas par principe |
 
+Une responsabilité par fichier, Compose Method, verbes fermés et rangement par fonctionnalité dans `teaching-assistant` : [ADR-0015](adr/0015-structure-du-back.md).
+
 ### Orchestration IA : workflow et agent
 
 | Pattern | Où | Rôle |
@@ -939,6 +941,7 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Morceau indexé (dans ChromaDB) | `chunk` (identifiant : `chunkId`) |
 | Recherche dans les supports (port de l'API, par le serveur MCP, n° 20) | `CourseMaterialSearch` ; la recherche envoyée à l'outil : `CourseMaterialSearchQuery` |
 | Section trouvée par la recherche (identifiants, version, texte brut) | `FoundSection` |
+| Extrait (passage d'un support ou d'un document importé donné au LLM, à citer ; à ne pas confondre avec l'extraction du texte d'un PDF, `DocumentExtractor`) | `excerpt` (`materialExcerpts`, `documentExcerpts`) |
 | Canevas | `Template` |
 | Formation | `Training` |
 | Compétence / référentiel | `Competency` / `CompetencyFramework` |

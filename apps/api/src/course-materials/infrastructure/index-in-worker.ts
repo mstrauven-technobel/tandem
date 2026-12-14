@@ -22,7 +22,7 @@ export interface WorkerIndexingOptions {
  * JavaScript, which a native computation (the model) may delay: the import, and its lock, are
  * never held longer than this.
  */
-export const STOP_WAIT_MS = 5_000;
+const STOP_WAIT_MS = 5_000;
 
 const logger = new Logger('ReferenceIndexer');
 

@@ -1,6 +1,6 @@
 // Lesson plan proposed by the LLM, and the settings it must respect.
 // Zod checks the SHAPE only. The business rules (durations above 0, days numbered 1, 2, 3…,
-// theory total, breaks…) live in the domain (`validateLessonPlan`): a violation there goes back to
+// theory total, breaks…) live in the domain (`checkLessonPlan`): a violation there goes back to
 // the LLM as a precise correction request, which a Zod error message would not be.
 import { z } from 'zod';
 import { ACTIVITY_CODES } from './activities.js';

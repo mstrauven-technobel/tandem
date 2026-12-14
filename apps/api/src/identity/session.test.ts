@@ -27,7 +27,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.close();
-  await database.remove();
+  await database.delete();
 });
 
 /** A request as the front sends it: from its origin, with the session cookie if there is one. */

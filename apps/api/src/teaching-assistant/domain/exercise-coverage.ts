@@ -3,6 +3,7 @@
 // by the teaching method (`withExercises`) and the chapters of a course material (ADR-0010).
 // Pure: the group's levels are given, nothing is read.
 import {
+  ExerciseLevelSchema,
   MAX_EXERCISES,
   type ExerciseLevel,
   type ExerciseProposal,
@@ -10,7 +11,7 @@ import {
 } from '@tandem/schemas';
 import type { GenerationViolation } from './generation-violation.js';
 
-const ALL_LEVELS: readonly ExerciseLevel[] = [0, 1, 2, 3];
+const ALL_LEVELS: readonly ExerciseLevel[] = [...ExerciseLevelSchema.values];
 
 /** How many learners of the group are at each level of a competency, as the profile gives it. */
 type CompetencyLevels = GroupDescription['competencies'][number];

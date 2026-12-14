@@ -9,8 +9,8 @@ export interface IdentityRequest {
 }
 
 export interface IdentityProvider {
-  /** `undefined` when the request has no valid session: the guard answers 401. */
-  identify(request: IdentityRequest): Promise<TrainerIdentity | undefined>;
+  /** `null` when the request has no valid session: the guard answers 401. */
+  identify(request: IdentityRequest): Promise<TrainerIdentity | null>;
 }
 
 export const IDENTITY_PROVIDER = Symbol('IdentityProvider');

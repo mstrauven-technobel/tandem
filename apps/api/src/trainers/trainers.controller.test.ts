@@ -74,7 +74,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.close();
-  await database.remove();
+  await database.delete();
 });
 
 /** Opens a session as the front does, and returns the cookie to send back. */

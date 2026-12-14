@@ -57,7 +57,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.close();
-  await database.remove();
+  await database.delete();
 });
 
 const postJson = (body: unknown) =>

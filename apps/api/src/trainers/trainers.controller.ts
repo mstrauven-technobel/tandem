@@ -28,7 +28,7 @@ export class TrainersController {
   // Comfort levels and exclusions are for this trainer only: not kept on a shared classroom PC.
   @Header('Cache-Control', 'no-store')
   async me(@CurrentTrainer() trainer: TrainerIdentity): Promise<Trainer> {
-    const profile = await this.trainers.findProfile(trainer.trainerId);
+    const profile = await this.trainers.getProfile(trainer.trainerId);
     // The session guard has just read this trainer: only a deletion in between gets here. A missing
     // trainer means "no session" (ADR-0009), as on every other route.
     if (!profile) throw new UnauthorizedException();

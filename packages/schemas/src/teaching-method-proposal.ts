@@ -1,7 +1,7 @@
 // Teaching method card proposed by the LLM (CA1, ADR-0006): the method, how to run it, and the
 // subject matter to teach with it, so that the card is enough on its own.
 // As for the lesson plan, Zod checks the SHAPE only. The business rules (method allowed, total
-// duration, matter present, sources given) live in the domain (`validateTeachingMethodProposal`):
+// duration, matter present, sources given) live in the domain (`checkTeachingMethodProposal`):
 // a violation there goes back to the LLM as a precise correction request.
 import { z } from 'zod';
 import {

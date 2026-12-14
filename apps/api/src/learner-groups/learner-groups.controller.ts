@@ -84,11 +84,11 @@ export class LearnerGroupsController {
   /** Another trainer's group answers 404, like a group that does not exist: nothing is revealed. */
   @Get(':groupId')
   @Header('Cache-Control', 'no-store')
-  async findOne(
+  async get(
     @Param('groupId', { schema: z.uuid() }) groupId: string,
     @CurrentTrainer() trainer: TrainerIdentity,
   ): Promise<LearnerGroup> {
-    const group = await this.groups.findForTrainer(trainer.trainerId, groupId);
+    const group = await this.groups.getForTrainer(trainer.trainerId, groupId);
     if (!group) throw new NotFoundException();
     return group;
   }
@@ -131,7 +131,7 @@ export class LearnerGroupsController {
    */
   @Delete(':groupId')
   @HttpCode(204)
-  async remove(
+  async delete(
     @Param('groupId', { schema: z.uuid() }) groupId: string,
     @CurrentTrainer() trainer: TrainerIdentity,
   ): Promise<void> {

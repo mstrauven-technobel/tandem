@@ -60,7 +60,7 @@ beforeAll(async () => {
     prisma: database.prisma,
     vectorStore,
     documentExtractor: { extract: (bytes) => extractor.extract(bytes) },
-    identityProvider: { identify: () => Promise.resolve(trainer) },
+    identityProvider: { identify: () => Promise.resolve(trainer ?? null) },
   }));
 });
 
@@ -71,7 +71,7 @@ beforeEach(() => {
 
 afterAll(async () => {
   await app.close();
-  await database.remove();
+  await database.delete();
 });
 
 let fileCount = 0;

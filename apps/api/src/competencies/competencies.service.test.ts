@@ -28,12 +28,12 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await database.remove();
+  await database.delete();
 });
 
-describe('CompetenciesService.findPrerequisitePairs', () => {
+describe('CompetenciesService.listPrerequisitePairs', () => {
   it('returns what the given competencies require, and only that', async () => {
-    const pairs = await new CompetenciesService(prisma).findPrerequisitePairs(['DEV-LOOPS']);
+    const pairs = await new CompetenciesService(prisma).listPrerequisitePairs(['DEV-LOOPS']);
 
     expect(pairs).toEqual([
       { competencyCode: 'DEV-LOOPS', prerequisiteCode: 'DEV-CONDITIONS' },
@@ -42,6 +42,6 @@ describe('CompetenciesService.findPrerequisitePairs', () => {
   });
 
   it('returns nothing for no competency', async () => {
-    expect(await new CompetenciesService(prisma).findPrerequisitePairs([])).toEqual([]);
+    expect(await new CompetenciesService(prisma).listPrerequisitePairs([])).toEqual([]);
   });
 });

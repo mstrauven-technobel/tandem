@@ -13,10 +13,10 @@ import {
  * Below about 3 MB of heap, V8 stops the whole process, not only the PDF reader (ADR-0005).
  * 32 MB leaves a wide margin; the default stays at 64 MB.
  */
-export const MIN_PDF_READER_HEAP_MB = 32;
+const MIN_PDF_READER_HEAP_MB = 32;
 
 /** An HMAC key shorter than this is too easy to guess (ADR-0009). */
-export const MIN_SESSION_SECRET_LENGTH = 32;
+const MIN_SESSION_SECRET_LENGTH = 32;
 
 /**
  * The same database as the other scripts, which run from packages/db (`file:./dev.db` there). A

@@ -24,9 +24,10 @@ import type {
 import { SolutionStatusChangeSchema } from '@tandem/schemas';
 import { z } from 'zod';
 import { CurrentTrainer } from '../../identity/decorators.js';
-import { ApproveGeneration } from '../application/approve-generation.js';
-import { ReadGenerations } from '../application/read-generations.js';
-import { SetSolutionStatus } from '../application/set-solution-status.js';
+import { ApproveGeneration } from '../application/generation/approve-generation.js';
+import { GetGeneration } from '../application/generation/get-generation.js';
+import { ListGenerations } from '../application/generation/list-generations.js';
+import { UpdateSolutionStatus } from '../application/teaching-method/update-solution-status.js';
 import {
   EXERCISE_NOT_FOUND,
   GENERATION_NOT_PENDING,
@@ -39,24 +40,25 @@ export class GenerationsController {
 
   constructor(
     @Inject(ApproveGeneration) private readonly approveGeneration: ApproveGeneration,
-    @Inject(ReadGenerations) private readonly generations: ReadGenerations,
-    @Inject(SetSolutionStatus) private readonly setSolutionStatus: SetSolutionStatus,
+    @Inject(GetGeneration) private readonly getGeneration: GetGeneration,
+    @Inject(ListGenerations) private readonly listGenerations: ListGenerations,
+    @Inject(UpdateSolutionStatus) private readonly updateSolutionStatus: UpdateSolutionStatus,
   ) {}
 
   @Get()
   @Header('Cache-Control', 'no-store')
   list(@CurrentTrainer() { trainerId }: TrainerIdentity): Promise<GenerationSummary[]> {
-    return this.generations.list(trainerId);
+    return this.listGenerations.listForTrainer(trainerId);
   }
 
   /** Another trainer's generation answers 404, like one that does not exist: nothing is revealed. */
   @Get(':generationId')
   @Header('Cache-Control', 'no-store')
-  async findOne(
+  async get(
     @Param('generationId', { schema: z.uuid() }) generationId: string,
     @CurrentTrainer() { trainerId }: TrainerIdentity,
   ): Promise<GenerationDetail> {
-    const generation = await this.generations.findOne(trainerId, generationId);
+    const generation = await this.getGeneration.execute(trainerId, generationId);
     if (!generation) throw new NotFoundException();
     return generation;
   }
@@ -94,13 +96,13 @@ export class GenerationsController {
   /** 204: the front already shows the box it ticked. `exerciseNumber` counts from 1. */
   @Put(':generationId/exercises/:exerciseNumber/solution-status')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async solutionStatus(
+  async updateExerciseSolutionStatus(
     @Param('generationId', { schema: z.uuid() }) generationId: string,
     @Param('exerciseNumber', { schema: z.coerce.number().int().min(1) }) exerciseNumber: number,
     @Body({ schema: SolutionStatusChangeSchema }) { solutionStatus }: SolutionStatusChange,
     @CurrentTrainer() { trainerId }: TrainerIdentity,
   ): Promise<void> {
-    const result = await this.setSolutionStatus.execute(
+    const result = await this.updateSolutionStatus.execute(
       trainerId,
       generationId,
       exerciseNumber,
@@ -113,7 +115,7 @@ export class GenerationsController {
         throw new NotFoundException(EXERCISE_NOT_FOUND, { errorCode: EXERCISE_NOT_FOUND });
       case 'NOT_PENDING':
         throw new ConflictException(GENERATION_NOT_PENDING, { errorCode: GENERATION_NOT_PENDING });
-      case 'SET':
+      case 'UPDATED':
         // A09: ids only.
         this.logger.log(
           `Solution ${exerciseNumber} of generation ${generationId} set ${solutionStatus} by trainer ${trainerId}`,

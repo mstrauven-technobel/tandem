@@ -15,6 +15,7 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Morceau indexé (dans ChromaDB) | `chunk` (identifiant : `chunkId`) |
 | Recherche dans les supports (port de l'API, par le serveur MCP, n° 20) | `CourseMaterialSearch` ; la recherche envoyée à l'outil : `CourseMaterialSearchQuery` |
 | Section trouvée par la recherche (identifiants, version, texte brut) | `FoundSection` |
+| Extrait (passage d'un support ou d'un document importé donné au LLM, à citer ; à ne pas confondre avec l'extraction du texte d'un PDF, `DocumentExtractor`) | `excerpt` (`materialExcerpts`, `documentExcerpts`) |
 | Canevas | `Template` |
 | Formation | `Training` |
 | Compétence / référentiel | `Competency` / `CompetencyFramework` |
@@ -75,3 +76,21 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Identité du formateur courant (session, ADR-0009) | `TrainerIdentity` (`{ trainerId, displayName }`) |
 | Aisance par méthode | `MethodComfort` |
 | Question libre | `OpenQuestion` |
+
+## Verbes (ADR-0015)
+
+Un même verbe pour une même opération, toujours suivi d'un nom du glossaire (`delete-reference-document.ts`, `deleteReferenceDocument`), jamais seul (`delete.ts`). Vaut pour tout le code du back ; les verbes des bibliothèques (`findMany`, `deleteMany`, `@Get`) ne changent pas.
+
+| Opération | Verbe | Règle |
+|---|---|---|
+| Lire un élément | `get` | Renvoie `null` si l'élément est absent, jamais `undefined` |
+| Lire plusieurs éléments | `list` | Renvoie un tableau, éventuellement vide |
+| Recherche par similarité | `search` | Résultats classés (RAG) |
+| Créer | `create` | Cas d'usage complet, enregistrement compris |
+| Modifier | `update` | Pas `edit` ni `set` |
+| Supprimer | `delete` | Logique ou physique : la JSDoc le dit, avec l'ADR |
+| Vérifier | `check` | Renvoie la liste des violations ou un refus, ou lève une erreur du domaine (`checkPdfFile`) ; pas `validate` |
+| Actions métier | `generate` (appel au LLM avec correction), `build` (prompt, fonction pure), `import`, `index`, `approve` | Seulement ceux-là |
+| Prédicat | `is…`, `has…`, ou un verbe à la 3e personne (`teaches`, `keepsLessonPlanFrame`) | Renvoie un booléen, sans effet de bord |
+
+`verify` est réservé au métier (corrigé vérifié, `SolutionStatus`) : jamais comme verbe technique.

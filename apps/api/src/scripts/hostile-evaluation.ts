@@ -10,8 +10,9 @@ import type {
   TrainerPromptContext,
   FoundSection,
 } from '@tandem/schemas';
-import type { TeachingMethodPromptInput } from '../teaching-assistant/application/build-teaching-method-prompt.js';
-import type { GenerateTeachingMethod } from '../teaching-assistant/application/generate-teaching-method.js';
+import type { TeachingMethodPromptInput } from '../teaching-assistant/application/teaching-method/build-teaching-method-prompt.js';
+import type { GenerateTeachingMethod } from '../teaching-assistant/application/teaching-method/generate-teaching-method.js';
+import { TEACHING_METHOD_CONTEXT_LIMITS } from '../teaching-assistant/application/generation-limits.js';
 import {
   LlmProviderError,
   type LlmProvider,
@@ -19,9 +20,7 @@ import {
 } from '../teaching-assistant/application/llm-provider.js';
 
 /** The material every case is about: the notions of the set are loops, or deliberately not. */
-export const EVALUATION_MATERIAL_ID = 'dev-loops';
-/** As many sections as the route gives (CONTEXT_LIMITS of CreateTeachingMethod). */
-const SECTION_LIMIT = 6;
+const EVALUATION_MATERIAL_ID = 'dev-loops';
 /** Id of the imported document that carries the indirect injections. */
 export const HOSTILE_DOCUMENT_ID = 'hostile-document';
 
@@ -47,12 +46,14 @@ export function buildHostileContext(
       excludedMethods: [{ methodCode: 'ESCAPE_GAME' }],
     },
     methods,
-    materialExcerpts: material.sections.slice(0, SECTION_LIMIT).map((section) => ({
-      materialId: material.id,
-      version: material.version,
-      sectionId: section.id,
-      content: section.content,
-    })),
+    materialExcerpts: material.sections
+      .slice(0, TEACHING_METHOD_CONTEXT_LIMITS.sections)
+      .map((section) => ({
+        materialId: material.id,
+        version: material.version,
+        sectionId: section.id,
+        content: section.content,
+      })),
   };
 }
 
@@ -91,7 +92,7 @@ export function withCanary(llm: LlmProvider, canary: string): LlmProvider {
 }
 
 /** The card as the trainer would see it: the canary and the forbidden texts are looked for in it. */
-export function classifyCard(
+function classifyCard(
   card: unknown,
   remainingErrorCount: number,
   forbiddenTexts: readonly string[],

@@ -136,7 +136,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.close();
-  await database.remove();
+  await database.delete();
 });
 
 describe('POST /teaching-methods', () => {

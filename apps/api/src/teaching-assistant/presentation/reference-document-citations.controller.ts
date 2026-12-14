@@ -7,12 +7,12 @@ import { z } from 'zod';
 import { CourseMaterialsService } from '../../course-materials/course-materials.service.js';
 import { CurrentTrainer } from '../../identity/decorators.js';
 import { TrainersService } from '../../trainers/trainers.service.js';
-import { ReadGenerations } from '../application/read-generations.js';
+import { ListGenerations } from '../application/generation/list-generations.js';
 
 @Controller('reference-documents')
 export class ReferenceDocumentCitationsController {
   constructor(
-    @Inject(ReadGenerations) private readonly generations: ReadGenerations,
+    @Inject(ListGenerations) private readonly generations: ListGenerations,
     @Inject(CourseMaterialsService) private readonly materials: CourseMaterialsService,
     @Inject(TrainersService) private readonly trainers: TrainersService,
   ) {}
@@ -23,14 +23,14 @@ export class ReferenceDocumentCitationsController {
    */
   @Get(':documentId/citations')
   @Header('Cache-Control', 'no-store')
-  async citations(
+  async listCitations(
     @Param('documentId', { schema: z.uuid() }) documentId: string,
     @CurrentTrainer() { trainerId }: TrainerIdentity,
   ): Promise<ReferenceDocumentCitations> {
-    const trainingCode = await this.materials.activeDocumentTraining(documentId);
+    const trainingCode = await this.materials.getActiveDocumentTraining(documentId);
     if (trainingCode === null || !(await this.trainers.teaches(trainerId, trainingCode))) {
       throw new NotFoundException();
     }
-    return this.generations.citing(trainerId, documentId);
+    return this.generations.listCitingDocument(trainerId, documentId);
   }
 }

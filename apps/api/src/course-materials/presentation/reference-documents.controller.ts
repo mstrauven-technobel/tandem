@@ -48,6 +48,8 @@ const ImportReferenceDocumentBody = z.strictObject({
   // multipart field is text: the checkbox of the form sends "true". Required, never stored.
   containsNoPersonalData: z.literal('true'),
 });
+/** multer refuses any field beyond those of the body: computed, so a new field is never cut. */
+const IMPORT_FIELD_COUNT = Object.keys(ImportReferenceDocumentBody.shape).length;
 
 /**
  * V1: every document belongs to Technobel. In V3, the organization of the current trainer (SSO);
@@ -114,7 +116,12 @@ export class ReferenceDocumentsController {
     // Kept in memory (no `dest`), and stopped as soon as it is too large: multer counts the bytes
     // while they arrive, before the whole file is read.
     FileInterceptor('file', {
-      limits: { fileSize: DOCUMENT_LIMITS.maxBytes, files: 1, fields: 4, fieldSize: 1024 },
+      limits: {
+        fileSize: DOCUMENT_LIMITS.maxBytes,
+        files: 1,
+        fields: IMPORT_FIELD_COUNT,
+        fieldSize: 1024,
+      },
     }),
   )
   async import(

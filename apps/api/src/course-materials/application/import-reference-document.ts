@@ -35,7 +35,7 @@ const PageNumbersSchema = z.array(z.int().positive());
  * How long the removal of the chunks of a failed import is awaited: ChromaDB may accept the
  * connection and never answer, and the import lock is held until the use case ends.
  */
-export const COMPENSATION_WAIT_MS = 10_000;
+const COMPENSATION_WAIT_MS = 10_000;
 
 /** SHA-256 of the bytes of the file, as received: the same file always gives the same value. */
 export const fingerprintOf = (file: Uint8Array): string =>

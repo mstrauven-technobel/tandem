@@ -4,7 +4,7 @@
 import type { CompetencyCode, GroupDescription } from '@tandem/schemas';
 
 /** A prerequisite is acquired from this level: at level 1 the learner reads, at 2 they do it alone. */
-export const ACQUIRED_LEVEL = 2;
+const ACQUIRED_LEVEL = 2;
 
 const NOT_ACQUIRED_LEVELS = (['0', '1', '2', '3'] as const).filter(
   (level) => Number(level) < ACQUIRED_LEVEL,

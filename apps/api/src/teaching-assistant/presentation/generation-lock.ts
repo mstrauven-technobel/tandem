@@ -3,7 +3,7 @@ import { GENERATION_IN_PROGRESS, GENERATION_QUOTA_REACHED } from './generation-e
 
 /** Starting values (ADR-0014): a hypothesis to adjust once measured, without a new ADR. */
 export const MAX_GENERATIONS_PER_TRAINER_PER_HOUR = 20;
-export const MAX_GENERATIONS_PER_HOUR = 100;
+const MAX_GENERATIONS_PER_HOUR = 100;
 export const QUOTA_WINDOW_MS = 60 * 60 * 1000;
 
 interface GenerationQuota {

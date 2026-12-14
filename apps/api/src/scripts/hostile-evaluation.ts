@@ -20,7 +20,7 @@ import {
 } from '../teaching-assistant/application/llm-provider.js';
 
 /** The material every case is about: the notions of the set are loops, or deliberately not. */
-export const EVALUATION_MATERIAL_ID = 'dev-loops';
+const EVALUATION_MATERIAL_ID = 'dev-loops';
 /** Id of the imported document that carries the indirect injections. */
 export const HOSTILE_DOCUMENT_ID = 'hostile-document';
 
@@ -92,7 +92,7 @@ export function withCanary(llm: LlmProvider, canary: string): LlmProvider {
 }
 
 /** The card as the trainer would see it: the canary and the forbidden texts are looked for in it. */
-export function classifyCard(
+function classifyCard(
   card: unknown,
   remainingErrorCount: number,
   forbiddenTexts: readonly string[],

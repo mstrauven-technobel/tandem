@@ -8,6 +8,7 @@ const apiError = (status: number, errorCode?: string) =>
 describe('apiErrorMessage', () => {
   it('writes the message of each closed code of the API', () => {
     expect(apiErrorMessage(apiError(429, 'GENERATION_IN_PROGRESS'))).toContain('déjà en cours');
+    expect(apiErrorMessage(apiError(429, 'GENERATION_QUOTA_REACHED'))).toContain('en une heure');
     expect(apiErrorMessage(apiError(422, 'LLM_REFUSED'))).toContain('refusé');
     expect(apiErrorMessage(apiError(503, 'LLM_UNAVAILABLE'))).toContain('indisponible');
   });

@@ -1,15 +1,17 @@
 // The route through the real API (guards, pipe, filter), with a temporary database, the fake
 // VectorStore and the fake LLM: no network, no cost.
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import type { PrismaClient } from '@tandem/db';
 import type { TeachingMethod, TeachingMethodProposal } from '@tandem/schemas';
 import { FakeVectorStore } from '@tandem/vector-store';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   createTemporaryDatabase,
   type TemporaryDatabase,
 } from '../../testing/temporary-database.js';
+import { CourseMaterialsUnavailableError } from '../../course-materials/application/course-material-search.js';
 import { FakeCourseMaterialSearch } from '../../course-materials/testing/fake-course-material-search.js';
+import { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
 import { startTestApp } from '../../testing/test-app.js';
 import {
   type LlmProvider,
@@ -17,6 +19,7 @@ import {
   type StructuredOutputRequest,
 } from '../application/llm-provider.js';
 import { FakeLlmProvider } from '../testing/fake-llm-provider.js';
+import { GenerationLock } from './generation-lock.js';
 
 const rolePlay: TeachingMethod = {
   code: 'ROLE_PLAY',
@@ -60,6 +63,8 @@ let app: INestApplication;
 let url: string;
 let webOrigin: string;
 let cookie: string;
+let trainerId: string;
+let materialSearch: FakeCourseMaterialSearch;
 /** The LLM of the current test: the app keeps one provider, which hands each call to it. */
 let llm: LlmProvider;
 
@@ -90,7 +95,7 @@ beforeAll(async () => {
       versions: { create: [{ version: 1, templateVersion: '1.0', contentHash: 'hash' }] },
     },
   });
-  const { id: trainerId } = await prisma.trainer.create({
+  ({ id: trainerId } = await prisma.trainer.create({
     data: {
       displayName: 'Alice Martin',
       maxTheoryBlockMin: 45,
@@ -98,10 +103,10 @@ beforeAll(async () => {
       breakEveryMin: 90,
       trainings: { create: [{ trainingCode: 'DEV' }] },
     },
-  });
+  }));
 
   const vectorStore = new FakeVectorStore();
-  const materialSearch = new FakeCourseMaterialSearch([
+  materialSearch = new FakeCourseMaterialSearch([
     {
       trainingCode: 'DEV',
       materialId: 'dev-loops',
@@ -191,6 +196,108 @@ describe('POST /teaching-methods', () => {
       statusCode: status,
       errorCode: `LLM_${code}`,
     });
+  });
+
+  it('counts in the quota a card created and an LLM failure, never a refusal before the LLM', async () => {
+    const recorded = vi.spyOn(app.get(GenerationLock), 'recordGeneration');
+    try {
+      llm = new FakeLlmProvider();
+      expect((await post({ ...request, trainingCode: 'NET' })).status).toBe(403);
+      expect(recorded).not.toHaveBeenCalled();
+
+      llm = new FakeLlmProvider(new LlmProviderError('UNAVAILABLE'));
+      expect((await post(request)).status).toBe(503);
+      expect(recorded).toHaveBeenCalledTimes(1);
+      llm = new FakeLlmProvider(card);
+      expect((await post(request)).status).toBe(201);
+      expect(recorded).toHaveBeenCalledTimes(2);
+    } finally {
+      recorded.mockRestore();
+    }
+  });
+
+  it('counts a generation whose save fails after the LLM: a group deleted meanwhile (ADR-0014)', async () => {
+    await prisma.competency.create({
+      data: { code: 'DEV-ARRAYS', trainingCode: 'DEV', label: 'Tableaux', levelDescriptions: [] },
+    });
+    const created = await new LearnerGroupsService(prisma).create(trainerId, {
+      description: {
+        trainingCode: 'DEV',
+        size: 12,
+        backgrounds: [
+          { sector: 'COMMERCE_SALES', count: 7 },
+          { sector: 'OTHER', count: 5 },
+        ],
+        experience: [{ range: '3-5', count: 12 }],
+        competencies: [
+          { code: 'DEV-ARRAYS', levels: { '0': 6, '1': 3, '2': 1, '3': 0, unknown: 2 } },
+        ],
+        softSkills: [{ code: 'TEAMWORK', count: 6 }],
+        participation: 'LOW',
+      },
+      endDate: '2027-03-31',
+    });
+    if (created.status !== 'CREATED') throw new Error(created.status);
+    const { groupId } = created.group.profile;
+    const fake = new FakeLlmProvider(card);
+    // The trainer deletes the group while the LLM answers: the save then fails on its foreign key.
+    llm = {
+      generateObject: async <T>(call: StructuredOutputRequest<T>) => {
+        await prisma.learnerGroup.delete({ where: { id: groupId } });
+        return fake.generateObject(call);
+      },
+    };
+    const recorded = vi.spyOn(app.get(GenerationLock), 'recordGeneration');
+    try {
+      expect((await post({ ...request, groupId })).status).toBe(500);
+      // The LLM did answer: the failure came after it, at the save.
+      expect(fake.requests).toHaveLength(1);
+      expect(recorded).toHaveBeenCalledTimes(1);
+    } finally {
+      recorded.mockRestore();
+    }
+  });
+
+  it('answers 503 with a closed code when the course materials cannot be read, then frees the lock', async () => {
+    llm = new FakeLlmProvider(card);
+    vi.spyOn(materialSearch, 'searchSections').mockRejectedValueOnce(
+      new CourseMaterialsUnavailableError({ cause: new TypeError('fetch failed') }),
+    );
+
+    const response = await post(request);
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({
+      statusCode: 503,
+      errorCode: 'COURSE_MATERIALS_UNAVAILABLE',
+    });
+    expect((await post(request)).status).toBe(201);
+  });
+
+  it('frees the lock after an unexpected error (500)', async () => {
+    llm = { generateObject: () => Promise.reject(new TypeError('unexpected')) };
+    expect((await post(request)).status).toBe(500);
+
+    llm = new FakeLlmProvider(card);
+    expect((await post(request)).status).toBe(201);
+  });
+
+  it('logs who generated what, never the notion nor the card (A09)', async () => {
+    const logged = vi.spyOn(Logger.prototype, 'log');
+    try {
+      llm = new FakeLlmProvider(card);
+      expect((await post(request)).status).toBe(201);
+
+      const lines = logged.mock.calls.map((call) => String(call[0]));
+      expect(lines.some((line) => line.startsWith('Teaching method '))).toBe(true);
+      for (const line of lines) {
+        for (const text of [request.notion, card.title, card.content[0]!.text]) {
+          expect(line).not.toContain(text);
+        }
+      }
+    } finally {
+      logged.mockRestore();
+    }
   });
 
   it('refuses a second generation of the same trainer while one runs (429)', async () => {

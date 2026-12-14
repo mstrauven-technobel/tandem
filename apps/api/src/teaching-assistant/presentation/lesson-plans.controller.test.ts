@@ -20,6 +20,7 @@ import {
   type StructuredOutputRequest,
 } from '../application/llm-provider.js';
 import { FakeLlmProvider } from '../testing/fake-llm-provider.js';
+import { GenerationLock, MAX_GENERATIONS_PER_TRAINER_PER_HOUR } from './generation-lock.js';
 
 const plan: LessonPlanProposal = {
   storyline: {
@@ -68,6 +69,7 @@ let app: INestApplication;
 let url: string;
 let webOrigin: string;
 let cookie: string;
+let trainerId: string;
 /** The LLM of the current test: the app keeps one provider, which hands each call to it. */
 let llm: LlmProvider;
 /** The app keeps one search: a test changes what it finds with `replace`. */
@@ -99,7 +101,7 @@ beforeAll(async () => {
       versions: { create: [{ version: 1, templateVersion: '1.0', contentHash: 'hash' }] },
     },
   });
-  const { id: trainerId } = await prisma.trainer.create({
+  ({ id: trainerId } = await prisma.trainer.create({
     data: {
       displayName: 'Alice Martin',
       maxTheoryBlockMin: 45,
@@ -107,7 +109,7 @@ beforeAll(async () => {
       breakEveryMin: 90,
       trainings: { create: [{ trainingCode: 'DEV' }] },
     },
-  });
+  }));
 
   const llmProvider: LlmProvider = {
     generateObject: <T>(call: StructuredOutputRequest<T>) => llm.generateObject(call),
@@ -207,6 +209,29 @@ describe('POST /lesson-plans', () => {
     });
   });
 
+  it('counts in the quota a plan created and an LLM failure, never a refusal before the LLM', async () => {
+    const recorded = vi.spyOn(app.get(GenerationLock), 'recordGeneration');
+    vi.spyOn(materialSearch, 'searchSections').mockRejectedValueOnce(
+      new CourseMaterialsUnavailableError(),
+    );
+    try {
+      llm = new FakeLlmProvider();
+      expect((await post('lesson-plans', request)).status).toBe(503);
+      expect((await post('lesson-plans', { ...request, trainingCode: 'NET' })).status).toBe(403);
+      expect(recorded).not.toHaveBeenCalled();
+
+      llm = new FakeLlmProvider(new LlmProviderError('UNAVAILABLE'));
+      expect((await post('lesson-plans', request)).status).toBe(503);
+      expect(recorded).toHaveBeenCalledTimes(1);
+      llm = new FakeLlmProvider(plan);
+      expect((await post('lesson-plans', request)).status).toBe(201);
+      expect(recorded).toHaveBeenCalledTimes(2);
+      expect(recorded).toHaveBeenCalledWith(trainerId);
+    } finally {
+      recorded.mockRestore();
+    }
+  });
+
   it('turns an LLM failure into a closed code only', async () => {
     llm = new FakeLlmProvider(new LlmProviderError('UNAVAILABLE'));
 
@@ -217,6 +242,14 @@ describe('POST /lesson-plans', () => {
       statusCode: 503,
       errorCode: 'LLM_UNAVAILABLE',
     });
+  });
+
+  it('frees the lock after an unexpected error (500)', async () => {
+    llm = { generateObject: () => Promise.reject(new TypeError('unexpected')) };
+    expect((await post('lesson-plans', request)).status).toBe(500);
+
+    llm = new FakeLlmProvider(plan);
+    expect((await post('lesson-plans', request)).status).toBe(201);
   });
 
   it('refuses a teaching method card while a plan of the same trainer runs (429)', async () => {
@@ -395,5 +428,54 @@ describe('PUT /lesson-plans/:generationId/content', () => {
     expect(
       (await put(generationId, edited(45), { origin: 'http://evil.test', cookie })).status,
     ).toBe(403);
+  });
+});
+
+describe('quota of generations (ADR-0014)', () => {
+  it('grants the last generation of the quota, then refuses a plan and a card (429)', async () => {
+    // A trainer of their own: the tests above already generated for Alice.
+    const { id: bobId } = await prisma.trainer.create({
+      data: {
+        displayName: 'Bob Durand',
+        maxTheoryBlockMin: 45,
+        dayLengthMin: 420,
+        breakEveryMin: 90,
+        trainings: { create: [{ trainingCode: 'DEV' }] },
+      },
+    });
+    const session = await fetch(`${url}/session`, {
+      method: 'POST',
+      headers: { origin: webOrigin, 'content-type': 'application/json' },
+      body: JSON.stringify({ trainerId: bobId }),
+    });
+    const bobCookie = (session.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+    const postAsBob = (path: string, body: unknown) =>
+      fetch(`${url}/${path}`, {
+        method: 'POST',
+        headers: { origin: webOrigin, cookie: bobCookie, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    const lock = app.get(GenerationLock);
+    for (let i = 0; i < MAX_GENERATIONS_PER_TRAINER_PER_HOUR - 1; i += 1)
+      lock.recordGeneration(bobId);
+
+    llm = new FakeLlmProvider(plan);
+    expect((await postAsBob('lesson-plans', request)).status).toBe(201);
+
+    llm = new FakeLlmProvider();
+    const planResponse = await postAsBob('lesson-plans', request);
+    // One quota for every kind of generation.
+    const cardResponse = await postAsBob('teaching-methods', {
+      trainingCode: 'DEV',
+      notion: 'La boucle while',
+      durationMin: 30,
+    });
+    for (const response of [planResponse, cardResponse]) {
+      expect(response.status).toBe(429);
+      await expect(response.json()).resolves.toEqual({
+        statusCode: 429,
+        errorCode: 'GENERATION_QUOTA_REACHED',
+      });
+    }
   });
 });

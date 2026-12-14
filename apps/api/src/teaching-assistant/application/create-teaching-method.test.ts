@@ -457,6 +457,58 @@ describe('CreateTeachingMethod', () => {
     expect(llm.requests).toEqual([]);
   });
 
+  it('refuses a group of another training: it describes other learners', async () => {
+    await prisma.competency.create({
+      data: {
+        code: 'NET-ROUTING',
+        label: 'Routage',
+        trainingCode: 'NET',
+        levelDescriptions: ['0', '1', '2', '3'],
+      },
+    });
+    const created = await new LearnerGroupsService(prisma).create(aliceId, {
+      ...newGroup,
+      description: {
+        ...newGroup.description,
+        trainingCode: 'NET',
+        competencies: [{ ...newGroup.description.competencies[0]!, code: 'NET-ROUTING' }],
+      },
+    });
+    if (created.status !== 'CREATED') throw new Error(created.status);
+    const llm = new FakeLlmProvider();
+
+    await expect(
+      createUseCase(llm).execute(aliceId, { ...request, groupId: created.group.profile.groupId }),
+    ).resolves.toEqual({ status: 'GROUP_NOT_FOUND' });
+    expect(llm.requests).toEqual([]);
+  });
+
+  it.each([
+    ['of another training', 'doc-net'],
+    ['that does not exist', 'doc-unknown'],
+  ])('refuses a document %s as not found, without calling the LLM', async (_case, documentId) => {
+    await prisma.referenceDocument.upsert({
+      where: { id: 'doc-net' },
+      update: {},
+      create: {
+        id: 'doc-net',
+        trainingCode: 'NET',
+        title: 'doc-net',
+        fingerprint: 'doc-net',
+        pageCount: 5,
+        flaggedPages: [],
+        owner: 'TECHNOBEL',
+        confidentiality: 'INTERNAL',
+      },
+    });
+    const llm = new FakeLlmProvider();
+
+    await expect(
+      createUseCase(llm).execute(aliceId, { ...request, referenceDocumentId: documentId }),
+    ).resolves.toEqual({ status: 'DOCUMENT_NOT_FOUND' });
+    expect(llm.requests).toEqual([]);
+  });
+
   it("refuses another trainer's group as if it did not exist", async () => {
     const created = await new LearnerGroupsService(prisma).create(bobId, newGroup);
     if (created.status !== 'CREATED') throw new Error(created.status);

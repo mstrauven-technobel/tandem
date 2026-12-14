@@ -3,7 +3,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { TrainerIdentity } from '@tandem/schemas';
 import { FakeVectorStore } from '@tandem/vector-store';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createTemporaryDatabase,
   type TemporaryDatabase,
@@ -313,5 +313,154 @@ describe('POST /reference-documents', () => {
 
     extractor = FakeDocumentExtractor.withPages('Les boucles');
     await expect(upload()).resolves.toHaveProperty('status', 201);
+  });
+});
+
+/** Imports a new PDF as the current trainer and answers its id. */
+const importDocument = async (fields?: Record<string, string>): Promise<string> => {
+  const response = await upload({ fields });
+  expect(response.status).toBe(201);
+  return ((await response.json()) as { documentId: string }).documentId;
+};
+
+const list = async (): Promise<{ documentId: string }[]> => {
+  const response = await fetch(`${url}/reference-documents`);
+  expect(response.status).toBe(200);
+  return (await response.json()) as { documentId: string }[];
+};
+
+const withdraw = (documentId: string, origin: string = webOrigin) =>
+  fetch(`${url}/reference-documents/${documentId}`, { method: 'DELETE', headers: { origin } });
+
+const chunksOf = (documentId: string) =>
+  vectorStore.searchReferenceChunks('', { trainingCode: 'DEV', documentId }, 10);
+
+describe('GET /reference-documents', () => {
+  it('lists the active documents of the trainings the trainer teaches, most recent first', async () => {
+    const older = await importDocument({ title: 'Plus ancien' });
+    const newer = await importDocument({ title: 'Plus récent' });
+    trainer = BRUNO;
+    const ofNet = await importDocument({ trainingCode: 'NET' });
+    trainer = ALICE;
+
+    const documents = await list();
+
+    expect(documents[0]).toEqual({
+      documentId: newer,
+      title: 'Plus récent',
+      trainingCode: 'DEV',
+      confidentiality: 'PUBLIC',
+      pageCount: 2,
+      flaggedPages: [],
+      createdAt: expect.any(String) as unknown,
+    });
+    expect(documents.map(({ documentId }) => documentId)).toContain(older);
+    // Bruno's training: never shown to Alice.
+    expect(documents.map(({ documentId }) => documentId)).not.toContain(ofNet);
+  });
+});
+
+describe('DELETE /reference-documents/:documentId', () => {
+  it('removes the chunks, then marks the row: no longer listed, still cited, reactivated by a reimport', async () => {
+    const file = pdf('withdrawn then reimported');
+    const imported = await upload({ files: [file] });
+    const { documentId } = (await imported.json()) as { documentId: string };
+    const citing = await database.prisma.generation.create({
+      data: {
+        trainerId: ALICE.trainerId,
+        kind: 'TEACHING_METHOD',
+        settings: {},
+        content: {},
+        valid: true,
+        attempts: 0,
+        remainingErrors: [],
+        reviewNotes: [],
+        documentSources: { create: [{ referenceDocumentId: documentId, page: 1 }] },
+      },
+    });
+
+    const response = await withdraw(documentId);
+
+    expect(response.status).toBe(204);
+    await expect(chunksOf(documentId)).resolves.toHaveLength(0);
+    await expect(
+      database.prisma.referenceDocument.findUniqueOrThrow({ where: { id: documentId } }),
+    ).resolves.toMatchObject({ deletedAt: expect.any(Date) as unknown });
+    expect((await list()).map((document) => document.documentId)).not.toContain(documentId);
+    // The generation keeps its source (LLM09).
+    await expect(
+      database.prisma.generationDocumentSource.findMany({ where: { generationId: citing.id } }),
+    ).resolves.toHaveLength(1);
+
+    const reimported = await upload({ files: [file] });
+    await expect(reimported.json()).resolves.toMatchObject({ status: 'REACTIVATED', documentId });
+    expect((await list()).map((document) => document.documentId)).toContain(documentId);
+    await expect(chunksOf(documentId)).resolves.toHaveLength(2);
+  });
+
+  it('answers 404 for a document already withdrawn, unknown, or of a training not taught', async () => {
+    const withdrawn = await importDocument();
+    await withdraw(withdrawn);
+    trainer = BRUNO;
+    const ofNet = await importDocument({ trainingCode: 'NET' });
+    trainer = ALICE;
+
+    await expect(withdraw(withdrawn)).resolves.toHaveProperty('status', 404);
+    await expect(withdraw('3f1c9a2e-5b7d-4e8f-a1c3-d5e7f9b1c3a5')).resolves.toHaveProperty(
+      'status',
+      404,
+    );
+    await expect(withdraw(ofNet)).resolves.toHaveProperty('status', 404);
+    // Bruno's document is untouched.
+    await expect(
+      vectorStore.searchReferenceChunks('', { trainingCode: 'NET', documentId: ofNet }, 10),
+    ).resolves.toHaveLength(2);
+    await expect(withdraw('not-a-uuid')).resolves.toHaveProperty('status', 400);
+  });
+
+  it('refuses a forged request (403) and a trainer without a session (401)', async () => {
+    const documentId = await importDocument();
+
+    await expect(withdraw(documentId, 'http://localhost:5000')).resolves.toHaveProperty(
+      'status',
+      403,
+    );
+    trainer = undefined;
+    await expect(withdraw(documentId)).resolves.toHaveProperty('status', 401);
+    trainer = ALICE;
+    await expect(chunksOf(documentId)).resolves.toHaveLength(2);
+  });
+
+  it('keeps the document listed when ChromaDB fails, and withdraws it on a new attempt', async () => {
+    const documentId = await importDocument();
+    vi.spyOn(vectorStore, 'removeReferenceDocument').mockRejectedValueOnce(new Error('down'));
+
+    await expect(withdraw(documentId)).resolves.toHaveProperty('status', 500);
+    expect((await list()).map((document) => document.documentId)).toContain(documentId);
+
+    await expect(withdraw(documentId)).resolves.toHaveProperty('status', 204);
+    expect((await list()).map((document) => document.documentId)).not.toContain(documentId);
+  });
+
+  it('waits for the running import (429, IMPORT_IN_PROGRESS)', async () => {
+    const documentId = await importDocument();
+    const { paused, release, hasStarted } = pausedExtractor({
+      pageCount: 1,
+      pages: [{ page: 1, text: 'Les boucles' }],
+    });
+    extractor = paused;
+    const running = upload();
+    await hasStarted;
+
+    const response = await withdraw(documentId);
+
+    expect(response.status).toBe(429);
+    await expect(response.json()).resolves.toEqual({
+      statusCode: 429,
+      errorCode: 'IMPORT_IN_PROGRESS',
+    });
+    release();
+    await expect(running).resolves.toHaveProperty('status', 201);
+    await expect(withdraw(documentId)).resolves.toHaveProperty('status', 204);
   });
 });

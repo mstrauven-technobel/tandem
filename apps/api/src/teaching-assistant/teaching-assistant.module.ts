@@ -28,12 +28,18 @@ import { createAnthropicLlmProvider } from './infrastructure/anthropic-llm-provi
 import { GenerationLock } from './presentation/generation-lock.js';
 import { GenerationsController } from './presentation/generations.controller.js';
 import { LessonPlansController } from './presentation/lesson-plans.controller.js';
+import { ReferenceDocumentCitationsController } from './presentation/reference-document-citations.controller.js';
 import { TeachingMethodsController } from './presentation/teaching-methods.controller.js';
 import { VECTOR_STORE } from './teaching-assistant.tokens.js';
 
 @Module({
   imports: [TrainersModule, LearnerGroupsModule, CourseMaterialsModule, CompetenciesModule],
-  controllers: [TeachingMethodsController, LessonPlansController, GenerationsController],
+  controllers: [
+    TeachingMethodsController,
+    LessonPlansController,
+    GenerationsController,
+    ReferenceDocumentCitationsController,
+  ],
   providers: [
     GenerationLock,
     {

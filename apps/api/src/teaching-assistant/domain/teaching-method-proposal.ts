@@ -168,3 +168,10 @@ function checkSources(
 
   return [...justification, ...sections];
 }
+
+/** The sources a card cites: its justification, then each section of its matter. */
+export function teachingMethodCitedSources(
+  card: Pick<TeachingMethodProposal, 'justification' | 'content'>,
+): GenerationSource[] {
+  return [...card.justification.sources, ...card.content.flatMap((section) => section.sources)];
+}

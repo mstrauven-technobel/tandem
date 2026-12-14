@@ -6,6 +6,7 @@ import {
   type GenerationViolationRule,
 } from '@tandem/schemas';
 import {
+  lessonPlanCitedSources,
   validateLessonPlan,
   type LessonBlock,
   type LessonDay,
@@ -572,5 +573,20 @@ describe('messages of the violations (LLM01)', () => {
 
     expect(violations.length).toBeGreaterThan(5);
     for (const { message } of violations) expect(message).not.toContain(canary);
+  });
+});
+
+describe('lessonPlanCitedSources', () => {
+  it('gives the sources of the theory blocks only, in the order of the plan', () => {
+    const pdfPage: GenerationSource = { kind: 'DOCUMENT', documentId: 'doc-1', page: 3 };
+    const plan = planWith([
+      {
+        day: 1,
+        blocks: [theory('Loops', 45, ['loops'], [pdfPage]), practice(30), recap(['loops'])],
+      },
+      day2(),
+    ]);
+
+    expect(lessonPlanCitedSources(plan)).toEqual([pdfPage, loopsSection]);
   });
 });

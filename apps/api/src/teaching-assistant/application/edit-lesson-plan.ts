@@ -8,9 +8,8 @@ import {
   LessonPlanProposalSchema,
   type RemainingError,
 } from '@tandem/schemas';
-import { validateLessonPlan } from '../domain/lesson-plan.js';
+import { lessonPlanCitedSources, validateLessonPlan } from '../domain/lesson-plan.js';
 import { keepsLessonPlanFrame } from '../domain/lesson-plan-edit.js';
-import { citedSources } from './create-lesson-plan.js';
 import { storedLessonPlanSettings, storedRemainingErrors } from './stored-generation.js';
 
 export type EditLessonPlanResult =
@@ -45,10 +44,12 @@ export class EditLessonPlan {
       ({ rule }) => rule === 'UNKNOWN_SOURCE',
     );
     const remainingErrors: RemainingError[] = [
-      ...validateLessonPlan(edited, settings, citedSources(original)).map(({ rule, location }) => ({
-        rule,
-        location,
-      })),
+      ...validateLessonPlan(edited, settings, lessonPlanCitedSources(original)).map(
+        ({ rule, location }) => ({
+          rule,
+          location,
+        }),
+      ),
       ...unknownSources,
     ];
 

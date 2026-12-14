@@ -15,6 +15,7 @@ import {
 import type { CourseMaterialsService } from '../../course-materials/course-materials.service.js';
 import type { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
 import type { TrainersService } from '../../trainers/trainers.service.js';
+import { lessonPlanCitedSources } from '../domain/lesson-plan.js';
 import { sourceRows } from './generation-context.js';
 import type { GenerateLessonPlan } from './generate-lesson-plan.js';
 import { completeLessonPlanSettings } from './lesson-plan-settings.js';
@@ -97,7 +98,7 @@ export class CreateLessonPlan {
         attempts: corrections,
         remainingErrors,
         reviewNotes: [], // No LLM judge in V1 (ADR-0006, revision of 2026-12-09).
-        ...sourceRows(citedSources(proposal), providedSources),
+        ...sourceRows(lessonPlanCitedSources(proposal), providedSources),
       },
       select: { id: true },
     });
@@ -110,11 +111,4 @@ export class CreateLessonPlan {
       remainingErrors,
     };
   }
-}
-
-/** Only the theory blocks cite (ADR-0012). */
-export function citedSources(proposal: LessonPlanProposal) {
-  return proposal.days.flatMap((day) =>
-    day.blocks.flatMap((block) => (block.kind === 'THEORY' ? block.sources : [])),
-  );
 }

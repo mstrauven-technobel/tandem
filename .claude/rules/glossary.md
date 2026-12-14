@@ -15,6 +15,7 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Morceau indexé (dans ChromaDB) | `chunk` (identifiant : `chunkId`) |
 | Recherche dans les supports (port de l'API, par le serveur MCP, n° 20) | `CourseMaterialSearch` ; la recherche envoyée à l'outil : `CourseMaterialSearchQuery` |
 | Section trouvée par la recherche (identifiants, version, texte brut) | `FoundSection` |
+| Extrait (passage d'un support ou d'un document importé donné au LLM, à citer ; à ne pas confondre avec l'extraction du texte d'un PDF, `DocumentExtractor`) | `excerpt` (`materialExcerpts`, `documentExcerpts`) |
 | Canevas | `Template` |
 | Formation | `Training` |
 | Compétence / référentiel | `Competency` / `CompetencyFramework` |

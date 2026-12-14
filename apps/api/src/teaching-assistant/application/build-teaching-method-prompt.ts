@@ -3,7 +3,6 @@
 // It also returns what was really given to the LLM (method codes, sources): the validation checks
 // the answer against exactly that, never against a second list built elsewhere.
 import type {
-  GenerationSource,
   GroupDescription,
   TeachingMethod,
   TrainerPromptContext,
@@ -13,7 +12,13 @@ import { frameDocument } from '@tandem/untrusted-content';
 import { requiredExerciseLevels } from '../domain/exercise-coverage.js';
 import type { PrerequisiteGap } from '../domain/prerequisite-gap.js';
 import type { TeachingMethodConstraints } from '../domain/teaching-method-proposal.js';
-import { citable, materialChunkId } from './citable-excerpt.js';
+import {
+  citable,
+  documentChunkId,
+  documentSource,
+  materialChunkId,
+  materialSource,
+} from './citable-excerpt.js';
 import { TEACHING_METHOD_SYSTEM_PROMPT } from './prompts/teaching-method.prompt.js';
 
 /** A chunk of an imported document found by the search (`ReferenceChunkSearchResult`). */
@@ -54,17 +59,8 @@ export function buildTeachingMethodPrompt(
   // Filtered before the call, checked again after (recap, "Règles métier").
   const methods = request.methods.filter((method) => !excludedMethodCodes.includes(method.code));
 
-  const materialSources = request.materialExcerpts.map((excerpt): GenerationSource => ({
-    kind: 'MATERIAL',
-    materialId: excerpt.materialId,
-    version: excerpt.version,
-    sectionId: excerpt.sectionId,
-  }));
-  const documentSources = request.documentExcerpts.map((excerpt): GenerationSource => ({
-    kind: 'DOCUMENT',
-    documentId: excerpt.documentId,
-    page: excerpt.page,
-  }));
+  const materialSources = request.materialExcerpts.map(materialSource);
+  const documentSources = request.documentExcerpts.map(documentSource);
 
   const groupCompetencies = request.group?.competencies;
   const input = [
@@ -81,7 +77,7 @@ export function buildTeachingMethodPrompt(
         citable(materialSources[index]!, materialChunkId(excerpt), excerpt.content),
       ),
       ...request.documentExcerpts.map((excerpt, index) =>
-        citable(documentSources[index]!, `${excerpt.documentId}:p${excerpt.page}`, excerpt.content),
+        citable(documentSources[index]!, documentChunkId(excerpt), excerpt.content),
       ),
     ].join('\n\n')}`,
   ].join('\n\n');

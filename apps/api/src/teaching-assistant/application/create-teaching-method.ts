@@ -6,7 +6,6 @@ import type { PrismaClient } from '@tandem/db';
 import {
   toGroupPromptContext,
   toTrainerPromptContext,
-  type GenerationSource,
   type GroupProfile,
   type RemainingError,
   type GeneratedTeachingMethod,
@@ -18,6 +17,7 @@ import type { CourseMaterialsService } from '../../course-materials/course-mater
 import type { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
 import type { TrainersService } from '../../trainers/trainers.service.js';
 import { detectPrerequisiteGaps, type PrerequisiteGap } from '../domain/prerequisite-gap.js';
+import { teachingMethodCitedSources } from '../domain/teaching-method-proposal.js';
 import type { DocumentExcerpt } from './build-teaching-method-prompt.js';
 import { sourceRows } from './generation-context.js';
 import type { GenerateTeachingMethod } from './generate-teaching-method.js';
@@ -138,7 +138,7 @@ export class CreateTeachingMethod {
         attempts: corrections,
         remainingErrors,
         reviewNotes: [], // No LLM judge in V1 (ADR-0006, revision of 2026-12-09).
-        ...sourceRows(citedSources(proposal), providedSources),
+        ...sourceRows(teachingMethodCitedSources(proposal), providedSources),
       },
       select: { id: true },
     });
@@ -184,11 +184,4 @@ function toStoredSettings({
   competencyCode,
 }: TeachingMethodRequest) {
   return { trainingCode, notion, durationMin, referenceDocumentId, withExercises, competencyCode };
-}
-
-function citedSources(proposal: GeneratedTeachingMethod): GenerationSource[] {
-  return [
-    ...proposal.justification.sources,
-    ...proposal.content.flatMap((section) => section.sources),
-  ];
 }

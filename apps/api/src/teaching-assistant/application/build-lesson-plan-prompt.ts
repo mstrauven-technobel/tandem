@@ -8,7 +8,7 @@ import {
   type LessonPlanSettings,
   type FoundSection,
 } from '@tandem/schemas';
-import { citable, materialChunkId } from './citable-excerpt.js';
+import { citable, materialChunkId, materialSource } from './citable-excerpt.js';
 import { LESSON_PLAN_SYSTEM_PROMPT } from './prompts/lesson-plan.prompt.js';
 
 export interface LessonPlanPromptInput {
@@ -30,14 +30,7 @@ export interface LessonPlanPrompt {
 }
 
 export function buildLessonPlanPrompt(request: LessonPlanPromptInput): LessonPlanPrompt {
-  const providedSources = request.materialExcerpts.map(
-    ({ materialId, version, sectionId }): GenerationSource => ({
-      kind: 'MATERIAL',
-      materialId,
-      version,
-      sectionId,
-    }),
-  );
+  const providedSources = request.materialExcerpts.map(materialSource);
 
   const input = [
     `# Demande\nNotion : ${request.notion}`,

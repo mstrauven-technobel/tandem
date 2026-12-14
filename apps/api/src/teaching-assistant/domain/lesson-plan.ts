@@ -307,3 +307,10 @@ function checkImposedActivities(
       location: {},
     }));
 }
+
+/** The sources a plan cites: only the theory blocks cite (ADR-0012). */
+export function lessonPlanCitedSources(plan: LessonPlanProposal): GenerationSource[] {
+  return plan.days.flatMap((day) =>
+    day.blocks.flatMap((block) => (block.kind === 'THEORY' ? block.sources : [])),
+  );
+}

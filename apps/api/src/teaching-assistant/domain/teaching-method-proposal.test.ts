@@ -1,6 +1,7 @@
 import type { GenerationSource, TeachingMethodProposal } from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
 import {
+  teachingMethodCitedSources,
   validateTeachingMethodProposal,
   type TeachingMethodConstraints,
 } from './teaching-method-proposal.js';
@@ -252,5 +253,11 @@ describe('messages of the violations (LLM01)', () => {
 
     expect(violations.length).toBeGreaterThan(5);
     for (const { message } of violations) expect(message).not.toContain(canary);
+  });
+});
+
+describe('teachingMethodCitedSources', () => {
+  it('gives the sources of the justification, then those of each section', () => {
+    expect(teachingMethodCitedSources(valid)).toEqual([pdfPage, whileSection]);
   });
 });

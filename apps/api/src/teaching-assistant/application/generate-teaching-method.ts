@@ -14,13 +14,8 @@ import {
   type TeachingMethodPromptInput,
 } from './build-teaching-method-prompt.js';
 import { generateWithCorrections, type GenerationLoopResult } from './generate-with-corrections.js';
+import { TEACHING_METHOD_MAX_TOKENS } from './generation-limits.js';
 import type { LlmProvider } from './llm-provider.js';
-
-/**
- * Ceiling of each call (OWASP LLM10). With adaptive thinking, the reasoning counts in it too: a
- * card of a few sections fits well below. Kept under the limit of a call without streaming.
- */
-export const TEACHING_METHOD_MAX_TOKENS = 16_000;
 
 export interface TeachingMethodGeneration extends GenerationLoopResult<GeneratedTeachingMethod> {
   /** The sources given to the LLM, the very list the validation used: the saving keeps only these. */

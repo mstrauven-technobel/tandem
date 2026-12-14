@@ -21,9 +21,7 @@ import { detectPrerequisiteGaps, type PrerequisiteGap } from '../domain/prerequi
 import type { DocumentExcerpt } from './build-teaching-method-prompt.js';
 import { sourceRows } from './generation-context.js';
 import type { GenerateTeachingMethod } from './generate-teaching-method.js';
-
-/** How many excerpts and cards the LLM receives: enough to choose, little enough to stay focused. */
-const CONTEXT_LIMITS = { sections: 6, documentChunks: 3, methods: 3 } as const;
+import { TEACHING_METHOD_CONTEXT_LIMITS } from './generation-limits.js';
 
 export type CreateTeachingMethodResult =
   | {
@@ -88,7 +86,10 @@ export class CreateTeachingMethod {
       return { status: 'COMPETENCY_NOT_FOUND' };
     }
 
-    const materialExcerpts = await this.materials.searchSections(request, CONTEXT_LIMITS.sections);
+    const materialExcerpts = await this.materials.searchSections(
+      request,
+      TEACHING_METHOD_CONTEXT_LIMITS.sections,
+    );
     const documentExcerpts = await this.searchDocument(request);
     if (materialExcerpts.length === 0 && documentExcerpts.length === 0) {
       return { status: 'NO_EXCERPT' };
@@ -100,12 +101,12 @@ export class CreateTeachingMethod {
         request.notion,
         methodFilter(profile),
         // The excluded cards are dropped afterwards: ask for that many more.
-        CONTEXT_LIMITS.methods + excluded.size,
+        TEACHING_METHOD_CONTEXT_LIMITS.methods + excluded.size,
       )
     )
       .map(({ method }) => method)
       .filter((method) => !excluded.has(method.code))
-      .slice(0, CONTEXT_LIMITS.methods);
+      .slice(0, TEACHING_METHOD_CONTEXT_LIMITS.methods);
     if (methods.length === 0) return { status: 'NO_METHOD' };
 
     const { proposal, remainingErrors, corrections, providedSources } = await this.generate.execute(
@@ -159,7 +160,7 @@ export class CreateTeachingMethod {
     const results = await this.vectorStore.searchReferenceChunks(
       request.notion,
       { trainingCode: request.trainingCode, documentId: request.referenceDocumentId },
-      CONTEXT_LIMITS.documentChunks,
+      TEACHING_METHOD_CONTEXT_LIMITS.documentChunks,
     );
     return results.map(({ documentId, page, content }) => ({ documentId, page, content }));
   }

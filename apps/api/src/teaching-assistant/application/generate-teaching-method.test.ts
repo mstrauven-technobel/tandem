@@ -3,7 +3,8 @@ import type { TeachingMethod, TeachingMethodProposal } from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
 import { FakeLlmProvider } from '../testing/fake-llm-provider.js';
 import type { TeachingMethodPromptInput } from './build-teaching-method-prompt.js';
-import { GenerateTeachingMethod, TEACHING_METHOD_MAX_TOKENS } from './generate-teaching-method.js';
+import { GenerateTeachingMethod } from './generate-teaching-method.js';
+import { TEACHING_METHOD_MAX_TOKENS } from './generation-limits.js';
 
 const rolePlay: TeachingMethod = {
   code: 'ROLE_PLAY',

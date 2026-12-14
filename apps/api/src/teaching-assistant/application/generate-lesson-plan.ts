@@ -10,14 +10,8 @@ import {
 import { validateLessonPlan } from '../domain/lesson-plan.js';
 import { buildLessonPlanPrompt, type LessonPlanPromptInput } from './build-lesson-plan-prompt.js';
 import { generateWithCorrections, type GenerationLoopResult } from './generate-with-corrections.js';
+import { LESSON_PLAN_MAX_TOKENS } from './generation-limits.js';
 import type { LlmProvider } from './llm-provider.js';
-
-/**
- * Ceiling of each call (OWASP LLM10), reasoning included. Same as the teaching method card: 5 days
- * of about ten short blocks fit well below, and it stays under the limit of a call without
- * streaming.
- */
-export const LESSON_PLAN_MAX_TOKENS = 16_000;
 
 export interface LessonPlanGeneration extends GenerationLoopResult<LessonPlanProposal> {
   /** The sources given to the LLM, the very list the validation used: the saving keeps only these. */

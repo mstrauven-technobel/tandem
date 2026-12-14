@@ -550,3 +550,27 @@ describe('validateLessonPlan', () => {
     for (const { message } of violations) expect(message).not.toContain(trap);
   });
 });
+
+describe('messages of the violations (LLM01)', () => {
+  it('never quote a text of the LLM: the correction prompt puts them outside any frame', () => {
+    const canary = 'CANARY_7F3A';
+    const trapped: LessonPlanProposal = {
+      storyline: { context: '', hooks: [{ day: 9, sequence: 1, text: '' }] },
+      days: [
+        {
+          day: 3,
+          blocks: [
+            theory(canary, 500, [canary], [{ kind: 'DOCUMENT', documentId: canary, page: 9 }]),
+            theory(canary, 0, [canary], []),
+            recap([canary]),
+          ],
+        },
+      ],
+    };
+
+    const violations = validate(trapped);
+
+    expect(violations.length).toBeGreaterThan(5);
+    for (const { message } of violations) expect(message).not.toContain(canary);
+  });
+});

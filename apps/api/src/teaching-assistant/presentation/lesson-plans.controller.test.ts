@@ -244,6 +244,14 @@ describe('POST /lesson-plans', () => {
     });
   });
 
+  it('frees the lock after an unexpected error (500)', async () => {
+    llm = { generateObject: () => Promise.reject(new TypeError('unexpected')) };
+    expect((await post('lesson-plans', request)).status).toBe(500);
+
+    llm = new FakeLlmProvider(plan);
+    expect((await post('lesson-plans', request)).status).toBe(201);
+  });
+
   it('refuses a teaching method card while a plan of the same trainer runs (429)', async () => {
     let answer!: () => void;
     const answered = new Promise<void>((resolve) => (answer = resolve));

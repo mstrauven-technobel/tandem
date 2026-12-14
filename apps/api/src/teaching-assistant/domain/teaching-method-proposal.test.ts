@@ -225,3 +225,32 @@ describe('validateTeachingMethodProposal', () => {
     });
   });
 });
+
+describe('messages of the violations (LLM01)', () => {
+  it('never quote a text of the LLM: the correction prompt puts them outside any frame', () => {
+    const canary = 'CANARY_7F3A';
+    const trapped: TeachingMethodProposal = {
+      methodCode: canary,
+      title: canary,
+      justification: { text: canary, sources: [] },
+      steps: [{ title: canary, durationMin: 0, instructions: canary }],
+      materials: [canary],
+      variant: canary,
+      content: [
+        { title: canary, text: '', sources: [{ kind: 'DOCUMENT', documentId: canary, page: 9 }] },
+      ],
+      exercises: [
+        { competencyCode: canary, targetLevel: 0, statement: canary, solution: '' },
+        { competencyCode: canary, bonus: true, statement: '', solution: canary },
+      ],
+    };
+
+    const violations = validateTeachingMethodProposal(trapped, {
+      ...constraints,
+      exercises: { competencyCode: 'DEV-LOOPS', groupCompetencies: undefined },
+    });
+
+    expect(violations.length).toBeGreaterThan(5);
+    for (const { message } of violations) expect(message).not.toContain(canary);
+  });
+});

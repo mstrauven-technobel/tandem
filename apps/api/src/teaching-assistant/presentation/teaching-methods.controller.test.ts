@@ -1,6 +1,6 @@
 // The route through the real API (guards, pipe, filter), with a temporary database, the fake
 // VectorStore and the fake LLM: no network, no cost.
-import type { INestApplication } from '@nestjs/common';
+import { type INestApplication, Logger } from '@nestjs/common';
 import type { PrismaClient } from '@tandem/db';
 import type { TeachingMethod, TeachingMethodProposal } from '@tandem/schemas';
 import { FakeVectorStore } from '@tandem/vector-store';
@@ -9,6 +9,7 @@ import {
   createTemporaryDatabase,
   type TemporaryDatabase,
 } from '../../testing/temporary-database.js';
+import { CourseMaterialsUnavailableError } from '../../course-materials/application/course-material-search.js';
 import { FakeCourseMaterialSearch } from '../../course-materials/testing/fake-course-material-search.js';
 import { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
 import { startTestApp } from '../../testing/test-app.js';
@@ -63,6 +64,7 @@ let url: string;
 let webOrigin: string;
 let cookie: string;
 let trainerId: string;
+let materialSearch: FakeCourseMaterialSearch;
 /** The LLM of the current test: the app keeps one provider, which hands each call to it. */
 let llm: LlmProvider;
 
@@ -104,7 +106,7 @@ beforeAll(async () => {
   }));
 
   const vectorStore = new FakeVectorStore();
-  const materialSearch = new FakeCourseMaterialSearch([
+  materialSearch = new FakeCourseMaterialSearch([
     {
       trainingCode: 'DEV',
       materialId: 'dev-loops',
@@ -253,6 +255,48 @@ describe('POST /teaching-methods', () => {
       expect(recorded).toHaveBeenCalledTimes(1);
     } finally {
       recorded.mockRestore();
+    }
+  });
+
+  it('answers 503 with a closed code when the course materials cannot be read, then frees the lock', async () => {
+    llm = new FakeLlmProvider(card);
+    vi.spyOn(materialSearch, 'searchSections').mockRejectedValueOnce(
+      new CourseMaterialsUnavailableError({ cause: new TypeError('fetch failed') }),
+    );
+
+    const response = await post(request);
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({
+      statusCode: 503,
+      errorCode: 'COURSE_MATERIALS_UNAVAILABLE',
+    });
+    expect((await post(request)).status).toBe(201);
+  });
+
+  it('frees the lock after an unexpected error (500)', async () => {
+    llm = { generateObject: () => Promise.reject(new TypeError('unexpected')) };
+    expect((await post(request)).status).toBe(500);
+
+    llm = new FakeLlmProvider(card);
+    expect((await post(request)).status).toBe(201);
+  });
+
+  it('logs who generated what, never the notion nor the card (A09)', async () => {
+    const logged = vi.spyOn(Logger.prototype, 'log');
+    try {
+      llm = new FakeLlmProvider(card);
+      expect((await post(request)).status).toBe(201);
+
+      const lines = logged.mock.calls.map((call) => String(call[0]));
+      expect(lines.some((line) => line.startsWith('Teaching method '))).toBe(true);
+      for (const line of lines) {
+        for (const text of [request.notion, card.title, card.content[0]!.text]) {
+          expect(line).not.toContain(text);
+        }
+      }
+    } finally {
+      logged.mockRestore();
     }
   });
 

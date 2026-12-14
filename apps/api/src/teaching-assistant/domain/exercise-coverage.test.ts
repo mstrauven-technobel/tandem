@@ -1,4 +1,4 @@
-import type { ExerciseProposal } from '@tandem/schemas';
+import { MAX_EXERCISES, type ExerciseProposal } from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
 import { checkExerciseCoverage, requiredExerciseLevels } from './exercise-coverage.js';
 
@@ -116,17 +116,45 @@ describe('checkExerciseCoverage', () => {
     ]);
   });
 
-  it('does not count the exercises on another competency', () => {
-    const elsewhere = [
-      exercise(0, 'DEV-FUNCTIONS'),
-      exercise(1, 'DEV-FUNCTIONS'),
-      bonus('DEV-FUNCTIONS'),
+  it('reports an exercise on another competency at its position, and does not count it', () => {
+    const violations = checkExerciseCoverage(
+      [exercise(0), exercise(1, 'DEV-FUNCTIONS'), bonus()],
+      LOOPS,
+      group,
+    );
+
+    expect(violations.map(({ rule, location }) => ({ rule, location }))).toEqual([
+      { rule: 'EXERCISE_INVALID', location: { exercise: 2 } },
+      { rule: 'EXERCISE_LEVEL_MISSING', location: {} },
+    ]);
+    expect(violations[0]?.message).toBe('Exercise 2: it is not on DEV-LOOPS; fix it or remove it.');
+  });
+
+  it('reports an exercise with an empty statement or solution', () => {
+    const violations = checkExerciseCoverage(
+      [{ ...exercise(0), statement: ' ', solution: '' }, exercise(1), bonus()],
+      LOOPS,
+      group,
+    );
+
+    expect(violations).toEqual([
+      {
+        rule: 'EXERCISE_INVALID',
+        message: 'Exercise 1: its statement is empty, its solution is empty; fix it or remove it.',
+        location: { exercise: 1 },
+      },
+    ]);
+  });
+
+  it(`accepts ${MAX_EXERCISES} exercises, and reports one more`, () => {
+    const many = (count: number) => [
+      bonus(),
+      ...Array.from({ length: count - 1 }, (_, index) => exercise(index % 2 === 0 ? 0 : 1)),
     ];
 
-    expect(rulesOf(checkExerciseCoverage(elsewhere, LOOPS, group))).toEqual([
-      'EXERCISE_LEVEL_MISSING',
-      'EXERCISE_LEVEL_MISSING',
-      'EXERCISE_BONUS_MISSING',
+    expect(checkExerciseCoverage(many(MAX_EXERCISES), LOOPS, group)).toEqual([]);
+    expect(rulesOf(checkExerciseCoverage(many(MAX_EXERCISES + 1), LOOPS, group))).toEqual([
+      'EXERCISE_TOO_MANY',
     ]);
   });
 

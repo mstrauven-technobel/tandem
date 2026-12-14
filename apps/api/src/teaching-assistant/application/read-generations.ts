@@ -5,7 +5,7 @@ import {
   type GenerationDetail,
   type GenerationSummary,
   LessonPlanProposalSchema,
-  TeachingMethodProposalSchema,
+  GeneratedTeachingMethodSchema,
 } from '@tandem/schemas';
 import { generationChanges } from '../domain/generation-changes.js';
 import {
@@ -119,7 +119,7 @@ export class ReadGenerations {
           kind: 'TEACHING_METHOD',
           teachingMethod: {
             generationId,
-            proposal: TeachingMethodProposalSchema.parse(row.content),
+            proposal: GeneratedTeachingMethodSchema.parse(row.content),
             remainingErrors,
           },
         };

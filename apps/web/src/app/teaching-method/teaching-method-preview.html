@@ -48,7 +48,20 @@
       <h4>{{ section.title }}</h4>
       <p class="text">{{ section.text }}</p>
     </section>
-    }
+    } @if (card().exercises; as exercises) {
+    <h3>Exercices</h3>
+    @for (exercise of exercises; track $index) {
+    <section class="exercise">
+      <h4>{{ exerciseTitle(exercise) }} · {{ exercise.competencyCode }}</h4>
+      <p class="text">{{ exercise.statement }}</p>
+      <p class="solution-title">
+        Corrigé @if (exercise.solutionStatus === 'TO_VERIFY') {
+        <span class="to-verify">à vérifier</span>
+        }
+      </p>
+      <p class="text">{{ exercise.solution }}</p>
+    </section>
+    } }
 
     <h3>Sources</h3>
     @if (sources().length > 0) {
@@ -63,7 +76,7 @@
 
     <app-rule-checklist
       title="Règles de la fiche"
-      [rules]="rules"
+      [rules]="rules()"
       [remainingErrors]="remainingErrors()"
     />
   </mat-card-content>

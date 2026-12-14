@@ -161,4 +161,27 @@ describe('buildTeachingMethodPrompt', () => {
       "- 2 apprenant(s) n'ont pas le prérequis DEV-VARIABLES ; niveau inconnu pour 3 apprenant(s)",
     );
   });
+
+  it('asks for no exercise and checks none unless the trainer asked for them', () => {
+    const { input, constraints } = buildTeachingMethodPrompt(request);
+
+    expect(input).not.toContain('# Exercices');
+    expect(constraints.exercises).toBeUndefined();
+  });
+
+  it('gives the levels of the group to cover, and the same to the validation (n° 25)', () => {
+    const { input, constraints } = buildTeachingMethodPrompt({
+      ...request,
+      group,
+      exercises: { competencyCode: 'DEV-LOOPS' },
+    });
+
+    expect(input).toContain(
+      'Compétence : DEV-LOOPS\nNiveaux à couvrir : 0, 1, et un exercice bonus',
+    );
+    expect(constraints.exercises).toEqual({
+      competencyCode: 'DEV-LOOPS',
+      groupCompetencies: group.competencies,
+    });
+  });
 });

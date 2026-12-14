@@ -14,7 +14,7 @@ import type {
   CreatedLessonPlan,
   CreatedTeachingMethod,
   LearnerGroup,
-  TeachingMethodProposal,
+  GeneratedTeachingMethod,
   Trainer,
 } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
@@ -39,7 +39,7 @@ const source = {
   version: 1,
   sectionId: 'concept-while-loop',
 };
-const card: TeachingMethodProposal = {
+const card: GeneratedTeachingMethod = {
   methodCode: 'PAIR_PROGRAMMING',
   title: 'La boucle while en binômes',
   justification: { text: 'Le concret aide.', sources: [source] },
@@ -183,6 +183,7 @@ describe('NewRequest', () => {
       trainingCode: 'DEV',
       notion: 'La boucle while',
       durationMin: 30,
+      withExercises: false,
     });
     const created: CreatedTeachingMethod = {
       generationId: 'g-1',
@@ -193,6 +194,37 @@ describe('NewRequest', () => {
     await settle();
 
     expect(navigate).toHaveBeenCalledWith(['/generations', 'g-1']);
+  });
+
+  it('asks for exercises on a competency chosen in the framework of the training (CA31)', async () => {
+    await chooseKind('Fiche méthode');
+    await (await input('Notion')).setValue('La boucle while');
+    element.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    fixture.detectChanges();
+    http.expectOne(`${API}/competencies?trainingCode=DEV`).flush([
+      {
+        code: 'DEV-LOOPS',
+        trainingCode: 'DEV',
+        label: 'Boucles',
+        levelDescriptions: [],
+        prerequisites: [],
+      },
+    ]);
+    await fixture.whenStable();
+    expect(await (await stepButton(/Suivant/)).isDisabled()).toBe(true);
+
+    const competencySelect = element.querySelector<HTMLSelectElement>(
+      'select[aria-label="Compétence des exercices"]',
+    )!;
+    competencySelect.value = 'DEV-LOOPS';
+    competencySelect.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    await next();
+    expect(element.querySelector('.summary')?.textContent).toContain('Par niveau, sur Boucles');
+    await (await stepButton(/Générer/)).click();
+
+    const post = http.expectOne({ method: 'POST', url: `${API}/teaching-methods` });
+    expect(post.request.body).toMatchObject({ withExercises: true, competencyCode: 'DEV-LOOPS' });
   });
 
   it('asks for a plan with the settings of the preferences, then opens it on its own page', async () => {

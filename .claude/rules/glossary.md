@@ -29,6 +29,8 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Type de source d'un profil (formateur, test, questionnaire ; seul `TRAINER` en V1, ADR-0003 révisé) | `GroupProfileSourceKind` |
 | Raison d'exclusion d'une méthode | `MethodExclusionReason` |
 | Fiche méthode | `TeachingMethod` |
+| Proposition de fiche méthode (sortie du LLM, avant validation, n° 25) | `TeachingMethodProposal` |
+| Fiche méthode générée, telle qu'enregistrée (corrigés avec leur statut, n° 25) | `GeneratedTeachingMethod` |
 | Public adapté (d'une fiche méthode) | `suitedFor` |
 | Participation habituelle | `participation` |
 | Hétérogénéité du groupe (niveaux très différents) | `heterogeneity` |

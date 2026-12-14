@@ -1,6 +1,11 @@
 import { Component, computed, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
-import type { GenerationSource, RemainingError, TeachingMethodProposal } from '@tandem/schemas';
+import type {
+  Exercise,
+  GenerationSource,
+  RemainingError,
+  GeneratedTeachingMethod,
+} from '@tandem/schemas';
 import { type CheckedRule, RuleChecklist } from '../generations/rule-checklist';
 import { Icon } from '../shared/icon';
 import { remainingErrorMessage } from './remaining-error-message';
@@ -20,11 +25,15 @@ export const TEACHING_METHOD_RULES: readonly CheckedRule[] = [
   { label: 'Des durées en minutes entières', rules: ['INVALID_DURATION'] },
 ];
 
-/** Only for a card asked with exercises (`withExercises`, n° 25): shown from n° 25b. */
+/** Only for a card asked with exercises (`withExercises`, n° 25). */
 export const EXERCISE_RULES: readonly CheckedRule[] = [
   {
     label: 'Un exercice par niveau du groupe et un bonus',
     rules: ['EXERCISE_LEVEL_MISSING', 'EXERCISE_BONUS_MISSING'],
+  },
+  {
+    label: 'Des exercices complets, sur la compétence choisie, en nombre raisonnable',
+    rules: ['EXERCISE_INVALID', 'EXERCISE_TOO_MANY'],
   },
 ];
 
@@ -39,7 +48,7 @@ export const EXERCISE_RULES: readonly CheckedRule[] = [
   styleUrl: './teaching-method-preview.scss',
 })
 export class TeachingMethodPreview {
-  readonly card = input.required<TeachingMethodProposal>();
+  readonly card = input.required<GeneratedTeachingMethod>();
   readonly remainingErrors = input.required<readonly RemainingError[]>();
 
   protected readonly errorMessages = computed(() =>
@@ -48,7 +57,13 @@ export class TeachingMethodPreview {
   protected readonly totalMin = computed(() =>
     this.card().steps.reduce((total, step) => total + step.durationMin, 0),
   );
-  protected readonly rules = TEACHING_METHOD_RULES;
+  /** The exercise rules only for a card asked with exercises: the others were never checked. */
+  protected readonly rules = computed(() =>
+    this.card().exercises === undefined
+      ? TEACHING_METHOD_RULES
+      : [...TEACHING_METHOD_RULES, ...EXERCISE_RULES],
+  );
+  protected readonly exerciseTitle = exerciseTitle;
   /** Every source of the card once: the justification's, then the matter's. */
   protected readonly sources = computed(() => {
     const { justification, content } = this.card();
@@ -60,6 +75,10 @@ export class TeachingMethodPreview {
       ),
     ];
   });
+}
+
+function exerciseTitle(exercise: Exercise): string {
+  return 'bonus' in exercise ? 'Bonus' : `Niveau ${exercise.targetLevel}`;
 }
 
 export function sourceLabel(source: GenerationSource): string {

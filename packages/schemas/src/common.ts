@@ -10,6 +10,10 @@ export const CompetencyCodeSchema = z
   .regex(/^[A-Z]+-[A-Z0-9]+(-[A-Z0-9]+)*$/, { error: 'Expected a competency code like DEV-LOOPS' });
 export type CompetencyCode = z.infer<typeof CompetencyCodeSchema>;
 
+/** A competency code starts with its training: `DEV-LOOPS` is a competency of `DEV`. */
+export const isCompetencyOfTraining = (code: string, trainingCode: string): boolean =>
+  code.startsWith(`${trainingCode}-`);
+
 /** Stable identifier written in lowercase with dashes: `dev-loops`, `pitfall-off-by-one`. */
 export const SlugSchema = z
   .string()

@@ -37,6 +37,7 @@ describe('toTeachingMethodRequest', () => {
       notion: 'La boucle while',
       groupId,
       durationMin: 30,
+      withExercises: false,
     });
   });
 
@@ -44,6 +45,29 @@ describe('toTeachingMethodRequest', () => {
     const result = toTeachingMethodRequest({ ...filled, groupId: '' });
 
     expect(result.success && result.data).not.toHaveProperty('groupId');
+  });
+
+  it('sends the exercises with the competency chosen', () => {
+    const result = toTeachingMethodRequest({
+      ...filled,
+      withExercises: true,
+      competencyCode: 'DEV-LOOPS',
+    });
+
+    expect(result.success && result.data).toMatchObject({
+      withExercises: true,
+      competencyCode: 'DEV-LOOPS',
+    });
+  });
+
+  it('leaves out a competency chosen before the box was unticked', () => {
+    const result = toTeachingMethodRequest({ ...filled, competencyCode: 'DEV-LOOPS' });
+
+    expect(result.success && result.data).not.toHaveProperty('competencyCode');
+  });
+
+  it('refuses exercises without a competency', () => {
+    expect(toTeachingMethodRequest({ ...filled, withExercises: true }).success).toBe(false);
   });
 });
 

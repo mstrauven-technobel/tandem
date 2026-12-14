@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  GeneratedTeachingMethodSchema,
+  teachingMethodProposalSchemaFor,
   TeachingMethodProposalSchema,
   TeachingMethodRequestSchema,
 } from './teaching-method-proposal.js';
@@ -48,6 +50,35 @@ describe('TeachingMethodProposalSchema', () => {
     expect(TeachingMethodProposalSchema.safeParse({ ...proposal, notes: 'x' }).success).toBe(false);
   });
 
+  it('refuses exercises not asked, and asks for them when they are', () => {
+    const exercise = { competencyCode: 'DEV-LOOPS', bonus: true, statement: 'É', solution: 'C' };
+
+    expect(
+      teachingMethodProposalSchemaFor(false).safeParse({ ...proposal, exercises: [exercise] })
+        .success,
+    ).toBe(false);
+    expect(teachingMethodProposalSchemaFor(true).safeParse(proposal).success).toBe(false);
+    expect(
+      teachingMethodProposalSchemaFor(true).safeParse({ ...proposal, exercises: [exercise] })
+        .success,
+    ).toBe(true);
+  });
+
+  it('refuses a solution status written by the LLM', () => {
+    const exercise = {
+      competencyCode: 'DEV-LOOPS',
+      bonus: true,
+      statement: 'É',
+      solution: 'C',
+      solutionStatus: 'VERIFIED',
+    };
+
+    expect(
+      teachingMethodProposalSchemaFor(true).safeParse({ ...proposal, exercises: [exercise] })
+        .success,
+    ).toBe(false);
+  });
+
   it('rejects a section without sources', () => {
     const sectionWithoutSources = { title: 'La boucle while', text: 'Elle répète son bloc.' };
 
@@ -70,7 +101,49 @@ describe('TeachingMethodRequestSchema', () => {
     ['a notion longer than 200 characters', { notion: 'x'.repeat(201) }],
     ['a one-letter notion, shorter than a search accepts', { notion: ' C ' }],
     ['a trainer id, which comes from the session only', { trainerId: 'someone-else' }],
+    ['exercises without their competency', { withExercises: true }],
+    ['a competency without exercises', { competencyCode: 'DEV-LOOPS' }],
+    ['a competency of another training', { withExercises: true, competencyCode: 'NET-VLAN' }],
   ])('rejects %s', (_case, change) => {
     expect(TeachingMethodRequestSchema.safeParse({ ...request, ...change }).success).toBe(false);
+  });
+
+  it('asks for no exercise unless the trainer ticks the box', () => {
+    expect(TeachingMethodRequestSchema.parse(request).withExercises).toBe(false);
+  });
+
+  it('accepts exercises on a competency of the training', () => {
+    expect(
+      TeachingMethodRequestSchema.safeParse({
+        ...request,
+        withExercises: true,
+        competencyCode: 'DEV-LOOPS',
+      }).success,
+    ).toBe(true);
+  });
+});
+
+describe('GeneratedTeachingMethodSchema', () => {
+  const exercise = {
+    competencyCode: 'DEV-LOOPS',
+    targetLevel: 0,
+    statement: 'Affiche 1 à 5.',
+    solution: 'for…',
+  };
+
+  it('stores each exercise with the status of its solution', () => {
+    expect(
+      GeneratedTeachingMethodSchema.safeParse({
+        ...proposal,
+        exercises: [{ ...exercise, solutionStatus: 'TO_VERIFY' }],
+      }).success,
+    ).toBe(true);
+    expect(
+      GeneratedTeachingMethodSchema.safeParse({ ...proposal, exercises: [exercise] }).success,
+    ).toBe(false);
+  });
+
+  it('reads a card stored without exercises', () => {
+    expect(GeneratedTeachingMethodSchema.safeParse(proposal).success).toBe(true);
   });
 });

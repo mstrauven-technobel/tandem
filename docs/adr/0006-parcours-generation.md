@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-04
-- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, trois types de génération (exercices dans la fiche méthode, capsule remplacée par le support de cours généré), juge LLM hors du parcours de la V1, impression par le navigateur et port `DocumentExporter` reporté en V2 (voir [Révision du 2026-12-09](#révision-du-2026-12-09)) ; 2026-12-11, aperçu rendu par un composant Angular sans état au lieu d'une fonction qui construit du HTML, route de validation et retouche du plan limitée aux textes et aux durées (voir [Révision du 2026-12-11](#révision-du-2026-12-11))
+- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, trois types de génération (exercices dans la fiche méthode, capsule remplacée par le support de cours généré), juge LLM hors du parcours de la V1, impression par le navigateur et port `DocumentExporter` reporté en V2 (voir [Révision du 2026-12-09](#révision-du-2026-12-09)) ; 2026-12-11, aperçu rendu par un composant Angular sans état au lieu d'une fonction qui construit du HTML, route de validation et retouche du plan limitée aux textes et aux durées (voir [Révision du 2026-12-11](#révision-du-2026-12-11)) ; 2026-12-13, deux codes de règle d'exercice de plus (voir [Révision du 2026-12-13](#révision-du-2026-12-13))
 
 ## Contexte
 
@@ -296,3 +296,32 @@ Ce qui compte pour l'export de la V2 est inchangé : on imprime toujours à part
 - [ADR-0005 — Ingestion de documents PDF](0005-ingestion-documents-pdf.md) : source des capsules, garde-fous
 - [Récapitulatif du projet](../recap-copilote-pedagogique.md) : CA1, CA2, CA5, modèle « Plan de cours généré »
 - Anthropic, [*Building effective agents*](https://www.anthropic.com/engineering/building-effective-agents) : évaluateur-optimiseur
+
+## Révision du 2026-12-13
+
+### Contexte
+
+La révision du 2026-12-09 fixe deux codes de règle pour les exercices : `EXERCISE_LEVEL_MISSING` et `EXERCISE_BONUS_MISSING`. Ils ne vérifient qu'un minimum. La relecture du n° 25 (code et sécurité) relève trois cas qu'aucune règle ne corrige : un exercice sur une autre compétence que celle choisie, un énoncé ou un corrigé vide, et un nombre d'exercices sans limite (OWASP LLM10 : la proposition entière est renvoyée à chaque correction).
+
+### Décision
+
+| Code | Quand | Position |
+|---|---|---|
+| `EXERCISE_INVALID` | Un exercice porte sur une autre compétence que celle choisie, ou son énoncé ou son corrigé est vide | L'exercice (`exercise`, à partir de 1) |
+| `EXERCISE_TOO_MANY` | Plus de 12 exercices (`MAX_EXERCISES`) | Aucune (`{}`) |
+
+Les deux sont vérifiés par `checkExerciseCoverage`, donc corrigés dans la boucle comme les autres. Un exercice invalide ne compte pas pour la couverture des niveaux.
+
+### Options écartées
+
+| Option | Raison |
+|---|---|
+| Ne rien ajouter, laisser le formateur relever ces cas | Un exercice hors sujet ou vide serait marqué « vérifié » à la validation sans avoir été signalé |
+| Réécrire la compétence de chaque exercice par le code | Masque l'erreur du LLM au lieu de la corriger ; ne règle ni les textes vides ni le nombre |
+| Limites dans le schéma Zod (`min`, `max`) | Le schéma ne vérifie que la forme (règle des propositions) ; une erreur de schéma fait échouer l'appel au lieu d'être corrigée dans la boucle |
+
+### Conséquences
+
+- Deux messages de plus côté front, une ligne de plus dans la liste de contrôle de la fiche.
+- 12 exercices au plus : 4 niveaux et un bonus en demandent 5, la marge laisse un deuxième exercice sur certains niveaux.
+

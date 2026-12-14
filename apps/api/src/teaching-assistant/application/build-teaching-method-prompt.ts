@@ -10,6 +10,7 @@ import type {
   FoundSection,
 } from '@tandem/schemas';
 import { frameDocument } from '@tandem/untrusted-content';
+import { requiredExerciseLevels } from '../domain/exercise-coverage.js';
 import type { PrerequisiteGap } from '../domain/prerequisite-gap.js';
 import type { TeachingMethodConstraints } from '../domain/teaching-method-proposal.js';
 import { citable, materialChunkId } from './citable-excerpt.js';
@@ -34,6 +35,8 @@ export interface TeachingMethodPromptInput {
   methods: readonly TeachingMethod[];
   materialExcerpts: readonly FoundSection[];
   documentExcerpts: readonly DocumentExcerpt[];
+  /** Only with `withExercises`: the competency the trainer chose for the exercises (n° 25). */
+  exercises?: { competencyCode: string };
 }
 
 export interface TeachingMethodPrompt {
@@ -63,8 +66,12 @@ export function buildTeachingMethodPrompt(
     page: excerpt.page,
   }));
 
+  const groupCompetencies = request.group?.competencies;
   const input = [
     `# Demande\nNotion : ${request.notion}\nDurée de la séance : ${request.durationMin} minutes`,
+    ...(request.exercises === undefined
+      ? []
+      : [describeExercises(request.exercises.competencyCode, groupCompetencies)]),
     `# Formateur\n${describeComfort(request.trainer, methods)}`,
     `# Groupe\n${describeGroup(request.group)}`,
     `# Écarts de prérequis\n${describeGaps(request.prerequisiteGaps)}`,
@@ -87,8 +94,23 @@ export function buildTeachingMethodPrompt(
       excludedMethodCodes,
       durationMin: request.durationMin,
       providedSources: [...materialSources, ...documentSources],
+      ...(request.exercises !== undefined && {
+        exercises: { competencyCode: request.exercises.competencyCode, groupCompetencies },
+      }),
     },
   };
+}
+
+/**
+ * The levels the validation will ask for, given ahead: the LLM gets them right the first time more
+ * often than after a correction. The code comes from the trainer, checked against the framework.
+ */
+function describeExercises(
+  competencyCode: string,
+  groupCompetencies: GroupDescription['competencies'] | undefined,
+): string {
+  const levels = requiredExerciseLevels(competencyCode, groupCompetencies).join(', ');
+  return `# Exercices\nCompétence : ${competencyCode}\nNiveaux à couvrir : ${levels}, et un exercice bonus`;
 }
 
 /** Only the methods given here: the comfort on another method tells the LLM nothing useful. */

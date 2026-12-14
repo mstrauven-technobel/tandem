@@ -2,7 +2,12 @@
 // has learners at, on the competency the trainer chose, plus a bonus for the most advanced. Shared
 // by the teaching method (`withExercises`) and the chapters of a course material (ADR-0010).
 // Pure: the group's levels are given, nothing is read.
-import type { ExerciseLevel, ExerciseProposal, GroupDescription } from '@tandem/schemas';
+import {
+  MAX_EXERCISES,
+  type ExerciseLevel,
+  type ExerciseProposal,
+  type GroupDescription,
+} from '@tandem/schemas';
 import type { GenerationViolation } from './generation-violation.js';
 
 const ALL_LEVELS: readonly ExerciseLevel[] = [0, 1, 2, 3];
@@ -27,9 +32,10 @@ export function requiredExerciseLevels(
 }
 
 /**
- * Every violation at once (domain.md). Only the exercises on `competencyCode` count. Messages name
- * the competency and the levels, which come from the trainer and the profile, never from the LLM.
- * Location `{}`: a missing exercise has no position.
+ * Every violation at once (domain.md). Only the exercises on `competencyCode` count for the
+ * levels; one on another competency, or empty, is itself a violation, at its position. Messages
+ * name the competency, levels, positions and counts: values of the trainer, the profile or the
+ * code, never text of the LLM. Location `{}` for a missing exercise, which has no position.
  */
 export function checkExerciseCoverage(
   exercises: readonly ExerciseProposal[],
@@ -62,5 +68,45 @@ export function checkExerciseCoverage(
         },
       ];
 
-  return [...missingLevels, ...bonus];
+  return [
+    ...checkEachExercise(exercises, competencyCode),
+    ...missingLevels,
+    ...bonus,
+    ...checkCount(exercises),
+  ];
+}
+
+/** An exercise counts only if it trains the chosen competency and has a statement and a solution. */
+function checkEachExercise(
+  exercises: readonly ExerciseProposal[],
+  competencyCode: string,
+): GenerationViolation[] {
+  return exercises.flatMap((exercise, index) => {
+    const problems = [
+      ...(exercise.competencyCode === competencyCode ? [] : [`it is not on ${competencyCode}`]),
+      ...(exercise.statement.trim() === '' ? ['its statement is empty'] : []),
+      ...(exercise.solution.trim() === '' ? ['its solution is empty'] : []),
+    ];
+    return problems.length === 0
+      ? []
+      : [
+          {
+            rule: 'EXERCISE_INVALID' as const,
+            message: `Exercise ${index + 1}: ${problems.join(', ')}; fix it or remove it.`,
+            location: { exercise: index + 1 },
+          },
+        ];
+  });
+}
+
+function checkCount(exercises: readonly ExerciseProposal[]): GenerationViolation[] {
+  return exercises.length <= MAX_EXERCISES
+    ? []
+    : [
+        {
+          rule: 'EXERCISE_TOO_MANY',
+          message: `The card has ${exercises.length} exercises; keep at most ${MAX_EXERCISES}, one per level asked and a bonus first.`,
+          location: {},
+        },
+      ];
 }

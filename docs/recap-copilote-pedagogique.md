@@ -391,7 +391,7 @@ Generation {
   groupProfileVersion: number | null // version du profil utilisée (ADR-0003) ; obligatoire si groupId est renseigné
   cacheKey: string | null            // unique par formateur ; null après la purge du groupe et au rejet (CHECK)
   settings: LessonPlanSettings | GenerationSettings
-  content: TeachingMethodProposal | LessonPlanProposal | CourseMaterialOutline   // JSON, union discriminée sur kind ; chapitres d'un support : table course_material_chapters (ADR-0010)
+  content: GeneratedTeachingMethod | LessonPlanProposal | CourseMaterialOutline   // JSON, union discriminée sur kind ; chapitres d'un support : table course_material_chapters (ADR-0010)
   sources: ({ materialId: string; version: number } | { referenceDocumentId: string; page: number })[]   // deux tables (ADR-0006, révision)
   validation: { valid: boolean; attempts: number; remainingErrors: RemainingError[] }   // RemainingError = { rule: GenerationViolationRule; location: ViolationLocation }   // codes fermés et entiers : message recalculé à l'affichage
   // ViolationLocation = { day?: number; block?: number; section?: number; exercise?: number }, entiers à partir de 1 ; {} pour toute la génération
@@ -955,6 +955,8 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Type de source d'un profil (formateur, test, questionnaire ; seul `TRAINER` en V1) | `GroupProfileSourceKind` |
 | Raison d'exclusion d'une méthode | `MethodExclusionReason` |
 | Fiche méthode | `TeachingMethod` |
+| Proposition de fiche méthode (sortie du LLM, avant validation, n° 25) | `TeachingMethodProposal` |
+| Fiche méthode générée, telle qu'enregistrée (corrigés avec leur statut, n° 25) | `GeneratedTeachingMethod` |
 | Public adapté (d'une fiche méthode) | `suitedFor` |
 | Participation habituelle | `participation` |
 | Hétérogénéité du groupe (niveaux très différents) | `heterogeneity` |

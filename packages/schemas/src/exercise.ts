@@ -4,6 +4,12 @@
 // covered is a domain rule (`checkExerciseCoverage`), corrected in the loop.
 import { z } from 'zod';
 
+/**
+ * At most 4 levels and a bonus are asked for: 12 leaves room for a second exercise on some
+ * levels, and keeps the answer and each correction small (OWASP LLM10).
+ */
+export const MAX_EXERCISES = 12;
+
 /** A level of the competency framework: 0 (none) to 3 (mastery). */
 export const ExerciseLevelSchema = z.literal([0, 1, 2, 3]);
 export type ExerciseLevel = z.infer<typeof ExerciseLevelSchema>;

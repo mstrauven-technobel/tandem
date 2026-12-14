@@ -1,7 +1,7 @@
 // The route through the real API (guards, pipe, filter), with a temporary database.
 import type { INestApplication } from '@nestjs/common';
 import type { PrismaClient } from '@tandem/db';
-import type { GenerationDetail, GenerationSummary, TeachingMethodProposal } from '@tandem/schemas';
+import type { GenerationDetail, GenerationSummary, GeneratedTeachingMethod } from '@tandem/schemas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   createTemporaryDatabase,
@@ -30,7 +30,7 @@ const plan = {
   storyline: { context: 'Contexte', hooks: [] },
   days: [{ day: 1, blocks: [{ kind: 'PRACTICE' as const, title: 'Exercice', durationMin: 30 }] }],
 };
-const card: TeachingMethodProposal = {
+const card: GeneratedTeachingMethod = {
   methodCode: 'ROLE_PLAY',
   title: 'La boucle while en jeu de rôle',
   justification: { text: 'Un groupe peu participatif entre par le concret.', sources: [] },
@@ -136,6 +136,42 @@ describe('POST /generations/:generationId/approve', () => {
     const stored = await prisma.generation.findUniqueOrThrow({ where: { id } });
     expect(stored.status).toBe('APPROVED');
     expect(stored.validatedAt?.toISOString()).toBe(body.validatedAt);
+  });
+
+  it('marks the solutions of the exercises verified: the trainer has read them (n° 25)', async () => {
+    const exercise = {
+      competencyCode: 'DEV-LOOPS',
+      statement: 'Affiche 1 à 5.',
+      solution: 'for (let i = 1; i <= 5; i++) console.log(i);',
+      solutionStatus: 'TO_VERIFY' as const,
+    };
+    const { id } = await prisma.generation.update({
+      where: { id: (await pendingTeachingMethod(aliceId, new Date())).id },
+      data: {
+        content: {
+          ...card,
+          exercises: [
+            { ...exercise, targetLevel: 0 },
+            { ...exercise, bonus: true },
+          ],
+        },
+      },
+    });
+
+    expect((await approve(id)).status).toBe(200);
+
+    const { content } = await prisma.generation.findUniqueOrThrow({ where: { id } });
+    expect(content).toMatchObject({
+      exercises: [{ solutionStatus: 'VERIFIED' }, { solutionStatus: 'VERIFIED' }],
+    });
+  });
+
+  it('leaves a card without exercises as it was', async () => {
+    const { id } = await pendingTeachingMethod(aliceId, new Date());
+
+    expect((await approve(id)).status).toBe(200);
+
+    expect((await prisma.generation.findUniqueOrThrow({ where: { id } })).content).toEqual(card);
   });
 
   it('answers 409 GENERATION_NOT_PENDING for one already approved', async () => {

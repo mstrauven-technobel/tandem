@@ -35,3 +35,18 @@ h4 {
   margin-right: 0.5rem;
   flex: none;
 }
+
+.solution-title {
+  margin: 0.5rem 0 0.25rem;
+  font: var(--mat-sys-label-large);
+}
+
+/** A solution written by the LLM, not read yet by the trainer (OWASP LLM09). */
+.to-verify {
+  margin-left: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  font: var(--mat-sys-label-medium);
+}

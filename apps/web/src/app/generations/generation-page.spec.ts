@@ -144,6 +144,41 @@ describe('GenerationPage', () => {
     expect(await buttons(/Valider/)).toHaveLength(1);
   });
 
+  it('shows the exercises of a card, each solution to verify, and their rule', async () => {
+    const exercise = {
+      competencyCode: 'DEV-LOOPS',
+      statement: 'Affiche 1 à 5.',
+      solution: '<b>for</b>',
+      solutionStatus: 'TO_VERIFY' as const,
+    };
+    await open({
+      ...teachingMethod,
+      teachingMethod: {
+        ...teachingMethod.teachingMethod,
+        proposal: {
+          ...teachingMethod.teachingMethod.proposal,
+          exercises: [
+            { ...exercise, targetLevel: 0 },
+            { ...exercise, bonus: true },
+          ],
+        },
+      },
+    });
+
+    const titles = Array.from(element.querySelectorAll('.exercise h4')).map((h4) => h4.textContent);
+    expect(titles).toEqual(['Niveau 0 · DEV-LOOPS', 'Bonus · DEV-LOOPS']);
+    expect(element.querySelectorAll('.to-verify')).toHaveLength(2);
+    expect(element.textContent).toContain('<b>for</b>');
+    expect(element.textContent).toContain('Un exercice par niveau du groupe et un bonus');
+  });
+
+  it('checks no exercise rule on a card asked without exercises', async () => {
+    await open(teachingMethod);
+
+    expect(element.querySelector('.exercise')).toBeNull();
+    expect(element.textContent).not.toContain('Un exercice par niveau du groupe');
+  });
+
   it('lets the trainer edit a plan, then validate it, then no more edit', async () => {
     await open(lessonPlan);
     expect(element.querySelector('.page-header')?.textContent?.replace(/\s+/g, ' ')).toContain(

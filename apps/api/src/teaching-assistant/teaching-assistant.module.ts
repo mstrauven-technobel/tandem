@@ -19,6 +19,7 @@ import { ApproveGeneration } from './application/approve-generation.js';
 import { CreateLessonPlan } from './application/create-lesson-plan.js';
 import { CreateTeachingMethod } from './application/create-teaching-method.js';
 import { EditLessonPlan } from './application/edit-lesson-plan.js';
+import { SetSolutionStatus } from './application/set-solution-status.js';
 import { ReadGenerations } from './application/read-generations.js';
 import { GenerateLessonPlan } from './application/generate-lesson-plan.js';
 import { GenerateTeachingMethod } from './application/generate-teaching-method.js';
@@ -48,6 +49,11 @@ import { VECTOR_STORE } from './teaching-assistant.tokens.js';
     {
       provide: ApproveGeneration,
       useFactory: (prisma: PrismaClient) => new ApproveGeneration(prisma),
+      inject: [PrismaClient],
+    },
+    {
+      provide: SetSolutionStatus,
+      useFactory: (prisma: PrismaClient) => new SetSolutionStatus(prisma),
       inject: [PrismaClient],
     },
     {

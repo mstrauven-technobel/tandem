@@ -4,8 +4,10 @@ import type { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatCheckboxHarness } from '@angular/material/checkbox/testing';
 import { MatFormFieldHarness } from '@angular/material/form-field/testing';
 import { MatInputHarness } from '@angular/material/input/testing';
+import { MatTabGroupHarness } from '@angular/material/tabs/testing';
 import type { GenerationDetail } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { provideDates } from '../shared/dates';
@@ -122,6 +124,9 @@ describe('GenerationPage', () => {
   };
   const buttons = (text: RegExp) => loader.getAllHarnesses(MatButtonHarness.with({ text }));
   const button = (text: RegExp) => loader.getHarness(MatButtonHarness.with({ text }));
+  const openTab = async (label: string) => {
+    await (await loader.getHarness(MatTabGroupHarness)).selectTab({ label });
+  };
   const input = async (label: string) => {
     const field = await loader.getHarness(MatFormFieldHarness.with({ floatingLabelText: label }));
     return (await field.getControl(MatInputHarness))!;
@@ -137,6 +142,7 @@ describe('GenerationPage', () => {
     expect(element.querySelector('app-teaching-method-preview h2')?.textContent).toContain(
       'La boucle while en binômes',
     );
+    await openTab('Matière');
     expect(element.querySelector('app-teaching-method-preview script')).toBeNull();
     expect(element.textContent).toContain('<script>alert(1)</script>');
     expect(element.textContent).toContain('Aucune source n’est citée (section 1).');
@@ -144,13 +150,14 @@ describe('GenerationPage', () => {
     expect(await buttons(/Valider/)).toHaveLength(1);
   });
 
-  it('shows the exercises of a card, each solution to verify, and their rule', async () => {
-    const exercise = {
-      competencyCode: 'DEV-LOOPS',
-      statement: 'Affiche 1 à 5.',
-      solution: '<b>for</b>',
-      solutionStatus: 'TO_VERIFY' as const,
-    };
+  const exercise = {
+    competencyCode: 'DEV-LOOPS',
+    statement: 'Déclarez `prixHt` à 20.',
+    solution: '<b>for</b>',
+    solutionStatus: 'TO_VERIFY' as const,
+  };
+  /** A card asked with exercises, both solutions to verify, opened on its exercises. */
+  const openCardWithExercises = async () => {
     await open({
       ...teachingMethod,
       teachingMethod: {
@@ -164,12 +171,66 @@ describe('GenerationPage', () => {
         },
       },
     });
+    await openTab('Exercices · 2');
+  };
+  const solutionBoxes = () =>
+    loader.getAllHarnesses(MatCheckboxHarness.with({ label: 'Corrigé vérifié' }));
+  const solutionUrl = (exerciseNumber: number) =>
+    `${API}/generations/${teachingMethod.generationId}/exercises/${exerciseNumber}/solution-status`;
+
+  it('shows the exercises of a card, their code, each solution to verify, and their rule', async () => {
+    await openCardWithExercises();
 
     const titles = Array.from(element.querySelectorAll('.exercise h4')).map((h4) => h4.textContent);
     expect(titles).toEqual(['Niveau 0 · DEV-LOOPS', 'Bonus · DEV-LOOPS']);
-    expect(element.querySelectorAll('.to-verify')).toHaveLength(2);
-    expect(element.textContent).toContain('<b>for</b>');
+    expect(element.querySelector('.exercise p code')?.textContent).toBe('prixHt');
+    expect(element.querySelector('.exercise pre code')?.textContent).toBe('<b>for</b>');
+    expect(element.querySelector('.exercise b')).toBeNull();
+    expect(element.querySelectorAll('.solution--to-verify')).toHaveLength(2);
     expect(element.textContent).toContain('Un exercice par niveau du groupe et un bonus');
+  });
+
+  it('waits for every solution to be checked before the validation', async () => {
+    await openCardWithExercises();
+    const validate = await button(/Valider/);
+    expect(await validate.isDisabled()).toBe(true);
+    expect(element.querySelector('.review')?.textContent).toContain('2 à vérifier');
+
+    const [first, second] = await solutionBoxes();
+    await first.check();
+    const put = http.expectOne({ method: 'PUT', url: solutionUrl(1) });
+    expect(put.request.body).toEqual({ solutionStatus: 'VERIFIED' });
+    put.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    expect(await first.isChecked()).toBe(true);
+    expect(element.querySelectorAll('.solution--to-verify')).toHaveLength(1);
+    expect(await validate.isDisabled()).toBe(true);
+
+    await second.check();
+    http.expectOne(solutionUrl(2)).flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    expect(await validate.isDisabled()).toBe(false);
+
+    await first.uncheck();
+    expect(http.expectOne(solutionUrl(1)).request.body).toEqual({ solutionStatus: 'TO_VERIFY' });
+  });
+
+  it('keeps the solution to verify when the API refuses the check', async () => {
+    await openCardWithExercises();
+
+    const [first] = await solutionBoxes();
+    await first.check();
+    http
+      .expectOne(solutionUrl(1))
+      .flush(
+        { statusCode: 409, errorCode: 'GENERATION_NOT_PENDING' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await settle();
+
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('déjà été validée');
+    expect(element.querySelectorAll('.solution--to-verify')).toHaveLength(2);
+    expect(await first.isChecked()).toBe(false);
   });
 
   it('checks no exercise rule on a card asked without exercises', async () => {
@@ -210,17 +271,14 @@ describe('GenerationPage', () => {
       .flush({ generationId: planId, status: 'APPROVED', validatedAt: '2026-12-11T10:00:00.000Z' });
     await settle();
 
-    expect(await buttons(/Retoucher/)).toHaveLength(0);
-    expect(await buttons(/Imprimer/)).toHaveLength(1);
+    expect(await buttons(/Retoucher|Valider/)).toHaveLength(0);
   });
 
   it('shows a plan approved before as such, after a reload', async () => {
     await open({ ...lessonPlan, status: 'APPROVED', validatedAt: '2026-12-11T10:00:00.000Z' });
 
     expect(element.querySelector('.status')?.textContent).toContain('Validée le 11/12/2026');
-    expect(await buttons(/Imprimer/)).toHaveLength(1);
     expect(await buttons(/Valider|Retoucher/)).toHaveLength(0);
-    expect(element.querySelector('.generation')?.classList).not.toContain('print-hidden');
   });
 
   it('says nothing changed when nothing did', async () => {

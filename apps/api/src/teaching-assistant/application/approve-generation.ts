@@ -1,11 +1,12 @@
-// The trainer's validation (ADR-0006, revision of 2026-12-11): a generation waiting for it becomes
-// APPROVED, frozen by the trigger `generations_approved_immutable`, and only then printable. The
-// solutions of its exercises become VERIFIED in the same update: the trainer has read them (n° 25).
-import type { Prisma, PrismaClient } from '@tandem/db';
+// The trainer's validation (ADR-0006, revisions of 2026-12-11 and 2026-12-14): a generation waiting
+// for it becomes APPROVED, frozen by the trigger `generations_approved_immutable`. A card with a
+// solution the trainer has not checked yet is refused: each one is checked on its own first.
+import type { PrismaClient } from '@tandem/db';
 import { GeneratedTeachingMethodSchema } from '@tandem/schemas';
 
 export type ApproveGenerationResult =
-  { status: 'APPROVED'; validatedAt: Date } | { status: 'NOT_FOUND' | 'NOT_PENDING' };
+  | { status: 'APPROVED'; validatedAt: Date }
+  | { status: 'NOT_FOUND' | 'NOT_PENDING' | 'SOLUTIONS_TO_VERIFY' };
 
 export class ApproveGeneration {
   constructor(private readonly prisma: PrismaClient) {}
@@ -18,31 +19,24 @@ export class ApproveGeneration {
     // Another trainer's generation is "not found", like one that does not exist (A01).
     if (generation === null) return { status: 'NOT_FOUND' };
     if (generation.status !== 'PENDING_VALIDATION') return { status: 'NOT_PENDING' };
+    if (generation.kind === 'TEACHING_METHOD' && hasSolutionToVerify(generation.content)) {
+      return { status: 'SOLUTIONS_TO_VERIFY' };
+    }
 
-    // No transaction: a teaching method card cannot be edited, so its content cannot change
-    // between this read and the update. The update checks the trainer and the status again: two
-    // validations at once approve only once.
+    // No transaction: only the trainer changes their generation, and the front sends one request
+    // at a time. The update checks the trainer and the status again: two validations at once
+    // approve only once.
     const validatedAt = new Date();
     const { count } = await this.prisma.generation.updateMany({
       where: { id: generationId, trainerId, status: 'PENDING_VALIDATION' },
-      data: {
-        status: 'APPROVED',
-        validatedAt,
-        ...(generation.kind === 'TEACHING_METHOD' && {
-          content: withVerifiedSolutions(generation.content),
-        }),
-      },
+      data: { status: 'APPROVED', validatedAt },
     });
     return count === 1 ? { status: 'APPROVED', validatedAt } : { status: 'NOT_PENDING' };
   }
 }
 
-/** Parsed again: the content is JSON from the database, and the trigger freezes what is written. */
-function withVerifiedSolutions(content: Prisma.JsonValue): Prisma.InputJsonValue {
-  const card = GeneratedTeachingMethodSchema.parse(content);
-  if (card.exercises === undefined) return card;
-  return {
-    ...card,
-    exercises: card.exercises.map((exercise) => ({ ...exercise, solutionStatus: 'VERIFIED' })),
-  };
+/** Parsed again: the content is JSON from the database, stored by this API. */
+function hasSolutionToVerify(content: unknown): boolean {
+  const { exercises = [] } = GeneratedTeachingMethodSchema.parse(content);
+  return exercises.some(({ solutionStatus }) => solutionStatus === 'TO_VERIFY');
 }

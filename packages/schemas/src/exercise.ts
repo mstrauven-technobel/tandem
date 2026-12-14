@@ -39,6 +39,10 @@ export type ExerciseProposal = z.infer<typeof ExerciseProposalSchema>;
 export const SolutionStatusSchema = z.enum(['TO_VERIFY', 'VERIFIED']);
 export type SolutionStatus = z.infer<typeof SolutionStatusSchema>;
 
+/** The body of `PUT /generations/:generationId/exercises/:exerciseNumber/solution-status`. */
+export const SolutionStatusChangeSchema = z.strictObject({ solutionStatus: SolutionStatusSchema });
+export type SolutionStatusChange = z.infer<typeof SolutionStatusChangeSchema>;
+
 /** An exercise as stored in a generation: the proposal and the status of its solution. */
 export const ExerciseSchema = z.union([
   z.strictObject({

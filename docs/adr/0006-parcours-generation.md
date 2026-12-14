@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-04
-- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, trois types de génération (exercices dans la fiche méthode, capsule remplacée par le support de cours généré), juge LLM hors du parcours de la V1, impression par le navigateur et port `DocumentExporter` reporté en V2 (voir [Révision du 2026-12-09](#révision-du-2026-12-09)) ; 2026-12-11, aperçu rendu par un composant Angular sans état au lieu d'une fonction qui construit du HTML, route de validation et retouche du plan limitée aux textes et aux durées (voir [Révision du 2026-12-11](#révision-du-2026-12-11)) ; 2026-12-13, deux codes de règle d'exercice de plus (voir [Révision du 2026-12-13](#révision-du-2026-12-13))
+- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, trois types de génération (exercices dans la fiche méthode, capsule remplacée par le support de cours généré), juge LLM hors du parcours de la V1, impression par le navigateur et port `DocumentExporter` reporté en V2 (voir [Révision du 2026-12-09](#révision-du-2026-12-09)) ; 2026-12-11, aperçu rendu par un composant Angular sans état au lieu d'une fonction qui construit du HTML, route de validation et retouche du plan limitée aux textes et aux durées (voir [Révision du 2026-12-11](#révision-du-2026-12-11)) ; 2026-12-13, deux codes de règle d'exercice de plus (voir [Révision du 2026-12-13](#révision-du-2026-12-13)) ; 2026-12-14, aperçu en onglets, impression retirée de la V1, corrigés cochés un à un (voir [Révision du 2026-12-14](#révision-du-2026-12-14))
 
 ## Contexte
 
@@ -324,4 +324,38 @@ Les deux sont vérifiés par `checkExerciseCoverage`, donc corrigés dans la bou
 
 - Deux messages de plus côté front, une ligne de plus dans la liste de contrôle de la fiche.
 - 12 exercices au plus : 4 niveaux et un bonus en demandent 5, la marge laisse un deuxième exercice sur certains niveaux.
+
+## Révision du 2026-12-14
+
+### Contexte
+
+La révision du 2026-12-09 prévoit l'impression par le navigateur (`window.print()`, feuille `@media print`), faite au n° 18. Elle impose un aperçu à plat : imprimé, un onglet n'affiche que son contenu. Le dev préfère un aperçu en onglets, plus lisible à l'écran, surtout pour un plan de plusieurs jours. Imprimer n'est pas un besoin exprimé pour la V1 : montrer et valider la génération suffit.
+
+### Décision
+
+| Point | Avant | Après |
+|---|---|---|
+| Aperçu | À plat, une partie après l'autre | **En onglets** : fiche méthode (Déroulé, Matière, Exercices si demandés, Sources) ; plan (un onglet par jour, Sources). Le fil conducteur, les erreurs restantes et les règles restent hors des onglets |
+| Impression | Bouton « Imprimer » après validation, `window.print()`, feuille `@media print` | **Retirée de la V1** (bouton, feuille de style et tests supprimés). L'export revient en bonus, ou en V2 par le port `DocumentExporter` |
+| Jour en erreur | Ligne du bloc en erreur | La ligne, et l'onglet du jour marqué d'une icône, pour trouver l'erreur sans ouvrir chaque jour |
+| Corrigés d'une fiche | Tous `VERIFIED` d'un coup à la validation | **Cochés un à un** par le formateur (« Corrigé vérifié ») tant que la fiche attend sa validation : `PUT /generations/:generationId/exercises/:exerciseNumber/solution-status`, `VERIFIED` ou de nouveau `TO_VERIFY`. La validation est refusée (`409 SOLUTIONS_TO_VERIFY`) tant qu'un corrigé est à vérifier, et ne réécrit plus le contenu |
+| Code dans un exercice | Texte normal | Corrigé dans un bloc à chasse fixe ; dans l'énoncé, le texte entre accents graves devient du code. Le texte est seulement découpé, toujours interpolé (OWASP LLM05) |
+
+Le reste de la validation ne change pas : `APPROVED`, contenu figé par le trigger.
+
+### Options écartées
+
+| Option | Raison |
+|---|---|
+| Onglets à l'écran et rendu à plat à l'impression | Deux rendus à maintenir pour une impression que personne n'a demandée en V1 |
+| `preserveContent` et CSS d'impression qui affiche tous les onglets | Dépend des classes internes de Material : fragile, et difficile à expliquer |
+| Garder l'aperçu à plat | Un plan de 5 jours devient une longue page ; l'impression qui le justifiait n'est plus voulue |
+
+### Conséquences
+
+- **Valider sans tout lire** n'est plus possible pour les corrigés : chacun est coché par le formateur, et « Valider » attend le dernier (OWASP LLM09). Le reste de la fiche, dans d'autres onglets, reste sous sa responsabilité.
+- **Pas de transaction** pour cocher un corrigé ni pour valider : seul le formateur modifie sa fiche, et le front n'envoie qu'une requête à la fois. Deux requêtes simultanées du même formateur (deux onglets du navigateur) pourraient encore se croiser : limite connue de la V1.
+- Le support de cours généré ([ADR-0010](0010-generation-support-de-cours.md)) passe aussi ses corrigés à `VERIFIED` à la validation : à aligner sur cette règle à son incrément.
+- CA5 devient : aperçu, retouche, validation. « Rien ne s'imprime sans validation » n'a plus d'objet ; « une génération validée n'est plus modifiable » reste.
+- Le support de cours généré ([ADR-0010](0010-generation-support-de-cours.md)) n'est plus « imprimable » en V1 : il se consulte dans l'app ; son export suit le même chemin (bonus ou V2).
 

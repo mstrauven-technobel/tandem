@@ -77,6 +77,47 @@ const pendingTeachingMethod = (trainerId: string, createdAt: Date) =>
 const get = (path: string, headers: Record<string, string> = { origin: webOrigin, cookie }) =>
   fetch(`${url}${path}`, { headers });
 
+const exercise = {
+  competencyCode: 'DEV-LOOPS',
+  statement: 'Affiche 1 à 5.',
+  solution: 'for (let i = 1; i <= 5; i++) console.log(i);',
+  solutionStatus: 'TO_VERIFY' as const,
+};
+
+/** A card asked with exercises, both solutions to verify. */
+const cardWithExercises = async (trainerId: string) =>
+  prisma.generation.update({
+    where: { id: (await pendingTeachingMethod(trainerId, new Date())).id },
+    data: {
+      content: {
+        ...card,
+        exercises: [
+          { ...exercise, targetLevel: 0 },
+          { ...exercise, bonus: true },
+        ],
+      },
+    },
+  });
+
+const setSolution = (
+  generationId: string,
+  exerciseNumber: number | string,
+  solutionStatus: unknown,
+  headers: Record<string, string> = { origin: webOrigin, cookie },
+) =>
+  fetch(`${url}/generations/${generationId}/exercises/${exerciseNumber}/solution-status`, {
+    method: 'PUT',
+    headers: { ...headers, 'content-type': 'application/json' },
+    body: JSON.stringify({ solutionStatus }),
+  });
+
+const solutionStatuses = async (generationId: string) => {
+  const { content } = await prisma.generation.findUniqueOrThrow({ where: { id: generationId } });
+  return (content as { exercises: { solutionStatus: string }[] }).exercises.map(
+    ({ solutionStatus }) => solutionStatus,
+  );
+};
+
 const approve = (
   generationId: string,
   headers: Record<string, string> = { origin: webOrigin, cookie },
@@ -138,32 +179,19 @@ describe('POST /generations/:generationId/approve', () => {
     expect(stored.validatedAt?.toISOString()).toBe(body.validatedAt);
   });
 
-  it('marks the solutions of the exercises verified: the trainer has read them (n° 25)', async () => {
-    const exercise = {
-      competencyCode: 'DEV-LOOPS',
-      statement: 'Affiche 1 à 5.',
-      solution: 'for (let i = 1; i <= 5; i++) console.log(i);',
-      solutionStatus: 'TO_VERIFY' as const,
-    };
-    const { id } = await prisma.generation.update({
-      where: { id: (await pendingTeachingMethod(aliceId, new Date())).id },
-      data: {
-        content: {
-          ...card,
-          exercises: [
-            { ...exercise, targetLevel: 0 },
-            { ...exercise, bonus: true },
-          ],
-        },
-      },
+  it('refuses a card with a solution to verify (409), and approves it once all are checked', async () => {
+    const { id } = await cardWithExercises(aliceId);
+
+    const refused = await approve(id);
+    expect(refused.status).toBe(409);
+    await expect(refused.json()).resolves.toEqual({
+      statusCode: 409,
+      errorCode: 'SOLUTIONS_TO_VERIFY',
     });
 
+    expect((await setSolution(id, 1, 'VERIFIED')).status).toBe(204);
+    expect((await setSolution(id, 2, 'VERIFIED')).status).toBe(204);
     expect((await approve(id)).status).toBe(200);
-
-    const { content } = await prisma.generation.findUniqueOrThrow({ where: { id } });
-    expect(content).toMatchObject({
-      exercises: [{ solutionStatus: 'VERIFIED' }, { solutionStatus: 'VERIFIED' }],
-    });
   });
 
   it('leaves a card without exercises as it was', async () => {
@@ -217,6 +245,67 @@ describe('POST /generations/:generationId/approve', () => {
     await expect(prisma.generation.findUniqueOrThrow({ where: { id } })).resolves.toMatchObject({
       status: 'PENDING_VALIDATION',
     });
+  });
+});
+
+describe('PUT /generations/:generationId/exercises/:exerciseNumber/solution-status', () => {
+  it('checks one solution, and unchecks it, while the card waits for validation', async () => {
+    const { id } = await cardWithExercises(aliceId);
+
+    expect((await setSolution(id, 2, 'VERIFIED')).status).toBe(204);
+    expect(await solutionStatuses(id)).toEqual(['TO_VERIFY', 'VERIFIED']);
+
+    expect((await setSolution(id, 2, 'TO_VERIFY')).status).toBe(204);
+    expect(await solutionStatuses(id)).toEqual(['TO_VERIFY', 'TO_VERIFY']);
+  });
+
+  it('answers 404 EXERCISE_NOT_FOUND past the last exercise', async () => {
+    const { id } = await cardWithExercises(aliceId);
+
+    const response = await setSolution(id, 3, 'VERIFIED');
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toEqual({
+      statusCode: 404,
+      errorCode: 'EXERCISE_NOT_FOUND',
+    });
+  });
+
+  it('answers 404 for another trainer’s card and for a plan (A01)', async () => {
+    const { id: bobCard } = await cardWithExercises(bobId);
+    const { id: plan } = await pendingGeneration(aliceId);
+
+    expect((await setSolution(bobCard, 1, 'VERIFIED')).status).toBe(404);
+    expect((await setSolution(plan, 1, 'VERIFIED')).status).toBe(404);
+    expect(await solutionStatuses(bobCard)).toEqual(['TO_VERIFY', 'TO_VERIFY']);
+  });
+
+  it('answers 409 once the card is approved: it no longer changes', async () => {
+    const { id } = await cardWithExercises(aliceId);
+    await setSolution(id, 1, 'VERIFIED');
+    await setSolution(id, 2, 'VERIFIED');
+    await approve(id);
+
+    expect((await setSolution(id, 1, 'TO_VERIFY')).status).toBe(409);
+    expect(await solutionStatuses(id)).toEqual(['VERIFIED', 'VERIFIED']);
+  });
+
+  it.each([
+    ['a position 0', 0, 'VERIFIED'],
+    ['a position that is not a number', 'first', 'VERIFIED'],
+    ['an unknown status', 1, 'DONE'],
+  ])('answers 400 for %s', async (_case, exerciseNumber, solutionStatus) => {
+    const { id } = await cardWithExercises(aliceId);
+
+    expect((await setSolution(id, exerciseNumber, solutionStatus)).status).toBe(400);
+  });
+
+  it('refuses another origin (403)', async () => {
+    const { id } = await cardWithExercises(aliceId);
+
+    const response = await setSolution(id, 1, 'VERIFIED', { origin: 'http://evil.test', cookie });
+
+    expect(response.status).toBe(403);
   });
 });
 

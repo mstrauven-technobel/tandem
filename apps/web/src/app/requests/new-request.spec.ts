@@ -220,7 +220,9 @@ describe('NewRequest', () => {
     competencySelect.dispatchEvent(new Event('input'));
     await fixture.whenStable();
     await next();
-    expect(element.querySelector('.summary')?.textContent).toContain('Par niveau, sur Boucles');
+    expect(element.querySelector('.summary')?.textContent).toContain(
+      'Par niveau, sur Boucles, pour la notion « La boucle while »',
+    );
     await (await stepButton(/Générer/)).click();
 
     const post = http.expectOne({ method: 'POST', url: `${API}/teaching-methods` });

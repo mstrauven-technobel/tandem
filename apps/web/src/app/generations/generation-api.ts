@@ -1,6 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { ApprovedGeneration, GenerationDetail, GenerationSummary } from '@tandem/schemas';
+import type {
+  ApprovedGeneration,
+  GenerationDetail,
+  GenerationSummary,
+  SolutionStatus,
+} from '@tandem/schemas';
 import { firstValueFrom, type Observable } from 'rxjs';
 import { API_URL } from '../api-url';
 
@@ -27,6 +32,20 @@ export class GenerationApi {
       this.http.post<ApprovedGeneration>(
         `${this.apiUrl}/generations/${encodeURIComponent(generationId)}/approve`,
         null,
+      ),
+    );
+  }
+
+  /** Checks or unchecks the solution of one exercise of a card; `exerciseNumber` counts from 1. */
+  setSolutionStatus(
+    generationId: string,
+    exerciseNumber: number,
+    solutionStatus: SolutionStatus,
+  ): Promise<void> {
+    return firstValueFrom(
+      this.http.put<void>(
+        `${this.apiUrl}/generations/${encodeURIComponent(generationId)}/exercises/${exerciseNumber}/solution-status`,
+        { solutionStatus },
       ),
     );
   }

@@ -404,7 +404,7 @@ describe('CreateTeachingMethod', () => {
 
     if (result.status !== 'CREATED') throw new Error(result.status);
     expect(llm.requests[0]!.input).toContain(
-      '# Exercices\nCompétence : DEV-LOOPS\nNiveaux à couvrir : 0, 1, 2, et un exercice bonus',
+      '# Exercices\nSujet : la notion de la fiche\nCompétence : DEV-LOOPS\nNiveaux à couvrir : 0, 1, 2, et un exercice bonus',
     );
     const { content, valid, settings } = await storedGeneration(result.generationId);
     expect(valid).toBe(true);

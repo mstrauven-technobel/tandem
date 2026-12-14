@@ -110,7 +110,7 @@ function describeExercises(
   groupCompetencies: GroupDescription['competencies'] | undefined,
 ): string {
   const levels = requiredExerciseLevels(competencyCode, groupCompetencies).join(', ');
-  return `# Exercices\nCompétence : ${competencyCode}\nNiveaux à couvrir : ${levels}, et un exercice bonus`;
+  return `# Exercices\nSujet : la notion de la fiche\nCompétence : ${competencyCode}\nNiveaux à couvrir : ${levels}, et un exercice bonus`;
 }
 
 /** Only the methods given here: the comfort on another method tells the LLM nothing useful. */

@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
+import { MatTabsModule } from '@angular/material/tabs';
 import type {
   LessonBlock,
   LessonPlanProposal,
@@ -92,13 +93,13 @@ function blockDetail(block: LessonBlock): string {
 
 /**
  * The lesson plan as the LLM wrote it, with its rules and the settings the API applied (CA3): what
- * the trainer asked, completed by their preferences and the defaults. The days follow each other
- * rather than in tabs: printed, a tab would show one day only. Every text of the LLM goes through
+ * the trainer asked, completed by their preferences and the defaults. One tab per day, marked when
+ * one of its blocks breaks a rule: the trainer finds it without opening every day. Every text of the LLM goes through
  * interpolation, which escapes it: never innerHTML (OWASP LLM05).
  */
 @Component({
   selector: 'app-lesson-plan-preview',
-  imports: [Icon, MatCardModule, RuleChecklist],
+  imports: [Icon, MatCardModule, MatTabsModule, RuleChecklist],
   templateUrl: './lesson-plan-preview.html',
   styleUrl: './lesson-plan-preview.scss',
 })
@@ -125,11 +126,8 @@ export class LessonPlanPreview {
   ]);
   protected readonly days = computed(() => {
     const errors = this.remainingErrors();
-    return this.plan().days.map((day, dayIndex) => ({
-      day: day.day,
-      totalMin: day.blocks.reduce((total, block) => total + block.durationMin, 0),
-      hooks: this.plan().storyline.hooks.filter((hook) => hook.day === day.day),
-      blocks: day.blocks.map((block, blockIndex) => ({
+    return this.plan().days.map((day, dayIndex) => {
+      const blocks = day.blocks.map((block, blockIndex) => ({
         kind: KIND_LABELS[block.kind],
         icon: KIND_ICONS[block.kind],
         title: block.title,
@@ -139,7 +137,15 @@ export class LessonPlanPreview {
         broken: errors.some(
           ({ location }) => location.day === dayIndex + 1 && location.block === blockIndex + 1,
         ),
-      })),
-    }));
+      }));
+      return {
+        day: day.day,
+        totalMin: day.blocks.reduce((total, block) => total + block.durationMin, 0),
+        hooks: this.plan().storyline.hooks.filter((hook) => hook.day === day.day),
+        blocks,
+        // A rule broken by the whole day (a missing break, say) marks it too.
+        broken: errors.some(({ location }) => location.day === dayIndex + 1),
+      };
+    });
   });
 }

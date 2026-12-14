@@ -1,30 +1,29 @@
-<div class="review no-print">
+<div class="review">
   @if (validatedOn(); as validatedAt) {
   <p class="status">
     <app-icon name="task_alt" class="status-icon" />Validée le {{ validatedAt | date }}
   </p>
+  } @else if (toVerifyCount() > 0) {
+  <p class="muted">Cochez chaque corrigé avant de valider : {{ toVerifyCount() }} à vérifier.</p>
   } @else {
   <p class="muted">À relire avant de valider : une génération validée ne change plus.</p>
   }
   <div class="actions">
     <!-- What the page adds next to the validation, such as « Retoucher ». -->
     <ng-content select="[reviewAction]" />
-    @if (validatedOn()) {
-    <button mat-flat-button type="button" (click)="print()">
-      <app-icon name="print" class="button-icon" />Imprimer
-    </button>
-    } @else {
-    <button mat-flat-button type="button" [disabled]="approving()" (click)="approve()">
+    @if (!validatedOn()) {
+    <button
+      mat-flat-button
+      type="button"
+      [disabled]="approving() || toVerifyCount() > 0"
+      (click)="approve()"
+    >
       <app-icon name="task_alt" class="button-icon" />Valider
     </button>
     }
   </div>
 </div>
 @if (errorMessage()) {
-<p class="alert alert--error no-print" role="alert">{{ errorMessage() }}</p>
-} @if (!validatedOn()) {
-<p class="print-only">Validez cette génération dans Tandem avant de l’imprimer.</p>
+<p class="alert alert--error" role="alert">{{ errorMessage() }}</p>
 }
-<div class="generation" [class.print-hidden]="!validatedOn()">
-  <ng-content />
-</div>
+<ng-content />

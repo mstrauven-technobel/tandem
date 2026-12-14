@@ -177,7 +177,7 @@ describe('buildTeachingMethodPrompt', () => {
     });
 
     expect(input).toContain(
-      'Compétence : DEV-LOOPS\nNiveaux à couvrir : 0, 1, et un exercice bonus',
+      'Sujet : la notion de la fiche\nCompétence : DEV-LOOPS\nNiveaux à couvrir : 0, 1, et un exercice bonus',
     );
     expect(constraints.exercises).toEqual({
       competencyCode: 'DEV-LOOPS',

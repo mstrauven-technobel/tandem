@@ -7,6 +7,10 @@ import type { LlmProviderErrorCode } from '../application/llm-provider.js';
 export const GENERATION_IN_PROGRESS = 'GENERATION_IN_PROGRESS';
 /** The generation is no longer waiting for the trainer: already approved or rejected (409). */
 export const GENERATION_NOT_PENDING = 'GENERATION_NOT_PENDING';
+/** A solution of the card is not checked yet: the trainer checks each one before (409). */
+export const SOLUTIONS_TO_VERIFY = 'SOLUTIONS_TO_VERIFY';
+/** The card has no exercise at this position (404). */
+export const EXERCISE_NOT_FOUND = 'EXERCISE_NOT_FOUND';
 
 /** The MCP server is stopped, too slow or failing (n° 20): try again once it runs. */
 export const courseMaterialsUnavailable = (): HttpException =>

@@ -29,7 +29,7 @@ Monolithe modulaire NestJS, hexagonal **là où un remplacement est prévu**, DD
 
 ## Ports
 
-**Un port = un remplacement prévu dans la feuille de route.** Ports V1 : `LlmProvider`, `VectorStore`, `DocumentExtractor` (unpdf, ADR-0005), `IdentityProvider`, `CourseMaterialSearch` (client MCP de l'API, ADR-0002 révisé). Ports V2 : `GroupProfileSource` (import du questionnaire, ADR-0003 révisé) et `DocumentExporter` (Google Drive, OneDrive ou PPTX, ADR-0006 révisé) ; en V1, l'impression passe par `window.print()` côté front, sans port. Ne pas en créer d'autre sans ADR.
+**Un port = un remplacement prévu dans la feuille de route.** Ports V1 : `LlmProvider`, `VectorStore`, `DocumentExtractor` (unpdf, ADR-0005), `IdentityProvider`, `CourseMaterialSearch` (client MCP de l'API, ADR-0002 révisé). Ports V2 : `GroupProfileSource` (import du questionnaire, ADR-0003 révisé) et `DocumentExporter` (Google Drive, OneDrive ou PPTX, ADR-0006 révisé) ; en V1, ni impression ni export (ADR-0006, révision du 2026-12-14). Ne pas en créer d'autre sans ADR.
 
 - Un port parle **métier** : aucun type de bibliothèque (`Anthropic.*`, Chroma, Prisma) dans sa signature.
 - Un seul adaptateur par port en V1. Chaque port a un faux (*fake*) pour les tests.

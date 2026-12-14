@@ -20,7 +20,8 @@ import { CreateLessonPlan } from './application/create-lesson-plan.js';
 import { CreateTeachingMethod } from './application/create-teaching-method.js';
 import { EditLessonPlan } from './application/edit-lesson-plan.js';
 import { SetSolutionStatus } from './application/set-solution-status.js';
-import { ReadGenerations } from './application/read-generations.js';
+import { GetGeneration } from './application/get-generation.js';
+import { ListGenerations } from './application/list-generations.js';
 import { GenerateLessonPlan } from './application/generate-lesson-plan.js';
 import { GenerateTeachingMethod } from './application/generate-teaching-method.js';
 import { LLM_PROVIDER, type LlmProvider } from './application/llm-provider.js';
@@ -49,8 +50,13 @@ import { VECTOR_STORE } from './teaching-assistant.tokens.js';
       inject: [PrismaClient],
     },
     {
-      provide: ReadGenerations,
-      useFactory: (prisma: PrismaClient) => new ReadGenerations(prisma),
+      provide: GetGeneration,
+      useFactory: (prisma: PrismaClient) => new GetGeneration(prisma),
+      inject: [PrismaClient],
+    },
+    {
+      provide: ListGenerations,
+      useFactory: (prisma: PrismaClient) => new ListGenerations(prisma),
       inject: [PrismaClient],
     },
     {

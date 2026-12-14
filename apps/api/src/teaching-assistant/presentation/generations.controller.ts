@@ -25,7 +25,8 @@ import { SolutionStatusChangeSchema } from '@tandem/schemas';
 import { z } from 'zod';
 import { CurrentTrainer } from '../../identity/decorators.js';
 import { ApproveGeneration } from '../application/approve-generation.js';
-import { ReadGenerations } from '../application/read-generations.js';
+import { GetGeneration } from '../application/get-generation.js';
+import { ListGenerations } from '../application/list-generations.js';
 import { SetSolutionStatus } from '../application/set-solution-status.js';
 import {
   EXERCISE_NOT_FOUND,
@@ -39,14 +40,15 @@ export class GenerationsController {
 
   constructor(
     @Inject(ApproveGeneration) private readonly approveGeneration: ApproveGeneration,
-    @Inject(ReadGenerations) private readonly generations: ReadGenerations,
+    @Inject(GetGeneration) private readonly getGeneration: GetGeneration,
+    @Inject(ListGenerations) private readonly listGenerations: ListGenerations,
     @Inject(SetSolutionStatus) private readonly setSolutionStatus: SetSolutionStatus,
   ) {}
 
   @Get()
   @Header('Cache-Control', 'no-store')
   list(@CurrentTrainer() { trainerId }: TrainerIdentity): Promise<GenerationSummary[]> {
-    return this.generations.list(trainerId);
+    return this.listGenerations.listForTrainer(trainerId);
   }
 
   /** Another trainer's generation answers 404, like one that does not exist: nothing is revealed. */
@@ -56,7 +58,7 @@ export class GenerationsController {
     @Param('generationId', { schema: z.uuid() }) generationId: string,
     @CurrentTrainer() { trainerId }: TrainerIdentity,
   ): Promise<GenerationDetail> {
-    const generation = await this.generations.findOne(trainerId, generationId);
+    const generation = await this.getGeneration.execute(trainerId, generationId);
     if (!generation) throw new NotFoundException();
     return generation;
   }

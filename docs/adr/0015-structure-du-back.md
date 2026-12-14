@@ -92,7 +92,7 @@ teaching-assistant/
     generation/                  ce qui sert à toutes les générations
       generate-with-corrections.ts, correction.prompt.ts, check-generation-access.ts,
       save-generation.ts, generation-json-columns.ts, citable-excerpt.ts, get-generation.ts,
-      list-generations.ts, approve-generation.ts
+      generation-overview.ts, list-generations.ts, approve-generation.ts
     teaching-method/
       create-teaching-method.ts, generate-teaching-method.ts, teaching-method.prompt.ts,
       build-teaching-method-prompt.ts, update-solution-status.ts

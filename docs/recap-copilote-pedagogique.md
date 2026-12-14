@@ -1172,7 +1172,7 @@ flowchart LR
 | **LLM07 Fuite du prompt système** | Aucun secret ni règle sensible dans le prompt système | Prompts : revue de leur contenu | V1 |
 | **LLM08 Faiblesses des vecteurs et embeddings** | Recherche filtrée par formation, puis par organisation en V3 | ChromaDB : filtres de métadonnées appliqués côté serveur, jamais fournis par le client | V1 / V3 |
 | **LLM09 Désinformation** | Sources toujours citées et vérifiées, validation par le formateur, corrigés cochés un à un | Toute génération : champ `sources` obligatoire, source inconnue = violation corrigée dans la boucle ; chaque section d'un support cite une page ; corrigés d'exercices « à vérifier » ; pas de juge en V1 ; interface : validation humaine ([ADR-0006](adr/0006-parcours-generation.md)) | V1 |
-| **LLM10 Consommation non bornée** | Limite de requêtes par utilisateur, nombre maximal de tokens, 3 corrections au maximum, cache, PDF limités en taille et en pages ; support de cours : 12 chapitres au plus, un chapitre à la fois, délai de 3 min, un seul support en file par formateur | API : `ThrottlerModule` NestJS, `max_tokens`, plafond de dépense dans la console Anthropic, `cache_key`, file d'attente ([ADR-0010](adr/0010-generation-support-de-cours.md)) | V1 |
+| **LLM10 Consommation non bornée** | Limite de requêtes par utilisateur, nombre maximal de tokens, 3 corrections au maximum, cache, PDF limités en taille et en pages ; support de cours : 12 chapitres au plus, un chapitre à la fois, délai de 3 min, un seul support en file par formateur | API : quota par formateur et plafond global dans `GenerationLock` ([ADR-0014](adr/0014-quota-generations-par-formateur.md)), `max_tokens`, plafond de dépense dans la console Anthropic, `cache_key`, file d'attente ([ADR-0010](adr/0010-generation-support-de-cours.md)) | V1 |
 
 **Serveur MCP :** en V1, le transport HTTP n'écoute que sur `localhost` ou exige un jeton ; les paramètres des outils sont validés par Zod ; tous les outils sont en lecture seule.
 
@@ -1235,7 +1235,7 @@ flowchart LR
 ```
 Front Angular         → échappement des sorties, listes de choix fermées
 API NestJS            → guards (accès), pipes Zod (entrées), Helmet/CORS,
-                        ThrottlerModule (quotas), interceptor (journaux masqués),
+                        GenerationLock (verrou et quota, ADR-0014), interceptor (journaux masqués),
                         exception filter (erreurs), tâches de purge
 Application           → workflow de génération, file d'attente, agent (outils en lecture, maxSteps),
                         construction des prompts (données minimales, extraits encadrés)

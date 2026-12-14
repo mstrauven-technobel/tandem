@@ -8,6 +8,18 @@
       "port": 5179
     },
     {
+      "name": "mcp-http",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "start:http", "-w", "apps/mcp-server"],
+      "port": 3001
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "start", "-w", "apps/api"],
+      "port": 3000
+    },
+    {
       "name": "web",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "start", "-w", "apps/web"],

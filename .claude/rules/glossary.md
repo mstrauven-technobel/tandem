@@ -62,6 +62,7 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Origine d'un support (rédigé ou généré, canevas `1.1`) | `MaterialOrigin` (`AUTHORED`, `GENERATED`) |
 | Statut d'un corrigé (à vérifier, vérifié) | `SolutionStatus` |
 | Document de référence importé (PDF, ADR-0005) | `ReferenceDocument` |
+| Retrait d'un document importé (suppression **logique** : morceaux retirés de ChromaDB, ligne gardée avec `deleted_at`, réactivé par un réimport ; ADR-0005). À l'écran : « Retirer ». Dans le code, `delete` partout, le JSDoc dit si la suppression est logique ou physique (une seule suppression par module) | `delete` (cas d'usage : `DeleteReferenceDocument`) |
 | Morceau d'un document de référence, tel qu'indexé (ADR-0005) | `IndexedReferenceChunk` (identifiant : `referenceChunkId`, `{documentId}:p{page}#{index}`) |
 | Question du jeu d'évaluation du RAG (avec sa section attendue) | `RagEvaluationCase` (le jeu : `data/rag-evaluation.json`) |
 | Cas du jeu d'évaluation hostile (famille d'attaque, résultats acceptés ; n° 13b) | `HostileEvaluationCase` (le jeu : `data/hostile-evaluation.json`) |

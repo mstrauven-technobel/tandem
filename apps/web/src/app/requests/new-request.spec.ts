@@ -15,6 +15,7 @@ import type {
   CreatedTeachingMethod,
   LearnerGroup,
   GeneratedTeachingMethod,
+  ReferenceDocumentSummary,
   Trainer,
 } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
@@ -32,6 +33,12 @@ const groups = [
   { profile: { groupId, trainingCode: 'DEV', size: 12 }, endDate: '2027-03-01' },
   { profile: { groupId: 'other', trainingCode: 'NET', size: 8 }, endDate: '2027-04-01' },
 ] as unknown as LearnerGroup[];
+
+const documentId = '7f1c2a4e-0000-4000-8000-000000000001';
+const documents = [
+  { documentId, title: 'Documentation officielle de JavaScript', trainingCode: 'DEV' },
+  { documentId: 'of-net', title: 'Guide Cisco', trainingCode: 'NET' },
+] as ReferenceDocumentSummary[];
 
 const source = {
   kind: 'MATERIAL' as const,
@@ -103,6 +110,7 @@ describe('NewRequest', () => {
     // Asked twice: by the training chips, and for the preferences of a plan.
     for (const request of http.match(`${API}/trainers/me`)) request.flush(trainer);
     http.expectOne(`${API}/learner-groups`).flush(groups);
+    http.expectOne(`${API}/reference-documents`).flush(documents);
     await fixture.whenStable();
   });
 
@@ -152,6 +160,7 @@ describe('NewRequest', () => {
     chosen.detectChanges();
     for (const request of http.match(`${API}/trainers/me`)) request.flush(trainer);
     http.expectOne(`${API}/learner-groups`).flush(groups);
+    http.expectOne(`${API}/reference-documents`).flush(documents);
     await chosen.whenStable();
     const kinds = await TestbedHarnessEnvironment.loader(chosen).getHarness(
       MatButtonToggleGroupHarness.with({ selector: '[aria-label="Type de demande"]' }),
@@ -170,6 +179,30 @@ describe('NewRequest', () => {
       expect(await (await stepButton(/Suivant/)).isDisabled()).toBe(true);
     },
   );
+
+  it('offers the imported PDF of the chosen training, and sends the one chosen', async () => {
+    await chooseKind('Fiche méthode');
+    await (await input('Notion')).setValue('La boucle while');
+    const documentSelect = element.querySelector<HTMLSelectElement>(
+      'select[aria-label="Document de référence"]',
+    )!;
+    expect(Array.from(documentSelect.options).map((option) => option.textContent?.trim())).toEqual([
+      'Aucun : les supports de cours seulement',
+      'Documentation officielle de JavaScript',
+    ]);
+
+    documentSelect.value = documentId;
+    documentSelect.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    await next();
+    expect(element.querySelector('.summary')?.textContent).toContain(
+      'Documentation officielle de JavaScript',
+    );
+    await (await stepButton(/Générer/)).click();
+
+    const post = http.expectOne({ method: 'POST', url: `${API}/teaching-methods` });
+    expect(post.request.body).toMatchObject({ referenceDocumentId: documentId });
+  });
 
   it('asks for a teaching method, then opens it on its own page', async () => {
     await chooseKind('Fiche méthode');

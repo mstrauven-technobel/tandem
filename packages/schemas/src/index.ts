@@ -12,6 +12,7 @@ export * from './hostile-evaluation.js';
 export * from './lesson-plan.js';
 export * from './limits.js';
 export * from './rag-evaluation.js';
+export * from './reference-document.js';
 export * from './teaching-method-proposal.js';
 export * from './teaching-method.js';
 export * from './trainer.js';

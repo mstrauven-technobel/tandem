@@ -41,6 +41,16 @@ describe('toTeachingMethodRequest', () => {
     });
   });
 
+  it('sends the imported PDF chosen, and leaves it out when there is none', () => {
+    const documentId = '7f1c2a4e-0000-4000-8000-000000000001';
+
+    const withDocument = toTeachingMethodRequest({ ...filled, referenceDocumentId: documentId });
+    const without = toTeachingMethodRequest(filled);
+
+    expect(withDocument.success && withDocument.data.referenceDocumentId).toBe(documentId);
+    expect(without.success && without.data).not.toHaveProperty('referenceDocumentId');
+  });
+
   it('leaves the group out when there is none', () => {
     const result = toTeachingMethodRequest({ ...filled, groupId: '' });
 

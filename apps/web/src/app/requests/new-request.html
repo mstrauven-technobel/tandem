@@ -93,6 +93,27 @@
             }
           </select>
         </mat-form-field>
+
+        @if (model().kind === 'TEACHING_METHOD') {
+        <mat-form-field>
+          <mat-label>Document de référence (facultatif)</mat-label>
+          <select
+            matNativeControl
+            aria-label="Document de référence"
+            [formField]="requestForm.referenceDocumentId"
+          >
+            <option value="">Aucun : les supports de cours seulement</option>
+            @for (document of trainingDocuments(); track document.documentId) {
+            <option [value]="document.documentId">{{ document.title }}</option>
+            }
+          </select>
+          <mat-hint
+            >Ses extraits les plus proches de la notion s’ajoutent à ceux des supports.</mat-hint
+          >
+        </mat-form-field>
+        @if (documentsError()) {
+        <p class="text-error">{{ documentsError() }}</p>
+        } }
       </div>
       <div class="form-actions">
         <button mat-button type="button" matStepperPrevious>Retour</button>
@@ -199,6 +220,8 @@
         @if (model().kind === 'TEACHING_METHOD') {
         <dt>Durée</dt>
         <dd>{{ formatMinutes(model().durationMin) }}</dd>
+        <dt>Document de référence</dt>
+        <dd>{{ chosenDocument()?.title ?? 'Aucun' }}</dd>
         <dt>Exercices</dt>
         <dd>
           @if (model().withExercises) { Par niveau, sur {{ chosenCompetency()?.label ??

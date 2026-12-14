@@ -66,12 +66,12 @@ describe('Shell', () => {
       disabled: entry.getAttribute('aria-disabled') === 'true',
     }));
 
-  it('lists every entry of the menu, greyed until its screen exists', () => {
+  it('lists every entry of the menu, each opening its screen', () => {
     expect(navEntries()).toEqual([
       { label: 'Accueil', href: '/', disabled: false },
       { label: 'Nouvelle demande', href: '/requests/new', disabled: false },
       { label: 'Groupes', href: '/groups', disabled: false },
-      { label: 'Supports de cours', href: null, disabled: true },
+      { label: 'Supports de cours', href: '/reference-documents', disabled: false },
     ]);
   });
 

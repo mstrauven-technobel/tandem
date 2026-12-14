@@ -43,6 +43,16 @@ export class TrainersService {
     return link !== null;
   }
 
+  /** The codes of the trainings the trainer teaches, sorted; empty for an unknown trainer. */
+  async trainingCodes(trainerId: string): Promise<string[]> {
+    const links = await this.prisma.trainerTraining.findMany({
+      where: { trainerId },
+      select: { trainingCode: true },
+      orderBy: { trainingCode: 'asc' },
+    });
+    return links.map(({ trainingCode }) => trainingCode);
+  }
+
   /** Every trainer, id and name only: the list shown before a session is open. */
   async listSelectable(): Promise<TrainerIdentity[]> {
     const trainers = await this.prisma.trainer.findMany({

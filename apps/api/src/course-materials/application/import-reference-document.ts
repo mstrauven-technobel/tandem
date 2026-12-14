@@ -4,7 +4,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import type { PrismaClient } from '@tandem/db';
-import type { Confidentiality, TrainingCode } from '@tandem/schemas';
+import type { Confidentiality, ReferenceDocumentImportResult, TrainingCode } from '@tandem/schemas';
 import { removeInvisibleCharacters } from '@tandem/untrusted-content';
 import type { VectorStore } from '@tandem/vector-store';
 import { z } from 'zod';
@@ -27,22 +27,6 @@ export interface ReferenceDocumentImport {
   owner: string;
   confidentiality: Confidentiality;
 }
-
-/**
- * What the trainer is shown. `flaggedPages`: a suspicious phrase was found there (a signal, the
- * import goes on). `pagesWithoutText`: an image, a scan or a diagram the extraction does not read.
- */
-export type ReferenceDocumentImportResult =
-  | {
-      status: 'IMPORTED' | 'REACTIVATED';
-      documentId: string;
-      pageCount: number;
-      chunkCount: number;
-      flaggedPages: number[];
-      pagesWithoutText: number[];
-    }
-  /** Same file, still active: nothing is read again, so the pages without text are not known. */
-  | { status: 'ALREADY_INDEXED'; documentId: string; pageCount: number; flaggedPages: number[] };
 
 /** The JSON column `flagged_pages`: page numbers, counted from 1. */
 const PageNumbersSchema = z.array(z.int().positive());

@@ -1,0 +1,42 @@
+<h2 mat-dialog-title>Retirer « {{ document.title }} » ?</h2>
+<mat-dialog-content>
+  <p>
+    Il ne servira plus aux prochaines générations. Celles qui le citent gardent leurs sources et
+    restent consultables. Réimporter le même fichier le rendra de nouveau disponible.
+  </p>
+  @if (citations.error(); as error) {
+  <p class="alert alert--error" role="alert">{{ apiErrorMessage(error) }}</p>
+  } @else if (!citations.hasValue()) {
+  <mat-progress-bar mode="indeterminate" />
+  } @else { @let found = citations.value(); @if (found.generations.length > 0) {
+  <p class="part-title">Vos générations qui le citent</p>
+  <ul class="citations">
+    @for (generation of found.generations; track generation.generationId) {
+    <li>
+      <a [routerLink]="['/generations', generation.generationId]"
+        >{{ kindLabels[generation.kind] }} · {{ generation.notion }}</a
+      >
+      <span class="muted"> · {{ generation.createdAt | date }}</span>
+    </li>
+    }
+  </ul>
+  } @if (found.otherTrainerCount > 0) {
+  <p class="others">
+    {{ found.otherTrainerCount }} génération(s) d’autres formateurs le citent aussi.
+  </p>
+  } @if (found.generations.length === 0 && found.otherTrainerCount === 0) {
+  <p class="muted">Aucune génération ne le cite.</p>
+  } }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <!-- The first focus goes to « Annuler »: Enter never deletes by accident. -->
+  <button mat-button mat-dialog-close cdkFocusInitial>Annuler</button>
+  <button
+    mat-flat-button
+    class="danger"
+    [mat-dialog-close]="true"
+    [disabled]="!citations.hasValue()"
+  >
+    Retirer
+  </button>
+</mat-dialog-actions>

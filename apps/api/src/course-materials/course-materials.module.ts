@@ -9,6 +9,8 @@ import type { AppConfig } from '../config/app-config.js';
 import { COURSE_MATERIAL_SEARCH } from './application/course-material-search.js';
 import { DOCUMENT_EXTRACTOR, type DocumentExtractor } from './application/document-extractor.js';
 import { ImportReferenceDocument } from './application/import-reference-document.js';
+import { ListReferenceDocuments } from './application/list-reference-documents.js';
+import { DeleteReferenceDocument } from './application/delete-reference-document.js';
 import {
   INDEX_REFERENCE_PAGES,
   type IndexReferencePages,
@@ -61,6 +63,17 @@ const limitsFrom = (config: ConfigService<AppConfig, true>): DocumentLimits => (
     },
     // In a worker per import (ADR-0005, second revision of 2026-12-07): the API stays free meanwhile.
     { provide: INDEX_REFERENCE_PAGES, useValue: indexInWorker({ limits: DOCUMENT_LIMITS }) },
+    {
+      provide: ListReferenceDocuments,
+      useFactory: (prisma: PrismaClient) => new ListReferenceDocuments(prisma),
+      inject: [PrismaClient],
+    },
+    {
+      provide: DeleteReferenceDocument,
+      useFactory: (prisma: PrismaClient, vectorStore: VectorStore) =>
+        new DeleteReferenceDocument(prisma, vectorStore),
+      inject: [PrismaClient, VECTOR_STORE],
+    },
     {
       provide: ImportReferenceDocument,
       useFactory: (

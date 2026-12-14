@@ -1,0 +1,34 @@
+.import,
+.result {
+  max-width: 40rem;
+  padding: 1.5rem;
+}
+
+.file {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.title-icon {
+  width: 24px;
+  height: 24px;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+  color: var(--mat-sys-primary);
+}
+
+/** A native checkbox: the signal form binds it directly, as in « Nouvelle demande ». */
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--mat-sys-primary);
+  }
+}

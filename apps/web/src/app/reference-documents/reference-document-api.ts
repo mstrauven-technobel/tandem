@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import type {
   Confidentiality,
+  ReferenceDocumentCitations,
   ReferenceDocumentImportResult,
   ReferenceDocumentSummary,
   TrainingCode,
@@ -41,6 +42,20 @@ export class ReferenceDocumentApi {
     form.append('file', upload.file);
     return firstValueFrom(
       this.http.post<ReferenceDocumentImportResult>(`${this.apiUrl}/reference-documents`, form),
+    );
+  }
+
+  /** The generations that cite a document: the trainer's own, and the number of the others'. */
+  citations(documentId: string): Observable<ReferenceDocumentCitations> {
+    return this.http.get<ReferenceDocumentCitations>(
+      `${this.apiUrl}/reference-documents/${documentId}/citations`,
+    );
+  }
+
+  /** Withdraws a document: no longer searched, its row kept for the generations that cite it. */
+  withdraw(documentId: string): Promise<void> {
+    return firstValueFrom(
+      this.http.delete<void>(`${this.apiUrl}/reference-documents/${documentId}`),
     );
   }
 }

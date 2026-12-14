@@ -14,7 +14,9 @@
     ><app-icon name="add" class="button-icon" />Importer un PDF</a
   >
 </div>
-} @else {
+} @else { @if (errorMessage()) {
+<p class="alert alert--error" role="alert">{{ errorMessage() }}</p>
+}
 <div class="toolbar">
   <a mat-flat-button routerLink="/reference-documents/import"
     ><app-icon name="add" class="button-icon" />Importer un PDF</a
@@ -50,6 +52,21 @@
     <ng-container matColumnDef="createdAt">
       <th mat-header-cell *matHeaderCellDef>Importé le</th>
       <td mat-cell *matCellDef="let document">{{ document.createdAt | date }}</td>
+    </ng-container>
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Actions</span></th>
+      <td mat-cell *matCellDef="let document" class="actions">
+        <button
+          mat-icon-button
+          type="button"
+          matTooltip="Retirer"
+          [attr.aria-label]="'Retirer ' + document.title"
+          [disabled]="withdrawing() === document.documentId"
+          (click)="withdraw(document)"
+        >
+          <app-icon name="delete" />
+        </button>
+      </td>
     </ng-container>
     <tr mat-header-row *matHeaderRowDef="columns"></tr>
     <tr mat-row *matRowDef="let row; columns: columns"></tr>

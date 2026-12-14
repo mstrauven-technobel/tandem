@@ -1,19 +1,26 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
+import type { ReferenceDocumentSummary } from '@tandem/schemas';
+import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../shared/api-error-message';
 import { Icon } from '../shared/icon';
 import { pageList } from './page-list';
 import { ReferenceDocumentApi } from './reference-document-api';
+import { WithdrawDialog } from './withdraw-dialog';
 
 /**
  * The imported PDF still active in the trainings the trainer teaches (ADR-0005). Shown under
  * « Supports de cours », the name a trainer looks for; `ReferenceDocument` in the code (glossary).
+ * Each can be withdrawn, after a dialog that shows the generations citing it.
  */
 @Component({
   selector: 'app-reference-document-list',
@@ -24,6 +31,7 @@ import { ReferenceDocumentApi } from './reference-document-api';
     MatCardModule,
     MatProgressBarModule,
     MatTableModule,
+    MatTooltipModule,
     RouterLink,
   ],
   templateUrl: './reference-document-list.html',
@@ -31,9 +39,39 @@ import { ReferenceDocumentApi } from './reference-document-api';
 })
 export class ReferenceDocumentList {
   private readonly api = inject(ReferenceDocumentApi);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
 
   protected readonly documents = rxResource({ stream: () => this.api.list() });
-  protected readonly columns = ['title', 'training', 'pages', 'flagged', 'createdAt'];
+  protected readonly columns = ['title', 'training', 'pages', 'flagged', 'createdAt', 'actions'];
   protected readonly apiErrorMessage = apiErrorMessage;
   protected readonly pageList = pageList;
+
+  /** The document being withdrawn: its button is disabled meanwhile. */
+  protected readonly withdrawing = signal<string | undefined>(undefined);
+  protected readonly errorMessage = signal('');
+
+  protected async withdraw(document: ReferenceDocumentSummary): Promise<void> {
+    const confirmed = await firstValueFrom(
+      this.dialog
+        .open<WithdrawDialog, ReferenceDocumentSummary, boolean>(WithdrawDialog, {
+          data: document,
+          maxWidth: '36rem',
+        })
+        .afterClosed(),
+    );
+    if (confirmed !== true) return;
+    this.withdrawing.set(document.documentId);
+    this.errorMessage.set('');
+    try {
+      await this.api.withdraw(document.documentId);
+      this.snackBar.open('Document retiré.', 'OK', { duration: 5000 });
+    } catch (error) {
+      this.errorMessage.set(apiErrorMessage(error));
+    } finally {
+      this.withdrawing.set(undefined);
+      // Read again in every case: withdrawn here or elsewhere, the list shows what the API holds.
+      this.documents.reload();
+    }
+  }
 }

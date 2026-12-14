@@ -76,6 +76,24 @@ const request: TeachingMethodRequest = {
   trainingCode: 'DEV',
   notion: 'La boucle while',
   durationMin: 30,
+  withExercises: false,
+};
+
+/** An exercise as the LLM answers it: without the status of its solution. */
+const exercise = (level: 0 | 1 | 2 | 3 | 'bonus') => ({
+  competencyCode: 'DEV-LOOPS',
+  ...(level === 'bonus' ? { bonus: true as const } : { targetLevel: level }),
+  statement: `Exercice ${level}`,
+  solution: 'Corrigé',
+});
+const withExercises = (...levels: (0 | 1 | 2 | 3 | 'bonus')[]) => ({
+  ...proposal(),
+  exercises: levels.map(exercise),
+});
+const exercisesRequest: TeachingMethodRequest = {
+  ...request,
+  withExercises: true,
+  competencyCode: 'DEV-LOOPS',
 };
 
 // 12 learners, every total adds up to 12 (as in the learner groups tests).
@@ -373,9 +391,63 @@ describe('CreateTeachingMethod', () => {
     expect(JSON.stringify(settings)).not.toContain(groupId);
   });
 
+  it('asks for the levels of the group and saves the exercises with solutions to verify', async () => {
+    const created = await new LearnerGroupsService(prisma).create(aliceId, newGroup);
+    if (created.status !== 'CREATED') throw new Error(created.status);
+    // DEV-LOOPS: 6 learners at level 0, 3 at 1, 1 at 2, none at 3.
+    const llm = new FakeLlmProvider(withExercises(0, 1, 2, 'bonus'));
+
+    const result = await createUseCase(llm).execute(aliceId, {
+      ...exercisesRequest,
+      groupId: created.group.profile.groupId,
+    });
+
+    if (result.status !== 'CREATED') throw new Error(result.status);
+    expect(llm.requests[0]!.input).toContain(
+      '# Exercices\nSujet : la notion de la fiche\nCompétence : DEV-LOOPS\nNiveaux à couvrir : 0, 1, 2, et un exercice bonus',
+    );
+    const { content, valid, settings } = await storedGeneration(result.generationId);
+    expect(valid).toBe(true);
+    expect(content).toMatchObject({
+      exercises: [0, 1, 2, 'bonus'].map(() => ({ solutionStatus: 'TO_VERIFY' })),
+    });
+    expect(settings).toMatchObject({ withExercises: true, competencyCode: 'DEV-LOOPS' });
+  });
+
+  it('corrects a missing level in the loop, from 0 to 3 without a group', async () => {
+    const llm = new FakeLlmProvider(
+      withExercises(0, 1, 2, 'bonus'),
+      withExercises(0, 1, 2, 3, 'bonus'),
+    );
+
+    const result = await createUseCase(llm).execute(aliceId, exercisesRequest);
+
+    if (result.status !== 'CREATED') throw new Error(result.status);
+    expect(llm.requests[1]!.input).toContain(
+      'EXERCISE_LEVEL_MISSING : No exercise on DEV-LOOPS targets level 3',
+    );
+    expect(await storedGeneration(result.generationId)).toMatchObject({
+      valid: true,
+      attempts: 1,
+    });
+  });
+
+  it('keeps no exercise the trainer did not ask for: the answer is refused', async () => {
+    const llm = new FakeLlmProvider(withExercises(0, 'bonus'));
+
+    await expect(createUseCase(llm).execute(aliceId, request)).rejects.toMatchObject({
+      code: 'INVALID_OUTPUT',
+    });
+  });
+
   it.each([
     ['a training the trainer does not teach', { trainingCode: 'NET' }, 'TRAINING_NOT_TAUGHT'],
     ['a withdrawn document', { referenceDocumentId: 'doc-withdrawn' }, 'DOCUMENT_NOT_FOUND'],
+    [
+      'exercises on a competency out of the framework',
+      { withExercises: true, competencyCode: 'DEV-ARRAYS' },
+      'COMPETENCY_NOT_FOUND',
+    ],
   ] as const)('refuses %s without calling the LLM', async (_case, change, status) => {
     const llm = new FakeLlmProvider();
 

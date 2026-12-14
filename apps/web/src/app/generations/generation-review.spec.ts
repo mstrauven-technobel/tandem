@@ -2,11 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import type { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { DOCUMENT } from '@angular/common';
 import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { provideDates } from '../shared/dates';
 import { GenerationReview } from './generation-review';
 
@@ -46,7 +45,6 @@ describe('GenerationReview', () => {
   afterEach(() => http.verify());
 
   const button = (text: RegExp) => loader.getHarness(MatButtonHarness.with({ text }));
-  const generation = () => element.querySelector('.generation')!;
   /** Lets the approval resume after the answer, then renders. */
   const settle = async () => {
     await new Promise((resolve) => setTimeout(resolve));
@@ -57,20 +55,14 @@ describe('GenerationReview', () => {
     return http.expectOne({ method: 'POST', url: `${API}/generations/${firstId}/approve` });
   };
 
-  it('prints nothing of a generation not validated, and offers no print button', async () => {
-    expect(generation().classList).toContain('print-hidden');
-    expect(element.querySelector('.print-only')?.textContent).toContain('Validez cette génération');
-    expect(await loader.getAllHarnesses(MatButtonHarness.with({ text: /Imprimer/ }))).toHaveLength(
-      0,
-    );
-  });
+  const validateButtons = () => loader.getAllHarnesses(MatButtonHarness.with({ text: /Valider/ }));
 
-  it('shows the text of the LLM escaped, the same on screen and in print', () => {
+  it('shows the text of the LLM escaped', () => {
     expect(element.querySelector('script')).toBeNull();
     expect(element.querySelector('.llm-text')?.textContent).toBe('<script>alert(1)</script>');
   });
 
-  it('once validated, says so and prints the generation', async () => {
+  it('once validated, says so and offers no validation again', async () => {
     const request = await approve();
     request.flush({
       generationId: firstId,
@@ -80,16 +72,10 @@ describe('GenerationReview', () => {
     await settle();
 
     expect(element.querySelector('.status')?.textContent).toContain('Validée le 11/12/2026');
-    expect(generation().classList).not.toContain('print-hidden');
-    expect(element.querySelector('.print-only')).toBeNull();
-    const print = vi
-      .spyOn(TestBed.inject(DOCUMENT).defaultView!, 'print')
-      .mockImplementation(() => {});
-    await (await button(/Imprimer/)).click();
-    expect(print).toHaveBeenCalledOnce();
+    expect(await validateButtons()).toHaveLength(0);
   });
 
-  it('shows why a validation is refused, and keeps the generation unprintable', async () => {
+  it('shows why a validation is refused, and lets the trainer try again', async () => {
     (await approve()).flush(
       { statusCode: 409, errorCode: 'GENERATION_NOT_PENDING' },
       { status: 409, statusText: 'Conflict' },
@@ -97,7 +83,7 @@ describe('GenerationReview', () => {
     await settle();
 
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('déjà été validée');
-    expect(generation().classList).toContain('print-hidden');
+    expect(await validateButtons()).toHaveLength(1);
   });
 
   it('waits again for a validation when a new generation is shown', async () => {
@@ -111,7 +97,7 @@ describe('GenerationReview', () => {
     fixture.componentInstance.generationId.set(secondId);
     await fixture.whenStable();
 
-    expect(generation().classList).toContain('print-hidden');
+    expect(element.querySelector('.status')).toBeNull();
     expect(await button(/Valider/)).toBeTruthy();
   });
 });

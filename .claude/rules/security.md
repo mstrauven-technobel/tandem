@@ -18,7 +18,7 @@ Référence complète : recap, sections « Règles de sécurité » et « Règle
 - **CSRF** : requêtes `POST`, `PUT`, `PATCH`, `DELETE` refusées si `Origin` diffère du front (ADR-0009).
 - **DNS rebinding** : requête refusée si le nom d'hôte de `Host` n'est pas local (ADR-0009, révision du 2026-12-08).
 - **A09** : journaliser les actions sensibles, sans prompt ni donnée de profil.
-- **A10** : aucune requête serveur vers une URL fournie par l'utilisateur en V1 (impression côté navigateur, import par URL en V2). Le futur `DocumentExporter` (V2) ne contactera que l'hôte fixe de son service.
+- **A10** : aucune requête serveur vers une URL fournie par l'utilisateur en V1 (import par URL en V2). Le futur `DocumentExporter` (V2) ne contactera que l'hôte fixe de son service.
 
 ## Données personnelles
 

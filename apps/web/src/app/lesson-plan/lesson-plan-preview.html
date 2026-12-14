@@ -16,53 +16,60 @@
     <h3><app-icon name="route" class="inline-icon" />Fil conducteur</h3>
     <p class="text">{{ plan().storyline.context }}</p>
 
-    @for (day of days(); track $index) {
-    <section [attr.aria-labelledby]="'day-' + $index">
-      <h3 [id]="'day-' + $index">Jour {{ day.day }} · {{ formatMinutes(day.totalMin) }}</h3>
-      @for (hook of day.hooks; track $index) {
-      <p class="hook"><app-icon name="route" class="inline-icon" />{{ hook.text }}</p>
+    <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+      @for (day of days(); track $index) {
+      <mat-tab>
+        <ng-template mat-tab-label>
+          @if (day.broken) {
+          <app-icon name="error" class="inline-icon broken-icon" />
+          } Jour {{ day.day }} · {{ formatMinutes(day.totalMin) }}
+        </ng-template>
+        @for (hook of day.hooks; track $index) {
+        <p class="hook"><app-icon name="route" class="inline-icon" />{{ hook.text }}</p>
+        }
+        <div class="table-scroll">
+          <table class="blocks">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Durée</th>
+                <th>Contenu</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (block of day.blocks; track $index) {
+              <tr [class.broken]="block.broken">
+                <td class="kind">
+                  <app-icon [name]="block.broken ? 'error' : block.icon" class="kind-icon" />{{
+                  block.kind }}
+                </td>
+                <td class="duration">{{ block.durationMin }} min</td>
+                <td>
+                  <span class="text">{{ block.title }}</span>
+                  @if (block.detail) {
+                  <span class="detail muted">{{ block.detail }}</span>
+                  }
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </mat-tab>
       }
-      <div class="table-scroll">
-        <table class="blocks">
-          <thead>
-            <tr>
-              <th>Type</th>
-              <th>Durée</th>
-              <th>Contenu</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (block of day.blocks; track $index) {
-            <tr [class.broken]="block.broken">
-              <td class="kind">
-                <app-icon [name]="block.broken ? 'error' : block.icon" class="kind-icon" />{{
-                block.kind }}
-              </td>
-              <td class="duration">{{ block.durationMin }} min</td>
-              <td>
-                <span class="text">{{ block.title }}</span>
-                @if (block.detail) {
-                <span class="detail muted">{{ block.detail }}</span>
-                }
-              </td>
-            </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </section>
-    }
 
-    <h3>Sources</h3>
-    @if (sources().length > 0) {
-    <ul class="sources">
-      @for (source of sources(); track source) {
-      <li><app-icon name="menu_book" class="inline-icon" />{{ source }}</li>
-      }
-    </ul>
-    } @else {
-    <p class="muted">Aucune source citée.</p>
-    }
+      <mat-tab label="Sources">
+        @if (sources().length > 0) {
+        <ul class="sources">
+          @for (source of sources(); track source) {
+          <li><app-icon name="menu_book" class="inline-icon" />{{ source }}</li>
+          }
+        </ul>
+        } @else {
+        <p class="muted">Aucune source citée.</p>
+        }
+      </mat-tab>
+    </mat-tab-group>
 
     <app-rule-checklist
       title="Règles du plan"

@@ -1,4 +1,4 @@
-<mat-card appearance="outlined" class="wizard no-print" [class.is-hidden]="phase() !== 'FORM'">
+<mat-card appearance="outlined" class="wizard" [class.is-hidden]="phase() !== 'FORM'">
   <mat-stepper linear (selectionChange)="stepShown($event)">
     <!-- Material draws these with its icon font, which the app does not load. -->
     <ng-template matStepperIcon="edit"><app-icon name="check" class="step-icon" /></ng-template>
@@ -52,7 +52,35 @@
           <input matInput type="number" [formField]="requestForm.durationMin" />
           <mat-error>Un nombre entier de 1 à {{ maxDurationMin }} minutes.</mat-error>
         </mat-form-field>
-        }
+
+        <label class="checkbox">
+          <input type="checkbox" [formField]="requestForm.withExercises" />
+          Ajouter des exercices par niveau, avec un bonus et leurs corrigés
+        </label>
+        @if (model().withExercises) {
+        <mat-form-field>
+          <mat-label>Compétence travaillée par les exercices</mat-label>
+          <select
+            matNativeControl
+            aria-label="Compétence des exercices"
+            [formField]="requestForm.competencyCode"
+          >
+            <option value="">Choisir une compétence</option>
+            @for (competency of competencies(); track competency.code) {
+            <option [value]="competency.code">
+              {{ competency.label }} ({{ competency.code }})
+            </option>
+            }
+          </select>
+          <mat-hint
+            >Les exercices portent sur la notion ; la compétence fixe les niveaux du groupe, de 0 à
+            3 sans groupe.</mat-hint
+          >
+          <mat-error>Choisissez une compétence.</mat-error>
+        </mat-form-field>
+        @if (frameworkError()) {
+        <p class="text-error">{{ frameworkError() }}</p>
+        } } }
 
         <mat-form-field>
           <mat-label>Groupe</mat-label>
@@ -171,6 +199,12 @@
         @if (model().kind === 'TEACHING_METHOD') {
         <dt>Durée</dt>
         <dd>{{ formatMinutes(model().durationMin) }}</dd>
+        <dt>Exercices</dt>
+        <dd>
+          @if (model().withExercises) { Par niveau, sur {{ chosenCompetency()?.label ??
+          model().competencyCode }}, pour la notion « {{ model().notion.trim() }} » } @else { Aucun
+          }
+        </dd>
         } @if (model().kind === 'LESSON_PLAN') {
         <dt>Jours</dt>
         <dd>{{ model().dayCount }}</dd>
@@ -195,9 +229,9 @@
 </mat-card>
 
 @if (groupsError()) {
-<p class="alert alert--error no-print" role="alert">{{ groupsError() }}</p>
+<p class="alert alert--error" role="alert">{{ groupsError() }}</p>
 } @switch (phase()) { @case ('GENERATING') {
-<mat-card appearance="outlined" class="phase no-print" role="status">
+<mat-card appearance="outlined" class="phase" role="status">
   <app-icon name="auto_awesome" class="phase-icon" />
   <h2 class="section-title">Génération {{ generatingLabel() }}…</h2>
   <p>
@@ -210,7 +244,7 @@
   </div>
 </mat-card>
 } @case ('FAILED') {
-<mat-card appearance="outlined" class="phase no-print">
+<mat-card appearance="outlined" class="phase">
   <app-icon name="error" class="phase-icon phase-icon--error" />
   <h2 class="section-title">La génération n’a pas abouti</h2>
   <p class="alert alert--error" role="alert">{{ errorMessage() }}</p>

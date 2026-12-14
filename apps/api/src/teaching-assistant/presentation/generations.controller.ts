@@ -1,5 +1,6 @@
 // The trainer's generations, whatever their kind (ADR-0006): read them again, validate one.
 import {
+  Body,
   ConflictException,
   Controller,
   Get,
@@ -11,18 +12,26 @@ import {
   NotFoundException,
   Param,
   Post,
+  Put,
 } from '@nestjs/common';
 import type {
   ApprovedGeneration,
   GenerationDetail,
   GenerationSummary,
+  SolutionStatusChange,
   TrainerIdentity,
 } from '@tandem/schemas';
+import { SolutionStatusChangeSchema } from '@tandem/schemas';
 import { z } from 'zod';
 import { CurrentTrainer } from '../../identity/decorators.js';
 import { ApproveGeneration } from '../application/approve-generation.js';
 import { ReadGenerations } from '../application/read-generations.js';
-import { GENERATION_NOT_PENDING } from './generation-errors.js';
+import { SetSolutionStatus } from '../application/set-solution-status.js';
+import {
+  EXERCISE_NOT_FOUND,
+  GENERATION_NOT_PENDING,
+  SOLUTIONS_TO_VERIFY,
+} from './generation-errors.js';
 
 @Controller('generations')
 export class GenerationsController {
@@ -31,6 +40,7 @@ export class GenerationsController {
   constructor(
     @Inject(ApproveGeneration) private readonly approveGeneration: ApproveGeneration,
     @Inject(ReadGenerations) private readonly generations: ReadGenerations,
+    @Inject(SetSolutionStatus) private readonly setSolutionStatus: SetSolutionStatus,
   ) {}
 
   @Get()
@@ -53,7 +63,7 @@ export class GenerationsController {
 
   /**
    * 200, not 201: nothing is created, the generation changes status. Remaining errors do not
-   * prevent it: the trainer decides (V1 rule), and the print keeps the list of them.
+   * prevent it: the trainer decides (V1 rule). A solution not checked yet does (409).
    */
   @Post(':generationId/approve')
   @HttpCode(HttpStatus.OK)
@@ -68,6 +78,8 @@ export class GenerationsController {
         throw new NotFoundException();
       case 'NOT_PENDING':
         throw new ConflictException(GENERATION_NOT_PENDING, { errorCode: GENERATION_NOT_PENDING });
+      case 'SOLUTIONS_TO_VERIFY':
+        throw new ConflictException(SOLUTIONS_TO_VERIFY, { errorCode: SOLUTIONS_TO_VERIFY });
       case 'APPROVED':
         // A09: ids only.
         this.logger.log(`Generation ${generationId} approved by trainer ${trainerId}`);
@@ -76,6 +88,36 @@ export class GenerationsController {
           status: 'APPROVED',
           validatedAt: result.validatedAt.toISOString(),
         };
+    }
+  }
+
+  /** 204: the front already shows the box it ticked. `exerciseNumber` counts from 1. */
+  @Put(':generationId/exercises/:exerciseNumber/solution-status')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async solutionStatus(
+    @Param('generationId', { schema: z.uuid() }) generationId: string,
+    @Param('exerciseNumber', { schema: z.coerce.number().int().min(1) }) exerciseNumber: number,
+    @Body({ schema: SolutionStatusChangeSchema }) { solutionStatus }: SolutionStatusChange,
+    @CurrentTrainer() { trainerId }: TrainerIdentity,
+  ): Promise<void> {
+    const result = await this.setSolutionStatus.execute(
+      trainerId,
+      generationId,
+      exerciseNumber,
+      solutionStatus,
+    );
+    switch (result.status) {
+      case 'NOT_FOUND':
+        throw new NotFoundException();
+      case 'EXERCISE_NOT_FOUND':
+        throw new NotFoundException(EXERCISE_NOT_FOUND, { errorCode: EXERCISE_NOT_FOUND });
+      case 'NOT_PENDING':
+        throw new ConflictException(GENERATION_NOT_PENDING, { errorCode: GENERATION_NOT_PENDING });
+      case 'SET':
+        // A09: ids only.
+        this.logger.log(
+          `Solution ${exerciseNumber} of generation ${generationId} set ${solutionStatus} by trainer ${trainerId}`,
+        );
     }
   }
 }

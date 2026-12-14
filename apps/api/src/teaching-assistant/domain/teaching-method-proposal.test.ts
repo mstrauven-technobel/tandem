@@ -186,4 +186,42 @@ describe('validateTeachingMethodProposal', () => {
       'CONTENT_MISSING',
     ]);
   });
+
+  describe('with exercises (n° 25)', () => {
+    const exercise = (level: 0 | 1 | 2 | 3) => ({
+      competencyCode: 'DEV-LOOPS',
+      targetLevel: level,
+      statement: 'Énoncé',
+      solution: 'Corrigé',
+    });
+    const withExercises = {
+      ...constraints,
+      exercises: { competencyCode: 'DEV-LOOPS', groupCompetencies: undefined },
+    };
+
+    it('checks no exercise when none was asked, even incomplete ones', () => {
+      expect(
+        validateTeachingMethodProposal({ ...valid, exercises: [exercise(0)] }, constraints),
+      ).toEqual([]);
+    });
+
+    it('asks for every level and a bonus when the answer has no exercise', () => {
+      expect(validateTeachingMethodProposal(valid, withExercises).map(({ rule }) => rule)).toEqual([
+        'EXERCISE_LEVEL_MISSING',
+        'EXERCISE_LEVEL_MISSING',
+        'EXERCISE_LEVEL_MISSING',
+        'EXERCISE_LEVEL_MISSING',
+        'EXERCISE_BONUS_MISSING',
+      ]);
+    });
+
+    it('accepts a card whose exercises cover the levels and a bonus', () => {
+      const exercises = [
+        ...([0, 1, 2, 3] as const).map(exercise),
+        { competencyCode: 'DEV-LOOPS', bonus: true as const, statement: 'É', solution: 'C' },
+      ];
+
+      expect(validateTeachingMethodProposal({ ...valid, exercises }, withExercises)).toEqual([]);
+    });
+  });
 });

@@ -17,53 +17,92 @@
     </section>
     }
 
-    <h3>Pourquoi cette méthode</h3>
-    <p class="text">{{ card().justification.text }}</p>
+    <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+      <mat-tab label="Déroulé">
+        <h3>Pourquoi cette méthode</h3>
+        <p class="text">{{ card().justification.text }}</p>
 
-    <h3>Déroulé</h3>
-    <ol>
-      @for (step of card().steps; track $index) {
-      <li>
-        <strong>{{ step.title }}</strong> ({{ step.durationMin }} min)
-        <p class="text">{{ step.instructions }}</p>
-      </li>
+        <h3>Étapes</h3>
+        <ol>
+          @for (step of card().steps; track $index) {
+          <li>
+            <strong>{{ step.title }}</strong> ({{ step.durationMin }} min)
+            <p class="text">{{ step.instructions }}</p>
+          </li>
+          }
+        </ol>
+
+        @if (card().materials.length > 0) {
+        <h3>Matériel</h3>
+        <ul>
+          @for (material of card().materials; track $index) {
+          <li>{{ material }}</li>
+          }
+        </ul>
+        }
+
+        <h3>Variante</h3>
+        <p class="text">{{ card().variant }}</p>
+      </mat-tab>
+
+      <mat-tab label="Matière">
+        @for (section of card().content; track $index) {
+        <section>
+          <h4>{{ section.title }}</h4>
+          <p class="text">{{ section.text }}</p>
+        </section>
+        }
+      </mat-tab>
+
+      @if (card().exercises; as exercises) {
+      <mat-tab [label]="'Exercices · ' + exercises.length">
+        @for (exercise of exercises; track $index) {
+        <section class="exercise">
+          <h4>{{ exerciseTitle(exercise) }} · {{ exercise.competencyCode }}</h4>
+          <p class="text">
+            @for (span of codeSpans(exercise.statement); track $index) { @if (span.code) {
+            <code>{{ span.text }}</code>
+            } @else {{{ span.text }}} }
+          </p>
+          <div
+            class="solution"
+            [class.solution--to-verify]="exercise.solutionStatus === 'TO_VERIFY'"
+          >
+            <div class="solution-header">
+              <span class="solution-title">Corrigé</span>
+              @if (exercise.solutionStatus === 'TO_VERIFY') {
+              <span class="to-verify">À vérifier</span>
+              }
+              <mat-checkbox
+                [checked]="exercise.solutionStatus === 'VERIFIED'"
+                [disabled]="!solutionsCheckable()"
+                (change)="checkSolution($index + 1, $event)"
+                >Corrigé vérifié</mat-checkbox
+              >
+            </div>
+            <pre class="code"><code>{{ exercise.solution }}</code></pre>
+          </div>
+        </section>
+        }
+      </mat-tab>
       }
-    </ol>
 
-    @if (card().materials.length > 0) {
-    <h3>Matériel</h3>
-    <ul>
-      @for (material of card().materials; track $index) {
-      <li>{{ material }}</li>
-      }
-    </ul>
-    }
-
-    <h3>Variante</h3>
-    <p class="text">{{ card().variant }}</p>
-
-    <h3>Matière prête à l’emploi</h3>
-    @for (section of card().content; track $index) {
-    <section>
-      <h4>{{ section.title }}</h4>
-      <p class="text">{{ section.text }}</p>
-    </section>
-    }
-
-    <h3>Sources</h3>
-    @if (sources().length > 0) {
-    <ul class="sources">
-      @for (source of sources(); track source) {
-      <li><app-icon name="menu_book" class="inline-icon" />{{ source }}</li>
-      }
-    </ul>
-    } @else {
-    <p class="muted">Aucune source citée.</p>
-    }
+      <mat-tab label="Sources">
+        @if (sources().length > 0) {
+        <ul class="sources">
+          @for (source of sources(); track source) {
+          <li><app-icon name="menu_book" class="inline-icon" />{{ source }}</li>
+          }
+        </ul>
+        } @else {
+        <p class="muted">Aucune source citée.</p>
+        }
+      </mat-tab>
+    </mat-tab-group>
 
     <app-rule-checklist
       title="Règles de la fiche"
-      [rules]="rules"
+      [rules]="rules()"
       [remainingErrors]="remainingErrors()"
     />
   </mat-card-content>

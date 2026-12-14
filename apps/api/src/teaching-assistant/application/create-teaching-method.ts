@@ -9,7 +9,7 @@ import {
   type GenerationSource,
   type GroupProfile,
   type RemainingError,
-  type TeachingMethodProposal,
+  type GeneratedTeachingMethod,
   type TeachingMethodRequest,
 } from '@tandem/schemas';
 import type { TeachingMethodFilter, VectorStore } from '@tandem/vector-store';
@@ -29,11 +29,13 @@ export type CreateTeachingMethodResult =
   | {
       status: 'CREATED';
       generationId: string;
-      proposal: TeachingMethodProposal;
+      proposal: GeneratedTeachingMethod;
       remainingErrors: RemainingError[];
     }
   /** Same answer for "does not exist" and "not yours": nothing is learnt of the others (A01). */
   | { status: 'TRAINING_NOT_TAUGHT' | 'GROUP_NOT_FOUND' | 'DOCUMENT_NOT_FOUND' }
+  /** The competency of the exercises is not in the framework of the training (n° 25). */
+  | { status: 'COMPETENCY_NOT_FOUND' }
   /** Nothing to build a sourced card on: the LLM is not called (no cost for an empty answer). */
   | { status: 'NO_METHOD' | 'NO_EXCERPT' };
 
@@ -77,6 +79,15 @@ export class CreateTeachingMethod {
       return { status: 'DOCUMENT_NOT_FOUND' };
     }
 
+    if (
+      request.competencyCode !== undefined &&
+      !(await this.competencies.listForTraining(request.trainingCode)).some(
+        ({ code }) => code === request.competencyCode,
+      )
+    ) {
+      return { status: 'COMPETENCY_NOT_FOUND' };
+    }
+
     const materialExcerpts = await this.materials.searchSections(request, CONTEXT_LIMITS.sections);
     const documentExcerpts = await this.searchDocument(request);
     if (materialExcerpts.length === 0 && documentExcerpts.length === 0) {
@@ -107,6 +118,10 @@ export class CreateTeachingMethod {
         methods,
         materialExcerpts,
         documentExcerpts,
+        // A competency comes only with `withExercises` (TeachingMethodRequestSchema).
+        ...(request.competencyCode !== undefined && {
+          exercises: { competencyCode: request.competencyCode },
+        }),
       },
     );
 
@@ -164,11 +179,13 @@ function toStoredSettings({
   notion,
   durationMin,
   referenceDocumentId,
+  withExercises,
+  competencyCode,
 }: TeachingMethodRequest) {
-  return { trainingCode, notion, durationMin, referenceDocumentId };
+  return { trainingCode, notion, durationMin, referenceDocumentId, withExercises, competencyCode };
 }
 
-function citedSources(proposal: TeachingMethodProposal): GenerationSource[] {
+function citedSources(proposal: GeneratedTeachingMethod): GenerationSource[] {
   return [
     ...proposal.justification.sources,
     ...proposal.content.flatMap((section) => section.sources),

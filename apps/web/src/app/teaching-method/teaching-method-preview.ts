@@ -1,8 +1,17 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
-import type { GenerationSource, RemainingError, TeachingMethodProposal } from '@tandem/schemas';
+import { type MatCheckboxChange, MatCheckboxModule } from '@angular/material/checkbox';
+import { MatTabsModule } from '@angular/material/tabs';
+import type {
+  Exercise,
+  GenerationSource,
+  RemainingError,
+  GeneratedTeachingMethod,
+  SolutionStatus,
+} from '@tandem/schemas';
 import { type CheckedRule, RuleChecklist } from '../generations/rule-checklist';
 import { Icon } from '../shared/icon';
+import { codeSpans } from './code-spans';
 import { remainingErrorMessage } from './remaining-error-message';
 
 /** The rules of a teaching method card, as the trainer reads them. */
@@ -20,19 +29,35 @@ export const TEACHING_METHOD_RULES: readonly CheckedRule[] = [
   { label: 'Des durées en minutes entières', rules: ['INVALID_DURATION'] },
 ];
 
+/** Only for a card asked with exercises (`withExercises`, n° 25). */
+export const EXERCISE_RULES: readonly CheckedRule[] = [
+  {
+    label: 'Un exercice par niveau du groupe et un bonus',
+    rules: ['EXERCISE_LEVEL_MISSING', 'EXERCISE_BONUS_MISSING'],
+  },
+  {
+    label: 'Des exercices complets, sur la compétence choisie, en nombre raisonnable',
+    rules: ['EXERCISE_INVALID', 'EXERCISE_TOO_MANY'],
+  },
+];
+
 /**
- * The card as the LLM wrote it, waiting for the trainer's validation. Every text of the LLM goes
- * through interpolation, which escapes it: never innerHTML (OWASP LLM05).
+ * The card as the LLM wrote it, waiting for the trainer's validation, one tab per part. Every text
+ * of the LLM goes through interpolation, which escapes it: never innerHTML (OWASP LLM05).
  */
 @Component({
   selector: 'app-teaching-method-preview',
-  imports: [Icon, MatCardModule, RuleChecklist],
+  imports: [Icon, MatCardModule, MatCheckboxModule, MatTabsModule, RuleChecklist],
   templateUrl: './teaching-method-preview.html',
   styleUrl: './teaching-method-preview.scss',
 })
 export class TeachingMethodPreview {
-  readonly card = input.required<TeachingMethodProposal>();
+  readonly card = input.required<GeneratedTeachingMethod>();
   readonly remainingErrors = input.required<readonly RemainingError[]>();
+  /** While the card waits for validation, and no check is being saved: each box can be ticked. */
+  readonly solutionsCheckable = input(false);
+  /** The trainer ticks or unticks a solution. The page saves it: this component keeps no state. */
+  readonly solutionStatusChange = output<SolutionStatusEvent>();
 
   protected readonly errorMessages = computed(() =>
     this.remainingErrors().map(remainingErrorMessage),
@@ -40,7 +65,26 @@ export class TeachingMethodPreview {
   protected readonly totalMin = computed(() =>
     this.card().steps.reduce((total, step) => total + step.durationMin, 0),
   );
-  protected readonly rules = TEACHING_METHOD_RULES;
+  /** The exercise rules only for a card asked with exercises: the others were never checked. */
+  protected readonly rules = computed(() =>
+    this.card().exercises === undefined
+      ? TEACHING_METHOD_RULES
+      : [...TEACHING_METHOD_RULES, ...EXERCISE_RULES],
+  );
+  protected readonly exerciseTitle = exerciseTitle;
+  protected readonly codeSpans = codeSpans;
+
+  /**
+   * The box goes back as it was: it follows the card, which changes once the page has saved the
+   * check. Refused, the box still shows what the API holds.
+   */
+  protected checkSolution(exerciseNumber: number, { checked, source }: MatCheckboxChange): void {
+    source.checked = !checked;
+    this.solutionStatusChange.emit({
+      exerciseNumber,
+      solutionStatus: checked ? 'VERIFIED' : 'TO_VERIFY',
+    });
+  }
   /** Every source of the card once: the justification's, then the matter's. */
   protected readonly sources = computed(() => {
     const { justification, content } = this.card();
@@ -52,6 +96,16 @@ export class TeachingMethodPreview {
       ),
     ];
   });
+}
+
+/** One solution ticked or unticked; `exerciseNumber` counts from 1, as the API. */
+export interface SolutionStatusEvent {
+  exerciseNumber: number;
+  solutionStatus: SolutionStatus;
+}
+
+function exerciseTitle(exercise: Exercise): string {
+  return 'bonus' in exercise ? 'Bonus' : `Niveau ${exercise.targetLevel}`;
 }
 
 export function sourceLabel(source: GenerationSource): string {

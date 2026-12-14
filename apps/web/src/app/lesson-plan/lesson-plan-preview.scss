@@ -87,3 +87,11 @@ h3 {
     padding: 0.25rem 0;
   }
 }
+
+.broken-icon {
+  color: var(--mat-sys-error);
+}
+
+mat-tab-group {
+  margin-top: 1rem;
+}

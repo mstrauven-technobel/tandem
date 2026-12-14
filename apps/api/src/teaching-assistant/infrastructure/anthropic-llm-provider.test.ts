@@ -1,7 +1,7 @@
 // The real SDK, with its HTTP replaced by a function that answers like the API: no network, no
 // cost (testing.md), but the request we build and the answer we read go through the SDK for real.
 import Anthropic from '@anthropic-ai/sdk';
-import { LessonPlanProposalSchema } from '@tandem/schemas';
+import { LessonPlanProposalSchema, teachingMethodProposalSchemaFor } from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { describeLlmProviderContract } from '../application/llm-provider.contract.js';
@@ -123,5 +123,15 @@ describe('AnthropicLlmProvider', () => {
 
     expect(sent).not.toContain('"oneOf"');
     expect(sent).toContain('"anyOf"');
+  });
+
+  it('sends the two shapes of an exercise as anyOf, the level as an enum and the bonus as a const', () => {
+    // n° 25: a level OR a bonus, never both; checked here on the schema sent, not on the real API.
+    const sent = JSON.stringify(toOutputFormat(teachingMethodProposalSchemaFor(true)).schema);
+
+    expect(sent).toContain('"anyOf"');
+    expect(sent).toContain('"enum":[0,1,2,3]');
+    expect(sent).toContain('"const":true');
+    expect(sent).not.toContain('solutionStatus');
   });
 });

@@ -31,6 +31,12 @@ export const RULE_MESSAGES: Record<RemainingError['rule'], string> = {
   CONTENT_MISSING: 'La matière à enseigner manque',
   SECTION_SOURCE_MISSING: 'Aucune source n’est citée',
   JUSTIFICATION_SOURCE_MISSING: 'La justification ne cite aucune source',
+  // Exercises by level (n° 25).
+  EXERCISE_LEVEL_MISSING: 'Il manque un exercice pour un niveau à couvrir',
+  EXERCISE_BONUS_MISSING: 'Il manque un exercice bonus pour les plus avancés',
+  EXERCISE_INVALID:
+    'Un exercice porte sur une autre compétence, ou son énoncé ou son corrigé est vide',
+  EXERCISE_TOO_MANY: 'La fiche compte trop d’exercices',
 };
 
 const PLACES: Record<keyof ViolationLocation, string> = {

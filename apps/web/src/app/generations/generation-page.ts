@@ -1,6 +1,6 @@
 import { formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, linkedSignal, LOCALE_ID } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, LOCALE_ID, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -11,7 +11,10 @@ import { LessonPlanPreview } from '../lesson-plan/lesson-plan-preview';
 import { apiErrorMessage } from '../shared/api-error-message';
 import { formatMinutes } from '../shared/durations';
 import { Icon } from '../shared/icon';
-import { TeachingMethodPreview } from '../teaching-method/teaching-method-preview';
+import {
+  type SolutionStatusEvent,
+  TeachingMethodPreview,
+} from '../teaching-method/teaching-method-preview';
 import { GenerationApi } from './generation-api';
 import { GenerationReview } from './generation-review';
 
@@ -22,8 +25,7 @@ const KIND_LABELS: Partial<Record<GenerationKind, string>> = {
 
 /**
  * One generation, read again from the API (n° 26): what was asked, the preview, and what the
- * trainer does with it (validate, edit a plan, print). Its own page, so a reload loses nothing.
- * The header is printed too: on paper, it says which notion and group the generation is for.
+ * trainer does with it (validate, edit a plan). Its own page, so a reload loses nothing.
  */
 @Component({
   selector: 'app-generation-page',
@@ -56,6 +58,20 @@ export class GenerationPage {
     this.generation.hasValue() ? this.generation.value() : undefined,
   );
   protected readonly editing = linkedSignal({ source: this.detail, computation: () => false });
+  /** One check saved at a time: two at once could each overwrite the other's card. */
+  protected readonly savingSolution = signal(false);
+  protected readonly solutionError = linkedSignal({
+    source: this.generationId,
+    computation: () => '',
+  });
+  /** The solutions of a card not checked yet: « Valider » waits for them. */
+  protected readonly toVerifyCount = computed(() => {
+    const detail = this.detail();
+    if (detail?.kind !== 'TEACHING_METHOD') return 0;
+    return (detail.teachingMethod.proposal.exercises ?? []).filter(
+      ({ solutionStatus }) => solutionStatus === 'TO_VERIFY',
+    ).length;
+  });
   protected readonly kindLabel = computed(() => {
     const detail = this.detail();
     return detail ? (KIND_LABELS[detail.kind] ?? '') : '';
@@ -129,6 +145,35 @@ export class GenerationPage {
 
   protected approved({ status, validatedAt }: ApprovedGeneration): void {
     this.detail.update((detail) => detail && { ...detail, status, validatedAt });
+  }
+
+  /** Saved first, then shown: the box shows what the API holds. */
+  protected async setSolutionStatus({
+    exerciseNumber,
+    solutionStatus,
+  }: SolutionStatusEvent): Promise<void> {
+    const detail = this.detail();
+    if (detail?.kind !== 'TEACHING_METHOD') return;
+    this.savingSolution.set(true);
+    this.solutionError.set('');
+    try {
+      await this.api.setSolutionStatus(detail.generationId, exerciseNumber, solutionStatus);
+      this.detail.update((current) => {
+        if (current?.kind !== 'TEACHING_METHOD') return current;
+        const { proposal } = current.teachingMethod;
+        const exercises = proposal.exercises?.map((exercise, index) =>
+          index === exerciseNumber - 1 ? { ...exercise, solutionStatus } : exercise,
+        );
+        return {
+          ...current,
+          teachingMethod: { ...current.teachingMethod, proposal: { ...proposal, exercises } },
+        };
+      });
+    } catch (error) {
+      this.solutionError.set(apiErrorMessage(error));
+    } finally {
+      this.savingSolution.set(false);
+    }
   }
 
   /** The edited plan replaces the shown one, with the errors the API found again. */

@@ -9,6 +9,7 @@ const MESSAGES: Record<string, string> = {
     'Une génération est déjà en cours pour vous. Attendez qu’elle se termine.',
   TRAINING_NOT_TAUGHT: 'Vous n’enseignez pas cette formation.',
   GROUP_NOT_FOUND: 'Ce groupe est introuvable.',
+  COMPETENCY_NOT_FOUND: 'Cette compétence n’existe pas dans le référentiel de la formation.',
   VERSION_CONFLICT:
     'Ce profil a été modifié ailleurs entre-temps, dans un autre onglet par exemple. Rechargez la page pour repartir de la dernière version.',
   TRAINING_CHANGED: 'La formation d’un groupe ne change pas : créez un autre groupe.',
@@ -18,6 +19,8 @@ const MESSAGES: Record<string, string> = {
   INVALID_SETTINGS:
     'Ces paramètres ne tiennent pas ensemble : la théorie doit tenir dans les journées, et un bloc ou le temps sans pause dans une journée.',
   GENERATION_NOT_PENDING: 'Cette génération a déjà été validée ou rejetée.',
+  SOLUTIONS_TO_VERIFY: 'Cochez chaque corrigé avant de valider la fiche.',
+  EXERCISE_NOT_FOUND: 'Cet exercice n’existe pas dans la fiche.',
   FRAME_CHANGED: 'Seuls les textes et les durées du plan peuvent être retouchés.',
   NO_EXCERPT: 'Aucun extrait de support ne correspond à cette notion.',
   COURSE_MATERIALS_UNAVAILABLE:

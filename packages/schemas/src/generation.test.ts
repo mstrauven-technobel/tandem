@@ -12,6 +12,14 @@ describe('GenerationKindSchema', () => {
     expect(GenerationKindSchema.safeParse('TEACHING_METHOD').success).toBe(true);
     expect(GenerationKindSchema.safeParse('METHOD').success).toBe(false);
   });
+
+  it('has three kinds since exercises joined the teaching method (ADR-0006, 2026-12-09)', () => {
+    expect(GenerationKindSchema.options).toEqual([
+      'TEACHING_METHOD',
+      'LESSON_PLAN',
+      'COURSE_MATERIAL',
+    ]);
+  });
 });
 
 describe('ViolationLocationSchema', () => {

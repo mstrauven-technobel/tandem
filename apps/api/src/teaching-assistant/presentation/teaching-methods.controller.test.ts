@@ -149,6 +149,12 @@ describe('POST /teaching-methods', () => {
     ).resolves.toMatchObject({ status: 'PENDING_VALIDATION', kind: 'TEACHING_METHOD' });
   });
 
+  it('refuses exercises without their competency (400), before any call to the LLM', async () => {
+    llm = new FakeLlmProvider();
+
+    expect((await post({ ...request, withExercises: true })).status).toBe(400);
+  });
+
   it('refuses a trainer id in the body (400): it comes from the session only', async () => {
     llm = new FakeLlmProvider();
 
@@ -160,6 +166,8 @@ describe('POST /teaching-methods', () => {
   it.each([
     [{ trainingCode: 'NET' }, 403, 'TRAINING_NOT_TAUGHT'],
     [{ groupId: '00000000-0000-4000-8000-000000000000' }, 404, 'GROUP_NOT_FOUND'],
+    // The framework of this test database is empty: no competency exists.
+    [{ withExercises: true, competencyCode: 'DEV-LOOPS' }, 404, 'COMPETENCY_NOT_FOUND'],
   ])('refuses %o with %i %s', async (change, status, errorCode) => {
     llm = new FakeLlmProvider();
 

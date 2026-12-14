@@ -1,8 +1,10 @@
-import { TestBed } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatTabGroupHarness } from '@angular/material/tabs/testing';
 import type { LessonPlanProposal, LessonPlanSettings, RemainingError } from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
 import { RULE_MESSAGES } from '../teaching-method/remaining-error-message';
-import { TEACHING_METHOD_RULES } from '../teaching-method/teaching-method-preview';
+import { EXERCISE_RULES, TEACHING_METHOD_RULES } from '../teaching-method/teaching-method-preview';
 import { lessonPlanRules, LessonPlanPreview } from './lesson-plan-preview';
 
 const source = { kind: 'MATERIAL' as const, materialId: 'dev-loops', version: 2, sectionId: 'for' };
@@ -43,14 +45,16 @@ const settings: LessonPlanSettings = {
 };
 
 describe('LessonPlanPreview', () => {
+  let fixture: ComponentFixture<LessonPlanPreview>;
   const render = async (remainingErrors: RemainingError[] = []) => {
-    const fixture = TestBed.createComponent(LessonPlanPreview);
+    fixture = TestBed.createComponent(LessonPlanPreview);
     fixture.componentRef.setInput('plan', plan);
     fixture.componentRef.setInput('settings', settings);
     fixture.componentRef.setInput('remainingErrors', remainingErrors);
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   };
+  const tabs = () => TestbedHarnessEnvironment.loader(fixture).getHarness(MatTabGroupHarness);
   const text = (element: Element | null | undefined) =>
     element?.textContent?.replace(/\s+/g, ' ').trim();
 
@@ -78,24 +82,33 @@ describe('LessonPlanPreview', () => {
   });
 
   it('leaves no rule of the API out of the lines of a plan or a card', () => {
-    const checked = [...lessonPlanRules(settings), ...TEACHING_METHOD_RULES].flatMap(
-      ({ rules }) => rules,
-    );
+    const checked = [
+      ...lessonPlanRules(settings),
+      ...TEACHING_METHOD_RULES,
+      ...EXERCISE_RULES,
+    ].flatMap(({ rules }) => rules);
 
     expect(new Set(checked)).toEqual(new Set(Object.keys(RULE_MESSAGES)));
   });
 
-  it('shows each day with its length, its storyline hooks and its blocks', async () => {
+  it('shows one tab per day, with its length, its storyline hooks and its blocks', async () => {
     const element = await render([
       { rule: 'THEORY_BLOCK_TOO_LONG', location: { day: 1, block: 1 } },
     ]);
-    const [first, second] = Array.from(
-      element.querySelectorAll('section[aria-labelledby^="day-"]'),
-    );
+    const group = await tabs();
 
-    expect(text(first?.querySelector('h3'))).toBe('Jour 1 · 1 h 45');
-    expect(text(first?.querySelector('.hook'))).toBe('La caisse compte les articles.');
-    const rows = Array.from(first.querySelectorAll('tbody tr'));
+    expect(await Promise.all((await group.getTabs()).map((tab) => tab.getLabel()))).toEqual([
+      'Jour 1 · 1 h 45',
+      'Jour 2 · 15 min',
+      'Sources',
+    ]);
+    // The day with a broken block is marked, so the trainer finds it without opening every day.
+    const marked = Array.from(element.querySelectorAll('[role="tab"]')).map(
+      (tab) => tab.querySelector('.broken-icon') !== null,
+    );
+    expect(marked).toEqual([true, false, false]);
+    expect(text(element.querySelector('.hook'))).toBe('La caisse compte les articles.');
+    const rows = Array.from(element.querySelectorAll('tbody tr'));
     // The type, the duration, then the title and what the block teaches, each on its own line.
     const cells = (row: Element) => {
       const [kind, duration, content] = Array.from(row.querySelectorAll('td'));
@@ -113,11 +126,13 @@ describe('LessonPlanPreview', () => {
       false,
       false,
     ]);
-    expect(text(second?.querySelector('.hook'))).toBe('Le stock se vide.');
+    await group.selectTab({ label: 'Jour 2 · 15 min' });
+    expect(text(element.querySelector('.hook'))).toBe('Le stock se vide.');
   });
 
-  it('lists every source of the plan once, at the end', async () => {
+  it('lists every source of the plan once, in its own tab', async () => {
     const element = await render();
+    await (await tabs()).selectTab({ label: 'Sources' });
 
     expect(Array.from(element.querySelectorAll('.sources li')).map(text)).toEqual([
       'Support dev-loops, version 2, section for',

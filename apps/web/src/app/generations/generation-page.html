@@ -5,7 +5,7 @@
 </header>
 
 @if (changeLines().length > 0) {
-<section class="alert alert--warning no-print" aria-labelledby="changes-title">
+<section class="alert alert--warning" aria-labelledby="changes-title">
   <h3 id="changes-title" class="changes-title">
     <app-icon name="warning" class="changes-icon" />{{ changesTitle() }}
   </h3>
@@ -27,16 +27,21 @@
 <app-generation-review
   [generationId]="detail.generationId"
   [validatedAt]="detail.validatedAt"
+  [toVerifyCount]="toVerifyCount()"
   (approved)="approved($event)"
 >
   @if (detail.kind === 'LESSON_PLAN' && detail.status === 'PENDING_VALIDATION') {
   <button reviewAction mat-button type="button" (click)="editing.set(true)">
     <app-icon name="edit" class="button-icon" />Retoucher
   </button>
+  } @if (solutionError()) {
+  <p class="alert alert--error" role="alert">{{ solutionError() }}</p>
   } @switch (detail.kind) { @case ('TEACHING_METHOD') {
   <app-teaching-method-preview
     [card]="detail.teachingMethod.proposal"
     [remainingErrors]="detail.teachingMethod.remainingErrors"
+    [solutionsCheckable]="detail.status === 'PENDING_VALIDATION' && !savingSolution()"
+    (solutionStatusChange)="setSolutionStatus($event)"
   />
   } @case ('LESSON_PLAN') {
   <app-lesson-plan-preview

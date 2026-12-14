@@ -10,7 +10,7 @@ import { COURSE_MATERIAL_SEARCH } from './application/course-material-search.js'
 import { DOCUMENT_EXTRACTOR, type DocumentExtractor } from './application/document-extractor.js';
 import { ImportReferenceDocument } from './application/import-reference-document.js';
 import { ListReferenceDocuments } from './application/list-reference-documents.js';
-import { WithdrawReferenceDocument } from './application/withdraw-reference-document.js';
+import { DeleteReferenceDocument } from './application/delete-reference-document.js';
 import {
   INDEX_REFERENCE_PAGES,
   type IndexReferencePages,
@@ -69,9 +69,9 @@ const limitsFrom = (config: ConfigService<AppConfig, true>): DocumentLimits => (
       inject: [PrismaClient],
     },
     {
-      provide: WithdrawReferenceDocument,
+      provide: DeleteReferenceDocument,
       useFactory: (prisma: PrismaClient, vectorStore: VectorStore) =>
-        new WithdrawReferenceDocument(prisma, vectorStore),
+        new DeleteReferenceDocument(prisma, vectorStore),
       inject: [PrismaClient, VECTOR_STORE],
     },
     {

@@ -1,5 +1,5 @@
 // The active reference documents of the trainings a trainer teaches (n° 23): the list of the
-// screen. A withdrawn document is never listed (ADR-0005). Read only, Prisma directly (ADR-0007).
+// screen. A deleted document is never listed (ADR-0005). Read only, Prisma directly (ADR-0007).
 import type { PrismaClient } from '@tandem/db';
 import { type ReferenceDocumentSummary, TrainingCodeSchema } from '@tandem/schemas';
 import { z } from 'zod';

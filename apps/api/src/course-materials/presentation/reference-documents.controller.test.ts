@@ -329,7 +329,7 @@ const list = async (): Promise<{ documentId: string }[]> => {
   return (await response.json()) as { documentId: string }[];
 };
 
-const withdraw = (documentId: string, origin: string = webOrigin) =>
+const deleteDocument = (documentId: string, origin: string = webOrigin) =>
   fetch(`${url}/reference-documents/${documentId}`, { method: 'DELETE', headers: { origin } });
 
 const chunksOf = (documentId: string) =>
@@ -362,7 +362,7 @@ describe('GET /reference-documents', () => {
 
 describe('DELETE /reference-documents/:documentId', () => {
   it('removes the chunks, then marks the row: no longer listed, still cited, reactivated by a reimport', async () => {
-    const file = pdf('withdrawn then reimported');
+    const file = pdf('deleted then reimported');
     const imported = await upload({ files: [file] });
     const { documentId } = (await imported.json()) as { documentId: string };
     const citing = await database.prisma.generation.create({
@@ -379,7 +379,7 @@ describe('DELETE /reference-documents/:documentId', () => {
       },
     });
 
-    const response = await withdraw(documentId);
+    const response = await deleteDocument(documentId);
 
     expect(response.status).toBe(204);
     await expect(chunksOf(documentId)).resolves.toHaveLength(0);
@@ -398,47 +398,47 @@ describe('DELETE /reference-documents/:documentId', () => {
     await expect(chunksOf(documentId)).resolves.toHaveLength(2);
   });
 
-  it('answers 404 for a document already withdrawn, unknown, or of a training not taught', async () => {
-    const withdrawn = await importDocument();
-    await withdraw(withdrawn);
+  it('answers 404 for a document already deleted, unknown, or of a training not taught', async () => {
+    const deleted = await importDocument();
+    await deleteDocument(deleted);
     trainer = BRUNO;
     const ofNet = await importDocument({ trainingCode: 'NET' });
     trainer = ALICE;
 
-    await expect(withdraw(withdrawn)).resolves.toHaveProperty('status', 404);
-    await expect(withdraw('3f1c9a2e-5b7d-4e8f-a1c3-d5e7f9b1c3a5')).resolves.toHaveProperty(
+    await expect(deleteDocument(deleted)).resolves.toHaveProperty('status', 404);
+    await expect(deleteDocument('3f1c9a2e-5b7d-4e8f-a1c3-d5e7f9b1c3a5')).resolves.toHaveProperty(
       'status',
       404,
     );
-    await expect(withdraw(ofNet)).resolves.toHaveProperty('status', 404);
+    await expect(deleteDocument(ofNet)).resolves.toHaveProperty('status', 404);
     // Bruno's document is untouched.
     await expect(
       vectorStore.searchReferenceChunks('', { trainingCode: 'NET', documentId: ofNet }, 10),
     ).resolves.toHaveLength(2);
-    await expect(withdraw('not-a-uuid')).resolves.toHaveProperty('status', 400);
+    await expect(deleteDocument('not-a-uuid')).resolves.toHaveProperty('status', 400);
   });
 
   it('refuses a forged request (403) and a trainer without a session (401)', async () => {
     const documentId = await importDocument();
 
-    await expect(withdraw(documentId, 'http://localhost:5000')).resolves.toHaveProperty(
+    await expect(deleteDocument(documentId, 'http://localhost:5000')).resolves.toHaveProperty(
       'status',
       403,
     );
     trainer = undefined;
-    await expect(withdraw(documentId)).resolves.toHaveProperty('status', 401);
+    await expect(deleteDocument(documentId)).resolves.toHaveProperty('status', 401);
     trainer = ALICE;
     await expect(chunksOf(documentId)).resolves.toHaveLength(2);
   });
 
-  it('keeps the document listed when ChromaDB fails, and withdraws it on a new attempt', async () => {
+  it('keeps the document listed when ChromaDB fails, and deletes it on a new attempt', async () => {
     const documentId = await importDocument();
     vi.spyOn(vectorStore, 'removeReferenceDocument').mockRejectedValueOnce(new Error('down'));
 
-    await expect(withdraw(documentId)).resolves.toHaveProperty('status', 500);
+    await expect(deleteDocument(documentId)).resolves.toHaveProperty('status', 500);
     expect((await list()).map((document) => document.documentId)).toContain(documentId);
 
-    await expect(withdraw(documentId)).resolves.toHaveProperty('status', 204);
+    await expect(deleteDocument(documentId)).resolves.toHaveProperty('status', 204);
     expect((await list()).map((document) => document.documentId)).not.toContain(documentId);
   });
 
@@ -452,7 +452,7 @@ describe('DELETE /reference-documents/:documentId', () => {
     const running = upload();
     await hasStarted;
 
-    const response = await withdraw(documentId);
+    const response = await deleteDocument(documentId);
 
     expect(response.status).toBe(429);
     await expect(response.json()).resolves.toEqual({
@@ -461,6 +461,6 @@ describe('DELETE /reference-documents/:documentId', () => {
     });
     release();
     await expect(running).resolves.toHaveProperty('status', 201);
-    await expect(withdraw(documentId)).resolves.toHaveProperty('status', 204);
+    await expect(deleteDocument(documentId)).resolves.toHaveProperty('status', 204);
   });
 });

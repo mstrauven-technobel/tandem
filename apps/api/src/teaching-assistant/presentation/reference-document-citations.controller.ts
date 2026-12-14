@@ -1,4 +1,4 @@
-// The generations that cite a reference document, shown before its withdrawal (ADR-0005, n° 23).
+// The generations that cite a reference document, shown before its deletion (ADR-0005, n° 23).
 // Here and not in course-materials: the generations belong to this module, which already depends
 // on course-materials (the reverse would be a cycle).
 import { Controller, Get, Header, Inject, NotFoundException, Param } from '@nestjs/common';
@@ -18,8 +18,8 @@ export class ReferenceDocumentCitationsController {
   ) {}
 
   /**
-   * 404 for a document unknown, withdrawn or of a training the trainer does not teach: the number
-   * of the others' generations is told only to those who may withdraw the document.
+   * 404 for a document unknown, deleted or of a training the trainer does not teach: the number
+   * of the others' generations is told only to those who may delete the document.
    */
   @Get(':documentId/citations')
   @Header('Cache-Control', 'no-store')

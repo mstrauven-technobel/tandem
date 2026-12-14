@@ -86,7 +86,7 @@ export class ReadGenerations {
   }
 
   /**
-   * The generations that cite a reference document, shown before its withdrawal (ADR-0005): the
+   * The generations that cite a reference document, shown before its deletion (ADR-0005): the
    * trainer's own in full, the others' as a number only (nothing of their work is revealed).
    */
   async citing(trainerId: string, documentId: string): Promise<ReferenceDocumentCitations> {

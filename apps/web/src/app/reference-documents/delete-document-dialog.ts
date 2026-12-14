@@ -16,17 +16,18 @@ const KIND_LABELS: Partial<Record<GenerationKind, string>> = {
 };
 
 /**
- * Asks before a withdrawal, and tells what it changes (ADR-0005): the generations that cite the
+ * Asks before a deletion, a logical one, and tells what it changes (ADR-0005): the generations
+ * that cite the
  * document keep their sources. The trainer's own are listed, the others' only counted. Closes with
  * `true` on confirmation; until the citations are known, « Retirer » stays disabled.
  */
 @Component({
-  selector: 'app-withdraw-dialog',
+  selector: 'app-delete-document-dialog',
   imports: [DatePipe, MatButtonModule, MatDialogModule, MatProgressBarModule, RouterLink],
-  templateUrl: './withdraw-dialog.html',
-  styleUrl: './withdraw-dialog.scss',
+  templateUrl: './delete-document-dialog.html',
+  styleUrl: './delete-document-dialog.scss',
 })
-export class WithdrawDialog {
+export class DeleteDocumentDialog {
   protected readonly document = inject<ReferenceDocumentSummary>(MAT_DIALOG_DATA);
   private readonly api = inject(ReferenceDocumentApi);
 

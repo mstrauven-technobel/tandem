@@ -1,5 +1,5 @@
 // The reference documents (ADR-0005): import of one PDF, received in memory, never written to disk;
-// the list of the active ones; their withdrawal (n° 23).
+// the list of the active ones; their deletion, a logical one (n° 23).
 import {
   BadRequestException,
   Body,
@@ -33,7 +33,7 @@ import { CurrentTrainer } from '../../identity/decorators.js';
 import { TrainersService } from '../../trainers/trainers.service.js';
 import { ImportReferenceDocument } from '../application/import-reference-document.js';
 import { ListReferenceDocuments } from '../application/list-reference-documents.js';
-import { WithdrawReferenceDocument } from '../application/withdraw-reference-document.js';
+import { DeleteReferenceDocument } from '../application/delete-reference-document.js';
 import { DOCUMENT_LIMITS, DocumentExtractionError } from '../domain/document-extraction.js';
 import { TRAINING_NOT_TAUGHT, toHttpException } from './import-errors.js';
 import { ImportLockInterceptor } from './import-lock.interceptor.js';
@@ -73,7 +73,7 @@ export class ReferenceDocumentsController {
     @Inject(ImportReferenceDocument) private readonly importer: ImportReferenceDocument,
     @Inject(TrainersService) private readonly trainers: TrainersService,
     @Inject(ListReferenceDocuments) private readonly documents: ListReferenceDocuments,
-    @Inject(WithdrawReferenceDocument) private readonly withdrawal: WithdrawReferenceDocument,
+    @Inject(DeleteReferenceDocument) private readonly deletion: DeleteReferenceDocument,
   ) {}
 
   /** The active documents of the trainings the current trainer teaches. */
@@ -86,25 +86,25 @@ export class ReferenceDocumentsController {
   }
 
   /**
-   * 204 once withdrawn. Under the import lock: a reimport of the same file running meanwhile could
+   * 204 once deleted (logically: a reimport reactivates it). Under the import lock: a reimport of the same file running meanwhile could
    * mark the document active again after its chunks were removed. A document the trainer cannot
    * see answers 404, like one that does not exist.
    */
   @Delete(':documentId')
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseInterceptors(ImportLockInterceptor)
-  async withdraw(
+  async delete(
     @Param('documentId', { schema: z.uuid() }) documentId: string,
     @CurrentTrainer() { trainerId }: TrainerIdentity,
   ): Promise<void> {
-    const result = await this.withdrawal.execute({
+    const result = await this.deletion.execute({
       documentId,
       owner: V1_OWNER,
       trainingCodes: await this.trainers.trainingCodes(trainerId),
     });
     if (result === 'NOT_FOUND') throw new NotFoundException();
     // A09: ids only.
-    this.logger.log(`Reference document ${documentId} WITHDRAWN by trainer ${trainerId}`);
+    this.logger.log(`Reference document ${documentId} DELETED by trainer ${trainerId}`);
   }
 
   @Post()

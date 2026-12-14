@@ -52,8 +52,11 @@ export class ReferenceDocumentApi {
     );
   }
 
-  /** Withdraws a document: no longer searched, its row kept for the generations that cite it. */
-  withdraw(documentId: string): Promise<void> {
+  /**
+   * Deletes a document, logically: no longer searched, its row kept for the generations that cite
+   * it, reactivated by a reimport of the same file.
+   */
+  delete(documentId: string): Promise<void> {
     return firstValueFrom(
       this.http.delete<void>(`${this.apiUrl}/reference-documents/${documentId}`),
     );

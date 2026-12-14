@@ -15,12 +15,12 @@ import { apiErrorMessage } from '../shared/api-error-message';
 import { Icon } from '../shared/icon';
 import { pageList } from './page-list';
 import { ReferenceDocumentApi } from './reference-document-api';
-import { WithdrawDialog } from './withdraw-dialog';
+import { DeleteDocumentDialog } from './delete-document-dialog';
 
 /**
  * The imported PDF still active in the trainings the trainer teaches (ADR-0005). Shown under
  * « Supports de cours », the name a trainer looks for; `ReferenceDocument` in the code (glossary).
- * Each can be withdrawn, after a dialog that shows the generations citing it.
+ * Each can be deleted (logically), after a dialog that shows the generations citing it.
  */
 @Component({
   selector: 'app-reference-document-list',
@@ -47,30 +47,30 @@ export class ReferenceDocumentList {
   protected readonly apiErrorMessage = apiErrorMessage;
   protected readonly pageList = pageList;
 
-  /** The document being withdrawn: its button is disabled meanwhile. */
-  protected readonly withdrawing = signal<string | undefined>(undefined);
+  /** The document being deleted: its button is disabled meanwhile. */
+  protected readonly deleting = signal<string | undefined>(undefined);
   protected readonly errorMessage = signal('');
 
-  protected async withdraw(document: ReferenceDocumentSummary): Promise<void> {
+  protected async delete(document: ReferenceDocumentSummary): Promise<void> {
     const confirmed = await firstValueFrom(
       this.dialog
-        .open<WithdrawDialog, ReferenceDocumentSummary, boolean>(WithdrawDialog, {
+        .open<DeleteDocumentDialog, ReferenceDocumentSummary, boolean>(DeleteDocumentDialog, {
           data: document,
           maxWidth: '36rem',
         })
         .afterClosed(),
     );
     if (confirmed !== true) return;
-    this.withdrawing.set(document.documentId);
+    this.deleting.set(document.documentId);
     this.errorMessage.set('');
     try {
-      await this.api.withdraw(document.documentId);
+      await this.api.delete(document.documentId);
       this.snackBar.open('Document retiré.', 'OK', { duration: 5000 });
     } catch (error) {
       this.errorMessage.set(apiErrorMessage(error));
     } finally {
-      this.withdrawing.set(undefined);
-      // Read again in every case: withdrawn here or elsewhere, the list shows what the API holds.
+      this.deleting.set(undefined);
+      // Read again in every case: deleted here or elsewhere, the list shows what the API holds.
       this.documents.reload();
     }
   }

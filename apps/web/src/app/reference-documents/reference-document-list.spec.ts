@@ -98,7 +98,7 @@ describe('ReferenceDocumentList', () => {
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('L’API ne répond pas');
   });
 
-  describe('withdrawing a document', () => {
+  describe('deleting a document', () => {
     const documentId = '7f1c2a4e-0000-4000-8000-000000000001';
     const citationsUrl = `${API}/reference-documents/${documentId}/citations`;
     const ownGeneration = {
@@ -109,7 +109,7 @@ describe('ReferenceDocumentList', () => {
     } as GenerationSummary;
 
     /** The list with one document, then « Retirer » and its citations: answers the dialog. */
-    const askToWithdraw = async (citations: ReferenceDocumentCitations) => {
+    const askToDelete = async (citations: ReferenceDocumentCitations) => {
       await answer([document()]);
       element.querySelector<HTMLButtonElement>('button[aria-label^="Retirer"]')!.click();
       // The dialog opens, then asks for the citations: not awaited with whenStable, which would
@@ -128,7 +128,7 @@ describe('ReferenceDocumentList', () => {
     };
 
     it("shows the trainer's generations citing it and the others' number, and sends nothing on cancel", async () => {
-      const dialog = await askToWithdraw({ generations: [ownGeneration], otherTrainerCount: 2 });
+      const dialog = await askToDelete({ generations: [ownGeneration], otherTrainerCount: 2 });
 
       expect(await dialog.getTitleText()).toBe(
         'Retirer « Documentation officielle de JavaScript » ?',
@@ -144,8 +144,8 @@ describe('ReferenceDocumentList', () => {
       // afterEach: http.verify() fails on any request sent.
     });
 
-    it('withdraws the document once confirmed, then reads the list again', async () => {
-      const dialog = await askToWithdraw({ generations: [], otherTrainerCount: 0 });
+    it('deletes the document once confirmed, then reads the list again', async () => {
+      const dialog = await askToDelete({ generations: [], otherTrainerCount: 0 });
       expect(await dialog.getText()).toContain('Aucune génération ne le cite.');
 
       (await confirm(dialog)).flush(null, { status: 204, statusText: 'No Content' });
@@ -157,8 +157,8 @@ describe('ReferenceDocumentList', () => {
       expect(element.querySelector('h2')?.textContent).toBe('Aucun document importé');
     });
 
-    it('says why the withdrawal failed, and reads the list again', async () => {
-      const dialog = await askToWithdraw({ generations: [], otherTrainerCount: 0 });
+    it('says why the deletion failed, and reads the list again', async () => {
+      const dialog = await askToDelete({ generations: [], otherTrainerCount: 0 });
 
       (await confirm(dialog)).flush(
         { statusCode: 429, errorCode: 'IMPORT_IN_PROGRESS' },

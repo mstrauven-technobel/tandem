@@ -125,12 +125,12 @@ describe('GET /reference-documents/:documentId/citations', () => {
     });
   });
 
-  it('answers 404 for a document withdrawn, unknown, or of a training not taught', async () => {
-    const withdrawn = await document('DEV', new Date());
+  it('answers 404 for a document deleted, unknown, or of a training not taught', async () => {
+    const deleted = await document('DEV', new Date());
     const ofNet = await document('NET');
     await citingGeneration(bruno.trainerId, ofNet.id);
 
-    await expect(citations(withdrawn.id)).resolves.toHaveProperty('status', 404);
+    await expect(citations(deleted.id)).resolves.toHaveProperty('status', 404);
     await expect(citations('3f1c9a2e-5b7d-4e8f-a1c3-d5e7f9b1c3a5')).resolves.toHaveProperty(
       'status',
       404,

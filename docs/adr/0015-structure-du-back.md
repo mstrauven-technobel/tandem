@@ -40,7 +40,7 @@ Faits vérifiés le 14/12/2026 :
 ## Justification
 
 1. **« Une raison de changer » est le bon critère, pas le nombre de lignes.** `domain/lesson-plan.ts` fait 309 lignes mais ne change que si les règles du plan changent : on le garde entier. `create-teaching-method.ts` fait 193 lignes et a quatre raisons de changer : on le découpe.
-2. **Compose Method se lit comme un sommaire.** La méthode publique dit *quoi* en quelques lignes ; les méthodes privées bien nommées disent *comment*. C'est facile à expliquer au jury, et le domaine le fait déjà (`validateLessonPlan`).
+2. **Compose Method se lit comme un sommaire.** La méthode publique dit *quoi* en quelques lignes ; les méthodes privées bien nommées disent *comment*. C'est facile à expliquer au jury, et le domaine le fait déjà (`checkLessonPlan`, alors appelé `validateLessonPlan`).
 3. **L'option C apporte la lecture par fonctionnalité sans casser l'hexagone.** Les règles métier sont partagées entre plusieurs actions (le plan est créé, retouché, validé) : elles restent dans `domain/`. Ce dossier ne s'appelle pas `shared/` : son nom dit ce qu'il contient (des règles métier pures, testées sans base ni LLM), pas qui l'utilise. `lesson-plan-edit.ts` ne sert qu'à la retouche, mais c'est une règle métier ; à l'inverse, un verrou partagé n'en est pas une. Un `shared/` deviendrait un fourre-tout et ferait perdre la règle « zéro dépendance » de `domain.md`. Les modules NestJS regroupent déjà le code par contexte métier ; les sous-dossiers ne servent que là où un module mélange plusieurs fonctionnalités.
 4. **Le prompt vit avec sa fonctionnalité.** Une fiche méthode se comprend avec son prompt, sa fonction `build*Prompt` et sa génération côte à côte. C'est la seule idée de l'option B qu'on reprend : le suffixe `.prompt.ts` garde tous les prompts faciles à trouver d'un coup.
 5. **Pas d'option C dans `course-materials` ni dans les modules simples.** Dans `course-materials`, une fois les 2 ports laissés à la racine, il resterait un seul sous-dossier de 4 fichiers. Les modules simples tiennent en 2 ou 3 fichiers.
@@ -118,8 +118,9 @@ teaching-assistant/
 | Créer | `create` | Cas d'usage complet, enregistrement compris |
 | Modifier | `update` | Remplace `edit` et `set` |
 | Supprimer | `delete` | Logique ou physique : la JSDoc le dit, avec l'ADR |
-| Vérifier | `check` | Renvoie la liste des violations, ou un refus ; remplace `validate` |
+| Vérifier | `check` | Renvoie la liste des violations ou un refus, ou lève une erreur du domaine (`checkPdfFile`) ; remplace `validate` |
 | Actions métier | `generate`, `build`, `import`, `index`, `approve` | Seulement ceux du glossaire |
+| Prédicat | `is…`, `has…`, ou un verbe à la 3e personne (`teaches`, `keepsLessonPlanFrame`) | Renvoie un booléen, sans effet de bord |
 
 - Toujours verbe + nom du glossaire, dans le nom de fichier comme dans le nom de fonction : `delete-reference-document.ts`, `deleteReferenceDocument`.
 - `verify` est réservé au métier (corrigé vérifié, `SolutionStatus`) : jamais comme verbe technique.
@@ -140,7 +141,7 @@ teaching-assistant/
 
 ### Non-régression
 
-- Après chaque incrément : `npm run typecheck`, `npm run lint`, `npm test`. Référence au 14/12/2026 : 467 tests verts dans `apps/api`.
+- Après chaque incrément : `npm run typecheck`, `npm run lint`, `npm test`. Référence au 14/12/2026 : 488 tests verts dans `apps/api` au premier incrément, 490 à la fin (deux tests ajoutés pour les sources citées).
 - Un test existant ne change que par ses imports et par les noms renommés. S'il faut changer une assertion, ce n'est plus une refacto : on s'arrête et on en parle.
 - Les seuls `toBeUndefined()` adaptés sont ceux des méthodes passées à `get` : ils deviennent `toBeNull()`, jamais un test plus faible.
 

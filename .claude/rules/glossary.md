@@ -89,7 +89,8 @@ Un même verbe pour une même opération, toujours suivi d'un nom du glossaire (
 | Créer | `create` | Cas d'usage complet, enregistrement compris |
 | Modifier | `update` | Pas `edit` ni `set` |
 | Supprimer | `delete` | Logique ou physique : la JSDoc le dit, avec l'ADR |
-| Vérifier | `check` | Renvoie la liste des violations, ou un refus ; pas `validate` |
+| Vérifier | `check` | Renvoie la liste des violations ou un refus, ou lève une erreur du domaine (`checkPdfFile`) ; pas `validate` |
 | Actions métier | `generate` (appel au LLM avec correction), `build` (prompt, fonction pure), `import`, `index`, `approve` | Seulement ceux-là |
+| Prédicat | `is…`, `has…`, ou un verbe à la 3e personne (`teaches`, `keepsLessonPlanFrame`) | Renvoie un booléen, sans effet de bord |
 
 `verify` est réservé au métier (corrigé vérifié, `SolutionStatus`) : jamais comme verbe technique.

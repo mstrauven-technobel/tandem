@@ -18,7 +18,8 @@ import type { TrainersService } from '../../trainers/trainers.service.js';
 import { lessonPlanCitedSources } from '../domain/lesson-plan.js';
 import { saveGeneration } from './save-generation.js';
 import { toStoredLessonPlanSettings } from './generation-json-columns.js';
-import type { GenerateLessonPlan } from './generate-lesson-plan.js';
+import { checkGenerationAccess } from './check-generation-access.js';
+import type { GenerateLessonPlan, LessonPlanGeneration } from './generate-lesson-plan.js';
 import { completeLessonPlanSettings } from './lesson-plan-settings.js';
 
 /**
@@ -57,36 +58,39 @@ export class CreateLessonPlan {
    * @throws LlmProviderError if the LLM cannot give a proposal: nothing is saved.
    */
   async execute(trainerId: string, request: LessonPlanRequest): Promise<CreateLessonPlanResult> {
-    const trainer = await this.trainers.findProfile(trainerId);
-    if (!trainer?.trainings.includes(request.trainingCode)) {
-      return { status: 'TRAINING_NOT_TAUGHT' };
-    }
+    const access = await checkGenerationAccess(
+      { trainers: this.trainers, groups: this.groups },
+      trainerId,
+      request,
+    );
+    if (access.status !== 'ALLOWED') return access;
 
-    let profile: GroupProfile | null = null;
-    if (request.groupId !== undefined) {
-      const group = await this.groups.findForTrainer(trainerId, request.groupId);
-      // A group of another training would describe other learners: treated as not found.
-      if (group?.profile.trainingCode !== request.trainingCode)
-        return { status: 'GROUP_NOT_FOUND' };
-      profile = group.profile;
-    }
-
-    const settings = completeLessonPlanSettings(request, trainer.planPreferences);
+    const settings = completeLessonPlanSettings(request, access.trainer.planPreferences);
     if (settings === null) return { status: 'INVALID_SETTINGS' };
 
     const materialExcerpts = await this.materials.searchSections(request, PLAN_SECTION_LIMIT);
     if (materialExcerpts.length === 0) return { status: 'NO_EXCERPT' };
 
-    const { proposal, remainingErrors, corrections, providedSources } = await this.generate.execute(
-      {
-        notion: request.notion,
-        settings,
-        group: profile === null ? null : toGroupPromptContext(profile),
-        materialExcerpts,
-      },
-    );
+    const generation = await this.generate.execute({
+      notion: request.notion,
+      settings,
+      group: access.profile === null ? null : toGroupPromptContext(access.profile),
+      materialExcerpts,
+    });
+    const generationId = await this.save(trainerId, request, settings, access.profile, generation);
 
-    const generationId = await saveGeneration(this.prisma, {
+    const { proposal, remainingErrors } = generation;
+    return { status: 'CREATED', generationId, proposal, settings, remainingErrors };
+  }
+
+  private save(
+    trainerId: string,
+    request: LessonPlanRequest,
+    settings: LessonPlanSettings,
+    profile: GroupProfile | null,
+    { proposal, remainingErrors, corrections, providedSources }: LessonPlanGeneration,
+  ): Promise<string> {
+    return saveGeneration(this.prisma, {
       trainerId,
       kind: 'LESSON_PLAN',
       profile,
@@ -97,13 +101,5 @@ export class CreateLessonPlan {
       citedSources: lessonPlanCitedSources(proposal),
       providedSources,
     });
-
-    return {
-      status: 'CREATED',
-      generationId,
-      proposal,
-      settings,
-      remainingErrors,
-    };
   }
 }

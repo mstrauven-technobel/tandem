@@ -9,7 +9,9 @@ import {
   type GroupProfile,
   type RemainingError,
   type GeneratedTeachingMethod,
+  type TeachingMethod,
   type TeachingMethodRequest,
+  type Trainer,
 } from '@tandem/schemas';
 import type { TeachingMethodFilter, VectorStore } from '@tandem/vector-store';
 import type { CompetenciesService } from '../../competencies/competencies.service.js';
@@ -19,9 +21,13 @@ import type { TrainersService } from '../../trainers/trainers.service.js';
 import { detectPrerequisiteGaps, type PrerequisiteGap } from '../domain/prerequisite-gap.js';
 import { teachingMethodCitedSources } from '../domain/teaching-method-proposal.js';
 import type { DocumentExcerpt } from './build-teaching-method-prompt.js';
+import { checkGenerationAccess } from './check-generation-access.js';
 import { saveGeneration } from './save-generation.js';
 import { toStoredTeachingMethodSettings } from './generation-json-columns.js';
-import type { GenerateTeachingMethod } from './generate-teaching-method.js';
+import type {
+  GenerateTeachingMethod,
+  TeachingMethodGeneration,
+} from './generate-teaching-method.js';
 import { TEACHING_METHOD_CONTEXT_LIMITS } from './generation-limits.js';
 
 export type CreateTeachingMethodResult =
@@ -57,27 +63,54 @@ export class CreateTeachingMethod {
     trainerId: string,
     request: TeachingMethodRequest,
   ): Promise<CreateTeachingMethodResult> {
-    const trainer = await this.trainers.findProfile(trainerId);
-    if (!trainer?.trainings.includes(request.trainingCode)) {
-      return { status: 'TRAINING_NOT_TAUGHT' };
-    }
+    const access = await checkGenerationAccess(
+      { trainers: this.trainers, groups: this.groups },
+      trainerId,
+      request,
+    );
+    if (access.status !== 'ALLOWED') return access;
+    const refusal = await this.checkCardRequest(request);
+    if (refusal !== null) return refusal;
 
-    let profile: GroupProfile | null = null;
-    if (request.groupId !== undefined) {
-      const group = await this.groups.findForTrainer(trainerId, request.groupId);
-      // A group of another training would describe other learners: treated as not found.
-      if (group?.profile.trainingCode !== request.trainingCode)
-        return { status: 'GROUP_NOT_FOUND' };
-      profile = group.profile;
+    const excerpts = await this.searchExcerpts(request);
+    if (excerpts.materialExcerpts.length === 0 && excerpts.documentExcerpts.length === 0) {
+      return { status: 'NO_EXCERPT' };
     }
+    const methods = await this.searchMethods(request.notion, access.trainer, access.profile);
+    if (methods.length === 0) return { status: 'NO_METHOD' };
 
+    const generation = await this.generate.execute({
+      notion: request.notion,
+      durationMin: request.durationMin,
+      trainer: toTrainerPromptContext(access.trainer),
+      group: access.profile === null ? null : toGroupPromptContext(access.profile),
+      prerequisiteGaps: await this.prerequisiteGaps(access.profile),
+      methods,
+      ...excerpts,
+      // A competency comes only with `withExercises` (TeachingMethodRequestSchema).
+      ...(request.competencyCode !== undefined && {
+        exercises: { competencyCode: request.competencyCode },
+      }),
+    });
+    const generationId = await this.save(trainerId, request, access.profile, generation);
+
+    const { proposal, remainingErrors } = generation;
+    return { status: 'CREATED', generationId, proposal, remainingErrors };
+  }
+
+  /**
+   * What only a card asks for: its reference document and the competency of its exercises. Always
+   * called, so the document check is never an option a caller could forget.
+   */
+  private async checkCardRequest(
+    request: TeachingMethodRequest,
+  ): Promise<{ status: 'DOCUMENT_NOT_FOUND' | 'COMPETENCY_NOT_FOUND' } | null> {
     if (
       request.referenceDocumentId !== undefined &&
       !(await this.materials.isCitableDocument(request.referenceDocumentId, request.trainingCode))
     ) {
       return { status: 'DOCUMENT_NOT_FOUND' };
     }
-
     if (
       request.competencyCode !== undefined &&
       !(await this.competencies.listForTraining(request.trainingCode)).some(
@@ -86,48 +119,44 @@ export class CreateTeachingMethod {
     ) {
       return { status: 'COMPETENCY_NOT_FOUND' };
     }
+    return null;
+  }
 
+  private async searchExcerpts(request: TeachingMethodRequest) {
     const materialExcerpts = await this.materials.searchSections(
       request,
       TEACHING_METHOD_CONTEXT_LIMITS.sections,
     );
     const documentExcerpts = await this.searchDocument(request);
-    if (materialExcerpts.length === 0 && documentExcerpts.length === 0) {
-      return { status: 'NO_EXCERPT' };
-    }
+    return { materialExcerpts, documentExcerpts };
+  }
 
+  /** The cards closest to the notion, suited to the group, without those the trainer excluded. */
+  private async searchMethods(
+    notion: string,
+    trainer: Trainer,
+    profile: GroupProfile | null,
+  ): Promise<TeachingMethod[]> {
     const excluded = new Set(trainer.excludedMethods.map(({ methodCode }) => methodCode));
-    const methods = (
-      await this.vectorStore.searchTeachingMethods(
-        request.notion,
-        methodFilter(profile),
-        // The excluded cards are dropped afterwards: ask for that many more.
-        TEACHING_METHOD_CONTEXT_LIMITS.methods + excluded.size,
-      )
-    )
+    const found = await this.vectorStore.searchTeachingMethods(
+      notion,
+      methodFilter(profile),
+      // The excluded cards are dropped afterwards: ask for that many more.
+      TEACHING_METHOD_CONTEXT_LIMITS.methods + excluded.size,
+    );
+    return found
       .map(({ method }) => method)
       .filter((method) => !excluded.has(method.code))
       .slice(0, TEACHING_METHOD_CONTEXT_LIMITS.methods);
-    if (methods.length === 0) return { status: 'NO_METHOD' };
+  }
 
-    const { proposal, remainingErrors, corrections, providedSources } = await this.generate.execute(
-      {
-        notion: request.notion,
-        durationMin: request.durationMin,
-        trainer: toTrainerPromptContext(trainer),
-        group: profile === null ? null : toGroupPromptContext(profile),
-        prerequisiteGaps: await this.prerequisiteGaps(profile),
-        methods,
-        materialExcerpts,
-        documentExcerpts,
-        // A competency comes only with `withExercises` (TeachingMethodRequestSchema).
-        ...(request.competencyCode !== undefined && {
-          exercises: { competencyCode: request.competencyCode },
-        }),
-      },
-    );
-
-    const generationId = await saveGeneration(this.prisma, {
+  private save(
+    trainerId: string,
+    request: TeachingMethodRequest,
+    profile: GroupProfile | null,
+    { proposal, remainingErrors, corrections, providedSources }: TeachingMethodGeneration,
+  ): Promise<string> {
+    return saveGeneration(this.prisma, {
       trainerId,
       kind: 'TEACHING_METHOD',
       profile,
@@ -138,8 +167,6 @@ export class CreateTeachingMethod {
       citedSources: teachingMethodCitedSources(proposal),
       providedSources,
     });
-
-    return { status: 'CREATED', generationId, proposal, remainingErrors };
   }
 
   /** Without a group, no gap: the card stays standard (ADR-0003, ADR-0011). */

@@ -3,7 +3,7 @@
 // document in `reference_documents`. Prisma is used directly, without a port (ADR-0007).
 import { createHash, randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
-import type { PrismaClient } from '@tandem/db';
+import type { Prisma, PrismaClient } from '@tandem/db';
 import type { Confidentiality, ReferenceDocumentImportResult, TrainingCode } from '@tandem/schemas';
 import { removeInvisibleCharacters } from '@tandem/untrusted-content';
 import type { VectorStore } from '@tandem/vector-store';
@@ -15,7 +15,7 @@ import {
   type DocumentLimits,
   pagesWithoutText,
 } from '../domain/document-extraction.js';
-import type { DocumentExtractor } from './document-extractor.js';
+import type { DocumentExtractor, ExtractedPage } from './document-extractor.js';
 import type { IndexReferencePages, ReferenceIndexingResult } from './index-reference-pages.js';
 
 export interface ReferenceDocumentImport {
@@ -27,6 +27,8 @@ export interface ReferenceDocumentImport {
   owner: string;
   confidentiality: Confidentiality;
 }
+
+type KnownDocument = Prisma.ReferenceDocumentModel;
 
 /** The JSON column `flagged_pages`: page numbers, counted from 1. */
 const PageNumbersSchema = z.array(z.int().positive());
@@ -60,9 +62,33 @@ export class ImportReferenceDocument {
     checkPdfFile(request.file, this.limits);
 
     const fingerprint = fingerprintOf(request.file);
-    // Looked for in this training of this owner only (ADR-0005, revision of 2026-12-07): the same
-    // file in another training is another document, and its existence is never told.
-    const known = await this.prisma.referenceDocument.findUnique({
+    const known = await this.getKnownDocument(request, fingerprint);
+    if (known && known.deletedAt === null) return alreadyIndexed(known);
+
+    const { pageCount, pages } = await this.extractor.extract(request.file);
+    const cleaned = cleanPages(pages);
+    checkHasText(cleaned.map(({ text }) => text));
+
+    const indexed = await this.indexThenRecord(request, known, fingerprint, pageCount, cleaned);
+    return {
+      status: known ? 'REACTIVATED' : 'IMPORTED',
+      documentId: indexed.documentId,
+      pageCount,
+      chunkCount: indexed.chunkCount,
+      flaggedPages: indexed.flaggedPages,
+      pagesWithoutText: pagesWithoutText(cleaned),
+    };
+  }
+
+  /**
+   * Looked for in this training of this owner only (ADR-0005, revision of 2026-12-07): the same
+   * file in another training is another document, and its existence is never told.
+   */
+  private getKnownDocument(
+    request: ReferenceDocumentImport,
+    fingerprint: string,
+  ): Promise<KnownDocument | null> {
+    return this.prisma.referenceDocument.findUnique({
       where: {
         owner_trainingCode_fingerprint: {
           owner: request.owner,
@@ -71,79 +97,72 @@ export class ImportReferenceDocument {
         },
       },
     });
-    if (known && known.deletedAt === null) {
-      return {
-        status: 'ALREADY_INDEXED',
-        documentId: known.id,
-        pageCount: known.pageCount,
-        // A JSON column: read back through its schema.
-        flaggedPages: PageNumbersSchema.parse(known.flaggedPages),
-      };
-    }
+  }
 
-    const { pageCount, pages } = await this.extractor.extract(request.file);
-    // Cleaned before any check: a page made only of invisible characters is a page without text.
-    // The text counted, searched and indexed is the one that will reach a prompt.
-    const cleaned = pages.map(({ page, text }) => ({
-      page,
-      text: removeInvisibleCharacters(text),
-    }));
-    checkHasText(cleaned.map(({ text }) => text));
-
+  /**
+   * Indexed first, recorded after: a recorded document always has its chunks, so a new attempt
+   * never stops at ALREADY_INDEXED on a document that cannot be found. If anything fails, the
+   * chunks already sent are removed: none stays under an id that no row knows.
+   */
+  private async indexThenRecord(
+    request: ReferenceDocumentImport,
+    known: KnownDocument | null,
+    fingerprint: string,
+    pageCount: number,
+    pages: ExtractedPage[],
+  ): Promise<ReferenceIndexingResult & { documentId: string }> {
     // Reimport of a withdrawn document: same id (its chunk ids and the generations that cite it
     // stay valid), its first title and confidentiality are kept. Its training and owner are those
     // of the request: the document was found by them.
     const documentId = known?.id ?? randomUUID();
-    const title = known?.title ?? request.title;
-    const confidentiality = known?.confidentiality ?? request.confidentiality;
-
-    // Indexed first, recorded after: a recorded document always has its chunks, so a new attempt
-    // never stops at ALREADY_INDEXED on a document that cannot be found. If anything fails, the
-    // chunks already sent are removed: none stays under an id that no row knows.
-    let indexed: ReferenceIndexingResult;
     try {
-      indexed = await this.indexPages({
+      const indexed = await this.indexPages({
         documentId,
-        title,
+        title: known?.title ?? request.title,
         trainingCode: request.trainingCode,
         owner: request.owner,
-        confidentiality,
-        pages: cleaned,
+        confidentiality: known?.confidentiality ?? request.confidentiality,
+        pages,
       });
-      const { flaggedPages } = indexed;
-      if (known) {
-        await this.prisma.referenceDocument.update({
-          where: { id: known.id },
-          data: { deletedAt: null, pageCount, flaggedPages },
-        });
-      } else {
-        await this.prisma.referenceDocument.create({
-          data: {
-            id: documentId,
-            title: request.title,
-            trainingCode: request.trainingCode,
-            fingerprint,
-            pageCount,
-            flaggedPages,
-            owner: request.owner,
-            confidentiality: request.confidentiality,
-          },
-        });
-      }
+      await this.record(request, known, { documentId, fingerprint, pageCount }, indexed);
+      return { ...indexed, documentId };
     } catch (error) {
       // Best effort: the error that matters is the first one, rethrown whatever happens here.
       await this.removeChunks(documentId);
       throw error;
     }
+  }
 
-    return {
-      status: known ? 'REACTIVATED' : 'IMPORTED',
+  /** A reimport reactivates the known row; a new document gets its row. */
+  private async record(
+    request: ReferenceDocumentImport,
+    known: KnownDocument | null,
+    {
       documentId,
+      fingerprint,
       pageCount,
-      chunkCount: indexed.chunkCount,
-      flaggedPages: indexed.flaggedPages,
-      pagesWithoutText: pagesWithoutText(cleaned),
-    };
+    }: { documentId: string; fingerprint: string; pageCount: number },
+    { flaggedPages }: ReferenceIndexingResult,
+  ): Promise<void> {
+    if (known) {
+      await this.prisma.referenceDocument.update({
+        where: { id: known.id },
+        data: { deletedAt: null, pageCount, flaggedPages },
+      });
+      return;
+    }
+    await this.prisma.referenceDocument.create({
+      data: {
+        id: documentId,
+        title: request.title,
+        trainingCode: request.trainingCode,
+        fingerprint,
+        pageCount,
+        flaggedPages,
+        owner: request.owner,
+        confidentiality: request.confidentiality,
+      },
+    });
   }
 
   /**
@@ -166,4 +185,22 @@ export class ImportReferenceDocument {
       this.logger.error(`Chunks of reference document ${documentId} may be left in the index`);
     }
   }
+}
+
+function alreadyIndexed(known: KnownDocument): ReferenceDocumentImportResult {
+  return {
+    status: 'ALREADY_INDEXED',
+    documentId: known.id,
+    pageCount: known.pageCount,
+    // A JSON column: read back through its schema.
+    flaggedPages: PageNumbersSchema.parse(known.flaggedPages),
+  };
+}
+
+/**
+ * Cleaned before any check: a page made only of invisible characters is a page without text. The
+ * text counted, searched and indexed is the one that will reach a prompt.
+ */
+function cleanPages(pages: readonly ExtractedPage[]): ExtractedPage[] {
+  return pages.map(({ page, text }) => ({ page, text: removeInvisibleCharacters(text) }));
 }

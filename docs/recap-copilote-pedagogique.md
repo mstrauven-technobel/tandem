@@ -881,6 +881,8 @@ sequenceDiagram
 | **CQRS** | Non | Pas de besoin de modèles de lecture et d'écriture séparés, ni d'event sourcing. La séparation naturelle entre ingestion (écriture) et recherche RAG (lecture) existe déjà sans le formaliser |
 | **Microservices** | Non | Surcoût d'infrastructure injustifié. Le serveur MCP est séparé parce que le protocole l'impose (clients multiples), pas par principe |
 
+Une responsabilité par fichier, Compose Method, verbes fermés et rangement par fonctionnalité dans `teaching-assistant` : [ADR-0015](adr/0015-structure-du-back.md).
+
 ### Orchestration IA : workflow et agent
 
 | Pattern | Où | Rôle |

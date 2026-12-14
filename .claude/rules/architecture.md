@@ -25,6 +25,7 @@ Monolithe modulaire NestJS, hexagonal **là où un remplacement est prévu**, DD
     <module>.module.ts  câblage : port → adaptateur (injection par jeton)
   ```
   Sens des dépendances : `presentation → application → domain`, `infrastructure → application`. Jamais l'inverse.
+  `application/` peut être rangé en sous-dossiers par fonctionnalité quand un module en mélange plusieurs (aujourd'hui `teaching-assistant` seulement : `generation/`, `teaching-method/`, `lesson-plan/`) ; les ports restent à la racine d'`application/` ([ADR-0015](../../docs/adr/0015-structure-du-back.md)).
 - **Simple** (les autres modules) : `controller` + `service` + Prisma, sans couches. Ne pas ajouter de couches « pour la symétrie ».
 
 ## Ports

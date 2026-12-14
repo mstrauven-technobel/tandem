@@ -2,7 +2,7 @@
 paths:
   - "apps/api/src/teaching-assistant/**"
   - "tools/data-generator/**"
-  - "**/prompts/**"
+  - "**/*.prompt.ts"
 ---
 # Appels au LLM (ADR-0001, OWASP LLM 2025)
 

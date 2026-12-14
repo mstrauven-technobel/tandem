@@ -44,6 +44,7 @@ import {
 import { LearnerGroupApi } from '../learner-groups/learner-group-api';
 import { LessonPlanApi } from '../lesson-plan/lesson-plan-api';
 import { PreferencesApi } from '../preferences/preferences-api';
+import { ReferenceDocumentApi } from '../reference-documents/reference-document-api';
 import { apiErrorMessage } from '../shared/api-error-message';
 import { formatMinutes } from '../shared/durations';
 import { Icon } from '../shared/icon';
@@ -100,6 +101,7 @@ export class NewRequest implements OnInit {
   private readonly lessonPlanApi = inject(LessonPlanApi);
   private readonly preferencesApi = inject(PreferencesApi);
   private readonly learnerGroupApi = inject(LearnerGroupApi);
+  private readonly referenceDocumentApi = inject(ReferenceDocumentApi);
   private readonly router = inject(Router);
 
   protected readonly notionMinLength = NOTION_MIN_LENGTH;
@@ -226,6 +228,26 @@ export class NewRequest implements OnInit {
     this.competencies().find(({ code }) => code === this.model().competencyCode),
   );
 
+  /** The imported PDF of the trainings the trainer teaches, read once. */
+  private readonly documents = rxResource({ stream: () => this.referenceDocumentApi.list() });
+  /** Only those of the chosen training: the API refuses the others (DOCUMENT_NOT_FOUND). */
+  protected readonly trainingDocuments = computed(() =>
+    this.documents.hasValue()
+      ? this.documents
+          .value()
+          .filter(({ trainingCode }) => trainingCode === this.model().trainingCode)
+      : [],
+  );
+  protected readonly documentsError = computed(() => {
+    const error = this.documents.error();
+    return error === undefined ? '' : apiErrorMessage(error);
+  });
+  protected readonly chosenDocument = computed(() =>
+    this.trainingDocuments().find(
+      ({ documentId }) => documentId === this.model().referenceDocumentId,
+    ),
+  );
+
   private readonly groups = signal<readonly LearnerGroup[]>([]);
   /** Only the groups of the chosen training: the API refuses the others (GROUP_NOT_FOUND). */
   protected readonly trainingGroups = computed(() =>
@@ -266,6 +288,13 @@ export class NewRequest implements OnInit {
       const { trainingCode, competencyCode } = this.model();
       if (competencyCode !== '' && !isCompetencyOfTraining(competencyCode, trainingCode)) {
         this.model.update((model) => ({ ...model, competencyCode: '' }));
+      }
+    });
+    // Likewise, a document of the previous training is not one of this one.
+    effect(() => {
+      const { referenceDocumentId } = this.model();
+      if (referenceDocumentId !== '' && this.chosenDocument() === undefined) {
+        this.model.update((model) => ({ ...model, referenceDocumentId: '' }));
       }
     });
     // The prefilled theory follows the day count, as the API's default would (150 min a day), until

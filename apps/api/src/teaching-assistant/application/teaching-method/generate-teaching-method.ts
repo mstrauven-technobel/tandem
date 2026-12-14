@@ -8,7 +8,7 @@ import {
   type GenerationSource,
   type TeachingMethodProposal,
 } from '@tandem/schemas';
-import { validateTeachingMethodProposal } from '../../domain/teaching-method-proposal.js';
+import { validateTeachingMethodProposal } from '../../domain/teaching-method-rules.js';
 import {
   buildTeachingMethodPrompt,
   type TeachingMethodPromptInput,

@@ -7,7 +7,7 @@ import {
   type GenerationSource,
   type LessonPlanProposal,
 } from '@tandem/schemas';
-import { validateLessonPlan } from '../../domain/lesson-plan.js';
+import { validateLessonPlan } from '../../domain/lesson-plan-rules.js';
 import { buildLessonPlanPrompt, type LessonPlanPromptInput } from './build-lesson-plan-prompt.js';
 import {
   generateWithCorrections,

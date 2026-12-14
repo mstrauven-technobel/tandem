@@ -4,7 +4,7 @@ import {
   teachingMethodCitedSources,
   validateTeachingMethodProposal,
   type TeachingMethodConstraints,
-} from './teaching-method-proposal.js';
+} from './teaching-method-rules.js';
 
 const whileSection: GenerationSource = {
   kind: 'MATERIAL',

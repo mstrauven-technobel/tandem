@@ -8,7 +8,7 @@ import {
   LessonPlanProposalSchema,
   type RemainingError,
 } from '@tandem/schemas';
-import { lessonPlanCitedSources, validateLessonPlan } from '../../domain/lesson-plan.js';
+import { lessonPlanCitedSources, validateLessonPlan } from '../../domain/lesson-plan-rules.js';
 import { keepsLessonPlanFrame } from '../../domain/lesson-plan-edit.js';
 import {
   storedLessonPlanSettings,

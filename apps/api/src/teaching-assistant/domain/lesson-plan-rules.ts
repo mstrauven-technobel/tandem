@@ -1,8 +1,7 @@
 // Lesson plan rules (recap, "Règles métier"). Pure functions: no framework, no I/O.
 // The validation returns every violation at once, so the LLM can fix them all in one correction.
 // The plan types come from the shared Zod schemas (Zod checks the shape, this file the rules).
-// New code imports them from '@tandem/schemas'; the re-export below only keeps the existing
-// tests importing from this file.
+// `validateLessonPlan` reads as a summary of the rules; each check follows, in that order.
 //
 // A violation's location gives POSITIONS in the plan (1st day, 3rd block), never the numbers the
 // LLM wrote: a day numbered 0 or 1.5 is exactly what DAY_NUMBERING reports, and must still give a
@@ -17,8 +16,6 @@ import type {
 import { checkUnknownSources } from './generation-sources.js';
 import type { GenerationViolation } from './generation-violation.js';
 
-export type { LessonBlock, LessonDay, LessonPlanProposal, LessonPlanSettings };
-
 /**
  * @param providedSources The excerpts given to the LLM, the only sources a theory block may cite
  * (ADR-0012).
@@ -32,7 +29,9 @@ export function validateLessonPlan(
     ...checkDayCount(plan, settings),
     ...checkDayNumbering(plan),
     ...checkTheoryTotal(plan, settings),
-    ...checkStoryline(plan),
+    ...checkStorylineContext(plan),
+    ...checkStorylineHooks(plan),
+    ...checkStorylineCoverage(plan),
     ...plan.days.flatMap((day, dayIndex) => {
       const dayPosition = dayIndex + 1;
       return [
@@ -49,23 +48,15 @@ export function validateLessonPlan(
   ];
 }
 
-const sumDurations = (blocks: readonly LessonBlock[]): number =>
-  blocks.reduce((total, block) => total + block.durationMin, 0);
-
-/** Without this check, a 0 min break would reset the break counter, and a negative block would shorten a day. */
-function checkDurations(day: LessonDay, dayPosition: number): GenerationViolation[] {
-  return day.blocks.flatMap((block, blockIndex) =>
-    Number.isInteger(block.durationMin) && block.durationMin > 0
-      ? []
-      : [
-          {
-            rule: 'INVALID_DURATION' as const,
-            message: `Block ${blockIndex + 1} of day ${dayPosition} lasts ${block.durationMin} min; a duration must be a whole number of minutes above 0.`,
-            location: { day: dayPosition, block: blockIndex + 1 },
-          },
-        ],
+/** The sources a plan cites: only the theory blocks cite (ADR-0012). */
+export function lessonPlanCitedSources(plan: LessonPlanProposal): GenerationSource[] {
+  return plan.days.flatMap((day) =>
+    day.blocks.flatMap((block) => (block.kind === 'THEORY' ? block.sources : [])),
   );
 }
+
+const sumDurations = (blocks: readonly LessonBlock[]): number =>
+  blocks.reduce((total, block) => total + block.durationMin, 0);
 
 /** The trainer plans "over Y days" (CA2): a constraint, not a ceiling. */
 function checkDayCount(
@@ -80,31 +71,6 @@ function checkDayCount(
       location: {},
     },
   ];
-}
-
-/**
- * Each notion taught comes from a section given to the LLM (ADR-0012, OWASP LLM09). The message
- * names the block by its position, never by its title: the title is written by the LLM.
- */
-function checkTheorySources(
-  day: LessonDay,
-  dayPosition: number,
-  providedSources: readonly GenerationSource[],
-): GenerationViolation[] {
-  return day.blocks.flatMap((block, blockIndex) => {
-    if (block.kind !== 'THEORY') return [];
-    const location = { day: dayPosition, block: blockIndex + 1 };
-    const where = `block ${blockIndex + 1} of day ${dayPosition}`;
-    return block.sources.length === 0
-      ? [
-          {
-            rule: 'THEORY_SOURCE_MISSING' as const,
-            message: `The theory ${where} cites no source; cite the excerpts its notions come from.`,
-            location,
-          },
-        ]
-      : checkUnknownSources(block.sources, providedSources, location, where);
-  });
 }
 
 /** Days are numbered 1, 2, 3… in order: a duplicated day would escape the day length check. */
@@ -139,44 +105,69 @@ function checkTheoryTotal(
   ];
 }
 
-function checkStoryline(plan: LessonPlanProposal): GenerationViolation[] {
-  const { context, hooks } = plan.storyline;
-  const violations: GenerationViolation[] = [];
+/** The storyline gives the plan its context (CA2). */
+function checkStorylineContext(plan: LessonPlanProposal): GenerationViolation[] {
+  if (plan.storyline.context.trim() !== '') return [];
+  return [
+    { rule: 'STORYLINE_CONTEXT_EMPTY', message: 'The storyline has no context.', location: {} },
+  ];
+}
 
-  if (context.trim() === '') {
-    violations.push({
-      rule: 'STORYLINE_CONTEXT_EMPTY',
-      message: 'The storyline has no context.',
-      location: {},
-    });
-  }
-  for (const hook of hooks) {
+/** Each hook names a day of the plan and has a text. */
+function checkStorylineHooks(plan: LessonPlanProposal): GenerationViolation[] {
+  return plan.storyline.hooks.flatMap((hook): GenerationViolation[] => {
     const dayIndex = plan.days.findIndex((day) => day.day === hook.day);
     if (dayIndex === -1) {
       // No position to give: the day the hook names is not in the plan.
-      violations.push({
-        rule: 'STORYLINE_HOOK_UNKNOWN_DAY',
-        message: `A storyline hook refers to day ${hook.day}, which is not in the plan.`,
-        location: {},
-      });
-    } else if (hook.text.trim() === '') {
-      violations.push({
-        rule: 'STORYLINE_HOOK_EMPTY',
-        message: `A storyline hook of day ${hook.day} has no text.`,
-        location: { day: dayIndex + 1 },
-      });
+      return [
+        {
+          rule: 'STORYLINE_HOOK_UNKNOWN_DAY',
+          message: `A storyline hook refers to day ${hook.day}, which is not in the plan.`,
+          location: {},
+        },
+      ];
     }
-  }
-  plan.days.forEach((day, dayIndex) => {
-    if (!hooks.some((hook) => hook.day === day.day)) {
-      violations.push({
-        rule: 'STORYLINE_MISSING',
-        message: `Day ${day.day} never refers to the storyline.`,
-        location: { day: dayIndex + 1 },
-      });
+    if (hook.text.trim() === '') {
+      return [
+        {
+          rule: 'STORYLINE_HOOK_EMPTY',
+          message: `A storyline hook of day ${hook.day} has no text.`,
+          location: { day: dayIndex + 1 },
+        },
+      ];
     }
+    return [];
   });
-  return violations;
+}
+
+/** Every day refers to the storyline at least once. */
+function checkStorylineCoverage(plan: LessonPlanProposal): GenerationViolation[] {
+  return plan.days.flatMap((day, dayIndex): GenerationViolation[] =>
+    plan.storyline.hooks.some((hook) => hook.day === day.day)
+      ? []
+      : [
+          {
+            rule: 'STORYLINE_MISSING',
+            message: `Day ${day.day} never refers to the storyline.`,
+            location: { day: dayIndex + 1 },
+          },
+        ],
+  );
+}
+
+/** Without this check, a 0 min break would reset the break counter, and a negative block would shorten a day. */
+function checkDurations(day: LessonDay, dayPosition: number): GenerationViolation[] {
+  return day.blocks.flatMap((block, blockIndex) =>
+    Number.isInteger(block.durationMin) && block.durationMin > 0
+      ? []
+      : [
+          {
+            rule: 'INVALID_DURATION' as const,
+            message: `Block ${blockIndex + 1} of day ${dayPosition} lasts ${block.durationMin} min; a duration must be a whole number of minutes above 0.`,
+            location: { day: dayPosition, block: blockIndex + 1 },
+          },
+        ],
+  );
 }
 
 function checkTheoryBlockLength(
@@ -263,6 +254,31 @@ function checkDayLength(
   ];
 }
 
+/**
+ * Each notion taught comes from a section given to the LLM (ADR-0012, OWASP LLM09). The message
+ * names the block by its position, never by its title: the title is written by the LLM.
+ */
+function checkTheorySources(
+  day: LessonDay,
+  dayPosition: number,
+  providedSources: readonly GenerationSource[],
+): GenerationViolation[] {
+  return day.blocks.flatMap((block, blockIndex) => {
+    if (block.kind !== 'THEORY') return [];
+    const location = { day: dayPosition, block: blockIndex + 1 };
+    const where = `block ${blockIndex + 1} of day ${dayPosition}`;
+    return block.sources.length === 0
+      ? [
+          {
+            rule: 'THEORY_SOURCE_MISSING' as const,
+            message: `The theory ${where} cites no source; cite the excerpts its notions come from.`,
+            location,
+          },
+        ]
+      : checkUnknownSources(block.sources, providedSources, location, where);
+  });
+}
+
 /** The LLM may write "Variables" in the theory and "variables " in the recap: same notion. */
 const normalizeNotion = (notion: string): string => notion.trim().toLowerCase();
 
@@ -306,11 +322,4 @@ function checkImposedActivities(
       message: `Imposed activity "${code}" is missing from the plan.`,
       location: {},
     }));
-}
-
-/** The sources a plan cites: only the theory blocks cite (ADR-0012). */
-export function lessonPlanCitedSources(plan: LessonPlanProposal): GenerationSource[] {
-  return plan.days.flatMap((day) =>
-    day.blocks.flatMap((block) => (block.kind === 'THEORY' ? block.sources : [])),
-  );
 }

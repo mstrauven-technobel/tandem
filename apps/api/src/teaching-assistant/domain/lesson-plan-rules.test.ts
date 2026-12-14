@@ -4,15 +4,12 @@ import {
   type ActivityCode,
   type GenerationSource,
   type GenerationViolationRule,
-} from '@tandem/schemas';
-import {
-  lessonPlanCitedSources,
-  validateLessonPlan,
   type LessonBlock,
   type LessonDay,
   type LessonPlanProposal,
   type LessonPlanSettings,
-} from './lesson-plan.js';
+} from '@tandem/schemas';
+import { lessonPlanCitedSources, validateLessonPlan } from './lesson-plan-rules.js';
 
 const loopsSection: GenerationSource = {
   kind: 'MATERIAL',

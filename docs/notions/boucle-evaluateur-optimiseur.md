@@ -126,7 +126,7 @@ flowchart TD
 |---|---|
 | [generate-with-corrections.ts](../../apps/api/src/teaching-assistant/application/generation/generate-with-corrections.ts) | La boucle, commune à tous les types : `MAX_CORRECTIONS = 3`, `generateWithCorrections`, `correctionInput` |
 | [correction.prompt.ts](../../apps/api/src/teaching-assistant/application/generation/correction.prompt.ts) | Le texte de la correction demandée |
-| [teaching-method-proposal.ts](../../apps/api/src/teaching-assistant/domain/teaching-method-proposal.ts) | Les règles de la fiche méthode (`validateTeachingMethodProposal`) |
+| [teaching-method-rules.ts](../../apps/api/src/teaching-assistant/domain/teaching-method-rules.ts) | Les règles de la fiche méthode (`validateTeachingMethodProposal`) |
 | [generation-sources.ts](../../apps/api/src/teaching-assistant/domain/generation-sources.ts) | La vérification des sources, commune à tous les types (`checkUnknownSources`) |
 | [build-teaching-method-prompt.ts](../../apps/api/src/teaching-assistant/application/teaching-method/build-teaching-method-prompt.ts) | Construit la demande **et** les contraintes : la liste des sources fournies est celle-là même que la validation utilise |
 | [generate-teaching-method.ts](../../apps/api/src/teaching-assistant/application/teaching-method/generate-teaching-method.ts) | Branche la fiche méthode sur la boucle, `max_tokens` à 16 000 |

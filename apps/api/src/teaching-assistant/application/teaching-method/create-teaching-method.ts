@@ -19,7 +19,7 @@ import type { CourseMaterialsService } from '../../../course-materials/course-ma
 import type { LearnerGroupsService } from '../../../learner-groups/learner-groups.service.js';
 import type { TrainersService } from '../../../trainers/trainers.service.js';
 import { detectPrerequisiteGaps, type PrerequisiteGap } from '../../domain/prerequisite-gap.js';
-import { teachingMethodCitedSources } from '../../domain/teaching-method-proposal.js';
+import { teachingMethodCitedSources } from '../../domain/teaching-method-rules.js';
 import type { DocumentExcerpt } from './build-teaching-method-prompt.js';
 import { checkGenerationAccess } from '../generation/check-generation-access.js';
 import { saveGeneration } from '../generation/save-generation.js';

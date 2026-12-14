@@ -15,7 +15,7 @@ import {
 import type { CourseMaterialsService } from '../../../course-materials/course-materials.service.js';
 import type { LearnerGroupsService } from '../../../learner-groups/learner-groups.service.js';
 import type { TrainersService } from '../../../trainers/trainers.service.js';
-import { lessonPlanCitedSources } from '../../domain/lesson-plan.js';
+import { lessonPlanCitedSources } from '../../domain/lesson-plan-rules.js';
 import { saveGeneration } from '../generation/save-generation.js';
 import { toStoredLessonPlanSettings } from '../generation/generation-json-columns.js';
 import { checkGenerationAccess } from '../generation/check-generation-access.js';

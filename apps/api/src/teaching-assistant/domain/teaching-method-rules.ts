@@ -36,15 +36,17 @@ export function validateTeachingMethodProposal(
     ...checkStepDurations(proposal),
     ...checkTotalDuration(proposal, constraints),
     ...checkContent(proposal),
-    ...checkSources(proposal, constraints),
-    ...(constraints.exercises === undefined
-      ? []
-      : checkExerciseCoverage(
-          proposal.exercises ?? [],
-          constraints.exercises.competencyCode,
-          constraints.exercises.groupCompetencies,
-        )),
+    ...checkJustificationSources(proposal, constraints),
+    ...checkSectionSources(proposal, constraints),
+    ...checkExercises(proposal, constraints),
   ];
+}
+
+/** The sources a card cites: its justification, then each section of its matter. */
+export function teachingMethodCitedSources(
+  card: Pick<TeachingMethodProposal, 'justification' | 'content'>,
+): GenerationSource[] {
+  return [...card.justification.sources, ...card.content.flatMap((section) => section.sources)];
 }
 
 function checkMethod(
@@ -128,27 +130,28 @@ function checkContent(proposal: TeachingMethodProposal): GenerationViolation[] {
   );
 }
 
-function checkSources(
+function checkJustificationSources(
   proposal: TeachingMethodProposal,
   constraints: TeachingMethodConstraints,
 ): GenerationViolation[] {
-  const justification: GenerationViolation[] =
-    proposal.justification.sources.length === 0
-      ? [
-          {
-            rule: 'JUSTIFICATION_SOURCE_MISSING',
-            message: 'The justification cites no source; cite the excerpts it relies on.',
-            location: {},
-          },
-        ]
-      : checkUnknownSources(
-          proposal.justification.sources,
-          constraints.providedSources,
-          {},
-          'the justification',
-        );
+  const { sources } = proposal.justification;
+  if (sources.length === 0) {
+    return [
+      {
+        rule: 'JUSTIFICATION_SOURCE_MISSING',
+        message: 'The justification cites no source; cite the excerpts it relies on.',
+        location: {},
+      },
+    ];
+  }
+  return checkUnknownSources(sources, constraints.providedSources, {}, 'the justification');
+}
 
-  const sections = proposal.content.flatMap((section, sectionIndex) => {
+function checkSectionSources(
+  proposal: TeachingMethodProposal,
+  constraints: TeachingMethodConstraints,
+): GenerationViolation[] {
+  return proposal.content.flatMap((section, sectionIndex) => {
     const location = { section: sectionIndex + 1 };
     return section.sources.length === 0
       ? [
@@ -165,13 +168,17 @@ function checkSources(
           `section ${sectionIndex + 1}`,
         );
   });
-
-  return [...justification, ...sections];
 }
 
-/** The sources a card cites: its justification, then each section of its matter. */
-export function teachingMethodCitedSources(
-  card: Pick<TeachingMethodProposal, 'justification' | 'content'>,
-): GenerationSource[] {
-  return [...card.justification.sources, ...card.content.flatMap((section) => section.sources)];
+/** Only with `withExercises` (n° 25): without it, no exercise rule applies. */
+function checkExercises(
+  proposal: TeachingMethodProposal,
+  constraints: TeachingMethodConstraints,
+): GenerationViolation[] {
+  if (constraints.exercises === undefined) return [];
+  return checkExerciseCoverage(
+    proposal.exercises ?? [],
+    constraints.exercises.competencyCode,
+    constraints.exercises.groupCompetencies,
+  );
 }

@@ -11,7 +11,7 @@ import type {
 import { frameDocument } from '@tandem/untrusted-content';
 import { requiredExerciseLevels } from '../../domain/exercise-coverage.js';
 import type { PrerequisiteGap } from '../../domain/prerequisite-gap.js';
-import type { TeachingMethodConstraints } from '../../domain/teaching-method-proposal.js';
+import type { TeachingMethodConstraints } from '../../domain/teaching-method-rules.js';
 import {
   citable,
   documentChunkId,

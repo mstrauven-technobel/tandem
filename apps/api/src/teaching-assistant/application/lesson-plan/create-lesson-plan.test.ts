@@ -8,21 +8,21 @@ import type {
   NewLearnerGroup,
 } from '@tandem/schemas';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { CourseMaterialsService } from '../../course-materials/course-materials.service.js';
+import { CourseMaterialsService } from '../../../course-materials/course-materials.service.js';
 import {
   FakeCourseMaterialSearch,
   type SearchableSection,
-} from '../../course-materials/testing/fake-course-material-search.js';
-import { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
+} from '../../../course-materials/testing/fake-course-material-search.js';
+import { LearnerGroupsService } from '../../../learner-groups/learner-groups.service.js';
 import {
   createTemporaryDatabase,
   type TemporaryDatabase,
-} from '../../testing/temporary-database.js';
-import { TrainersService } from '../../trainers/trainers.service.js';
-import { FakeLlmProvider } from '../testing/fake-llm-provider.js';
+} from '../../../testing/temporary-database.js';
+import { TrainersService } from '../../../trainers/trainers.service.js';
+import { FakeLlmProvider } from '../../testing/fake-llm-provider.js';
 import { CreateLessonPlan } from './create-lesson-plan.js';
 import { GenerateLessonPlan } from './generate-lesson-plan.js';
-import { LlmProviderError } from './llm-provider.js';
+import { LlmProviderError } from '../llm-provider.js';
 
 /** The section the MCP server finds: the current version only (it is tested for it). */
 const currentSection: SearchableSection = {

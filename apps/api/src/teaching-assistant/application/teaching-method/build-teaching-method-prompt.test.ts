@@ -4,7 +4,7 @@ import {
   buildTeachingMethodPrompt,
   type TeachingMethodPromptInput,
 } from './build-teaching-method-prompt.js';
-import { TEACHING_METHOD_SYSTEM_PROMPT } from './prompts/teaching-method.prompt.js';
+import { TEACHING_METHOD_SYSTEM_PROMPT } from './teaching-method.prompt.js';
 
 function method(code: string): TeachingMethod {
   return {

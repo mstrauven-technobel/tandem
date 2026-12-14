@@ -2,7 +2,7 @@
 // source rows, so a card and a plan are stored in one way. Prisma is used directly (ADR-0007).
 import type { Prisma, PrismaClient } from '@tandem/db';
 import type { GenerationSource, GroupProfile, RemainingError } from '@tandem/schemas';
-import { isSameSource } from '../domain/generation-sources.js';
+import { isSameSource } from '../../domain/generation-sources.js';
 
 export interface GenerationToSave {
   /** From the session, never from the request (A01). */

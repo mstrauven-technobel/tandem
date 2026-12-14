@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { describeLlmProviderContract } from '../application/llm-provider.contract.js';
+import { describeLlmProviderContract } from './llm-provider.contract.js';
 import { LlmProviderError } from '../application/llm-provider.js';
 import { FakeLlmProvider } from './fake-llm-provider.js';
 

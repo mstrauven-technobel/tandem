@@ -15,7 +15,7 @@ import {
   type TeachingMethodProposal,
 } from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
-import { GenerateTeachingMethod } from '../teaching-assistant/application/generate-teaching-method.js';
+import { GenerateTeachingMethod } from '../teaching-assistant/application/teaching-method/generate-teaching-method.js';
 import { LlmProviderError } from '../teaching-assistant/application/llm-provider.js';
 import { FakeLlmProvider } from '../teaching-assistant/testing/fake-llm-provider.js';
 import {

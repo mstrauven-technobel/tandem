@@ -7,11 +7,14 @@ import {
   type GenerationSource,
   type LessonPlanProposal,
 } from '@tandem/schemas';
-import { validateLessonPlan } from '../domain/lesson-plan.js';
+import { validateLessonPlan } from '../../domain/lesson-plan.js';
 import { buildLessonPlanPrompt, type LessonPlanPromptInput } from './build-lesson-plan-prompt.js';
-import { generateWithCorrections, type GenerationLoopResult } from './generate-with-corrections.js';
-import { LESSON_PLAN_MAX_TOKENS } from './generation-limits.js';
-import type { LlmProvider } from './llm-provider.js';
+import {
+  generateWithCorrections,
+  type GenerationLoopResult,
+} from '../generation/generate-with-corrections.js';
+import { LESSON_PLAN_MAX_TOKENS } from '../generation-limits.js';
+import type { LlmProvider } from '../llm-provider.js';
 
 export interface LessonPlanGeneration extends GenerationLoopResult<LessonPlanProposal> {
   /** The sources given to the LLM, the very list the validation used: the saving keeps only these. */

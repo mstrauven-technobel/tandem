@@ -1,10 +1,10 @@
 // Criterion of n° 15: an invalid plan is corrected; the remaining errors are kept for the trainer.
 import type { GenerationSource, LessonPlanProposal } from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
-import { FakeLlmProvider } from '../testing/fake-llm-provider.js';
+import { FakeLlmProvider } from '../../testing/fake-llm-provider.js';
 import type { LessonPlanPromptInput } from './build-lesson-plan-prompt.js';
 import { GenerateLessonPlan } from './generate-lesson-plan.js';
-import { LESSON_PLAN_MAX_TOKENS } from './generation-limits.js';
+import { LESSON_PLAN_MAX_TOKENS } from '../generation-limits.js';
 
 const givenSource: GenerationSource = {
   kind: 'MATERIAL',

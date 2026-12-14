@@ -26,8 +26,8 @@ import {
 } from '@tandem/schemas';
 import { z } from 'zod';
 import { CurrentTrainer } from '../../identity/decorators.js';
-import { CreateLessonPlan } from '../application/create-lesson-plan.js';
-import { EditLessonPlan } from '../application/edit-lesson-plan.js';
+import { CreateLessonPlan } from '../application/lesson-plan/create-lesson-plan.js';
+import { EditLessonPlan } from '../application/lesson-plan/edit-lesson-plan.js';
 import { CourseMaterialsUnavailableError } from '../../course-materials/application/course-material-search.js';
 import { LlmProviderError } from '../application/llm-provider.js';
 import {

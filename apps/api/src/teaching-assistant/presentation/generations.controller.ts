@@ -24,10 +24,10 @@ import type {
 import { SolutionStatusChangeSchema } from '@tandem/schemas';
 import { z } from 'zod';
 import { CurrentTrainer } from '../../identity/decorators.js';
-import { ApproveGeneration } from '../application/approve-generation.js';
-import { GetGeneration } from '../application/get-generation.js';
-import { ListGenerations } from '../application/list-generations.js';
-import { SetSolutionStatus } from '../application/set-solution-status.js';
+import { ApproveGeneration } from '../application/generation/approve-generation.js';
+import { GetGeneration } from '../application/generation/get-generation.js';
+import { ListGenerations } from '../application/generation/list-generations.js';
+import { SetSolutionStatus } from '../application/teaching-method/set-solution-status.js';
 import {
   EXERCISE_NOT_FOUND,
   GENERATION_NOT_PENDING,

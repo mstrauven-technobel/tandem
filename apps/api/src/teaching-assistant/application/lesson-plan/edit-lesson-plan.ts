@@ -8,9 +8,12 @@ import {
   LessonPlanProposalSchema,
   type RemainingError,
 } from '@tandem/schemas';
-import { lessonPlanCitedSources, validateLessonPlan } from '../domain/lesson-plan.js';
-import { keepsLessonPlanFrame } from '../domain/lesson-plan-edit.js';
-import { storedLessonPlanSettings, storedRemainingErrors } from './generation-json-columns.js';
+import { lessonPlanCitedSources, validateLessonPlan } from '../../domain/lesson-plan.js';
+import { keepsLessonPlanFrame } from '../../domain/lesson-plan-edit.js';
+import {
+  storedLessonPlanSettings,
+  storedRemainingErrors,
+} from '../generation/generation-json-columns.js';
 
 export type EditLessonPlanResult =
   | { status: 'EDITED'; plan: CreatedLessonPlan }

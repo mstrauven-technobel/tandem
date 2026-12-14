@@ -3,9 +3,9 @@
 // After the last correction the proposal is kept with its remaining errors: the trainer decides.
 import type { RemainingError } from '@tandem/schemas';
 import { frameDocument } from '@tandem/untrusted-content';
-import type { GenerationViolation } from '../domain/generation-violation.js';
-import type { LlmProvider, StructuredOutputRequest } from './llm-provider.js';
-import { CORRECTION_HEADING, VIOLATIONS_HEADING } from './prompts/correction.prompt.js';
+import type { GenerationViolation } from '../../domain/generation-violation.js';
+import type { LlmProvider, StructuredOutputRequest } from '../llm-provider.js';
+import { CORRECTION_HEADING, VIOLATIONS_HEADING } from './correction.prompt.js';
 
 export const MAX_CORRECTIONS = 3;
 

@@ -10,22 +10,22 @@ import type {
 } from '@tandem/schemas';
 import { FakeVectorStore } from '@tandem/vector-store';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { CompetenciesService } from '../../competencies/competencies.service.js';
-import { CourseMaterialsService } from '../../course-materials/course-materials.service.js';
+import { CompetenciesService } from '../../../competencies/competencies.service.js';
+import { CourseMaterialsService } from '../../../course-materials/course-materials.service.js';
 import {
   FakeCourseMaterialSearch,
   type SearchableSection,
-} from '../../course-materials/testing/fake-course-material-search.js';
-import { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
+} from '../../../course-materials/testing/fake-course-material-search.js';
+import { LearnerGroupsService } from '../../../learner-groups/learner-groups.service.js';
 import {
   createTemporaryDatabase,
   type TemporaryDatabase,
-} from '../../testing/temporary-database.js';
-import { TrainersService } from '../../trainers/trainers.service.js';
-import { FakeLlmProvider } from '../testing/fake-llm-provider.js';
+} from '../../../testing/temporary-database.js';
+import { TrainersService } from '../../../trainers/trainers.service.js';
+import { FakeLlmProvider } from '../../testing/fake-llm-provider.js';
 import { CreateTeachingMethod } from './create-teaching-method.js';
 import { GenerateTeachingMethod } from './generate-teaching-method.js';
-import { LlmProviderError } from './llm-provider.js';
+import { LlmProviderError } from '../llm-provider.js';
 
 const card = (code: string, name: string): TeachingMethod => ({
   code,

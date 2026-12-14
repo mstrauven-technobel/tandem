@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { CourseMaterialsService } from '../../course-materials/course-materials.service.js';
 import { CurrentTrainer } from '../../identity/decorators.js';
 import { TrainersService } from '../../trainers/trainers.service.js';
-import { ListGenerations } from '../application/list-generations.js';
+import { ListGenerations } from '../application/generation/list-generations.js';
 
 @Controller('reference-documents')
 export class ReferenceDocumentCitationsController {

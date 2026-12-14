@@ -198,10 +198,12 @@ teaching-assistant/
 4. `check-generation-access.ts` et Compose Method sur les deux `Create*`.
 5. Compose Method sur `ImportReferenceDocument`.
 6. `get-generation.ts` et `list-generations.ts`.
-7. Domaine : sommaires, découpage de `checkStoryline` et `checkSources`.
-8. `runWithGenerationLock`, `isForeignKeyViolation`, `isRecordNotFound`, Compose Method sur `TrainersService`.
-9. Verbes : renommages dans `apps/api`.
-10. Option C : déplacements (`git mv`), prompts compris, imports, liens de `docs/notions/`, règle `max-lines`.
+7. Option C : déplacements (`git mv`), prompts compris, imports, liens de `docs/notions/`.
+8. Domaine : sommaires, découpage de `checkStoryline` et `checkSources`.
+9. `runWithGenerationLock`, `isForeignKeyViolation`, `isRecordNotFound`, Compose Method sur `TrainersService`.
+10. Verbes : renommages dans `apps/api`, puis règle `max-lines`.
+
+L'option C, prévue en dernier, a été avancée au n° 7 le 14/12/2026 : avec 30 fichiers à plat, `application/` devenait difficile à parcourir, et les incréments suivants se relisent ainsi dans la structure finale.
 
 Chaque incrément est relu avant le suivant. Les agents `code-reviewer` et `security-auditor` relisent le diff à la fin de la refacto, avec les vérifications ci-dessus comme liste de contrôle.
 

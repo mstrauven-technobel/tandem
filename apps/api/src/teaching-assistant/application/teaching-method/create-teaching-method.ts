@@ -14,21 +14,21 @@ import {
   type Trainer,
 } from '@tandem/schemas';
 import type { TeachingMethodFilter, VectorStore } from '@tandem/vector-store';
-import type { CompetenciesService } from '../../competencies/competencies.service.js';
-import type { CourseMaterialsService } from '../../course-materials/course-materials.service.js';
-import type { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
-import type { TrainersService } from '../../trainers/trainers.service.js';
-import { detectPrerequisiteGaps, type PrerequisiteGap } from '../domain/prerequisite-gap.js';
-import { teachingMethodCitedSources } from '../domain/teaching-method-proposal.js';
+import type { CompetenciesService } from '../../../competencies/competencies.service.js';
+import type { CourseMaterialsService } from '../../../course-materials/course-materials.service.js';
+import type { LearnerGroupsService } from '../../../learner-groups/learner-groups.service.js';
+import type { TrainersService } from '../../../trainers/trainers.service.js';
+import { detectPrerequisiteGaps, type PrerequisiteGap } from '../../domain/prerequisite-gap.js';
+import { teachingMethodCitedSources } from '../../domain/teaching-method-proposal.js';
 import type { DocumentExcerpt } from './build-teaching-method-prompt.js';
-import { checkGenerationAccess } from './check-generation-access.js';
-import { saveGeneration } from './save-generation.js';
-import { toStoredTeachingMethodSettings } from './generation-json-columns.js';
+import { checkGenerationAccess } from '../generation/check-generation-access.js';
+import { saveGeneration } from '../generation/save-generation.js';
+import { toStoredTeachingMethodSettings } from '../generation/generation-json-columns.js';
 import type {
   GenerateTeachingMethod,
   TeachingMethodGeneration,
 } from './generate-teaching-method.js';
-import { TEACHING_METHOD_CONTEXT_LIMITS } from './generation-limits.js';
+import { TEACHING_METHOD_CONTEXT_LIMITS } from '../generation-limits.js';
 
 export type CreateTeachingMethodResult =
   | {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import type { GenerationViolation } from '../domain/generation-violation.js';
-import { FakeLlmProvider } from '../testing/fake-llm-provider.js';
+import type { GenerationViolation } from '../../domain/generation-violation.js';
+import { FakeLlmProvider } from '../../testing/fake-llm-provider.js';
 import { generateWithCorrections, MAX_CORRECTIONS } from './generate-with-corrections.js';
-import { LlmProviderError } from './llm-provider.js';
+import { LlmProviderError } from '../llm-provider.js';
 
 const request = {
   instructions: 'Give a duration.',

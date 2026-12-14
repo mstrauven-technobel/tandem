@@ -13,7 +13,7 @@ import {
 } from '@tandem/indexer';
 import { HostileEvaluationSetSchema } from '@tandem/schemas';
 import { AppConfigSchema } from '../config/app-config.js';
-import { GenerateTeachingMethod } from '../teaching-assistant/application/generate-teaching-method.js';
+import { GenerateTeachingMethod } from '../teaching-assistant/application/teaching-method/generate-teaching-method.js';
 import { createAnthropicLlmProvider } from '../teaching-assistant/infrastructure/anthropic-llm-provider.js';
 import {
   buildHostileContext,

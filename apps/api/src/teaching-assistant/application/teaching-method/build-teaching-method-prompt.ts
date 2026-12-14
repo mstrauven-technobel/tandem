@@ -9,17 +9,17 @@ import type {
   FoundSection,
 } from '@tandem/schemas';
 import { frameDocument } from '@tandem/untrusted-content';
-import { requiredExerciseLevels } from '../domain/exercise-coverage.js';
-import type { PrerequisiteGap } from '../domain/prerequisite-gap.js';
-import type { TeachingMethodConstraints } from '../domain/teaching-method-proposal.js';
+import { requiredExerciseLevels } from '../../domain/exercise-coverage.js';
+import type { PrerequisiteGap } from '../../domain/prerequisite-gap.js';
+import type { TeachingMethodConstraints } from '../../domain/teaching-method-proposal.js';
 import {
   citable,
   documentChunkId,
   documentSource,
   materialChunkId,
   materialSource,
-} from './citable-excerpt.js';
-import { TEACHING_METHOD_SYSTEM_PROMPT } from './prompts/teaching-method.prompt.js';
+} from '../generation/citable-excerpt.js';
+import { TEACHING_METHOD_SYSTEM_PROMPT } from './teaching-method.prompt.js';
 
 /** A chunk of an imported document found by the search (`ReferenceChunkSearchResult`). */
 export interface DocumentExcerpt {

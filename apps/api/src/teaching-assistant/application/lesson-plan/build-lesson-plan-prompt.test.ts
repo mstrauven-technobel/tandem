@@ -1,7 +1,7 @@
 import type { GroupDescription } from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
 import { buildLessonPlanPrompt, type LessonPlanPromptInput } from './build-lesson-plan-prompt.js';
-import { LESSON_PLAN_SYSTEM_PROMPT } from './prompts/lesson-plan.prompt.js';
+import { LESSON_PLAN_SYSTEM_PROMPT } from './lesson-plan.prompt.js';
 
 const request: LessonPlanPromptInput = {
   notion: 'Les boucles',

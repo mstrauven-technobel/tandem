@@ -1,8 +1,8 @@
 // Access check shared by the generations (A01): the trainer teaches the training, and the group, if
 // any, is theirs and of that training. Everything is refused before the MCP and the LLM are called.
 import type { GroupProfile, Trainer, TrainingCode } from '@tandem/schemas';
-import type { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
-import type { TrainersService } from '../../trainers/trainers.service.js';
+import type { LearnerGroupsService } from '../../../learner-groups/learner-groups.service.js';
+import type { TrainersService } from '../../../trainers/trainers.service.js';
 
 export type GenerationAccess =
   /** The trainer and the verified profile: reused as they are, never read again by their id. */

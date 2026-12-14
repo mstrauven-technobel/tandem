@@ -102,7 +102,7 @@ Il renvoie la fiche avec la source `dev-loops`, version 2. **Évaluation : aucun
 
 Si le LLM n'avait jamais corrigé : 3 corrections, puis la fiche enregistrée avec `remainingErrors: [{ "rule": "UNKNOWN_SOURCE", "location": { "section": 1 } }]`, et **aucune ligne de source** pour le document inventé.
 
-Ces deux cas sont les tests de [generate-teaching-method.test.ts](../../apps/api/src/teaching-assistant/application/generate-teaching-method.test.ts).
+Ces deux cas sont les tests de [generate-teaching-method.test.ts](../../apps/api/src/teaching-assistant/application/teaching-method/generate-teaching-method.test.ts).
 
 ## 6. Schéma
 
@@ -124,13 +124,13 @@ flowchart TD
 
 | Fichier | Rôle |
 |---|---|
-| [generate-with-corrections.ts](../../apps/api/src/teaching-assistant/application/generate-with-corrections.ts) | La boucle, commune à tous les types : `MAX_CORRECTIONS = 3`, `generateWithCorrections`, `correctionInput` |
-| [correction.prompt.ts](../../apps/api/src/teaching-assistant/application/prompts/correction.prompt.ts) | Le texte de la correction demandée |
+| [generate-with-corrections.ts](../../apps/api/src/teaching-assistant/application/generation/generate-with-corrections.ts) | La boucle, commune à tous les types : `MAX_CORRECTIONS = 3`, `generateWithCorrections`, `correctionInput` |
+| [correction.prompt.ts](../../apps/api/src/teaching-assistant/application/generation/correction.prompt.ts) | Le texte de la correction demandée |
 | [teaching-method-proposal.ts](../../apps/api/src/teaching-assistant/domain/teaching-method-proposal.ts) | Les règles de la fiche méthode (`validateTeachingMethodProposal`) |
 | [generation-sources.ts](../../apps/api/src/teaching-assistant/domain/generation-sources.ts) | La vérification des sources, commune à tous les types (`checkUnknownSources`) |
-| [build-teaching-method-prompt.ts](../../apps/api/src/teaching-assistant/application/build-teaching-method-prompt.ts) | Construit la demande **et** les contraintes : la liste des sources fournies est celle-là même que la validation utilise |
-| [generate-teaching-method.ts](../../apps/api/src/teaching-assistant/application/generate-teaching-method.ts) | Branche la fiche méthode sur la boucle, `max_tokens` à 16 000 |
-| [create-teaching-method.ts](../../apps/api/src/teaching-assistant/application/create-teaching-method.ts) | Enregistre la génération et seulement les sources citées **et** fournies (`sourceRows`) |
+| [build-teaching-method-prompt.ts](../../apps/api/src/teaching-assistant/application/teaching-method/build-teaching-method-prompt.ts) | Construit la demande **et** les contraintes : la liste des sources fournies est celle-là même que la validation utilise |
+| [generate-teaching-method.ts](../../apps/api/src/teaching-assistant/application/teaching-method/generate-teaching-method.ts) | Branche la fiche méthode sur la boucle, `max_tokens` à 16 000 |
+| [create-teaching-method.ts](../../apps/api/src/teaching-assistant/application/teaching-method/create-teaching-method.ts) | Enregistre la génération et seulement les sources citées **et** fournies (`sourceRows`) |
 | [anthropic-llm-provider.ts](../../apps/api/src/teaching-assistant/infrastructure/anthropic-llm-provider.ts) | L'adaptateur : refus, réponse coupée, JSON invalide deviennent des erreurs fermées |
 | [fake-llm-provider.ts](../../apps/api/src/teaching-assistant/testing/fake-llm-provider.ts) | Le faux LLM des tests : il rend ses réponses une par une, ce qui permet de tester chaque tour de boucle |
 

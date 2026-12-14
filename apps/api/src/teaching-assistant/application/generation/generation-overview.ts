@@ -1,7 +1,7 @@
 // What a generation shows in the list and on its page (n° 26): its request, its dates, and what
 // changed since (CA9). Shared by GetGeneration and ListGenerations.
 import type { GenerationSummary } from '@tandem/schemas';
-import { generationChanges } from '../domain/generation-changes.js';
+import { generationChanges } from '../../domain/generation-changes.js';
 import { storedRequest } from './generation-json-columns.js';
 
 /** The columns of the overview, for a Prisma `select`. */

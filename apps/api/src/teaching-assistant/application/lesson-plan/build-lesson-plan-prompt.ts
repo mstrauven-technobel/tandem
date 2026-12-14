@@ -8,8 +8,8 @@ import {
   type LessonPlanSettings,
   type FoundSection,
 } from '@tandem/schemas';
-import { citable, materialChunkId, materialSource } from './citable-excerpt.js';
-import { LESSON_PLAN_SYSTEM_PROMPT } from './prompts/lesson-plan.prompt.js';
+import { citable, materialChunkId, materialSource } from '../generation/citable-excerpt.js';
+import { LESSON_PLAN_SYSTEM_PROMPT } from './lesson-plan.prompt.js';
 
 export interface LessonPlanPromptInput {
   /** What the trainer wants to teach, in their words: the query of the search too. */

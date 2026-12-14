@@ -8,14 +8,17 @@ import {
   type GenerationSource,
   type TeachingMethodProposal,
 } from '@tandem/schemas';
-import { validateTeachingMethodProposal } from '../domain/teaching-method-proposal.js';
+import { validateTeachingMethodProposal } from '../../domain/teaching-method-proposal.js';
 import {
   buildTeachingMethodPrompt,
   type TeachingMethodPromptInput,
 } from './build-teaching-method-prompt.js';
-import { generateWithCorrections, type GenerationLoopResult } from './generate-with-corrections.js';
-import { TEACHING_METHOD_MAX_TOKENS } from './generation-limits.js';
-import type { LlmProvider } from './llm-provider.js';
+import {
+  generateWithCorrections,
+  type GenerationLoopResult,
+} from '../generation/generate-with-corrections.js';
+import { TEACHING_METHOD_MAX_TOKENS } from '../generation-limits.js';
+import type { LlmProvider } from '../llm-provider.js';
 
 export interface TeachingMethodGeneration extends GenerationLoopResult<GeneratedTeachingMethod> {
   /** The sources given to the LLM, the very list the validation used: the saving keeps only these. */

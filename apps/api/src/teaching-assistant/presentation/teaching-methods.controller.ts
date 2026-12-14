@@ -17,7 +17,7 @@ import {
   type TrainerIdentity,
 } from '@tandem/schemas';
 import { CurrentTrainer } from '../../identity/decorators.js';
-import { CreateTeachingMethod } from '../application/create-teaching-method.js';
+import { CreateTeachingMethod } from '../application/teaching-method/create-teaching-method.js';
 import { CourseMaterialsUnavailableError } from '../../course-materials/application/course-material-search.js';
 import { LlmProviderError } from '../application/llm-provider.js';
 import {

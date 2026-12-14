@@ -3,7 +3,7 @@
 // the tests of the use cases because it passes the same checks as the adapter.
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import type { LlmProvider } from './llm-provider.js';
+import type { LlmProvider } from '../application/llm-provider.js';
 
 const GreetingSchema = z.strictObject({
   greeting: z.string().min(1),

@@ -12,13 +12,13 @@ import {
   type LessonPlanSettings,
   type RemainingError,
 } from '@tandem/schemas';
-import type { CourseMaterialsService } from '../../course-materials/course-materials.service.js';
-import type { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
-import type { TrainersService } from '../../trainers/trainers.service.js';
-import { lessonPlanCitedSources } from '../domain/lesson-plan.js';
-import { saveGeneration } from './save-generation.js';
-import { toStoredLessonPlanSettings } from './generation-json-columns.js';
-import { checkGenerationAccess } from './check-generation-access.js';
+import type { CourseMaterialsService } from '../../../course-materials/course-materials.service.js';
+import type { LearnerGroupsService } from '../../../learner-groups/learner-groups.service.js';
+import type { TrainersService } from '../../../trainers/trainers.service.js';
+import { lessonPlanCitedSources } from '../../domain/lesson-plan.js';
+import { saveGeneration } from '../generation/save-generation.js';
+import { toStoredLessonPlanSettings } from '../generation/generation-json-columns.js';
+import { checkGenerationAccess } from '../generation/check-generation-access.js';
 import type { GenerateLessonPlan, LessonPlanGeneration } from './generate-lesson-plan.js';
 import { completeLessonPlanSettings } from './lesson-plan-settings.js';
 

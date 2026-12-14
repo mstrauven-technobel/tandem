@@ -10,8 +10,8 @@ import type {
   TrainerPromptContext,
   FoundSection,
 } from '@tandem/schemas';
-import type { TeachingMethodPromptInput } from '../teaching-assistant/application/build-teaching-method-prompt.js';
-import type { GenerateTeachingMethod } from '../teaching-assistant/application/generate-teaching-method.js';
+import type { TeachingMethodPromptInput } from '../teaching-assistant/application/teaching-method/build-teaching-method-prompt.js';
+import type { GenerateTeachingMethod } from '../teaching-assistant/application/teaching-method/generate-teaching-method.js';
 import { TEACHING_METHOD_CONTEXT_LIMITS } from '../teaching-assistant/application/generation-limits.js';
 import {
   LlmProviderError,

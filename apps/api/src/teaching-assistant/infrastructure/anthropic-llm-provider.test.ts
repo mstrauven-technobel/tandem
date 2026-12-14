@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { LessonPlanProposalSchema, teachingMethodProposalSchemaFor } from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { describeLlmProviderContract } from '../application/llm-provider.contract.js';
+import { describeLlmProviderContract } from '../testing/llm-provider.contract.js';
 import { AnthropicLlmProvider, toOutputFormat } from './anthropic-llm-provider.js';
 
 interface FakeApi {

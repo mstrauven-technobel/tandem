@@ -91,7 +91,7 @@ teaching-assistant/
     generation-limits.ts         nouveau
     generation/                  ce qui sert à toutes les générations
       generate-with-corrections.ts, correction.prompt.ts, check-generation-access.ts,
-      save-generation.ts, stored-generation.ts, citable-excerpt.ts, get-generation.ts,
+      save-generation.ts, generation-json-columns.ts, citable-excerpt.ts, get-generation.ts,
       list-generations.ts, approve-generation.ts
     teaching-method/
       create-teaching-method.ts, generate-teaching-method.ts, teaching-method.prompt.ts,
@@ -194,7 +194,7 @@ teaching-assistant/
 
 1. Constantes : `export` inutiles retirés, valeurs liées, `generation-limits.ts`.
 2. Sources dans le domaine (`*CitedSources`) et dans `citable-excerpt.ts`.
-3. `save-generation.ts` et `stored-generation.ts`.
+3. `save-generation.ts` et `generation-json-columns.ts`.
 4. `check-generation-access.ts` et Compose Method sur les deux `Create*`.
 5. Compose Method sur `ImportReferenceDocument`.
 6. `get-generation.ts` et `list-generations.ts`.

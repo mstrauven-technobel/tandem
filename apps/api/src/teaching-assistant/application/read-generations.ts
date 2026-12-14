@@ -13,7 +13,7 @@ import {
   storedLessonPlanSettings,
   storedRemainingErrors,
   storedRequest,
-} from './stored-generation.js';
+} from './generation-json-columns.js';
 
 const headerFields = {
   id: true,

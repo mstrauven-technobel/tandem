@@ -10,7 +10,7 @@ import {
 } from '@tandem/schemas';
 import { lessonPlanCitedSources, validateLessonPlan } from '../domain/lesson-plan.js';
 import { keepsLessonPlanFrame } from '../domain/lesson-plan-edit.js';
-import { storedLessonPlanSettings, storedRemainingErrors } from './stored-generation.js';
+import { storedLessonPlanSettings, storedRemainingErrors } from './generation-json-columns.js';
 
 export type EditLessonPlanResult =
   | { status: 'EDITED'; plan: CreatedLessonPlan }

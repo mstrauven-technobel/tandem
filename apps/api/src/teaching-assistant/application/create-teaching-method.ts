@@ -19,7 +19,8 @@ import type { TrainersService } from '../../trainers/trainers.service.js';
 import { detectPrerequisiteGaps, type PrerequisiteGap } from '../domain/prerequisite-gap.js';
 import { teachingMethodCitedSources } from '../domain/teaching-method-proposal.js';
 import type { DocumentExcerpt } from './build-teaching-method-prompt.js';
-import { sourceRows } from './generation-context.js';
+import { saveGeneration } from './save-generation.js';
+import { toStoredTeachingMethodSettings } from './generation-json-columns.js';
 import type { GenerateTeachingMethod } from './generate-teaching-method.js';
 import { TEACHING_METHOD_CONTEXT_LIMITS } from './generation-limits.js';
 
@@ -126,24 +127,19 @@ export class CreateTeachingMethod {
       },
     );
 
-    const generation = await this.prisma.generation.create({
-      data: {
-        trainerId,
-        kind: 'TEACHING_METHOD',
-        groupId: profile?.groupId ?? null,
-        groupProfileVersion: profile?.version ?? null,
-        settings: toStoredSettings(request),
-        content: proposal,
-        valid: remainingErrors.length === 0,
-        attempts: corrections,
-        remainingErrors,
-        reviewNotes: [], // No LLM judge in V1 (ADR-0006, revision of 2026-12-09).
-        ...sourceRows(teachingMethodCitedSources(proposal), providedSources),
-      },
-      select: { id: true },
+    const generationId = await saveGeneration(this.prisma, {
+      trainerId,
+      kind: 'TEACHING_METHOD',
+      profile,
+      settings: toStoredTeachingMethodSettings(request),
+      content: proposal,
+      remainingErrors,
+      corrections,
+      citedSources: teachingMethodCitedSources(proposal),
+      providedSources,
     });
 
-    return { status: 'CREATED', generationId: generation.id, proposal, remainingErrors };
+    return { status: 'CREATED', generationId, proposal, remainingErrors };
   }
 
   /** Without a group, no gap: the card stays standard (ADR-0003, ADR-0011). */
@@ -169,19 +165,4 @@ export class CreateTeachingMethod {
 /** With a group, only the cards suited to its participation and size (ADR-0004, `suitedFor`). */
 function methodFilter(profile: GroupProfile | null): TeachingMethodFilter {
   return profile === null ? {} : { participation: profile.participation, groupSize: profile.size };
-}
-
-/**
- * The request as stored, in an allow-list: never the group id. It lives in its own column, which the
- * purge of the group clears; a copy in this JSON would keep the link (data preservation rules).
- */
-function toStoredSettings({
-  trainingCode,
-  notion,
-  durationMin,
-  referenceDocumentId,
-  withExercises,
-  competencyCode,
-}: TeachingMethodRequest) {
-  return { trainingCode, notion, durationMin, referenceDocumentId, withExercises, competencyCode };
 }

@@ -16,7 +16,8 @@ import type { CourseMaterialsService } from '../../course-materials/course-mater
 import type { LearnerGroupsService } from '../../learner-groups/learner-groups.service.js';
 import type { TrainersService } from '../../trainers/trainers.service.js';
 import { lessonPlanCitedSources } from '../domain/lesson-plan.js';
-import { sourceRows } from './generation-context.js';
+import { saveGeneration } from './save-generation.js';
+import { toStoredLessonPlanSettings } from './generation-json-columns.js';
 import type { GenerateLessonPlan } from './generate-lesson-plan.js';
 import { completeLessonPlanSettings } from './lesson-plan-settings.js';
 
@@ -85,27 +86,21 @@ export class CreateLessonPlan {
       },
     );
 
-    const generation = await this.prisma.generation.create({
-      data: {
-        trainerId,
-        kind: 'LESSON_PLAN',
-        groupId: profile?.groupId ?? null,
-        groupProfileVersion: profile?.version ?? null,
-        // Never the group id: it lives in its own column, which the purge of the group clears.
-        settings: { trainingCode: request.trainingCode, notion: request.notion, ...settings },
-        content: proposal,
-        valid: remainingErrors.length === 0,
-        attempts: corrections,
-        remainingErrors,
-        reviewNotes: [], // No LLM judge in V1 (ADR-0006, revision of 2026-12-09).
-        ...sourceRows(lessonPlanCitedSources(proposal), providedSources),
-      },
-      select: { id: true },
+    const generationId = await saveGeneration(this.prisma, {
+      trainerId,
+      kind: 'LESSON_PLAN',
+      profile,
+      settings: toStoredLessonPlanSettings(request, settings),
+      content: proposal,
+      remainingErrors,
+      corrections,
+      citedSources: lessonPlanCitedSources(proposal),
+      providedSources,
     });
 
     return {
       status: 'CREATED',
-      generationId: generation.id,
+      generationId,
       proposal,
       settings,
       remainingErrors,

@@ -5,7 +5,7 @@ import type { IdentityProvider } from '../identity-provider.js';
 export class FakeIdentityProvider implements IdentityProvider {
   constructor(private readonly trainer?: TrainerIdentity) {}
 
-  identify(): Promise<TrainerIdentity | undefined> {
-    return Promise.resolve(this.trainer);
+  identify(): Promise<TrainerIdentity | null> {
+    return Promise.resolve(this.trainer ?? null);
   }
 }

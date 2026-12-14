@@ -18,8 +18,8 @@ import { TrainersService } from '../trainers/trainers.service.js';
 import { ApproveGeneration } from './application/generation/approve-generation.js';
 import { CreateLessonPlan } from './application/lesson-plan/create-lesson-plan.js';
 import { CreateTeachingMethod } from './application/teaching-method/create-teaching-method.js';
-import { EditLessonPlan } from './application/lesson-plan/edit-lesson-plan.js';
-import { SetSolutionStatus } from './application/teaching-method/set-solution-status.js';
+import { UpdateLessonPlanContent } from './application/lesson-plan/update-lesson-plan-content.js';
+import { UpdateSolutionStatus } from './application/teaching-method/update-solution-status.js';
 import { GetGeneration } from './application/generation/get-generation.js';
 import { ListGenerations } from './application/generation/list-generations.js';
 import { GenerateLessonPlan } from './application/lesson-plan/generate-lesson-plan.js';
@@ -45,8 +45,8 @@ import { VECTOR_STORE } from './teaching-assistant.tokens.js';
     // One instance for the API: the lock and the quota of every kind of generation (ADR-0014).
     { provide: GenerationLock, useFactory: () => new GenerationLock(Date.now) },
     {
-      provide: EditLessonPlan,
-      useFactory: (prisma: PrismaClient) => new EditLessonPlan(prisma),
+      provide: UpdateLessonPlanContent,
+      useFactory: (prisma: PrismaClient) => new UpdateLessonPlanContent(prisma),
       inject: [PrismaClient],
     },
     {
@@ -65,8 +65,8 @@ import { VECTOR_STORE } from './teaching-assistant.tokens.js';
       inject: [PrismaClient],
     },
     {
-      provide: SetSolutionStatus,
-      useFactory: (prisma: PrismaClient) => new SetSolutionStatus(prisma),
+      provide: UpdateSolutionStatus,
+      useFactory: (prisma: PrismaClient) => new UpdateSolutionStatus(prisma),
       inject: [PrismaClient],
     },
     {

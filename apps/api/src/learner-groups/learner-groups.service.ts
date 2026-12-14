@@ -161,12 +161,12 @@ export class LearnerGroupsService {
    * The group, only if it belongs to this trainer. The trainer filter is in the query itself, not
    * checked afterwards: another trainer's group is never read (A01).
    */
-  async findForTrainer(trainerId: string, groupId: string): Promise<LearnerGroup | undefined> {
+  async getForTrainer(trainerId: string, groupId: string): Promise<LearnerGroup | null> {
     const row = await this.prisma.learnerGroup.findFirst({
       where: { id: groupId, trainerId },
       select: GROUP_COLUMNS,
     });
-    return row === null ? undefined : toLearnerGroup(row);
+    return row === null ? null : toLearnerGroup(row);
   }
 
   /**

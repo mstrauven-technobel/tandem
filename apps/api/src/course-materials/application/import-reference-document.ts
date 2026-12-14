@@ -128,7 +128,7 @@ export class ImportReferenceDocument {
       return { ...indexed, documentId };
     } catch (error) {
       // Best effort: the error that matters is the first one, rethrown whatever happens here.
-      await this.removeChunks(documentId);
+      await this.deleteChunks(documentId);
       throw error;
     }
   }
@@ -169,7 +169,7 @@ export class ImportReferenceDocument {
    * Removes the chunks of a failed import, waiting `compensationWaitMs` at most. A failure, or no
    * answer in time, is logged (the id only, A09): chunks may be left under an id no row knows.
    */
-  private async removeChunks(documentId: string): Promise<void> {
+  private async deleteChunks(documentId: string): Promise<void> {
     let giveUp: NodeJS.Timeout | undefined;
     const removed = await Promise.race([
       this.vectorStore.removeReferenceDocument(documentId).then(

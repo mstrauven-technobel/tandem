@@ -71,7 +71,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.close();
-  await database.remove();
+  await database.delete();
 });
 
 // 12 learners: every total (sectors, ranges, levels of each competency) adds up to 12.

@@ -1,7 +1,7 @@
 // Lesson plan rules (recap, "Règles métier"). Pure functions: no framework, no I/O.
 // The validation returns every violation at once, so the LLM can fix them all in one correction.
 // The plan types come from the shared Zod schemas (Zod checks the shape, this file the rules).
-// `validateLessonPlan` reads as a summary of the rules; each check follows, in that order.
+// `checkLessonPlan` reads as a summary of the rules; each check follows, in that order.
 //
 // A violation's location gives POSITIONS in the plan (1st day, 3rd block), never the numbers the
 // LLM wrote: a day numbered 0 or 1.5 is exactly what DAY_NUMBERING reports, and must still give a
@@ -20,7 +20,7 @@ import type { GenerationViolation } from './generation-violation.js';
  * @param providedSources The excerpts given to the LLM, the only sources a theory block may cite
  * (ADR-0012).
  */
-export function validateLessonPlan(
+export function checkLessonPlan(
   plan: LessonPlanProposal,
   settings: LessonPlanSettings,
   providedSources: readonly GenerationSource[],

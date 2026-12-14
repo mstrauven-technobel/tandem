@@ -4,11 +4,11 @@
 import type { PrismaClient } from '@tandem/db';
 import { GeneratedTeachingMethodSchema, type SolutionStatus } from '@tandem/schemas';
 
-export type SetSolutionStatusResult = {
+export type UpdateSolutionStatusResult = {
   status: 'SET' | 'NOT_FOUND' | 'NOT_PENDING' | 'EXERCISE_NOT_FOUND';
 };
 
-export class SetSolutionStatus {
+export class UpdateSolutionStatus {
   constructor(private readonly prisma: PrismaClient) {}
 
   /** `exerciseNumber` counts from 1, as the positions of the remaining errors. */
@@ -17,7 +17,7 @@ export class SetSolutionStatus {
     generationId: string,
     exerciseNumber: number,
     solutionStatus: SolutionStatus,
-  ): Promise<SetSolutionStatusResult> {
+  ): Promise<UpdateSolutionStatusResult> {
     // Another trainer's card is "not found", like one that does not exist (A01).
     const generation = await this.prisma.generation.findFirst({
       where: { id: generationId, trainerId, kind: 'TEACHING_METHOD' },

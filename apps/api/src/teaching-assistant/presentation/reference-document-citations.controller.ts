@@ -23,11 +23,11 @@ export class ReferenceDocumentCitationsController {
    */
   @Get(':documentId/citations')
   @Header('Cache-Control', 'no-store')
-  async citations(
+  async listCitations(
     @Param('documentId', { schema: z.uuid() }) documentId: string,
     @CurrentTrainer() { trainerId }: TrainerIdentity,
   ): Promise<ReferenceDocumentCitations> {
-    const trainingCode = await this.materials.activeDocumentTraining(documentId);
+    const trainingCode = await this.materials.getActiveDocumentTraining(documentId);
     if (trainingCode === null || !(await this.trainers.teaches(trainerId, trainingCode))) {
       throw new NotFoundException();
     }

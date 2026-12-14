@@ -1,5 +1,5 @@
 // A real SQLite database for the tests of the API (ADR-0007): migrated in a temporary folder,
-// removed by `remove()`.
+// deleted by `delete()`.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,7 +8,7 @@ import { applyMigrations } from '@tandem/db/testing';
 
 export interface TemporaryDatabase {
   prisma: PrismaClient;
-  remove(): Promise<void>;
+  delete(): Promise<void>;
 }
 
 export function createTemporaryDatabase(): TemporaryDatabase {
@@ -18,7 +18,7 @@ export function createTemporaryDatabase(): TemporaryDatabase {
   const prisma = createPrismaClient(`file:${file}`);
   return {
     prisma,
-    async remove() {
+    async delete() {
       try {
         await prisma.$disconnect();
       } finally {

@@ -1,6 +1,6 @@
 // System prompt of the lesson plan (CA2, CA3, ADR-0012). In French, as the other prompts. Our
 // instructions only: no secret (OWASP LLM07), no untrusted text (OWASP LLM01). Each rule below
-// matches a rule of `validateLessonPlan`, which checks the answer. Never logged (llm.md).
+// matches a rule of `checkLessonPlan`, which checks the answer. Never logged (llm.md).
 
 export const LESSON_PLAN_SYSTEM_PROMPT = `Tu es l'assistant pédagogique de formateurs Technobel. Tu construis un plan de cours sur plusieurs journées, découpé en blocs minutés, relié par un fil conducteur.
 

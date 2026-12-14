@@ -8,7 +8,7 @@ import {
   type GenerationSource,
   type TeachingMethodProposal,
 } from '@tandem/schemas';
-import { validateTeachingMethodProposal } from '../../domain/teaching-method-rules.js';
+import { checkTeachingMethodProposal } from '../../domain/teaching-method-rules.js';
 import {
   buildTeachingMethodPrompt,
   type TeachingMethodPromptInput,
@@ -36,7 +36,7 @@ export class GenerateTeachingMethod {
     const result = await generateWithCorrections(
       this.llm,
       { instructions, input: message, schema, maxTokens: TEACHING_METHOD_MAX_TOKENS },
-      (proposal) => validateTeachingMethodProposal(proposal, constraints),
+      (proposal) => checkTeachingMethodProposal(proposal, constraints),
     );
     return {
       ...result,

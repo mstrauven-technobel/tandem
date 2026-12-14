@@ -168,7 +168,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await database.remove();
+  await database.delete();
 });
 
 beforeEach(() => {

@@ -11,8 +11,8 @@ const NOW = Date.UTC(2026, 11, 7, 9, 0);
 
 /** The trainers that exist, as the trainers module would find them. */
 const trainersWith = (...known: TrainerIdentity[]) => ({
-  findById: (trainerId: string) => {
-    return Promise.resolve(known.find((candidate) => candidate.trainerId === trainerId));
+  getIdentity: (trainerId: string) => {
+    return Promise.resolve(known.find((candidate) => candidate.trainerId === trainerId) ?? null);
   },
 });
 
@@ -35,7 +35,7 @@ describe('SimulatedIdentityProvider', () => {
 
     await expect(
       provider.identify(requestWith(newSessionCookie(ALICE.trainerId, NOW))),
-    ).resolves.toBeUndefined();
+    ).resolves.toBeNull();
   });
 
   it('identifies nobody when the trainer no longer exists', async () => {
@@ -43,12 +43,12 @@ describe('SimulatedIdentityProvider', () => {
 
     await expect(
       provider.identify(requestWith(newSessionCookie(ALICE.trainerId, NOW))),
-    ).resolves.toBeUndefined();
+    ).resolves.toBeNull();
   });
 
   it('identifies nobody without a session cookie', async () => {
     const provider = new SimulatedIdentityProvider(trainersWith(ALICE), () => NOW);
 
-    await expect(provider.identify({ headers: {}, signedCookies: {} })).resolves.toBeUndefined();
+    await expect(provider.identify({ headers: {}, signedCookies: {} })).resolves.toBeNull();
   });
 });

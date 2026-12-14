@@ -61,11 +61,11 @@ export class SessionController {
   @Public()
   @Post()
   @HttpCode(HttpStatus.NO_CONTENT)
-  async open(
+  async create(
     @Body({ schema: OpenSessionBody }) body: z.infer<typeof OpenSessionBody>,
     @Res({ passthrough: true }) response: CookieResponse,
   ): Promise<void> {
-    const trainer = await this.trainers.findById(body.trainerId);
+    const trainer = await this.trainers.getIdentity(body.trainerId);
     if (!trainer) throw new UnauthorizedException();
     response.cookie(SESSION_COOKIE, newSessionCookie(trainer.trainerId, Date.now()), {
       ...this.cookieOptions,
@@ -77,13 +77,13 @@ export class SessionController {
   }
 
   @Get()
-  current(@CurrentTrainer() trainer: TrainerIdentity): TrainerIdentity {
+  get(@CurrentTrainer() trainer: TrainerIdentity): TrainerIdentity {
     return trainer;
   }
 
   @Delete()
   @HttpCode(HttpStatus.NO_CONTENT)
-  close(
+  delete(
     @CurrentTrainer() trainer: TrainerIdentity,
     @Res({ passthrough: true }) response: CookieResponse,
   ): void {

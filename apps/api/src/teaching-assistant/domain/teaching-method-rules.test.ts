@@ -2,7 +2,7 @@ import type { GenerationSource, TeachingMethodProposal } from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
 import {
   teachingMethodCitedSources,
-  validateTeachingMethodProposal,
+  checkTeachingMethodProposal,
   type TeachingMethodConstraints,
 } from './teaching-method-rules.js';
 
@@ -41,14 +41,14 @@ const valid: TeachingMethodProposal = {
 };
 
 const rulesOf = (proposal: TeachingMethodProposal) =>
-  validateTeachingMethodProposal(proposal, constraints).map(({ rule, location }) => ({
+  checkTeachingMethodProposal(proposal, constraints).map(({ rule, location }) => ({
     rule,
     location,
   }));
 
-describe('validateTeachingMethodProposal', () => {
+describe('checkTeachingMethodProposal', () => {
   it('accepts a card with an allowed method, the right total, its matter and given sources', () => {
-    expect(validateTeachingMethodProposal(valid, constraints)).toEqual([]);
+    expect(checkTeachingMethodProposal(valid, constraints)).toEqual([]);
   });
 
   describe('method', () => {
@@ -65,7 +65,7 @@ describe('validateTeachingMethodProposal', () => {
     });
 
     it('names the allowed methods in the message, so the LLM can choose one', () => {
-      const [violation] = validateTeachingMethodProposal(
+      const [violation] = checkTeachingMethodProposal(
         { ...valid, methodCode: 'ESCAPE_GAME' },
         constraints,
       );
@@ -164,7 +164,7 @@ describe('validateTeachingMethodProposal', () => {
       ],
     };
 
-    const violations = validateTeachingMethodProposal(hostile, constraints);
+    const violations = checkTeachingMethodProposal(hostile, constraints);
 
     expect(violations.length).toBeGreaterThan(0);
     for (const violation of violations) {
@@ -202,12 +202,12 @@ describe('validateTeachingMethodProposal', () => {
 
     it('checks no exercise when none was asked, even incomplete ones', () => {
       expect(
-        validateTeachingMethodProposal({ ...valid, exercises: [exercise(0)] }, constraints),
+        checkTeachingMethodProposal({ ...valid, exercises: [exercise(0)] }, constraints),
       ).toEqual([]);
     });
 
     it('asks for every level and a bonus when the answer has no exercise', () => {
-      expect(validateTeachingMethodProposal(valid, withExercises).map(({ rule }) => rule)).toEqual([
+      expect(checkTeachingMethodProposal(valid, withExercises).map(({ rule }) => rule)).toEqual([
         'EXERCISE_LEVEL_MISSING',
         'EXERCISE_LEVEL_MISSING',
         'EXERCISE_LEVEL_MISSING',
@@ -222,7 +222,7 @@ describe('validateTeachingMethodProposal', () => {
         { competencyCode: 'DEV-LOOPS', bonus: true as const, statement: 'É', solution: 'C' },
       ];
 
-      expect(validateTeachingMethodProposal({ ...valid, exercises }, withExercises)).toEqual([]);
+      expect(checkTeachingMethodProposal({ ...valid, exercises }, withExercises)).toEqual([]);
     });
   });
 });
@@ -246,7 +246,7 @@ describe('messages of the violations (LLM01)', () => {
       ],
     };
 
-    const violations = validateTeachingMethodProposal(trapped, {
+    const violations = checkTeachingMethodProposal(trapped, {
       ...constraints,
       exercises: { competencyCode: 'DEV-LOOPS', groupCompetencies: undefined },
     });

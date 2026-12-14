@@ -32,7 +32,7 @@ beforeEach(async () => {
   vectorStore = new FakeVectorStore();
 });
 
-afterEach(() => database.remove());
+afterEach(() => database.delete());
 
 const importerWith = (
   extractor: FakeDocumentExtractor,

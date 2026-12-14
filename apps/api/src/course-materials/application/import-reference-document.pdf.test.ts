@@ -39,7 +39,7 @@ beforeEach(async () => {
   await database.prisma.training.create({ data: { code: 'DEV', label: 'Développeur' } });
 });
 
-afterEach(() => database.remove());
+afterEach(() => database.delete());
 
 describe('ImportReferenceDocument, with a real PDF and the real model', () => {
   it('flags the trapped page and keeps every chunk within the budget the model reads', async () => {

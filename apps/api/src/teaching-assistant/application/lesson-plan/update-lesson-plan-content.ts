@@ -8,25 +8,25 @@ import {
   LessonPlanProposalSchema,
   type RemainingError,
 } from '@tandem/schemas';
-import { lessonPlanCitedSources, validateLessonPlan } from '../../domain/lesson-plan-rules.js';
+import { lessonPlanCitedSources, checkLessonPlan } from '../../domain/lesson-plan-rules.js';
 import { keepsLessonPlanFrame } from '../../domain/lesson-plan-edit.js';
 import {
   storedLessonPlanSettings,
   storedRemainingErrors,
 } from '../generation/generation-json-columns.js';
 
-export type EditLessonPlanResult =
-  | { status: 'EDITED'; plan: CreatedLessonPlan }
+export type UpdateLessonPlanContentResult =
+  | { status: 'UPDATED'; plan: CreatedLessonPlan }
   | { status: 'NOT_FOUND' | 'NOT_PENDING' | 'FRAME_CHANGED' };
 
-export class EditLessonPlan {
+export class UpdateLessonPlanContent {
   constructor(private readonly prisma: PrismaClient) {}
 
   async execute(
     trainerId: string,
     generationId: string,
     edited: LessonPlanProposal,
-  ): Promise<EditLessonPlanResult> {
+  ): Promise<UpdateLessonPlanContentResult> {
     // Another trainer's plan is "not found", like one that does not exist (A01).
     const stored = await this.prisma.generation.findFirst({
       where: { id: generationId, trainerId, kind: 'LESSON_PLAN' },
@@ -47,7 +47,7 @@ export class EditLessonPlan {
       ({ rule }) => rule === 'UNKNOWN_SOURCE',
     );
     const remainingErrors: RemainingError[] = [
-      ...validateLessonPlan(edited, settings, lessonPlanCitedSources(original)).map(
+      ...checkLessonPlan(edited, settings, lessonPlanCitedSources(original)).map(
         ({ rule, location }) => ({
           rule,
           location,
@@ -64,7 +64,7 @@ export class EditLessonPlan {
     });
     if (count === 0) return { status: 'NOT_PENDING' };
     return {
-      status: 'EDITED',
+      status: 'UPDATED',
       plan: { generationId, proposal: edited, settings, remainingErrors },
     };
   }

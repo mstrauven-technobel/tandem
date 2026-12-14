@@ -19,7 +19,7 @@ export class CompetenciesService {
    * What the given competencies require, as "`competencyCode` requires `prerequisiteCode`" pairs.
    * Which of these pairs matter is the caller's rule (ADR-0011), not this module's.
    */
-  async findPrerequisitePairs(
+  async listPrerequisitePairs(
     codes: readonly CompetencyCode[],
   ): Promise<{ competencyCode: CompetencyCode; prerequisiteCode: CompetencyCode }[]> {
     if (codes.length === 0) return [];

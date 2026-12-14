@@ -27,7 +27,7 @@ export interface TeachingMethodConstraints {
   };
 }
 
-export function validateTeachingMethodProposal(
+export function checkTeachingMethodProposal(
   proposal: TeachingMethodProposal,
   constraints: TeachingMethodConstraints,
 ): GenerationViolation[] {

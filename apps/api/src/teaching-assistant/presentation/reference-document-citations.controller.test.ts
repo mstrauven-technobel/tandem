@@ -90,7 +90,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.close();
-  await database.remove();
+  await database.delete();
 });
 
 describe('GET /reference-documents/:documentId/citations', () => {

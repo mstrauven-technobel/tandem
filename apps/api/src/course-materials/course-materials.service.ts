@@ -39,7 +39,7 @@ export class CourseMaterialsService {
    * The training of an active document, or null if it is unknown or deleted: teaching-assistant
    * checks it is taught before showing the generations that cite it (n° 23).
    */
-  async activeDocumentTraining(documentId: string): Promise<string | null> {
+  async getActiveDocumentTraining(documentId: string): Promise<string | null> {
     const document = await this.prisma.referenceDocument.findFirst({
       where: { id: documentId, deletedAt: null },
       select: { trainingCode: true },

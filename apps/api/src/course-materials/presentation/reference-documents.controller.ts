@@ -84,7 +84,7 @@ export class ReferenceDocumentsController {
   async list(
     @CurrentTrainer() { trainerId }: TrainerIdentity,
   ): Promise<ReferenceDocumentSummary[]> {
-    return this.documents.execute(V1_OWNER, await this.trainers.trainingCodes(trainerId));
+    return this.documents.execute(V1_OWNER, await this.trainers.listTrainingCodes(trainerId));
   }
 
   /**
@@ -102,7 +102,7 @@ export class ReferenceDocumentsController {
     const result = await this.deletion.execute({
       documentId,
       owner: V1_OWNER,
-      trainingCodes: await this.trainers.trainingCodes(trainerId),
+      trainingCodes: await this.trainers.listTrainingCodes(trainerId),
     });
     if (result === 'NOT_FOUND') throw new NotFoundException();
     // A09: ids only.

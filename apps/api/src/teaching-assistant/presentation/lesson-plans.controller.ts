@@ -29,7 +29,7 @@ import {
   CreateLessonPlan,
   type CreateLessonPlanResult,
 } from '../application/lesson-plan/create-lesson-plan.js';
-import { EditLessonPlan } from '../application/lesson-plan/edit-lesson-plan.js';
+import { UpdateLessonPlanContent } from '../application/lesson-plan/update-lesson-plan-content.js';
 import { GENERATION_NOT_PENDING } from './generation-errors.js';
 import { GenerationLock, runWithGenerationLock } from './generation-lock.js';
 
@@ -41,7 +41,8 @@ export class LessonPlansController {
 
   constructor(
     @Inject(CreateLessonPlan) private readonly createLessonPlan: CreateLessonPlan,
-    @Inject(EditLessonPlan) private readonly editLessonPlan: EditLessonPlan,
+    @Inject(UpdateLessonPlanContent)
+    private readonly updateLessonPlanContent: UpdateLessonPlanContent,
     @Inject(GenerationLock) private readonly lock: GenerationLock,
   ) {}
 
@@ -63,12 +64,12 @@ export class LessonPlansController {
    */
   @Put(':generationId/content')
   @Header('Cache-Control', 'no-store')
-  async editContent(
+  async updateContent(
     @Param('generationId', { schema: z.uuid() }) generationId: string,
     @Body({ schema: LessonPlanProposalSchema }) proposal: LessonPlanProposal,
     @CurrentTrainer() { trainerId }: TrainerIdentity,
   ): Promise<CreatedLessonPlan> {
-    const result = await this.editLessonPlan.execute(trainerId, generationId, proposal);
+    const result = await this.updateLessonPlanContent.execute(trainerId, generationId, proposal);
     switch (result.status) {
       case 'NOT_FOUND':
         throw new NotFoundException();
@@ -76,7 +77,7 @@ export class LessonPlansController {
         throw new ConflictException(GENERATION_NOT_PENDING, { errorCode: GENERATION_NOT_PENDING });
       case 'FRAME_CHANGED':
         throw new UnprocessableEntityException(FRAME_CHANGED, { errorCode: FRAME_CHANGED });
-      case 'EDITED':
+      case 'UPDATED':
         // A09: ids and counts, never the plan.
         this.logger.log(
           `Lesson plan ${generationId} edited by trainer ${trainerId}, ${result.plan.remainingErrors.length} remaining error(s)`,

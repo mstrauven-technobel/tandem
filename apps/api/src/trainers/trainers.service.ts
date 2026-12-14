@@ -38,13 +38,13 @@ export type PreferencesUpdateResult =
 export class TrainersService {
   constructor(@Inject(PrismaClient) private readonly prisma: PrismaClient) {}
 
-  /** The trainer as the other modules may see them (no preference), or `undefined` if unknown. */
-  async findById(trainerId: string): Promise<TrainerIdentity | undefined> {
+  /** The trainer as the other modules may see them (no preference), or `null` if unknown. */
+  async getIdentity(trainerId: string): Promise<TrainerIdentity | null> {
     const trainer = await this.prisma.trainer.findUnique({
       where: { id: trainerId },
       select: { id: true, displayName: true },
     });
-    return trainer ? { trainerId: trainer.id, displayName: trainer.displayName } : undefined;
+    return trainer ? { trainerId: trainer.id, displayName: trainer.displayName } : null;
   }
 
   /** Whether the trainer teaches this training: they only work on the trainings they teach. */
@@ -57,7 +57,7 @@ export class TrainersService {
   }
 
   /** The codes of the trainings the trainer teaches, sorted; empty for an unknown trainer. */
-  async trainingCodes(trainerId: string): Promise<string[]> {
+  async listTrainingCodes(trainerId: string): Promise<string[]> {
     const links = await this.prisma.trainerTraining.findMany({
       where: { trainerId },
       select: { trainingCode: true },
@@ -79,12 +79,12 @@ export class TrainersService {
    * The full profile of a trainer, for that trainer only: comfort levels and exclusions are never
    * shown to anyone else.
    */
-  async findProfile(trainerId: string): Promise<Trainer | undefined> {
+  async getProfile(trainerId: string): Promise<Trainer | null> {
     const row = await this.prisma.trainer.findUnique({
       where: { id: trainerId },
       select: PROFILE_COLUMNS,
     });
-    return row ? toTrainer(row) : undefined;
+    return row ? toTrainer(row) : null;
   }
 
   /** The catalogue of methods, by name: the rows of the preferences screen. */
@@ -121,7 +121,7 @@ export class TrainersService {
       if (isRecordNotFound(error)) return { status: 'NOT_FOUND' };
       throw error;
     }
-    const trainer = await this.findProfile(trainerId);
+    const trainer = await this.getProfile(trainerId);
     return trainer ? { status: 'UPDATED', trainer } : { status: 'NOT_FOUND' };
   }
 }

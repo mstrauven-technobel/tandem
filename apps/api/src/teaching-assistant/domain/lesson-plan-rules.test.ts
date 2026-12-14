@@ -9,7 +9,7 @@ import {
   type LessonPlanProposal,
   type LessonPlanSettings,
 } from '@tandem/schemas';
-import { lessonPlanCitedSources, validateLessonPlan } from './lesson-plan-rules.js';
+import { lessonPlanCitedSources, checkLessonPlan } from './lesson-plan-rules.js';
 
 const loopsSection: GenerationSource = {
   kind: 'MATERIAL',
@@ -95,7 +95,7 @@ const planWith = (days: LessonDay[], hookDays = days.map((d) => d.day)): LessonP
 const validPlan = (): LessonPlanProposal => planWith([day1(), day2()]);
 
 const validate = (plan: LessonPlanProposal, custom: LessonPlanSettings = settings) =>
-  validateLessonPlan(plan, custom, provided);
+  checkLessonPlan(plan, custom, provided);
 
 const rulesOf = (
   plan: LessonPlanProposal,
@@ -107,7 +107,7 @@ const locationsOf = (plan: LessonPlanProposal, rule: GenerationViolationRule) =>
     .filter((violation) => violation.rule === rule)
     .map((violation) => violation.location);
 
-describe('validateLessonPlan', () => {
+describe('checkLessonPlan', () => {
   it('accepts a plan that sits exactly on every limit', () => {
     expect(validate(validPlan(), settings)).toEqual([]);
   });

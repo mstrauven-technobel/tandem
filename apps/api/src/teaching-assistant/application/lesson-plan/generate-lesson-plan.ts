@@ -7,7 +7,7 @@ import {
   type GenerationSource,
   type LessonPlanProposal,
 } from '@tandem/schemas';
-import { validateLessonPlan } from '../../domain/lesson-plan-rules.js';
+import { checkLessonPlan } from '../../domain/lesson-plan-rules.js';
 import { buildLessonPlanPrompt, type LessonPlanPromptInput } from './build-lesson-plan-prompt.js';
 import {
   generateWithCorrections,
@@ -35,7 +35,7 @@ export class GenerateLessonPlan {
         schema: LessonPlanProposalSchema,
         maxTokens: LESSON_PLAN_MAX_TOKENS,
       },
-      (proposal) => validateLessonPlan(proposal, input.settings, providedSources),
+      (proposal) => checkLessonPlan(proposal, input.settings, providedSources),
     );
     return { ...result, providedSources };
   }

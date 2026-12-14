@@ -65,7 +65,7 @@ Faits vérifiés le 14/12/2026 :
 - **Beaucoup de fichiers déplacés** : `git blame` doit suivre les renommages (`git log --follow`). On fait un `git mv` par fichier, sans modifier son contenu dans le même commit.
 - **Une vingtaine de liens de `docs/notions/`** pointent vers `apps/api/src/...` : ils sont mis à jour dans l'incrément des déplacements.
 - **Un contrôle factorisé qui se trompe se trompe partout.** C'est le risque principal pour A01 ; les vérifications de l'audit, reprises plus bas, et les tests existants le couvrent.
-- **`max-lines` en avertissement peut pousser à découper pour rien.** La règle reste un signal : un avertissement sur un fichier cohérent se laisse tel quel.
+- **`max-lines` en avertissement pouvait pousser à découper pour rien.** La règle a été retirée (révision ci-dessous) : les 150 lignes restent un signal regardé en relecture.
 - La forme des modules hexagonaux décrite dans `architecture.md` change : la règle est mise à jour avec cet ADR.
 - La règle `llm.md` se chargeait pour le dossier `prompts/` : elle se charge désormais pour les fichiers `*.prompt.ts`. Un prompt écrit dans un fichier sans ce suffixe ne déclencherait pas la règle, d'où l'obligation du suffixe.
 
@@ -75,7 +75,7 @@ Faits vérifiés le 14/12/2026 :
 
 - Chaque fichier a une responsabilité qu'on peut dire en une phrase sans « et ». S'il en faut un, on liste les raisons de changer et on découpe.
 - Une méthode publique longue devient un sommaire : une suite d'appels à des méthodes privées au même niveau d'abstraction. Les méthodes privées sont placées après les méthodes publiques, dans l'ordre où le sommaire les appelle.
-- ESLint `max-lines` : 150 lignes, `skipBlankLines` et `skipComments`, niveau `warn`, sur `apps/**/*.ts`, `packages/**/*.ts` et `tools/**/*.ts`, hors `*.test.ts` et `*.spec.ts`.
+- Pas de règle ESLint sur la longueur des fichiers : au-delà de 150 lignes de code, la relecture vérifie que le fichier n'a toujours qu'une raison de changer (révision du 14/12/2026).
 - Pas de couches ajoutées dans les modules simples (`learner-groups`, `trainers`, `competencies`, `identity`) : ils restent en `controller` + `service`.
 - Pas de nouveau port, pas de nouvelle dépendance, pas de DTO local qui recopie `packages/schemas`.
 
@@ -201,11 +201,15 @@ teaching-assistant/
 7. Option C : déplacements (`git mv`), prompts compris, imports, liens de `docs/notions/`.
 8. Domaine : sommaires, découpage de `checkStoryline` et `checkSources`.
 9. `runWithGenerationLock`, `isForeignKeyViolation`, `isRecordNotFound`, Compose Method sur `TrainersService`.
-10. Verbes : renommages dans `apps/api`, puis règle `max-lines`.
+10. Verbes : renommages dans `apps/api`.
 
 L'option C, prévue en dernier, a été avancée au n° 7 le 14/12/2026 : avec 30 fichiers à plat, `application/` devenait difficile à parcourir, et les incréments suivants se relisent ainsi dans la structure finale.
 
 Chaque incrément est relu avant le suivant. Les agents `code-reviewer` et `security-auditor` relisent le diff à la fin de la refacto, avec les vérifications ci-dessus comme liste de contrôle.
+
+### Révision du 14/12/2026 : pas de règle `max-lines`
+
+La règle a été activée à l'incrément 10, puis retirée à la demande du dev. Elle signalait 12 fichiers, dont 5 de la refacto, qui n'ont tous qu'une raison de changer (`lesson-plan-rules.ts` en tête). Des avertissements qu'on décide d'ignorer finissent par ne plus être lus. Le seuil de 150 lignes reste un point de relecture, pas un outil.
 
 ### Hors périmètre
 

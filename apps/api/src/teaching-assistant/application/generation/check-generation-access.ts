@@ -16,14 +16,14 @@ export async function checkGenerationAccess(
   trainerId: string,
   request: { trainingCode: TrainingCode; groupId?: string },
 ): Promise<GenerationAccess> {
-  const trainer = await services.trainers.findProfile(trainerId);
+  const trainer = await services.trainers.getProfile(trainerId);
   if (!trainer?.trainings.includes(request.trainingCode)) {
     return { status: 'TRAINING_NOT_TAUGHT' };
   }
   if (request.groupId === undefined) return { status: 'ALLOWED', trainer, profile: null };
 
   // Filtered by trainer in the query itself, never checked afterwards.
-  const group = await services.groups.findForTrainer(trainerId, request.groupId);
+  const group = await services.groups.getForTrainer(trainerId, request.groupId);
   // A group of another training would describe other learners: treated as not found.
   if (group?.profile.trainingCode !== request.trainingCode) return { status: 'GROUP_NOT_FOUND' };
   return { status: 'ALLOWED', trainer, profile: group.profile };

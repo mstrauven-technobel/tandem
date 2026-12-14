@@ -172,7 +172,7 @@ export class CreateTeachingMethod {
   /** Without a group, no gap: the card stays standard (ADR-0003, ADR-0011). */
   private async prerequisiteGaps(profile: GroupProfile | null): Promise<PrerequisiteGap[]> {
     if (profile === null) return [];
-    const pairs = await this.competencies.findPrerequisitePairs(
+    const pairs = await this.competencies.listPrerequisitePairs(
       profile.competencies.map((competency) => competency.code),
     );
     return detectPrerequisiteGaps(profile.competencies, pairs);

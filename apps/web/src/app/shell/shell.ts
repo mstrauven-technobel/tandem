@@ -4,6 +4,7 @@ import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSidenavModule } from '@angular/material/sidenav';
+import { MAT_SNACK_BAR_DEFAULT_OPTIONS, MatSnackBar } from '@angular/material/snack-bar';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -35,9 +36,16 @@ interface NavEntry {
     RouterLinkActive,
     RouterOutlet,
   ],
-  // Outlined fields in every form of the signed-in pages, set once. Here rather than in
-  // app.config: the form field code then stays out of the first download.
-  providers: [{ provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline' } }],
+  // Set once for the signed-in pages, here rather than in app.config: the form field and snack bar
+  // code then stays out of the first download (budget of 500 kB).
+  // - Outlined fields in every form.
+  // - Every confirmation (« Profil enregistré. »…) closes by itself after 5 s. MatSnackBar is
+  //   provided again here: the one of the root would not see options given below it.
+  providers: [
+    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline' } },
+    MatSnackBar,
+    { provide: MAT_SNACK_BAR_DEFAULT_OPTIONS, useValue: { duration: 5000 } },
+  ],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })

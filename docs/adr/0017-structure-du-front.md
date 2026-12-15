@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-15
-- **Révision :** 2026-12-15, D6 abandonné : les PDF importés s'affichent « Documents de référence » (voir [Révision du 2026-12-15 : libellé des documents importés](#révision-du-2026-12-15--libellé-des-documents-importés))
+- **Révision :** 2026-12-15, D6 abandonné : les PDF importés s'affichent « Documents de référence » (voir [Révision du 2026-12-15 : libellé des documents importés](#révision-du-2026-12-15--libellé-des-documents-importés)) ; 2026-12-15 également, budget du premier téléchargement : page de choix du formateur chargée à la demande, durée du snack-bar déplacée dans `Shell` (voir [Révision du 2026-12-15 : budget du premier téléchargement](#révision-du-2026-12-15--budget-du-premier-téléchargement))
 
 ## Contexte
 
@@ -221,7 +221,7 @@ La table « Verbes » du glossaire (ADR-0015) vaut pour le front : méthodes des
 | Fenêtre du quota (une heure) | `QUOTA_WINDOW_MS`, déplacé dans `@tandem/schemas/limits` | Le message garde « en une heure » ; un test de `api-error-message.spec.ts` vérifie que `QUOTA_WINDOW_MS` vaut une heure, pour que le message ne se périme pas en silence |
 | Niveaux des exercices (0 à 3) | `ExerciseLevelSchema` | Les textes de `new-request` et de l'aperçu sont calculés à partir du schéma |
 | Format d'un jour | `shared/dates.ts`, qui exporte `formatDay` | `home` et `generation-page` l'appellent au lieu de recopier `'dd/MM/yyyy'` |
-| Durée du snack-bar (5 s) | `MAT_SNACK_BAR_DEFAULT_OPTIONS`, une fois dans `app.config.ts` | Les quatre `{ duration: 5000 }` disparaissent |
+| Durée du snack-bar (5 s) | `MAT_SNACK_BAR_DEFAULT_OPTIONS`, une fois dans `app.config.ts` *(dans `Shell` depuis le 2026-12-15, voir [Révision du 2026-12-15 : budget du premier téléchargement](#révision-du-2026-12-15--budget-du-premier-téléchargement))* | Les quatre `{ duration: 5000 }` disparaissent |
 | Défauts du front (séance de 30 min, groupe de 12) | Une constante nommée dans leur `-model` | — |
 
 - Les types d'échange se dérivent de `packages/schemas`, jamais recopiés : `LevelCounts`, `RequestKind = Exclude<GenerationKind, 'COURSE_MATERIAL'>`, `MethodChoice = MethodComfortLevel | 'EXCLUDED'` (déplacé dans `preferences-model.ts`).
@@ -293,6 +293,35 @@ Les PDF importés s'affichent **« Documents de référence »**, comme dans le 
 
 - Le libellé suit le code : une question de moins à la soutenance.
 - « Document de référence » est un peu plus formel que « support » pour un formateur ; la page dit toujours ce qu'on y importe (« Importer un PDF »).
+
+## Révision du 2026-12-15 : budget du premier téléchargement
+
+### Contexte
+
+La revue complète du projet relève que le build dépasse le budget du premier téléchargement (`angular.json`, avertissement à 500 kB) : 517,66 kB. Les statistiques du build (`--stats-json`) montrent dans `main` la carte et les boutons de Material, que seule la page de choix du formateur utilise, et le code du snack-bar (`snack-bar`, `overlay`), tiré par `MAT_SNACK_BAR_DEFAULT_OPTIONS` dans `app.config.ts`.
+
+### Décision
+
+- La page de choix du formateur est chargée à la demande (`loadComponent`), comme le `Shell`.
+- La durée du snack-bar (5 s) passe de `app.config.ts` aux `providers` du `Shell`, à côté de `MAT_FORM_FIELD_DEFAULT_OPTIONS`, déplacé là pour la même raison. Le `Shell` fournit aussi son propre `MatSnackBar` : celui de la racine ne verrait pas une option donnée plus bas. Toutes les pages qui affichent une confirmation sont sous le `Shell` ; un test du `Shell` vérifie la durée.
+
+| Étape | Premier téléchargement |
+|---|---|
+| Avant | 517,66 kB |
+| Page de choix chargée à la demande | 499,65 kB |
+| Durée du snack-bar dans le `Shell` | **343,69 kB** |
+
+### Options écartées
+
+| Option | Raison |
+|---|---|
+| Relever le budget | Cache le problème ; le premier écran n'a besoin ni du snack-bar ni du menu |
+| La page de choix seule | Passe sous le budget de 0,35 kB : le prochain composant le dépasserait |
+
+### Conséquences
+
+- La règle « le chargement à la demande ne change pas » (non-régression de la refacto) ne vaut plus pour la page de choix du formateur.
+- Une page affichée hors du `Shell` qui voudrait un snack-bar devrait fournir sa durée elle-même.
 
 ## Liens
 

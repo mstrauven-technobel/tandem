@@ -2,7 +2,7 @@
 // chunks, the chunks flagged, then embedded and sent to the index. The heavy part of an import: the
 // application runs it in a worker of its own, the tests call it here, in the same thread. Not a port
 // (no replacement planned): only where it runs changes.
-import { chunkReferenceDocument, REFERENCE_CHUNK_TOKEN_BUDGET } from '@tandem/indexer';
+import { chunkReferenceDocument, REFERENCE_CHUNK_TOKEN_BUDGET } from '@tandem/embeddings';
 import type { Confidentiality, TrainingCode } from '@tandem/schemas';
 import { findSuspiciousPhrases } from '@tandem/untrusted-content';
 import { referenceChunkText, type VectorStore } from '@tandem/vector-store';

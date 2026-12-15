@@ -246,12 +246,12 @@ describe('ImportReferenceDocument', () => {
     const extractor = FakeDocumentExtractor.withPages('Les boucles');
     const importer = importerWith(extractor);
     const first = await importer.execute(request());
-    // A withdrawal: the chunks leave ChromaDB, then the row is marked (ADR-0005).
-    await vectorStore.removeReferenceDocument(first.documentId);
+    // A withdrawal: the row is marked, then the chunks leave ChromaDB (ADR-0005).
     await database.prisma.referenceDocument.update({
       where: { id: first.documentId },
       data: { deletedAt: new Date() },
     });
+    await vectorStore.removeReferenceDocument(first.documentId);
 
     await expect(importer.execute(request({ title: 'Autre titre' }))).resolves.toMatchObject({
       status: 'REACTIVATED',

@@ -1,10 +1,17 @@
 import type { Routes } from '@angular/router';
 import { requireSession } from './session/require-session';
-import { TrainerSelectionPage } from './trainer-selection/trainer-selection-page';
 
 // Each `title` is the page name, shown in the toolbar and the browser tab (PageTitle).
 export const routes: Routes = [
-  { path: 'select-trainer', component: TrainerSelectionPage, title: 'Choix du formateur' },
+  {
+    path: 'select-trainer',
+    // On demand too: its Material card and buttons stay out of the first download (budget).
+    loadComponent: () =>
+      import('./trainer-selection/trainer-selection-page').then(
+        (module) => module.TrainerSelectionPage,
+      ),
+    title: 'Choix du formateur',
+  },
   {
     path: '',
     // Loaded once signed in: the shell and its pages stay out of the first download.

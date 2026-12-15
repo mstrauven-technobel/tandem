@@ -78,5 +78,150 @@
     "question": "Je n'arrive pas à mettre à la fois une boucle et un affichage selon le rôle sur le même élément de liste.",
     "expectedMaterialId": "dev-angular-directives",
     "expectedSection": "pitfall-two-structural-directives"
+  },
+  {
+    "question": "Mon total affiche 52 au lieu de 7 quand j'additionne la quantité saisie et 2.",
+    "expectedMaterialId": "dev-variables",
+    "expectedSection": "concept-types"
+  },
+  {
+    "question": "J'ai une erreur « Assignment to constant variable » en ajoutant 10 à mon total.",
+    "expectedMaterialId": "dev-variables",
+    "expectedSection": "pitfall-const-reassign"
+  },
+  {
+    "question": "Comment afficher un message différent le matin, l'après-midi et le soir ?",
+    "expectedMaterialId": "dev-conditions",
+    "expectedSection": "concept-if-else"
+  },
+  {
+    "question": "Pourquoi la chaîne '1' est-elle considérée comme égale au nombre 1 dans mon test ?",
+    "expectedMaterialId": "dev-conditions",
+    "expectedSection": "pitfall-loose-equality"
+  },
+  {
+    "question": "Comment garder seulement les notes au-dessus de 10 sans toucher à la liste de départ ?",
+    "expectedMaterialId": "dev-arrays",
+    "expectedSection": "concept-array-methods"
+  },
+  {
+    "question": "Mon programme plante avec « Cannot read properties of undefined » en mettant en majuscules le dernier prénom de la liste.",
+    "expectedMaterialId": "dev-arrays",
+    "expectedSection": "pitfall-index-out-of-range"
+  },
+  {
+    "question": "Ma fonction fait bien le calcul, mais la variable qui reçoit le résultat reste vide.",
+    "expectedMaterialId": "dev-functions",
+    "expectedSection": "pitfall-missing-return"
+  },
+  {
+    "question": "Un exercice simple pour s'entraîner à écrire une conversion et la conversion inverse ?",
+    "expectedMaterialId": "dev-functions",
+    "expectedSection": "ex-temperature"
+  },
+  {
+    "question": "Dans quel ordre chercher une panne quand un utilisateur dit que plus rien ne marche ?",
+    "expectedMaterialId": "net-osi",
+    "expectedSection": "ex-troubleshoot-bottom-up"
+  },
+  {
+    "question": "Que rajoute chaque niveau aux données avant qu'elles partent sur le câble ?",
+    "expectedMaterialId": "net-osi",
+    "expectedSection": "concept-encapsulation"
+  },
+  {
+    "question": "Comment un switch sait-il sur quelle prise se trouve chaque ordinateur ?",
+    "expectedMaterialId": "net-ethernet",
+    "expectedSection": "concept-mac-table"
+  },
+  {
+    "question": "Pourquoi un poste reçoit-il encore des trames qui ne lui sont pas destinées alors qu'on a remplacé le hub par un switch ?",
+    "expectedMaterialId": "net-ethernet",
+    "expectedSection": "pitfall-unknown-unicast"
+  },
+  {
+    "question": "Un poste a une adresse qui commence par 169.254, qu'est-ce que ça veut dire ?",
+    "expectedMaterialId": "net-ip-addressing",
+    "expectedSection": "pitfall-network-broadcast"
+  },
+  {
+    "question": "Comment répartir un /24 entre un service de 100 postes, un de 50 et le Wi-Fi des visiteurs ?",
+    "expectedMaterialId": "net-ip-addressing",
+    "expectedSection": "ex-vlsm-plan"
+  },
+  {
+    "question": "La compta et l'accueil sont dans des VLAN séparés mais doivent imprimer sur la même imprimante : comment faire avec un seul câble vers le routeur ?",
+    "expectedMaterialId": "net-inter-vlan-routing",
+    "expectedSection": "concept-router-on-a-stick"
+  },
+  {
+    "question": "Toutes mes sous-interfaces restent down sur le routeur alors que leur configuration est correcte.",
+    "expectedMaterialId": "net-inter-vlan-routing",
+    "expectedSection": "pitfall-physical-shutdown"
+  },
+  {
+    "question": "Comment répéter un calcul sans savoir à l'avance combien de fois il faudra le refaire ?",
+    "expectedMaterialId": "dev-loops",
+    "expectedSection": "concept-while-loop"
+  },
+  {
+    "question": "Comment exiger que deux critères soient remplis en même temps avant d'accorder une remise ?",
+    "expectedMaterialId": "dev-conditions",
+    "expectedSection": "concept-logical-operators"
+  },
+  {
+    "question": "Quel identifiant porte la carte réseau d'un ordinateur, et à quoi ressemble-t-il ?",
+    "expectedMaterialId": "net-ethernet",
+    "expectedSection": "concept-mac-frame"
+  },
+  {
+    "question": "Comment couper le réseau d'une entreprise en plusieurs plus petits réseaux ?",
+    "expectedMaterialId": "net-ip-addressing",
+    "expectedSection": "concept-subnetting"
+  },
+  {
+    "question": "What is the short way to write a small function in JavaScript?",
+    "expectedMaterialId": "dev-functions",
+    "expectedSection": "concept-arrow-function"
+  },
+  {
+    "question": "What is the difference between the OSI model and the TCP/IP model?",
+    "expectedMaterialId": "net-osi",
+    "expectedSection": "pitfall-osi-vs-tcpip"
+  },
+  {
+    "question": "How do I derive a value from other signals so that it updates by itself?",
+    "expectedMaterialId": "dev-angular-signals",
+    "expectedSection": "concept-computed"
+  },
+  {
+    "question": "How can several VLANs share a single cable between two switches?",
+    "expectedMaterialId": "net-vlan",
+    "expectedSection": "concept-trunk"
+  },
+  {
+    "question": "Comment répéter un élément de liste dans la page Angular, une fois par formation ?",
+    "expectedMaterialId": "dev-angular-templates",
+    "expectedSection": "concept-for-block"
+  },
+  {
+    "question": "Comment écrire en JavaScript une boucle qui compte de 1 à 5 ?",
+    "expectedMaterialId": "dev-loops",
+    "expectedSection": "concept-for-loop"
+  },
+  {
+    "question": "Comment n'afficher un bloc HTML que si l'utilisateur est connecté, dans un template Angular ?",
+    "expectedMaterialId": "dev-angular-templates",
+    "expectedSection": "concept-if-block"
+  },
+  {
+    "question": "Comment attribuer un port du commutateur à un seul VLAN pour le poste de la comptabilité ?",
+    "expectedMaterialId": "net-vlan",
+    "expectedSection": "concept-vlan"
+  },
+  {
+    "question": "Le lien unique du routeur sature avec tout le trafic entre VLAN : que mettre à la place ?",
+    "expectedMaterialId": "net-inter-vlan-routing",
+    "expectedSection": "concept-l3-switch"
   }
 ]

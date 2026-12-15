@@ -1,8 +1,8 @@
 // The purge of the groups past their retention (recap, data preservation rules), on a real SQLite
-// database (ADR-0007): the exact day, then the run at start-up of the API.
-import type { INestApplication } from '@nestjs/common';
+// database (ADR-0007): the exact day, a failed run, then the run at start-up of the API.
+import { type INestApplication, Logger } from '@nestjs/common';
 import type { PrismaClient } from '@tandem/db';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createTemporaryDatabase, type TemporaryDatabase } from '../testing/temporary-database.js';
 import { startTestApp } from '../testing/test-app.js';
 import { LearnerGroupsService } from './learner-groups.service.js';
@@ -64,6 +64,27 @@ describe('LearnerGroupsService.deleteExpired', () => {
     expect((await remainingIds([expired, lastDayKept, ended, running])).sort()).toEqual(
       [lastDayKept, ended, running].sort(),
     );
+  });
+});
+
+describe('failed purge', () => {
+  it('logs the type and code of the error, never its message, and lets the API start', async () => {
+    const error = Object.assign(new Error('copies the arguments: Alice Martin'), {
+      code: 'SQLITE_BUSY',
+    });
+    const failing = {
+      learnerGroup: { findMany: () => Promise.reject(error) },
+    } as unknown as PrismaClient;
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const service = new LearnerGroupsService(failing);
+    try {
+      await expect(service.onApplicationBootstrap()).resolves.toBeUndefined();
+
+      expect(logged).toHaveBeenCalledWith('Purge of learner groups failed: Error (SQLITE_BUSY)');
+    } finally {
+      service.onApplicationShutdown();
+      logged.mockRestore();
+    }
   });
 });
 

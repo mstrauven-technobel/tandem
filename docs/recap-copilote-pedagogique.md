@@ -1221,7 +1221,7 @@ flowchart LR
 | Expérience exprimée en tranches | Domaine : `GroupProfile` | V1 |
 | Aucun nom ni e-mail dans les prompts | Application : construction du prompt | V1 |
 | Prompts non conservés dans les journaux | API : *interceptor* de journalisation | V1 |
-| Profil de groupe conservé jusqu'à la fin de la session + 3 mois | Purge au démarrage de l'API puis toutes les 24 h, sans dépendance (`LearnerGroupsService.deleteExpired`), basée sur `end_date` ; fin de session bornée à la création (aujourd'hui à + 18 mois) ; `PRAGMA secure_delete` pour que rien ne reste dans le fichier | V1 |
+| Profil de groupe conservé jusqu'à la fin de la session + 3 mois | Purge au démarrage de l'API puis toutes les heures, sans dépendance (`LearnerGroupsService.deleteExpired`), basée sur `end_date` ; fin de session bornée à la création (aujourd'hui à + 18 mois) ; `PRAGMA secure_delete` pour que rien ne reste dans le fichier | V1 |
 | À la purge d'un groupe, le lien `group_id` des plans est mis à vide | Même tâche de purge, dans une transaction | V1 |
 | Profil formateur supprimé sur demande, avec ses plans supprimés | API : route « supprimer mon profil » ; transaction | V1 |
 | Profil formateur purgé après 12 mois d'inactivité | Tâche planifiée | V3 |

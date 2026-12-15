@@ -16,8 +16,24 @@ import {
 } from '@tandem/schemas';
 import { addMonths } from '@tandem/schemas/days';
 
-/** The purge runs at start-up, then once a day: the API may run for days without a restart. */
-const PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/**
+ * The purge runs at start-up, then every hour: the API may run for days without a restart. Every
+ * hour rather than every day: a group is deleted at most an hour after its last day kept, and a
+ * failed run (database locked by Prisma Studio) is retried an hour later, not a day. The query is
+ * cheap: the groups whose session is over, in a small table.
+ */
+const PURGE_INTERVAL_MS = 60 * 60 * 1000;
+
+/**
+ * What a failed purge logs: the type of the error and its code (`P2034`, `SQLITE_BUSY`…), a closed
+ * value that tells a lock from a corrupted row. Never the message: a Prisma message copies its
+ * arguments (A09).
+ */
+const describePurgeError = (error: unknown): string => {
+  if (!(error instanceof Error)) return typeof error;
+  const code = 'code' in error && typeof error.code === 'string' ? ` (${error.code})` : '';
+  return `${error.name}${code}`;
+};
 
 /** The columns of a group, read in one query with its levels: an allow-list. */
 const GROUP_COLUMNS = {
@@ -132,7 +148,7 @@ export class LearnerGroupsService implements OnApplicationBootstrap, OnApplicati
   constructor(@Inject(PrismaClient) private readonly prisma: PrismaClient) {}
 
   /**
-   * Purges at once, then every day, without waiting for anyone (recap, data preservation rules):
+   * Purges at once, then every hour, without waiting for anyone (recap, data preservation rules):
    * the profile of a group is kept until the end of its session plus PROFILE_RETENTION_MONTHS.
    */
   async onApplicationBootstrap(): Promise<void> {
@@ -153,11 +169,8 @@ export class LearnerGroupsService implements OnApplicationBootstrap, OnApplicati
       // A09: a count, never a value of a profile.
       if (count > 0) this.logger.log(`Purged ${count} learner group(s) past their retention`);
     } catch (error) {
-      // The name only: a Prisma message copies its arguments. The next day tries again, and a
-      // failed purge never stops the API.
-      this.logger.error(
-        `Purge of learner groups failed: ${error instanceof Error ? error.name : typeof error}`,
-      );
+      // The next run tries again, and a failed purge never stops the API.
+      this.logger.error(`Purge of learner groups failed: ${describePurgeError(error)}`);
     }
   }
 

@@ -2,6 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-15
+- **Révision :** 2026-12-15, D6 abandonné : les PDF importés s'affichent « Documents de référence » (voir [Révision du 2026-12-15 : libellé des documents importés](#révision-du-2026-12-15--libellé-des-documents-importés))
 
 ## Contexte
 
@@ -63,7 +64,7 @@ Faits vérifiés le 15/12/2026 (`@angular/core` 22.3.3, `@schematics/angular` 22
 9. **Ce qui sert à toutes les générations vit dans `generations/` (D3).** C'est le principe du dossier `generation/` du back et de `rule-checklist.ts`. Aujourd'hui, le plan de cours dépend de `teaching-method/` pour des messages qui sont d'abord les siens. `shared/` est écarté : ces fichiers dépendent du concept de génération.
 10. **Le formateur courant a son `-api` (D4).** `GET /trainers/me` est appelé par deux fichiers, et deux fois sur l'écran de demande. Un `session/trainer-api.ts` supprime le doublon, et l'exception de `TrainingSelect` disparaît.
 11. **La session garde son vocabulaire (D5).** `open`, `close`, `restore` disent ce que fait le formateur ; `create` ou `delete` une session seraient moins clairs. C'est une exemption écrite, pas un oubli.
-12. **« Supports de cours » reste le libellé des documents importés (D6).** Le choix est voulu depuis l'ADR-0005 : pour le formateur, un PDF importé est un support. Le glossaire le note pour que le code garde `ReferenceDocument`.
+12. **« Supports de cours » reste le libellé des documents importés (D6, abandonné par la [révision du 2026-12-15](#révision-du-2026-12-15--libellé-des-documents-importés)).** Le choix est voulu depuis l'ADR-0005 : pour le formateur, un PDF importé est un support. Le glossaire le note pour que le code garde `ReferenceDocument`.
 13. **Un test seulement pour un `-api` qui construit sa requête (D7).** Les autres ne font que transmettre au client HTTP : un test répéterait le code. `ReferenceDocumentApi.import` construit un `FormData` : là, un test apprend quelque chose.
 14. **Aucun changement de comportement.** Comme pour le back : une refacto qui corrige en même temps ne peut plus être relue.
 
@@ -270,10 +271,33 @@ On déplace avant d'extraire, pour ne pas toucher deux fois aux mêmes imports. 
 - La forme des booléens (`is…` / `has…`) pour les signaux d'état : aucune règle du projet ne la demande.
 - Les tests des autres `-api`, de `shared/plan-duration-rules.ts` et de `page-list.ts`, couverts par les tests des composants.
 
+## Révision du 2026-12-15 : libellé des documents importés
+
+### Contexte
+
+La revue complète du projet (`/review-projet`, 2026-12-15) relève que « support de cours » nomme à l'écran trois choses : les PDF importés (menu et page, D6), le type de génération « Support de cours » (accueil, demande) et les supports indexés de `data/` (`CourseMaterial`, « les supports de cours sont inaccessibles »). Un formateur qui importe un PDF depuis « Supports de cours », puis demande un « Support de cours », mélange l'entrée et la sortie. Le glossaire veut un nom par concept.
+
+### Décision
+
+Les PDF importés s'affichent **« Documents de référence »**, comme dans le code (`ReferenceDocument`) : menu, titre de la page et JSDoc. « Support de cours » reste le nom de ce que Tandem génère (et des supports indexés, que le formateur ne gère pas en V1). D6 est abandonné.
+
+### Options écartées
+
+| Option | Raison |
+|---|---|
+| Garder « Supports de cours » (D6) | Un mot pour l'entrée et pour la sortie de la même génération |
+| « Documentation importée » | Plus parlant, mais un troisième nom, différent du code, à retenir |
+| Renommer la génération (« Support généré ») | Le formateur demande un support de cours : c'est le bon mot pour ce qu'il obtient |
+
+### Conséquences
+
+- Le libellé suit le code : une question de moins à la soutenance.
+- « Document de référence » est un peu plus formel que « support » pour un formateur ; la page dit toujours ce qu'on y importe (« Importer un PDF »).
+
 ## Liens
 
 - [ADR-0015](0015-structure-du-back.md) — structure du back, dont cet ADR reprend les principes
-- [ADR-0005](0005-ingestion-documents-pdf.md) — limites des PDF, libellé « Supports de cours »
+- [ADR-0005](0005-ingestion-documents-pdf.md) — limites des PDF
 - [ADR-0014](0014-quota-generations-par-formateur.md) — fenêtre du quota
 - [ADR-0006](0006-parcours-generation.md) — messages des règles écrits par le front
 - Guide de style Angular : https://angular.dev/style-guide (lu le 15/12/2026)

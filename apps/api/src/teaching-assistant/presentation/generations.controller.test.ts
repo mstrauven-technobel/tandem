@@ -55,7 +55,6 @@ const pendingGeneration = (trainerId: string, createdAt?: Date) =>
       valid: false,
       attempts: 4,
       remainingErrors: [{ rule: 'THEORY_TOTAL', location: {} }],
-      reviewNotes: [],
     },
   });
 
@@ -69,7 +68,6 @@ const pendingTeachingMethod = (trainerId: string, createdAt: Date) =>
       valid: true,
       attempts: 0,
       remainingErrors: [],
-      reviewNotes: [],
       createdAt,
     },
   });
@@ -212,17 +210,6 @@ describe('POST /generations/:generationId/approve', () => {
     await expect(response.json()).resolves.toMatchObject({ errorCode: 'GENERATION_NOT_PENDING' });
   });
 
-  it('answers 409 for a rejected one, which stays rejected', async () => {
-    const { id } = await pendingGeneration(aliceId);
-    await prisma.generation.update({ where: { id }, data: { status: 'REJECTED' } });
-
-    expect((await approve(id)).status).toBe(409);
-    await expect(prisma.generation.findUniqueOrThrow({ where: { id } })).resolves.toMatchObject({
-      status: 'REJECTED',
-      validatedAt: null,
-    });
-  });
-
   it('answers 404 for another trainer’s generation, as for one that does not exist (A01)', async () => {
     const { id } = await pendingGeneration(bobId);
 
@@ -313,11 +300,6 @@ describe('GET /generations', () => {
   it('lists the trainer’s generations, most recent first, without their content', async () => {
     const method = await pendingTeachingMethod(aliceId, new Date('2026-12-02T09:00:00Z'));
     const lessonPlan = await pendingGeneration(aliceId, new Date('2026-12-03T09:00:00Z'));
-    const rejected = await pendingGeneration(aliceId, new Date('2026-12-04T09:00:00Z'));
-    await prisma.generation.update({
-      where: { id: rejected.id },
-      data: { status: 'REJECTED', cacheKey: null },
-    });
     const ofBob = await pendingGeneration(bobId);
 
     const response = await get('/generations');
@@ -327,7 +309,6 @@ describe('GET /generations', () => {
     const list = (await response.json()) as GenerationSummary[];
     const ids = list.map(({ generationId }) => generationId);
     expect(ids).not.toContain(ofBob.id);
-    expect(ids).not.toContain(rejected.id);
     expect(ids.indexOf(lessonPlan.id)).toBeLessThan(ids.indexOf(method.id));
     expect(list.find(({ generationId }) => generationId === lessonPlan.id)).toEqual({
       generationId: lessonPlan.id,
@@ -432,7 +413,6 @@ describe('what changed since a generation (CA9)', () => {
         valid: true,
         attempts: 0,
         remainingErrors: [],
-        reviewNotes: [],
         materialSources: { create: { materialVersionId: cited.id } },
       },
     });

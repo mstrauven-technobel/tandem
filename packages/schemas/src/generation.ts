@@ -1,14 +1,13 @@
-// What every generation shares, whatever its kind (ADR-0006): its kind, its status, what is kept
-// of its validation, and the notes of the LLM judge.
+// What every generation shares, whatever its kind (ADR-0006): its kind, its status and what is
+// kept of its validation.
 import { z } from 'zod';
-import { TextSchema } from './common.js';
 
 /** What a stored generation is (`generations.kind`). */
 export const GenerationKindSchema = z.enum(['TEACHING_METHOD', 'LESSON_PLAN', 'COURSE_MATERIAL']);
 export type GenerationKind = z.infer<typeof GenerationKindSchema>;
 
-/** Only an APPROVED generation can be exported; a REJECTED one is never served by the cache. */
-export const GenerationStatusSchema = z.enum(['PENDING_VALIDATION', 'APPROVED', 'REJECTED']);
+/** Every generation waits for the trainer's validation; only an APPROVED one can be exported. */
+export const GenerationStatusSchema = z.enum(['PENDING_VALIDATION', 'APPROVED']);
 export type GenerationStatus = z.infer<typeof GenerationStatusSchema>;
 
 /**
@@ -80,30 +79,6 @@ export const RemainingErrorSchema = z.strictObject({
   location: ViolationLocationSchema,
 });
 export type RemainingError = z.infer<typeof RemainingErrorSchema>;
-
-/** What the judge may point out: a closed list, so that its notes can be sorted and counted. */
-export const ReviewCriterionSchema = z.enum([
-  'UNSUPPORTED_CLAIM',
-  'CONTRADICTS_SOURCE',
-  'UNCLEAR_LANGUAGE',
-  'WRONG_AUDIENCE',
-]);
-export type ReviewCriterion = z.infer<typeof ReviewCriterionSchema>;
-
-/** Bounds on what the judge writes (OWASP LLM10): its notes are stored and shown. */
-const REVIEW_LOCATION_MAX_LENGTH = 200;
-const REVIEW_EXPLANATION_MAX_LENGTH = 1000;
-
-/**
- * A note of the LLM judge: advice for the trainer, never blocking. Location and explanation are
- * text written by the LLM, so they are always escaped when shown (OWASP LLM05).
- */
-export const ReviewNoteSchema = z.strictObject({
-  criterion: ReviewCriterionSchema,
-  location: TextSchema.max(REVIEW_LOCATION_MAX_LENGTH),
-  explanation: TextSchema.max(REVIEW_EXPLANATION_MAX_LENGTH),
-});
-export type ReviewNote = z.infer<typeof ReviewNoteSchema>;
 
 /**
  * Where a generation takes its content from (ADR-0010, same form for every kind): a section of a

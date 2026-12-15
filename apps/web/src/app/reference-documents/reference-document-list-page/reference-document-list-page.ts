@@ -19,7 +19,8 @@ import { DeleteDocumentDialog } from '../delete-document-dialog/delete-document-
 
 /**
  * The imported PDF still active in the trainings the trainer teaches (ADR-0005). Shown under
- * « Supports de cours », the name a trainer looks for; `ReferenceDocument` in the code (glossary).
+ * « Documents de référence », the name of the code (`ReferenceDocument`, glossary): « support de
+ * cours » is what Tandem generates from them.
  * Each can be deleted (logically), after a dialog that shows the generations citing it.
  */
 @Component({

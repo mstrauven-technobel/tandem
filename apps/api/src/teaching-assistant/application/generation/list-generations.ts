@@ -12,9 +12,9 @@ import { storedRemainingErrors } from './generation-json-columns.js';
 export class ListGenerations {
   constructor(private readonly prisma: PrismaClient) {}
 
-  /** Most recent first. A rejected generation was replaced: it is not shown again. */
+  /** Most recent first. */
   listForTrainer(trainerId: string): Promise<GenerationSummary[]> {
-    return this.summaries({ trainerId, status: { not: 'REJECTED' } });
+    return this.summaries({ trainerId });
   }
 
   /**
@@ -27,9 +27,9 @@ export class ListGenerations {
   ): Promise<ReferenceDocumentCitations> {
     const cites = { documentSources: { some: { referenceDocumentId: documentId } } };
     const [generations, otherTrainerCount] = await Promise.all([
-      this.summaries({ trainerId, status: { not: 'REJECTED' }, ...cites }),
+      this.summaries({ trainerId, ...cites }),
       this.prisma.generation.count({
-        where: { trainerId: { not: trainerId }, status: { not: 'REJECTED' }, ...cites },
+        where: { trainerId: { not: trainerId }, ...cites },
       }),
     ]);
     return { generations, otherTrainerCount };

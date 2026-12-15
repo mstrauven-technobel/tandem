@@ -397,7 +397,6 @@ describe('PUT /lesson-plans/:generationId/content', () => {
         valid: true,
         attempts: 0,
         remainingErrors: [],
-        reviewNotes: [],
       },
     });
 

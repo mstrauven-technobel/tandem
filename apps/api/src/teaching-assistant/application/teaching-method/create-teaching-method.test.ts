@@ -259,7 +259,6 @@ describe('CreateTeachingMethod', () => {
       valid: true,
       attempts: 0,
       remainingErrors: [],
-      reviewNotes: [],
       content: proposal(),
     });
     expect(generation.materialSources.map((s) => s.materialVersion)).toMatchObject([

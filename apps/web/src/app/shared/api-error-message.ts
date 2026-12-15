@@ -25,7 +25,7 @@ const MESSAGES: Record<string, string> = {
   DOCUMENT_NOT_FOUND: 'Ce document est introuvable.',
   INVALID_SETTINGS:
     'Ces paramètres ne tiennent pas ensemble : la théorie doit tenir dans les journées, et un bloc ou le temps sans pause dans une journée.',
-  GENERATION_NOT_PENDING: 'Cette génération a déjà été validée ou rejetée.',
+  GENERATION_NOT_PENDING: 'Cette génération a déjà été validée.',
   SOLUTIONS_TO_VERIFY: 'Cochez chaque corrigé avant de valider la fiche.',
   EXERCISE_NOT_FOUND: 'Cet exercice n’existe pas dans la fiche.',
   FRAME_CHANGED: 'Seuls les textes et les durées du plan peuvent être retouchés.',

@@ -32,6 +32,7 @@
     "helmet": "8.3.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
+    "tsx": "4.23.15",
     "unpdf": "2.2.3",
     "zod": "^4.6.7"
   },
@@ -39,7 +40,6 @@
     "@modelcontextprotocol/server": "2.5.0",
     "@nestjs/testing": "12.6.3",
     "@types/cookie-parser": "1.4.10",
-    "@types/multer": "2.3.0",
-    "tsx": "4.23.15"
+    "@types/multer": "2.3.0"
   }
 }

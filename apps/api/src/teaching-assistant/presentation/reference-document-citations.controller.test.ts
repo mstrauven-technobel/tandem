@@ -32,24 +32,16 @@ const document = (trainingCode: string, deletedAt: Date | null = null) =>
     },
   });
 
-const citingGeneration = (
-  trainerId: string,
-  documentId: string,
-  status: 'PENDING_VALIDATION' | 'REJECTED' = 'PENDING_VALIDATION',
-) =>
+const citingGeneration = (trainerId: string, documentId: string) =>
   prisma.generation.create({
     data: {
       trainerId,
       kind: 'TEACHING_METHOD',
-      status,
       settings: { trainingCode: 'DEV', notion: 'La boucle while', durationMin: 30 },
       content: {},
-      // A rejected generation has its cache key emptied (CHECK of ADR-0006).
-      cacheKey: status === 'REJECTED' ? null : crypto.randomUUID(),
       valid: true,
       attempts: 0,
       remainingErrors: [],
-      reviewNotes: [],
       documentSources: { create: [{ referenceDocumentId: documentId, page: 1 }] },
     },
   });
@@ -97,7 +89,6 @@ describe('GET /reference-documents/:documentId/citations', () => {
   it("shows the trainer's own generations, and only the number of the others'", async () => {
     const { id: documentId } = await document('DEV');
     const own = await citingGeneration(alice.trainerId, documentId);
-    await citingGeneration(alice.trainerId, documentId, 'REJECTED');
     await citingGeneration(bruno.trainerId, documentId);
     await citingGeneration(bruno.trainerId, documentId);
     // Cites another document: not counted.

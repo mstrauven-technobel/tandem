@@ -67,13 +67,13 @@ export const routes: Routes = [
         title: 'Profil de groupe',
       },
       {
-        // « Supports de cours » for the trainer: the imported PDF (ADR-0005).
+        // « Documents de référence », as in the code: the imported PDF (ADR-0005, ADR-0017 revised).
         path: 'reference-documents',
         loadComponent: () =>
           import('./reference-documents/reference-document-list-page/reference-document-list-page').then(
             (module) => module.ReferenceDocumentListPage,
           ),
-        title: 'Supports de cours',
+        title: 'Documents de référence',
       },
       {
         path: 'reference-documents/import',

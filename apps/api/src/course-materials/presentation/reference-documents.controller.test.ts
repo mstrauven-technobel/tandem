@@ -374,7 +374,6 @@ describe('DELETE /reference-documents/:documentId', () => {
         valid: true,
         attempts: 0,
         remainingErrors: [],
-        reviewNotes: [],
         documentSources: { create: [{ referenceDocumentId: documentId, page: 1 }] },
       },
     });

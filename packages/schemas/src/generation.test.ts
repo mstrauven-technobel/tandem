@@ -3,7 +3,6 @@ import {
   GenerationKindSchema,
   GenerationSourceSchema,
   RemainingErrorSchema,
-  ReviewNoteSchema,
   ViolationLocationSchema,
 } from './generation.js';
 
@@ -95,29 +94,5 @@ describe('RemainingErrorSchema', () => {
     const error = { rule: 'TOO_BORING', location: {} };
 
     expect(RemainingErrorSchema.safeParse(error).error?.issues[0]?.path).toEqual(['rule']);
-  });
-});
-
-describe('ReviewNoteSchema', () => {
-  const note = {
-    criterion: 'UNSUPPORTED_CLAIM',
-    location: 'Jour 1, bloc « Les boucles »',
-    explanation: 'Aucun extrait ne dit que la boucle for est plus rapide.',
-  };
-
-  it('accepts a note with a closed criterion', () => {
-    expect(ReviewNoteSchema.safeParse(note).success).toBe(true);
-  });
-
-  it('rejects an unknown criterion', () => {
-    expect(ReviewNoteSchema.safeParse({ ...note, criterion: 'TOO_LONG' }).success).toBe(false);
-  });
-
-  it('rejects an explanation longer than the bound (LLM10)', () => {
-    const explanation = 'a'.repeat(1001);
-
-    expect(ReviewNoteSchema.safeParse({ ...note, explanation }).error?.issues[0]?.path).toEqual([
-      'explanation',
-    ]);
   });
 });

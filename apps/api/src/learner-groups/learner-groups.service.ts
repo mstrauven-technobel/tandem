@@ -274,7 +274,7 @@ export class LearnerGroupsService implements OnApplicationBootstrap, OnApplicati
    * Deletes every group kept past its retention: the day after the end of its session plus
    * PROFILE_RETENTION_MONTHS (the day the front shows, `purgeDay`, is the last one kept). The same
    * deletion as `deleteForTrainer`, for every trainer: levels by cascade, generations kept without
-   * their group link nor cache key (trigger).
+   * their group link.
    * @param today the current day, `YYYY-MM-DD`.
    * @returns how many groups were deleted.
    */
@@ -297,8 +297,7 @@ export class LearnerGroupsService implements OnApplicationBootstrap, OnApplicati
   /**
    * Deletes the group, only if it belongs to this trainer (the filter is in the query, A01): the
    * same deletion as the purge at the end of the session. Its levels go with it (cascade); its
-   * generations stay, without their group link, and lose their cache key (trigger), so that no
-   * generation is served again for a group that no longer exists.
+   * generations stay, without their group link (SET NULL).
    * @returns whether a group was deleted.
    */
   async deleteForTrainer(trainerId: string, groupId: string): Promise<boolean> {

@@ -71,7 +71,7 @@ describe('Shell', () => {
       { label: 'Accueil', href: '/', disabled: false },
       { label: 'Nouvelle demande', href: '/requests/new', disabled: false },
       { label: 'Groupes', href: '/groups', disabled: false },
-      { label: 'Supports de cours', href: '/reference-documents', disabled: false },
+      { label: 'Documents de référence', href: '/reference-documents', disabled: false },
     ]);
   });
 

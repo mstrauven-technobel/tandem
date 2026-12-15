@@ -46,8 +46,9 @@ import {
   GENERATION_KIND_LABELS,
 } from '../generations/generation-labels';
 import { groupLabel, NO_GROUP_LABEL } from '../learner-groups/group-profile-summary';
+import { LearnerGroupApi } from '../learner-groups/learner-group-api';
 import { LessonPlanApi } from '../lesson-plan/lesson-plan-api';
-import { PreferencesApi } from '../preferences/preferences-api';
+import { TrainerApi } from '../session/trainer-api';
 import { ReferenceDocumentApi } from '../reference-documents/reference-document-api';
 import { apiErrorMessage } from '../shared/api-error-message';
 import { formatMinutes } from '../shared/durations';
@@ -95,7 +96,8 @@ export class NewRequestPage implements OnInit {
 
   private readonly teachingMethodApi = inject(TeachingMethodApi);
   private readonly lessonPlanApi = inject(LessonPlanApi);
-  private readonly preferencesApi = inject(PreferencesApi);
+  private readonly trainerApi = inject(TrainerApi);
+  private readonly groupApi = inject(LearnerGroupApi);
   private readonly referenceDocumentApi = inject(ReferenceDocumentApi);
   private readonly router = inject(Router);
   private readonly locale = inject(LOCALE_ID);
@@ -114,7 +116,7 @@ export class NewRequestPage implements OnInit {
 
   /** The trainer's preferences: shown as the constraints of a plan, and copied to change them. */
   protected readonly preferences = rxResource({
-    stream: () => this.preferencesApi.me(),
+    stream: () => this.trainerApi.getTrainer(),
   });
   /** Whether the durations of the preferences are changed for this request only. */
   protected readonly ownDurations = signal(false);
@@ -285,8 +287,8 @@ export class NewRequestPage implements OnInit {
     const destroyRef = inject(DestroyRef);
     // Leaving the page cancels a generation still running, as « Annuler » does.
     destroyRef.onDestroy(() => this.generation?.unsubscribe());
-    this.teachingMethodApi
-      .myGroups()
+    this.groupApi
+      .list()
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe({
         next: (groups) => this.groups.set(groups),

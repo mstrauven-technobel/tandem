@@ -41,18 +41,25 @@ export class LearnerGroupApi {
 
   /** One of the trainer's groups: another trainer's answers 404, like a missing one. */
   get(groupId: string): Observable<LearnerGroup> {
-    return this.http.get<LearnerGroup>(`${this.apiUrl}/learner-groups/${groupId}`);
+    return this.http.get<LearnerGroup>(
+      `${this.apiUrl}/learner-groups/${encodeURIComponent(groupId)}`,
+    );
   }
 
   /** The next version of a group's profile; 409 `VERSION_CONFLICT` if it changed meanwhile. */
   updateProfile(groupId: string, update: GroupProfileUpdate): Promise<LearnerGroup> {
     return firstValueFrom(
-      this.http.put<LearnerGroup>(`${this.apiUrl}/learner-groups/${groupId}/profile`, update),
+      this.http.put<LearnerGroup>(
+        `${this.apiUrl}/learner-groups/${encodeURIComponent(groupId)}/profile`,
+        update,
+      ),
     );
   }
 
   /** Deletes one of the trainer's groups, before the end-of-session purge. */
   delete(groupId: string): Promise<void> {
-    return firstValueFrom(this.http.delete<void>(`${this.apiUrl}/learner-groups/${groupId}`));
+    return firstValueFrom(
+      this.http.delete<void>(`${this.apiUrl}/learner-groups/${encodeURIComponent(groupId)}`),
+    );
   }
 }

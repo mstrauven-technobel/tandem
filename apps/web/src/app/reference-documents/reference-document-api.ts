@@ -48,7 +48,7 @@ export class ReferenceDocumentApi {
   /** The generations that cite a document: the trainer's own, and the number of the others'. */
   citations(documentId: string): Observable<ReferenceDocumentCitations> {
     return this.http.get<ReferenceDocumentCitations>(
-      `${this.apiUrl}/reference-documents/${documentId}/citations`,
+      `${this.apiUrl}/reference-documents/${encodeURIComponent(documentId)}/citations`,
     );
   }
 
@@ -58,7 +58,9 @@ export class ReferenceDocumentApi {
    */
   delete(documentId: string): Promise<void> {
     return firstValueFrom(
-      this.http.delete<void>(`${this.apiUrl}/reference-documents/${documentId}`),
+      this.http.delete<void>(
+        `${this.apiUrl}/reference-documents/${encodeURIComponent(documentId)}`,
+      ),
     );
   }
 }

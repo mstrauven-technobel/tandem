@@ -18,6 +18,7 @@ import { planDurationRules } from '../shared/plan-duration-rules';
 import { Icon } from '../shared/icon';
 import { EXCLUSION_REASON_LABELS, METHOD_CHOICES } from './preferences-labels';
 import { fromTrainer, type PreferencesModel, toPreferencesUpdate } from './preferences-model';
+import { TrainerApi } from '../session/trainer-api';
 import { PreferencesApi } from './preferences-api';
 
 /**
@@ -42,6 +43,7 @@ import { PreferencesApi } from './preferences-api';
 })
 export class TrainerPreferencesPage {
   private readonly api = inject(PreferencesApi);
+  private readonly trainerApi = inject(TrainerApi);
   private readonly snackBar = inject(MatSnackBar);
   private readonly location = inject(Location);
 
@@ -53,7 +55,8 @@ export class TrainerPreferencesPage {
 
   /** The profile and the catalogue, together: a line needs both. */
   protected readonly loaded = rxResource({
-    stream: () => forkJoin({ trainer: this.api.me(), catalogue: this.api.methods() }),
+    stream: () =>
+      forkJoin({ trainer: this.trainerApi.getTrainer(), catalogue: this.api.methods() }),
   });
   /** The profile last saved: the loaded one, then each one saved here. */
   private readonly saved = linkedSignal<Trainer | undefined>(() =>

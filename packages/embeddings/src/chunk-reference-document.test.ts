@@ -1,4 +1,3 @@
-import { MAX_TOKENS } from '@tandem/embeddings';
 import { describe, expect, it } from 'vitest';
 import {
   chunkPage,
@@ -6,6 +5,7 @@ import {
   chunkReferenceDocument,
   REFERENCE_CHUNK_TOKEN_BUDGET,
 } from './chunk-reference-document.js';
+import { MAX_TOKENS } from './local-embedder.js';
 
 /** One word, one token: enough to test the budget without the model. */
 const countWords = (text: string): number => text.split(/\s+/).filter((word) => word !== '').length;

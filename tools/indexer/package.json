@@ -2,7 +2,7 @@
   "name": "@tandem/indexer",
   "version": "0.0.0",
   "private": true,
-  "description": "Course material indexing pipeline (validation, token check, chunks, embeddings, versions), shared by the CLI and the API",
+  "description": "Course material indexing pipeline (validation, token check, chunks, embeddings, versions), run by the CLI; its loaders also serve the evaluation scripts of the API",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

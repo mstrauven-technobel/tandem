@@ -37,7 +37,6 @@ export async function saveGeneration(
       valid: generation.remainingErrors.length === 0,
       attempts: generation.corrections,
       remainingErrors: generation.remainingErrors,
-      reviewNotes: [], // No LLM judge in V1 (ADR-0006, revision of 2026-12-09).
       ...sourceRows(generation.citedSources, generation.providedSources),
     },
     select: { id: true },

@@ -1,4 +1,10 @@
-import { Inject, Injectable } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
 import { isForeignKeyViolation, isRecordNotFound, type Prisma, PrismaClient } from '@tandem/db';
 import {
   type GroupDescription,
@@ -6,7 +12,28 @@ import {
   type LearnerGroup,
   LearnerGroupSchema,
   type NewLearnerGroup,
+  PROFILE_RETENTION_MONTHS,
 } from '@tandem/schemas';
+import { addMonths } from '@tandem/schemas/days';
+
+/**
+ * The purge runs at start-up, then every hour: the API may run for days without a restart. Every
+ * hour rather than every day: a group is deleted at most an hour after its last day kept, and a
+ * failed run (database locked by Prisma Studio) is retried an hour later, not a day. The query is
+ * cheap: the groups whose session is over, in a small table.
+ */
+const PURGE_INTERVAL_MS = 60 * 60 * 1000;
+
+/**
+ * What a failed purge logs: the type of the error and its code (`P2034`, `SQLITE_BUSY`…), a closed
+ * value that tells a lock from a corrupted row. Never the message: a Prisma message copies its
+ * arguments (A09).
+ */
+const describePurgeError = (error: unknown): string => {
+  if (!(error instanceof Error)) return typeof error;
+  const code = 'code' in error && typeof error.code === 'string' ? ` (${error.code})` : '';
+  return `${error.name}${code}`;
+};
 
 /** The columns of a group, read in one query with its levels: an allow-list. */
 const GROUP_COLUMNS = {
@@ -114,8 +141,38 @@ export type ProfileUpdateResult =
  * `group_competency_levels` tables. Every read is filtered by the trainer of the group (A01).
  */
 @Injectable()
-export class LearnerGroupsService {
+export class LearnerGroupsService implements OnApplicationBootstrap, OnApplicationShutdown {
+  private readonly logger = new Logger(LearnerGroupsService.name);
+  private purgeTimer: NodeJS.Timeout | undefined;
+
   constructor(@Inject(PrismaClient) private readonly prisma: PrismaClient) {}
+
+  /**
+   * Purges at once, then every hour, without waiting for anyone (recap, data preservation rules):
+   * the profile of a group is kept until the end of its session plus PROFILE_RETENTION_MONTHS.
+   */
+  async onApplicationBootstrap(): Promise<void> {
+    await this.purge();
+    this.purgeTimer = setInterval(() => void this.purge(), PURGE_INTERVAL_MS);
+    // The timer alone never keeps the process alive.
+    this.purgeTimer.unref();
+  }
+
+  onApplicationShutdown(): void {
+    clearInterval(this.purgeTimer);
+  }
+
+  private async purge(): Promise<void> {
+    try {
+      // Today in UTC, like the end date checked at creation.
+      const count = await this.deleteExpired(new Date().toISOString().slice(0, 10));
+      // A09: a count, never a value of a profile.
+      if (count > 0) this.logger.log(`Purged ${count} learner group(s) past their retention`);
+    } catch (error) {
+      // The next run tries again, and a failed purge never stops the API.
+      this.logger.error(`Purge of learner groups failed: ${describePurgeError(error)}`);
+    }
+  }
 
   /**
    * Version 1 of the group, entered by its trainer. The levels are written by the same query as
@@ -214,10 +271,33 @@ export class LearnerGroupsService {
   }
 
   /**
+   * Deletes every group kept past its retention: the day after the end of its session plus
+   * PROFILE_RETENTION_MONTHS (the day the front shows, `purgeDay`, is the last one kept). The same
+   * deletion as `deleteForTrainer`, for every trainer: levels by cascade, generations kept without
+   * their group link.
+   * @param today the current day, `YYYY-MM-DD`.
+   * @returns how many groups were deleted.
+   */
+  async deleteExpired(today: string): Promise<number> {
+    // The sessions already over, then the exact day in code: `addMonths` is the front's count.
+    const ended = await this.prisma.learnerGroup.findMany({
+      where: { endDate: { lt: toDateTime(today) } },
+      select: { id: true, endDate: true },
+    });
+    const expiredIds = ended
+      .filter(({ endDate }) => addMonths(toDay(endDate), PROFILE_RETENTION_MONTHS) < today)
+      .map(({ id }) => id);
+    if (expiredIds.length === 0) return 0;
+    const { count } = await this.prisma.learnerGroup.deleteMany({
+      where: { id: { in: expiredIds } },
+    });
+    return count;
+  }
+
+  /**
    * Deletes the group, only if it belongs to this trainer (the filter is in the query, A01): the
    * same deletion as the purge at the end of the session. Its levels go with it (cascade); its
-   * generations stay, without their group link, and lose their cache key (trigger), so that no
-   * generation is served again for a group that no longer exists.
+   * generations stay, without their group link (SET NULL).
    * @returns whether a group was deleted.
    */
   async deleteForTrainer(trainerId: string, groupId: string): Promise<boolean> {

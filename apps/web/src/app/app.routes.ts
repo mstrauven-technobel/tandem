@@ -1,10 +1,17 @@
 import type { Routes } from '@angular/router';
 import { requireSession } from './session/require-session';
-import { TrainerSelectionPage } from './trainer-selection/trainer-selection-page';
 
 // Each `title` is the page name, shown in the toolbar and the browser tab (PageTitle).
 export const routes: Routes = [
-  { path: 'select-trainer', component: TrainerSelectionPage, title: 'Choix du formateur' },
+  {
+    path: 'select-trainer',
+    // On demand too: its Material card and buttons stay out of the first download (budget).
+    loadComponent: () =>
+      import('./trainer-selection/trainer-selection-page').then(
+        (module) => module.TrainerSelectionPage,
+      ),
+    title: 'Choix du formateur',
+  },
   {
     path: '',
     // Loaded once signed in: the shell and its pages stay out of the first download.
@@ -67,13 +74,13 @@ export const routes: Routes = [
         title: 'Profil de groupe',
       },
       {
-        // « Supports de cours » for the trainer: the imported PDF (ADR-0005).
+        // « Documents de référence », as in the code: the imported PDF (ADR-0005, ADR-0017 revised).
         path: 'reference-documents',
         loadComponent: () =>
           import('./reference-documents/reference-document-list-page/reference-document-list-page').then(
             (module) => module.ReferenceDocumentListPage,
           ),
-        title: 'Supports de cours',
+        title: 'Documents de référence',
       },
       {
         path: 'reference-documents/import',

@@ -25,6 +25,12 @@ describe('apiErrorMessage', () => {
     );
   });
 
+  it('gives the latest end of a session as the API checks it', () => {
+    expect(apiErrorMessage(apiError(422, 'END_DATE_OUT_OF_RANGE'))).toBe(
+      'La fin de session doit tomber entre aujourd’hui et dans 18 mois.',
+    );
+  });
+
   it('says what a page could not find when the API answers 404', () => {
     const notFound = 'Ce groupe est introuvable.';
     expect(apiErrorMessage(apiError(404), notFound)).toBe(notFound);

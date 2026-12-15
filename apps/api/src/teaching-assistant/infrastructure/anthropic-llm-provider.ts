@@ -22,12 +22,30 @@ export interface AnthropicSettings {
   effort: LlmEffort;
 }
 
+/**
+ * Ceiling of one call (OWASP LLM10). The SDK waits 10 minutes by default, and the trainer's lock
+ * is held meanwhile. 5 minutes leaves room for a `max_tokens` of 16 000 at the usual speed of the
+ * models; a hypothesis to adjust once measured, like the quota (ADR-0014).
+ */
+export const LLM_CALL_TIMEOUT_MS = 5 * 60 * 1000;
+
+/**
+ * The SDK retries an overloaded API, a lost connection and a timeout. One retry rather than its
+ * default of two: a call that does not answer then lasts at most 2 × LLM_CALL_TIMEOUT_MS.
+ */
+const LLM_MAX_RETRIES = 1;
+
 /** The way in for the module and the scripts: they give a key, never an SDK client (ADR-0001). */
 export function createAnthropicLlmProvider(
   apiKey: string,
   settings: AnthropicSettings,
 ): AnthropicLlmProvider {
-  return new AnthropicLlmProvider(new Anthropic({ apiKey }), settings);
+  const client = new Anthropic({
+    apiKey,
+    timeout: LLM_CALL_TIMEOUT_MS,
+    maxRetries: LLM_MAX_RETRIES,
+  });
+  return new AnthropicLlmProvider(client, settings);
 }
 
 export class AnthropicLlmProvider implements LlmProvider {

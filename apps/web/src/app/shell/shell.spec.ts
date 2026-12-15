@@ -5,6 +5,7 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatMenuHarness } from '@angular/material/menu/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, Router, TitleStrategy } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -71,7 +72,7 @@ describe('Shell', () => {
       { label: 'Accueil', href: '/', disabled: false },
       { label: 'Nouvelle demande', href: '/requests/new', disabled: false },
       { label: 'Groupes', href: '/groups', disabled: false },
-      { label: 'Supports de cours', href: '/reference-documents', disabled: false },
+      { label: 'Documents de référence', href: '/reference-documents', disabled: false },
     ]);
   });
 
@@ -125,5 +126,15 @@ describe('Shell', () => {
     await harness.fixture.whenStable();
 
     expect(TestBed.inject(Router).url).toBe('/select-trainer');
+  });
+
+  it('closes the confirmations of its pages by themselves after 5 s', () => {
+    // The snack bar a page gets: the shell's, with the options set out of app.config.
+    const snackBar = harness.routeDebugElement!.injector.get(MatSnackBar);
+
+    const confirmation = snackBar.open('Profil enregistré.', 'OK');
+
+    expect(confirmation.containerInstance.snackBarConfig.duration).toBe(5000);
+    confirmation.dismiss();
   });
 });

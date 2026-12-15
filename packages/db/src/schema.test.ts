@@ -65,23 +65,21 @@ const allLevels = (level0: number) => ({
   unknown: 0,
 });
 
-const newGeneration = (trainerId: string, cacheKey: string) => ({
+const newGeneration = (trainerId: string) => ({
   trainerId,
   kind: GenerationKind.LESSON_PLAN,
-  cacheKey,
   settings: { maxTheoryBlockMin: 45 },
   content: { storyline: { context: 'Agence de voyage', hooks: [] }, days: [] },
   valid: true,
   attempts: 1,
   remainingErrors: [],
-  reviewNotes: [],
 });
 
 /** Creates a generation, then approves it the way the trainer will (a second update). */
-async function newApprovedGeneration(trainerId: string, cacheKey: string, groupId?: string) {
+async function newApprovedGeneration(trainerId: string, groupId?: string) {
   const generation = await db().generation.create({
     data: {
-      ...newGeneration(trainerId, cacheKey),
+      ...newGeneration(trainerId),
       ...(groupId && { groupId, groupProfileVersion: 1 }),
     },
   });
@@ -453,7 +451,7 @@ describe('generations', () => {
     const first = await newMaterial('dev-conditions');
     const generation = await db().generation.create({
       data: {
-        ...newGeneration(trainer.id, 'cites-versions'),
+        ...newGeneration(trainer.id),
         materialSources: { create: [{ materialVersionId: first.id }] },
       },
     });
@@ -492,7 +490,7 @@ describe('generations', () => {
     const version = await newMaterial('dev-strings');
     await db().generation.create({
       data: {
-        ...newGeneration(trainer.id, 'cited-version'),
+        ...newGeneration(trainer.id),
         materialSources: { create: [{ materialVersionId: version.id }] },
       },
     });
@@ -504,19 +502,19 @@ describe('generations', () => {
 
   it('refuses to delete a trainer who still has generations', async () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
-    await db().generation.create({ data: newGeneration(trainer.id, 'trainer-with-generation') });
+    await db().generation.create({ data: newGeneration(trainer.id) });
 
     await expect(db().trainer.delete({ where: { id: trainer.id } })).rejects.toMatchObject({
       code: 'P2003',
     });
   });
 
-  it('keeps the generation without its group link or cache key when the group is purged', async () => {
+  it('keeps the generation without its group link when the group is purged', async () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
     const group = await db().learnerGroup.create({ data: newGroup(trainer.id) });
     const generation = await db().generation.create({
       data: {
-        ...newGeneration(trainer.id, 'purged-group'),
+        ...newGeneration(trainer.id),
         groupId: group.id,
         groupProfileVersion: 1,
       },
@@ -528,7 +526,6 @@ describe('generations', () => {
       db().generation.findUnique({ where: { id: generation.id } }),
     ).resolves.toMatchObject({
       groupId: null,
-      cacheKey: null,
       groupProfileVersion: 1,
     });
   });
@@ -539,28 +536,9 @@ describe('generations', () => {
 
     await expect(
       db().generation.create({
-        data: { ...newGeneration(trainer.id, 'no-version'), groupId: group.id },
+        data: { ...newGeneration(trainer.id), groupId: group.id },
       }),
     ).rejects.toThrow(/CHECK constraint failed/);
-  });
-
-  it('refuses two generations with the same cache key for the same trainer', async () => {
-    const trainer = await db().trainer.create({ data: newTrainer() });
-    await db().generation.create({ data: newGeneration(trainer.id, 'same-key') });
-
-    await expect(
-      db().generation.create({ data: newGeneration(trainer.id, 'same-key') }),
-    ).rejects.toMatchObject({ code: 'P2002' });
-  });
-
-  it('accepts the same cache key for two trainers (the cache never crosses trainers)', async () => {
-    const first = await db().trainer.create({ data: newTrainer() });
-    const second = await db().trainer.create({ data: newTrainer() });
-    await db().generation.create({ data: newGeneration(first.id, 'shared-key') });
-
-    await expect(
-      db().generation.create({ data: newGeneration(second.id, 'shared-key') }),
-    ).resolves.toMatchObject({ trainerId: second.id });
   });
 
   it('deletes the sources of a generation together with it', async () => {
@@ -568,7 +546,7 @@ describe('generations', () => {
     const version = await newMaterial('dev-objects');
     const generation = await db().generation.create({
       data: {
-        ...newGeneration(trainer.id, 'deleted-generation'),
+        ...newGeneration(trainer.id),
         materialSources: { create: [{ materialVersionId: version.id }] },
       },
     });
@@ -584,57 +562,27 @@ describe('generations', () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
 
     await expect(
-      db().generation.create({ data: newGeneration(trainer.id, 'pending') }),
+      db().generation.create({ data: newGeneration(trainer.id) }),
     ).resolves.toMatchObject({ status: GenerationStatus.PENDING_VALIDATION, validatedAt: null });
-  });
-
-  it('refuses a rejected generation that keeps its cache key (CHECK constraint)', async () => {
-    const trainer = await db().trainer.create({ data: newTrainer() });
-    const generation = await db().generation.create({
-      data: newGeneration(trainer.id, 'rejected-with-key'),
-    });
-
-    await expect(
-      db().generation.update({
-        where: { id: generation.id },
-        data: { status: GenerationStatus.REJECTED },
-      }),
-    ).rejects.toThrow(/CHECK constraint failed/);
-  });
-
-  it('lets the same inputs be generated again once the generation is rejected', async () => {
-    const trainer = await db().trainer.create({ data: newTrainer() });
-    const generation = await db().generation.create({
-      data: newGeneration(trainer.id, 'rejected-key'),
-    });
-
-    await db().generation.update({
-      where: { id: generation.id },
-      data: { status: GenerationStatus.REJECTED, cacheKey: null },
-    });
-
-    await expect(
-      db().generation.create({ data: newGeneration(trainer.id, 'rejected-key') }),
-    ).resolves.toMatchObject({ cacheKey: 'rejected-key' });
   });
 
   it('refuses to modify the content of an approved generation (trigger)', async () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
-    const generation = await newApprovedGeneration(trainer.id, 'approved-content');
+    const generation = await newApprovedGeneration(trainer.id);
 
     await expect(
       db().generation.update({ where: { id: generation.id }, data: { content: { days: [] } } }),
     ).rejects.toMatchObject(approvedImmutableError);
   });
 
-  it('refuses to reject an approved generation (trigger)', async () => {
+  it('refuses to send an approved generation back to pending (trigger)', async () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
-    const generation = await newApprovedGeneration(trainer.id, 'approved-status');
+    const generation = await newApprovedGeneration(trainer.id);
 
     await expect(
       db().generation.update({
         where: { id: generation.id },
-        data: { status: GenerationStatus.REJECTED, cacheKey: null },
+        data: { status: GenerationStatus.PENDING_VALIDATION },
       }),
     ).rejects.toMatchObject(approvedImmutableError);
   });
@@ -642,7 +590,7 @@ describe('generations', () => {
   it('still purges the group of an approved generation', async () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
     const group = await db().learnerGroup.create({ data: newGroup(trainer.id) });
-    const generation = await newApprovedGeneration(trainer.id, 'approved-purged', group.id);
+    const generation = await newApprovedGeneration(trainer.id, group.id);
 
     await db().learnerGroup.delete({ where: { id: group.id } });
 
@@ -651,13 +599,12 @@ describe('generations', () => {
     ).resolves.toMatchObject({
       status: GenerationStatus.APPROVED,
       groupId: null,
-      cacheKey: null,
     });
   });
 
   it('still deletes an approved generation', async () => {
     const trainer = await db().trainer.create({ data: newTrainer() });
-    const generation = await newApprovedGeneration(trainer.id, 'approved-deleted');
+    const generation = await newApprovedGeneration(trainer.id);
 
     await db().generation.delete({ where: { id: generation.id } });
 
@@ -687,7 +634,7 @@ describe('reference documents', () => {
 
     const generation = await db().generation.create({
       data: {
-        ...newGeneration(trainer.id, 'cites-pages'),
+        ...newGeneration(trainer.id),
         documentSources: {
           create: [
             { referenceDocumentId: document.id, page: 3 },
@@ -706,7 +653,7 @@ describe('reference documents', () => {
     const document = await db().referenceDocument.create({ data: newDocument('fp-cited') });
     await db().generation.create({
       data: {
-        ...newGeneration(trainer.id, 'cited-document'),
+        ...newGeneration(trainer.id),
         documentSources: { create: [{ referenceDocumentId: document.id, page: 1 }] },
       },
     });
@@ -721,7 +668,7 @@ describe('reference documents', () => {
     const document = await db().referenceDocument.create({ data: newDocument('fp-renamed') });
     await db().generation.create({
       data: {
-        ...newGeneration(trainer.id, 'renamed-document'),
+        ...newGeneration(trainer.id),
         documentSources: { create: [{ referenceDocumentId: document.id, page: 1 }] },
       },
     });
@@ -737,7 +684,7 @@ describe('reference documents', () => {
     const document = await db().referenceDocument.create({ data: newDocument('fp-withdrawn') });
     const generation = await db().generation.create({
       data: {
-        ...newGeneration(trainer.id, 'withdrawn-document'),
+        ...newGeneration(trainer.id),
         documentSources: { create: [{ referenceDocumentId: document.id, page: 2 }] },
       },
     });
@@ -761,7 +708,7 @@ describe('reference documents', () => {
     const document = await db().referenceDocument.create({ data: newDocument('fp-deleted') });
     const generation = await db().generation.create({
       data: {
-        ...newGeneration(trainer.id, 'deleted-with-documents'),
+        ...newGeneration(trainer.id),
         documentSources: { create: [{ referenceDocumentId: document.id, page: 1 }] },
       },
     });

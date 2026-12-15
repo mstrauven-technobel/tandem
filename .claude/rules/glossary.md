@@ -48,12 +48,11 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Proposition de plan (sortie du LLM, avant validation) | `LessonPlanProposal` |
 | Génération enregistrée (fiche méthode, plan ou support de cours, ADR-0006 révisé) | `Generation` |
 | Type de génération (`TEACHING_METHOD`, `LESSON_PLAN`, `COURSE_MATERIAL`) | `GenerationKind` |
-| Statut d'une génération (en attente, validée, rejetée) | `GenerationStatus` |
+| Statut d'une génération (en attente, validée) | `GenerationStatus` |
 | Règle violée (résultat de la validation, toute génération) | `GenerationViolation` (remplace `LessonPlanViolation`) |
 | Position d'une règle violée (jour, bloc, section, exercice ; entiers) | `ViolationLocation` |
 | Erreur restante (règle violée enregistrée, sans message : `{ rule, location }`) | `RemainingError` |
 | Source d'une génération : version de support / page d'un document importé | `GenerationMaterialSource` / `GenerationDocumentSource` |
-| Avis du juge LLM (non bloquant ; aucun juge en V1, `review_notes` reste vide, ADR-0006 révisé) | `ReviewNote` |
 | Exercice (fiche méthode ou chapitre d'un support généré ; niveau visé ou bonus) | `Exercise` (niveau : `targetLevel`, bonus : `bonus`) ; tel que proposé par le LLM, sans statut du corrigé : `ExerciseProposal` |
 | Demande d'exercices dans une fiche méthode | `withExercises` |
 | Diagramme (source Mermaid d'un énoncé, d'un corrigé ou d'une section, ADR-0016) | `diagram` (`statementDiagram`, `solutionDiagram`) ; son service de dessin : `DiagramRenderer` |
@@ -63,7 +62,7 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Exemple fil rouge (d'un support généré) | `runningExample` |
 | Origine d'un support (rédigé ou généré, canevas `1.1`) | `MaterialOrigin` (`AUTHORED`, `GENERATED`) |
 | Statut d'un corrigé (à vérifier, vérifié) | `SolutionStatus` |
-| Document de référence importé (PDF, ADR-0005). À l'écran : « Supports de cours », voulu (ADR-0017, D6) ; dans le code, toujours `ReferenceDocument`, jamais `CourseMaterial` | `ReferenceDocument` |
+| Document de référence importé (PDF, ADR-0005). À l'écran aussi : « Documents de référence » (ADR-0017, révision du 2026-12-15) ; jamais `CourseMaterial` ni « support de cours », qui est ce que Tandem génère | `ReferenceDocument` |
 | Retrait d'un document importé (suppression **logique** : morceaux retirés de ChromaDB, ligne gardée avec `deleted_at`, réactivé par un réimport ; ADR-0005). À l'écran : « Retirer ». Dans le code, `delete` partout, le JSDoc dit si la suppression est logique ou physique (une seule suppression par module) | `delete` (cas d'usage : `DeleteReferenceDocument`) |
 | Morceau d'un document de référence, tel qu'indexé (ADR-0005) | `IndexedReferenceChunk` (identifiant : `referenceChunkId`, `{documentId}:p{page}#{index}`) |
 | Question du jeu d'évaluation du RAG (avec sa section attendue) | `RagEvaluationCase` (le jeu : `data/rag-evaluation.json`) |

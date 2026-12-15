@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-04
-- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, trois types de génération (exercices dans la fiche méthode, capsule remplacée par le support de cours généré), juge LLM hors du parcours de la V1, impression par le navigateur et port `DocumentExporter` reporté en V2 (voir [Révision du 2026-12-09](#révision-du-2026-12-09)) ; 2026-12-11, aperçu rendu par un composant Angular sans état au lieu d'une fonction qui construit du HTML, route de validation et retouche du plan limitée aux textes et aux durées (voir [Révision du 2026-12-11](#révision-du-2026-12-11)) ; 2026-12-13, deux codes de règle d'exercice de plus (voir [Révision du 2026-12-13](#révision-du-2026-12-13)) ; 2026-12-14, aperçu en onglets, impression retirée de la V1, corrigés cochés un à un (voir [Révision du 2026-12-14](#révision-du-2026-12-14)) ; 2026-12-15, exercices sur la notion seule, sans compétence choisie, niveaux 0 à 3 toujours (voir [Révision du 2026-12-15](#révision-du-2026-12-15))
+- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, trois types de génération (exercices dans la fiche méthode, capsule remplacée par le support de cours généré), juge LLM hors du parcours de la V1, impression par le navigateur et port `DocumentExporter` reporté en V2 (voir [Révision du 2026-12-09](#révision-du-2026-12-09)) ; 2026-12-11, aperçu rendu par un composant Angular sans état au lieu d'une fonction qui construit du HTML, route de validation et retouche du plan limitée aux textes et aux durées (voir [Révision du 2026-12-11](#révision-du-2026-12-11)) ; 2026-12-13, deux codes de règle d'exercice de plus (voir [Révision du 2026-12-13](#révision-du-2026-12-13)) ; 2026-12-14, aperçu en onglets, impression retirée de la V1, corrigés cochés un à un (voir [Révision du 2026-12-14](#révision-du-2026-12-14)) ; 2026-12-15, exercices sur la notion seule, sans compétence choisie, niveaux 0 à 3 toujours (voir [Révision du 2026-12-15](#révision-du-2026-12-15)) ; 2026-12-15 également, cache, statut `REJECTED` et avis du juge retirés, jamais utilisés (voir [Révision du 2026-12-15 : code mort](#révision-du-2026-12-15--code-mort))
 
 ## Contexte
 
@@ -438,3 +438,50 @@ Le profil du groupe reste utilisé par la fiche : exemples, rythme et écarts de
 - `apps/web` : retirer le champ, la lecture du référentiel, l'effet qui réinitialise la compétence, le message `COMPETENCY_NOT_FOUND` et l'affichage du code dans l'aperçu (sauf s'il est présent sur une ancienne fiche).
 - Tests : la couverture demande 0 à 3 avec et sans profil ; une ancienne fiche avec `competencyCode` se relit ; le prompt ne contient plus de compétence.
 
+
+## Révision du 2026-12-15 : code mort
+
+### Contexte
+
+La revue complète du projet (`/review-projet`, 2026-12-15) relève trois mécanismes décidés par cet ADR que la base porte, mais qu'aucun code n'utilise :
+
+- **le cache** (`cache_key`) : son index unique par formateur, la contrainte `CHECK` « clé vide si rejetée » et le trigger qui vide la clé à la purge d'un groupe existent, mais aucune clé n'est jamais calculée ni lue ;
+- **le statut `REJECTED`** : aucune route ne rejette une génération ; seuls les tests l'écrivaient, à la main ;
+- **les avis du juge** (`review_notes`) : le juge est hors de la V1 depuis la révision du 2026-12-09, la colonne reste toujours `[]`.
+
+Chacun coûte une explication devant le jury (« à quoi sert cette colonne ? ») et des contraintes à reprendre à chaque migration qui reconstruit la table.
+
+### Décision
+
+Les trois sont retirés de la V1 : colonnes `cache_key` et `review_notes`, valeur `REJECTED` de `GenerationStatus`, `ReviewNoteSchema` et `ReviewCriterionSchema`, la contrainte `generations_rejected_without_cache_check`, l'index unique `(trainer_id, cache_key)` (remplacé par un index sur `trainer_id`) et le trigger `learner_groups_purge_clears_generation_cache`. Le trigger `generations_approved_immutable` est réécrit sans `review_notes`. `COURSE_MATERIAL` reste : le support de cours généré est prévu en V1 (n° 24, [ADR-0010](0010-generation-support-de-cours.md)).
+
+| Mécanisme | Avant | Après |
+|---|---|---|
+| Cache | Colonne, index unique, `CHECK`, trigger de purge | Retiré ; une option de la V2 (recap, « Optimisations ») |
+| Statut | `PENDING_VALIDATION`, `APPROVED`, `REJECTED` | `PENDING_VALIDATION`, `APPROVED` |
+| Avis du juge | Colonne `review_notes`, toujours vide | Retirée, avec son schéma |
+
+### Options écartées
+
+| Option | Raison |
+|---|---|
+| Garder les trois et les documenter « prévu, non implémenté » | Moins cher, mais des colonnes toujours vides et des contraintes à justifier pour une fonction absente |
+| Retirer le cache seul | Le cache est le plus lourd, mais `REJECTED` et `review_notes` restent aussi sans usage |
+
+### Conséquences
+
+**Positives**
+
+- La table `generations` ne contient plus que ce que le code écrit ; une migration de moins à reprendre à chaque reconstruction.
+- La purge d'un groupe n'a plus besoin de trigger : la clé étrangère `SET NULL` suffit.
+
+**Négatives et risques**
+
+- **Rejeter une génération n'est plus possible** : le formateur la laisse en attente, ou une suppression viendra plus tard (comme « supprimer mon profil », RGPD). Revenir au rejet demande une migration et une route.
+- **Le cache revient par une migration** si on le veut en V2 : colonne, index unique par formateur et clé calculée (SHA-256 d'un JSON canonique, jamais de valeur du profil).
+- **Le juge revient avec sa colonne**, par une nouvelle révision, s'il est réactivé.
+
+### Règles d'implémentation
+
+- Migration `remove_unused_generation_columns`, écrite à partir du script de `prisma migrate diff` : supprime d'abord les générations `REJECTED` (aucune n'est écrite par le code) et le trigger de purge, reconstruit la table avec son `CHECK` de version du profil, puis réécrit le trigger « génération validée figée ».
+- Tests : la migration garde une génération avec ses sources et supprime une génération rejetée ; la purge d'un groupe délie encore ses générations ; une génération validée reste figée.

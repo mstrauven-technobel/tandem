@@ -2,6 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-15
+- **Révision :** 2026-12-15, D6 abandonné : les PDF importés s'affichent « Documents de référence » (voir [Révision du 2026-12-15 : libellé des documents importés](#révision-du-2026-12-15--libellé-des-documents-importés)) ; 2026-12-15 également, budget du premier téléchargement : page de choix du formateur chargée à la demande, durée du snack-bar déplacée dans `Shell` (voir [Révision du 2026-12-15 : budget du premier téléchargement](#révision-du-2026-12-15--budget-du-premier-téléchargement))
 
 ## Contexte
 
@@ -63,7 +64,7 @@ Faits vérifiés le 15/12/2026 (`@angular/core` 22.3.3, `@schematics/angular` 22
 9. **Ce qui sert à toutes les générations vit dans `generations/` (D3).** C'est le principe du dossier `generation/` du back et de `rule-checklist.ts`. Aujourd'hui, le plan de cours dépend de `teaching-method/` pour des messages qui sont d'abord les siens. `shared/` est écarté : ces fichiers dépendent du concept de génération.
 10. **Le formateur courant a son `-api` (D4).** `GET /trainers/me` est appelé par deux fichiers, et deux fois sur l'écran de demande. Un `session/trainer-api.ts` supprime le doublon, et l'exception de `TrainingSelect` disparaît.
 11. **La session garde son vocabulaire (D5).** `open`, `close`, `restore` disent ce que fait le formateur ; `create` ou `delete` une session seraient moins clairs. C'est une exemption écrite, pas un oubli.
-12. **« Supports de cours » reste le libellé des documents importés (D6).** Le choix est voulu depuis l'ADR-0005 : pour le formateur, un PDF importé est un support. Le glossaire le note pour que le code garde `ReferenceDocument`.
+12. **« Supports de cours » reste le libellé des documents importés (D6, abandonné par la [révision du 2026-12-15](#révision-du-2026-12-15--libellé-des-documents-importés)).** Le choix est voulu depuis l'ADR-0005 : pour le formateur, un PDF importé est un support. Le glossaire le note pour que le code garde `ReferenceDocument`.
 13. **Un test seulement pour un `-api` qui construit sa requête (D7).** Les autres ne font que transmettre au client HTTP : un test répéterait le code. `ReferenceDocumentApi.import` construit un `FormData` : là, un test apprend quelque chose.
 14. **Aucun changement de comportement.** Comme pour le back : une refacto qui corrige en même temps ne peut plus être relue.
 
@@ -220,7 +221,7 @@ La table « Verbes » du glossaire (ADR-0015) vaut pour le front : méthodes des
 | Fenêtre du quota (une heure) | `QUOTA_WINDOW_MS`, déplacé dans `@tandem/schemas/limits` | Le message garde « en une heure » ; un test de `api-error-message.spec.ts` vérifie que `QUOTA_WINDOW_MS` vaut une heure, pour que le message ne se périme pas en silence |
 | Niveaux des exercices (0 à 3) | `ExerciseLevelSchema` | Les textes de `new-request` et de l'aperçu sont calculés à partir du schéma |
 | Format d'un jour | `shared/dates.ts`, qui exporte `formatDay` | `home` et `generation-page` l'appellent au lieu de recopier `'dd/MM/yyyy'` |
-| Durée du snack-bar (5 s) | `MAT_SNACK_BAR_DEFAULT_OPTIONS`, une fois dans `app.config.ts` | Les quatre `{ duration: 5000 }` disparaissent |
+| Durée du snack-bar (5 s) | `MAT_SNACK_BAR_DEFAULT_OPTIONS`, une fois dans `app.config.ts` *(dans `Shell` depuis le 2026-12-15, voir [Révision du 2026-12-15 : budget du premier téléchargement](#révision-du-2026-12-15--budget-du-premier-téléchargement))* | Les quatre `{ duration: 5000 }` disparaissent |
 | Défauts du front (séance de 30 min, groupe de 12) | Une constante nommée dans leur `-model` | — |
 
 - Les types d'échange se dérivent de `packages/schemas`, jamais recopiés : `LevelCounts`, `RequestKind = Exclude<GenerationKind, 'COURSE_MATERIAL'>`, `MethodChoice = MethodComfortLevel | 'EXCLUDED'` (déplacé dans `preferences-model.ts`).
@@ -270,10 +271,62 @@ On déplace avant d'extraire, pour ne pas toucher deux fois aux mêmes imports. 
 - La forme des booléens (`is…` / `has…`) pour les signaux d'état : aucune règle du projet ne la demande.
 - Les tests des autres `-api`, de `shared/plan-duration-rules.ts` et de `page-list.ts`, couverts par les tests des composants.
 
+## Révision du 2026-12-15 : libellé des documents importés
+
+### Contexte
+
+La revue complète du projet (`/review-projet`, 2026-12-15) relève que « support de cours » nomme à l'écran trois choses : les PDF importés (menu et page, D6), le type de génération « Support de cours » (accueil, demande) et les supports indexés de `data/` (`CourseMaterial`, « les supports de cours sont inaccessibles »). Un formateur qui importe un PDF depuis « Supports de cours », puis demande un « Support de cours », mélange l'entrée et la sortie. Le glossaire veut un nom par concept.
+
+### Décision
+
+Les PDF importés s'affichent **« Documents de référence »**, comme dans le code (`ReferenceDocument`) : menu, titre de la page et JSDoc. « Support de cours » reste le nom de ce que Tandem génère (et des supports indexés, que le formateur ne gère pas en V1). D6 est abandonné.
+
+### Options écartées
+
+| Option | Raison |
+|---|---|
+| Garder « Supports de cours » (D6) | Un mot pour l'entrée et pour la sortie de la même génération |
+| « Documentation importée » | Plus parlant, mais un troisième nom, différent du code, à retenir |
+| Renommer la génération (« Support généré ») | Le formateur demande un support de cours : c'est le bon mot pour ce qu'il obtient |
+
+### Conséquences
+
+- Le libellé suit le code : une question de moins à la soutenance.
+- « Document de référence » est un peu plus formel que « support » pour un formateur ; la page dit toujours ce qu'on y importe (« Importer un PDF »).
+
+## Révision du 2026-12-15 : budget du premier téléchargement
+
+### Contexte
+
+La revue complète du projet relève que le build dépasse le budget du premier téléchargement (`angular.json`, avertissement à 500 kB) : 517,66 kB. Les statistiques du build (`--stats-json`) montrent dans `main` la carte et les boutons de Material, que seule la page de choix du formateur utilise, et le code du snack-bar (`snack-bar`, `overlay`), tiré par `MAT_SNACK_BAR_DEFAULT_OPTIONS` dans `app.config.ts`.
+
+### Décision
+
+- La page de choix du formateur est chargée à la demande (`loadComponent`), comme le `Shell`.
+- La durée du snack-bar (5 s) passe de `app.config.ts` aux `providers` du `Shell`, à côté de `MAT_FORM_FIELD_DEFAULT_OPTIONS`, déplacé là pour la même raison. Le `Shell` fournit aussi son propre `MatSnackBar` : celui de la racine ne verrait pas une option donnée plus bas. Toutes les pages qui affichent une confirmation sont sous le `Shell` ; un test du `Shell` vérifie la durée.
+
+| Étape | Premier téléchargement |
+|---|---|
+| Avant | 517,66 kB |
+| Page de choix chargée à la demande | 499,65 kB |
+| Durée du snack-bar dans le `Shell` | **343,69 kB** |
+
+### Options écartées
+
+| Option | Raison |
+|---|---|
+| Relever le budget | Cache le problème ; le premier écran n'a besoin ni du snack-bar ni du menu |
+| La page de choix seule | Passe sous le budget de 0,35 kB : le prochain composant le dépasserait |
+
+### Conséquences
+
+- La règle « le chargement à la demande ne change pas » (non-régression de la refacto) ne vaut plus pour la page de choix du formateur.
+- Une page affichée hors du `Shell` qui voudrait un snack-bar devrait fournir sa durée elle-même.
+
 ## Liens
 
 - [ADR-0015](0015-structure-du-back.md) — structure du back, dont cet ADR reprend les principes
-- [ADR-0005](0005-ingestion-documents-pdf.md) — limites des PDF, libellé « Supports de cours »
+- [ADR-0005](0005-ingestion-documents-pdf.md) — limites des PDF
 - [ADR-0014](0014-quota-generations-par-formateur.md) — fenêtre du quota
 - [ADR-0006](0006-parcours-generation.md) — messages des règles écrits par le front
 - Guide de style Angular : https://angular.dev/style-guide (lu le 15/12/2026)

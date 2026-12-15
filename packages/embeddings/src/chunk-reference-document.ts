@@ -2,7 +2,7 @@
 // chunk always cites one page; within a page, paragraphs grouped under a token budget, the last
 // paragraph repeated at the start of the next chunk. Never truncated: a text that does not fit is
 // cut into smaller pieces, never shortened.
-import { MAX_TOKENS } from '@tandem/embeddings';
+import { MAX_TOKENS } from './local-embedder.js';
 
 /**
  * Tokens of a chunk, half of what the model reads (`MAX_TOKENS`): a passage precise enough to be

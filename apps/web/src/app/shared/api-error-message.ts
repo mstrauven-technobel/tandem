@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { MAX_SESSION_MONTHS } from '@tandem/schemas/days';
 import { REFERENCE_DOCUMENT_MAX_BYTES, REFERENCE_DOCUMENT_MAX_PAGES } from '@tandem/schemas/limits';
 
 const MEGABYTE = 1024 * 1024;
@@ -19,11 +20,12 @@ const MESSAGES: Record<string, string> = {
     'Ce profil a été modifié ailleurs entre-temps, dans un autre onglet par exemple. Rechargez la page pour repartir de la dernière version.',
   TRAINING_CHANGED: 'La formation d’un groupe ne change pas : créez un autre groupe.',
   UNKNOWN_COMPETENCY: 'Une compétence du profil n’existe pas dans le référentiel.',
+  END_DATE_OUT_OF_RANGE: `La fin de session doit tomber entre aujourd’hui et dans ${MAX_SESSION_MONTHS} mois.`,
   UNKNOWN_METHOD: 'Une méthode n’existe plus dans le catalogue. Rechargez la page.',
   DOCUMENT_NOT_FOUND: 'Ce document est introuvable.',
   INVALID_SETTINGS:
     'Ces paramètres ne tiennent pas ensemble : la théorie doit tenir dans les journées, et un bloc ou le temps sans pause dans une journée.',
-  GENERATION_NOT_PENDING: 'Cette génération a déjà été validée ou rejetée.',
+  GENERATION_NOT_PENDING: 'Cette génération a déjà été validée.',
   SOLUTIONS_TO_VERIFY: 'Cochez chaque corrigé avant de valider la fiche.',
   EXERCISE_NOT_FOUND: 'Cet exercice n’existe pas dans la fiche.',
   FRAME_CHANGED: 'Seuls les textes et les durées du plan peuvent être retouchés.',

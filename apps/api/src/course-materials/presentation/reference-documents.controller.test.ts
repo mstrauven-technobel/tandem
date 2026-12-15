@@ -3,7 +3,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { TrainerIdentity } from '@tandem/schemas';
 import { FakeVectorStore } from '@tandem/vector-store';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   createTemporaryDatabase,
   type TemporaryDatabase,
@@ -361,7 +361,7 @@ describe('GET /reference-documents', () => {
 });
 
 describe('DELETE /reference-documents/:documentId', () => {
-  it('removes the chunks, then marks the row: no longer listed, still cited, reactivated by a reimport', async () => {
+  it('marks the row, then removes the chunks: no longer listed, still cited, reactivated by a reimport', async () => {
     const file = pdf('deleted then reimported');
     const imported = await upload({ files: [file] });
     const { documentId } = (await imported.json()) as { documentId: string };
@@ -374,7 +374,6 @@ describe('DELETE /reference-documents/:documentId', () => {
         valid: true,
         attempts: 0,
         remainingErrors: [],
-        reviewNotes: [],
         documentSources: { create: [{ referenceDocumentId: documentId, page: 1 }] },
       },
     });
@@ -440,6 +439,53 @@ describe('DELETE /reference-documents/:documentId', () => {
 
     await expect(deleteDocument(documentId)).resolves.toHaveProperty('status', 204);
     expect((await list()).map((document) => document.documentId)).not.toContain(documentId);
+  });
+
+  it('keeps the chunks when the database fails, so the document can still be reimported', async () => {
+    const file = pdf('database down');
+    const { documentId } = (await (await upload({ files: [file] })).json()) as {
+      documentId: string;
+    };
+    const update = vi
+      .spyOn(database.prisma.referenceDocument, 'update')
+      .mockRejectedValueOnce(new Error('down'));
+    onTestFinished(() => update.mockRestore());
+
+    await expect(deleteDocument(documentId)).resolves.toHaveProperty('status', 500);
+    await expect(chunksOf(documentId)).resolves.toHaveLength(2);
+    // Still listed with its chunks: a reimport of the same file finds it indexed.
+    await expect((await upload({ files: [file] })).json()).resolves.toMatchObject({
+      status: 'ALREADY_INDEXED',
+      documentId,
+    });
+
+    await expect(deleteDocument(documentId)).resolves.toHaveProperty('status', 204);
+    await expect(chunksOf(documentId)).resolves.toEqual([]);
+  });
+
+  it('hides the document even if its mark cannot be taken back, and a reimport restores it', async () => {
+    const file = pdf('both down');
+    const { documentId } = (await (await upload({ files: [file] })).json()) as {
+      documentId: string;
+    };
+    vi.spyOn(vectorStore, 'removeReferenceDocument').mockRejectedValueOnce(new Error('down'));
+    // The mark is set, then cannot be taken back.
+    const documents = database.prisma.referenceDocument;
+    const update = documents.update.bind(documents);
+    const spy = vi
+      .spyOn(documents, 'update')
+      .mockImplementationOnce(update)
+      .mockRejectedValueOnce(new Error('down'));
+    onTestFinished(() => spy.mockRestore());
+
+    await expect(deleteDocument(documentId)).resolves.toHaveProperty('status', 500);
+    expect((await list()).map((document) => document.documentId)).not.toContain(documentId);
+
+    await expect((await upload({ files: [file] })).json()).resolves.toMatchObject({
+      status: 'REACTIVATED',
+      documentId,
+    });
+    await expect(chunksOf(documentId)).resolves.toHaveLength(2);
   });
 
   it('waits for the running import (429, IMPORT_IN_PROGRESS)', async () => {

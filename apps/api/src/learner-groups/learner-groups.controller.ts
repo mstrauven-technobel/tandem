@@ -18,6 +18,7 @@ import {
 import {
   type GroupProfileUpdate,
   GroupProfileUpdateSchema,
+  isSessionEndDateAllowed,
   type LearnerGroup,
   type NewLearnerGroup,
   NewLearnerGroupSchema,
@@ -30,6 +31,12 @@ import { LearnerGroupsService } from './learner-groups.service.js';
 
 /** The training is not one the current trainer teaches (A01). Same code as the import of a PDF. */
 const TRAINING_NOT_TAUGHT = 'TRAINING_NOT_TAUGHT';
+
+/**
+ * The session ends before today or more than MAX_SESSION_MONTHS later: the group would be purged at
+ * once, or kept for years.
+ */
+const END_DATE_OUT_OF_RANGE = 'END_DATE_OUT_OF_RANGE';
 
 /** A competency code with the right prefix, but missing from the framework. */
 const UNKNOWN_COMPETENCY = 'UNKNOWN_COMPETENCY';
@@ -59,6 +66,12 @@ export class LearnerGroupsController {
     // A trainer only describes groups of the trainings they teach.
     if (!(await this.trainers.teaches(trainer.trainerId, body.description.trainingCode))) {
       throw new ForbiddenException(TRAINING_NOT_TAUGHT, { errorCode: TRAINING_NOT_TAUGHT });
+    }
+    // Today in UTC, like the purge: in Belgium, before 1 or 2 a.m., still yesterday.
+    if (!isSessionEndDateAllowed(body.endDate, new Date().toISOString().slice(0, 10))) {
+      throw new UnprocessableEntityException(END_DATE_OUT_OF_RANGE, {
+        errorCode: END_DATE_OUT_OF_RANGE,
+      });
     }
     const result = await this.groups.create(trainer.trainerId, body);
     switch (result.status) {

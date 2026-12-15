@@ -8,6 +8,7 @@ import type {
   LearnerGroup,
   NewLearnerGroup,
 } from '@tandem/schemas';
+import { addMonths, MAX_SESSION_MONTHS } from '@tandem/schemas/days';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTemporaryDatabase, type TemporaryDatabase } from '../testing/temporary-database.js';
 import { startTestApp } from '../testing/test-app.js';
@@ -74,6 +75,10 @@ afterAll(async () => {
   await database.delete();
 });
 
+// Days counted from today: a fixed date would make the tests fail once it is past.
+const today = new Date().toISOString().slice(0, 10);
+const endDate = addMonths(today, 3);
+
 // 12 learners: every total (sectors, ranges, levels of each competency) adds up to 12.
 const newGroup = (): NewLearnerGroup => ({
   description: {
@@ -91,7 +96,7 @@ const newGroup = (): NewLearnerGroup => ({
     softSkills: [{ code: 'TEAMWORK', count: 6 }],
     participation: 'LOW',
   },
-  endDate: '2027-03-31',
+  endDate,
 });
 
 const post = (cookie: string, body: unknown) =>
@@ -117,8 +122,9 @@ describe('POST /learner-groups', () => {
 
     expect(response.status).toBe(201);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    const { profile, endDate } = (await response.json()) as LearnerGroup;
-    expect(endDate).toBe('2027-03-31');
+    const group = (await response.json()) as LearnerGroup;
+    expect(group.endDate).toBe(endDate);
+    const { profile } = group;
     expect(profile).toMatchObject({
       ...newGroup().description,
       // Sorted by code on the way back: the order of the table, not of the form.
@@ -186,6 +192,22 @@ describe('POST /learner-groups', () => {
       statusCode: 422,
       errorCode: 'UNKNOWN_COMPETENCY',
     });
+    expect(await database.prisma.learnerGroup.count()).toBe(before);
+  });
+
+  it('refuses a session already over, or ending after MAX_SESSION_MONTHS, and writes nothing', async () => {
+    const before = await database.prisma.learnerGroup.count();
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const afterTheLatest = addMonths(today, MAX_SESSION_MONTHS + 1);
+    for (const outOfRange of [yesterday, afterTheLatest]) {
+      const response = await post(cookies.alice, { ...newGroup(), endDate: outOfRange });
+
+      expect(response.status).toBe(422);
+      await expect(response.json()).resolves.toEqual({
+        statusCode: 422,
+        errorCode: 'END_DATE_OUT_OF_RANGE',
+      });
+    }
     expect(await database.prisma.learnerGroup.count()).toBe(before);
   });
 });

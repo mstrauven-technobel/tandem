@@ -1,8 +1,12 @@
 // The whole import with what the other tests replace: a real PDF, the real reader (unpdf in its
 // worker) and the real tokenizer of the model. Still no ChromaDB (the fake index) and no network:
 // the model is read from models/ (npm run models:download -w packages/embeddings, once).
-import { createLocalEmbedder, MAX_TOKENS, type LocalEmbedder } from '@tandem/embeddings';
-import { REFERENCE_CHUNK_TOKEN_BUDGET } from '@tandem/indexer';
+import {
+  createLocalEmbedder,
+  MAX_TOKENS,
+  REFERENCE_CHUNK_TOKEN_BUDGET,
+  type LocalEmbedder,
+} from '@tandem/embeddings';
 import { FakeVectorStore, referenceChunkText } from '@tandem/vector-store';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {

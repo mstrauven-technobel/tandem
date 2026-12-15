@@ -386,16 +386,14 @@ Generation {
   generationId: string               // UUID généré par le serveur
   trainerId: string
   kind: GenerationKind               // TEACHING_METHOD, LESSON_PLAN ou COURSE_MATERIAL (ADR-0006 révisé)
-  status: GenerationStatus           // PENDING_VALIDATION, APPROVED (figée) ou REJECTED
+  status: GenerationStatus           // PENDING_VALIDATION ou APPROVED (figée)
   groupId: string | null             // optionnel dès la création (proposition standard) ; null après la purge du groupe
   groupProfileVersion: number | null // version du profil utilisée (ADR-0003) ; obligatoire si groupId est renseigné
-  cacheKey: string | null            // unique par formateur ; null après la purge du groupe et au rejet (CHECK)
   settings: LessonPlanSettings | GenerationSettings
   content: GeneratedTeachingMethod | LessonPlanProposal | CourseMaterialOutline   // JSON, union discriminée sur kind ; chapitres d'un support : table course_material_chapters (ADR-0010)
   sources: ({ materialId: string; version: number } | { referenceDocumentId: string; page: number })[]   // deux tables (ADR-0006, révision)
   validation: { valid: boolean; attempts: number; remainingErrors: RemainingError[] }   // RemainingError = { rule: GenerationViolationRule; location: ViolationLocation }   // codes fermés et entiers : message recalculé à l'affichage
   // ViolationLocation = { day?: number; block?: number; section?: number; exercise?: number }, entiers à partir de 1 ; {} pour toute la génération
-  reviewNotes: { criterion: ReviewCriterion; location: string; explanation: string }[]  // avis du juge : toujours [] en V1 (pas de juge)
   createdAt: Date
   validatedAt: Date | null
 }
@@ -596,14 +594,12 @@ erDiagram
     string group_id FK "nullable, SET NULL, index"
     int group_profile_version "ADR-0003 ; CHECK : renseignee si group_id l'est"
     string kind "TEACHING_METHOD, LESSON_PLAN, COURSE_MATERIAL"
-    string status "PENDING_VALIDATION, APPROVED, REJECTED"
-    string cache_key "nullable ; unique avec trainer_id ; CHECK : null si REJECTED"
+    string status "PENDING_VALIDATION, APPROVED"
     json settings
     json content "trigger : contenu non modifiable si APPROVED"
     boolean valid
     int attempts
     json remaining_errors "rule ferme, location en entiers"
-    json review_notes "avis du juge, vide en V1"
     datetime created_at
     datetime validated_at "nullable"
   }
@@ -646,16 +642,15 @@ erDiagram
 - **Identifiants** : UUID générés par le serveur pour les formateurs, les groupes, les générations et les documents importés (lus par des routes : impossible de deviner l'identifiant d'un autre) ; slug du JSON pour les supports (même identité dans Zod, ChromaDB et les générations) ; entier pour les versions de support, unique avec le support.
 - **Supports versionnés, jamais écrasés** : une nouvelle version est une nouvelle ligne de `MATERIAL_VERSIONS`. Un trigger refuse toute modification d'une version ; une version citée par une génération ne peut pas être supprimée (RESTRICT). Le slug d'un support ne peut pas être renommé (`ON UPDATE RESTRICT`) : il fait partie des identifiants des morceaux ChromaDB. Numéros de version et version courante : `CHECK >= 1`.
 - **Une compétence est visée ou supposée par une version, jamais les deux** : `kind` ne fait pas partie de la clé de `MATERIAL_COMPETENCIES`.
-- **Purge d'un groupe** : `GENERATIONS.group_id` passe à `null` (`SET NULL`), et un trigger vide aussi `cache_key` (la clé peut être calculée à partir du groupe). La génération reste comme ressource pédagogique, sans lien avec le groupe, et n'est plus servie par le cache. Une contrainte `CHECK` impose `group_profile_version` dès que `group_id` est renseigné.
-- **Cache par formateur** : `cache_key` est unique avec `trainer_id`, jamais pour toute la base : le cache ne sert jamais la génération d'un autre formateur. Le rejet vide `cache_key`, et une contrainte `CHECK` l'impose : une génération rejetée n'est jamais servie et ne bloque pas une nouvelle génération avec la même clé ([ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-04)).
-- **Génération validée, figée** : un trigger refuse toute modification du **contenu** d'une génération `APPROVED` (`kind`, `content`, `settings`, `status`, `remaining_errors`, `review_notes`, `validated_at`). `group_id` et `cache_key` restent modifiables, pour la purge du groupe, et la suppression reste permise. Tant qu'elle est `PENDING_VALIDATION`, le formateur peut la modifier (revalidée par Zod et les règles déterministes) ([ADR-0006](adr/0006-parcours-generation.md)).
+- **Purge d'un groupe** : `GENERATIONS.group_id` passe à `null` (`SET NULL`). La génération reste comme ressource pédagogique, sans lien avec le groupe. Une contrainte `CHECK` impose `group_profile_version` dès que `group_id` est renseigné.
+- **Génération validée, figée** : un trigger refuse toute modification du **contenu** d'une génération `APPROVED` (`kind`, `content`, `settings`, `status`, `remaining_errors`, `validated_at`). `group_id` reste modifiable, pour la purge du groupe, et la suppression reste permise. Tant qu'elle est `PENDING_VALIDATION`, le formateur peut la modifier (revalidée par Zod et les règles déterministes) ([ADR-0006](adr/0006-parcours-generation.md)).
 - **Deux tables de sources** : `GENERATION_MATERIAL_SOURCES` (version de support) et `GENERATION_DOCUMENT_SOURCES` (page d'un document importé). Chaque clé étrangère est obligatoire, sans `CHECK` écrit à la main ; une source citée ne peut pas être supprimée (RESTRICT).
-- **Documents importés** : l'empreinte SHA-256 est unique par propriétaire et par formation (le même PDF n'est jamais indexé deux fois dans une formation, mais peut l'être dans une autre) ; le formateur atteste que le PDF ne contient pas de données personnelles ([ADR-0005, révision du 2026-12-07](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-07)) ; le fichier n'est pas conservé, seul son texte découpé est dans ChromaDB. Un document n'est jamais supprimé mais **retiré** : ses morceaux quittent ChromaDB et `deleted_at` est renseigné ; réimporter le même fichier le réactive ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04)).
+- **Documents importés** : l'empreinte SHA-256 est unique par propriétaire et par formation (le même PDF n'est jamais indexé deux fois dans une formation, mais peut l'être dans une autre) ; le formateur atteste que le PDF ne contient pas de données personnelles ([ADR-0005, révision du 2026-12-07](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-07)) ; le fichier n'est pas conservé, seul son texte découpé est dans ChromaDB. Un document n'est jamais supprimé mais **retiré** : `deleted_at` est renseigné, puis ses morceaux quittent ChromaDB (la marque est annulée si ChromaDB échoue, [ADR-0005, révision du 2026-12-15](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-15)) ; réimporter le même fichier le réactive ([ADR-0005, révision](adr/0005-ingestion-documents-pdf.md#révision-du-2026-12-04)).
 - **Suppression d'un formateur** : `GENERATIONS.trainer_id` est en RESTRICT. L'API supprime d'abord ses générations et ses groupes, puis le formateur, dans une même transaction (pas d'anonymisation).
-- **Erreurs restantes** : `remaining_errors` ne contient qu'un code fermé et une position en entiers (`{ rule, location }`), aucun texte écrit par le LLM. Le message de la violation sert seulement à la boucle de correction ; il est recalculé à l'affichage. Les avis du juge (`review_notes`) contiendraient du texte du LLM : la colonne reste vide en V1 (pas de juge, [ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-09)).
+- **Erreurs restantes** : `remaining_errors` ne contient qu'un code fermé et une position en entiers (`{ rule, location }`), aucun texte écrit par le LLM. Le message de la violation sert seulement à la boucle de correction ; il est recalculé à l'affichage. Pas de juge LLM en V1, donc aucune colonne pour ses avis ([ADR-0006, révision du 2026-12-15](adr/0006-parcours-generation.md#révision-du-2026-12-15--code-mort)).
 - **Chapitres d'un support généré** : une ligne par chapitre dans `COURSE_MATERIAL_CHAPTERS`, supprimée avec sa génération. La table sert aussi de **file d'attente** : un seul worker dans l'API prend le chapitre `QUEUED` le plus ancien ; au démarrage, les chapitres `RUNNING` passent en `FAILED` ([ADR-0010](adr/0010-generation-support-de-cours.md)).
 - **Contraintes écrites à la main** : Prisma ne modélise ni les `CHECK` ni les triggers. Ils sont ajoutés dans les migrations et testés ; une migration qui reconstruit une de ces tables doit les reprendre.
-- **Index sur les clés étrangères** (SQLite ne les crée pas automatiquement) : un index sur chaque clé étrangère qui n'est pas en tête d'une clé primaire, dont `COMPETENCIES(training_code)`, `LEARNER_GROUPS(trainer_id)`, `GENERATIONS(group_id)`, `GENERATION_MATERIAL_SOURCES(material_version_id)`, `GENERATION_DOCUMENT_SOURCES(reference_document_id)`, `REFERENCE_DOCUMENTS(training_code)` ; `GENERATIONS(trainer_id)` est couvert par l'index unique `(trainer_id, cache_key)`.
+- **Index sur les clés étrangères** (SQLite ne les crée pas automatiquement) : un index sur chaque clé étrangère qui n'est pas en tête d'une clé primaire, dont `COMPETENCIES(training_code)`, `LEARNER_GROUPS(trainer_id)`, `GENERATIONS(group_id)`, `GENERATION_MATERIAL_SOURCES(material_version_id)`, `GENERATION_DOCUMENT_SOURCES(reference_document_id)`, `REFERENCE_DOCUMENTS(training_code)` , `GENERATIONS(trainer_id)`.
 - **Réglages SQLite** : `PRAGMA foreign_keys = ON` (désactivé par défaut, indispensable à l'intégrité référentielle) et `PRAGMA journal_mode = WAL` (lectures pendant les écritures).
 - **Prérequis** : directs en V1 ; prérequis indirects possibles plus tard par une requête récursive (`WITH RECURSIVE`).
 - **Hors V1** : `ORGANIZATIONS`, `organization_id` et `email` (V3), retours d'expérience (bonus). La colonne `sources` du profil de groupe existe en V1, mais vaut toujours `["TRAINER"]` (questionnaire en V2, ADR-0003 révisé).
@@ -674,7 +669,7 @@ En V1, les requêtes SQLite prennent moins d'une milliseconde. **Le LLM représe
 
 | Optimisation | Gain | Effort |
 |---|---|---|
-| **Cache des résultats** : même groupe, notion, paramètres et versions de supports → plan déjà généré renvoyé (`cache_key`) | Très fort en démo, réduit le coût | Faible |
+| **Cache des résultats** (V2) : même groupe, notion, paramètres et versions de supports → plan déjà généré renvoyé. Retiré de la V1, jamais implémenté ([ADR-0006, révision du 2026-12-15](adr/0006-parcours-generation.md#révision-du-2026-12-15--code-mort)) | Très fort en démo, réduit le coût | Faible |
 | **Lectures en parallèle** (profils, recherche supports, recherche méthodes) avec `Promise.all` | Quelques centaines de ms | Très faible |
 | **Contexte limité** : 4 à 5 extraits les plus pertinents, filtrés par métadonnées | Prompt plus court, réponse plus rapide et souvent meilleure | Faible |
 | **Erreurs de validation précises** pour une correction du premier coup | Moins d'appels de correction | Prévu |
@@ -971,12 +966,11 @@ Le domaine ne dépend de rien : il ne connaît ni Anthropic, ni ChromaDB, ni Nes
 | Proposition de plan (sortie du LLM, avant validation) | `LessonPlanProposal` |
 | Génération enregistrée (fiche méthode, plan ou support de cours) | `Generation` |
 | Type de génération (`TEACHING_METHOD`, `LESSON_PLAN`, `COURSE_MATERIAL`) | `GenerationKind` |
-| Statut d'une génération (en attente, validée, rejetée) | `GenerationStatus` |
+| Statut d'une génération (en attente, validée) | `GenerationStatus` |
 | Règle violée (résultat de la validation, toute génération) | `GenerationViolation` (remplace `LessonPlanViolation`) |
 | Position d'une règle violée (jour, bloc, section, exercice) | `ViolationLocation` |
 | Erreur restante (règle violée enregistrée, sans message : `{ rule, location }`) | `RemainingError` |
 | Source d'une génération : version de support / page d'un document importé | `GenerationMaterialSource` / `GenerationDocumentSource` |
-| Avis du juge LLM (non bloquant ; aucun en V1) | `ReviewNote` |
 | Exercice (fiche méthode ou chapitre ; niveau visé ou bonus) | `Exercise` |
 | Exercice tel que proposé par le LLM (sans statut du corrigé, n° 25) | `ExerciseProposal` |
 | Demande d'exercices dans une fiche méthode | `withExercises` |
@@ -1176,7 +1170,7 @@ flowchart LR
 | **LLM07 Fuite du prompt système** | Aucun secret ni règle sensible dans le prompt système | Prompts : revue de leur contenu | V1 |
 | **LLM08 Faiblesses des vecteurs et embeddings** | Recherche filtrée par formation, puis par organisation en V3 | ChromaDB : filtres de métadonnées appliqués côté serveur, jamais fournis par le client | V1 / V3 |
 | **LLM09 Désinformation** | Sources toujours citées et vérifiées, validation par le formateur, corrigés cochés un à un | Toute génération : champ `sources` obligatoire, source inconnue = violation corrigée dans la boucle ; chaque section d'un support cite une page ; corrigés d'exercices « à vérifier » ; pas de juge en V1 ; interface : validation humaine ([ADR-0006](adr/0006-parcours-generation.md)) | V1 |
-| **LLM10 Consommation non bornée** | Limite de requêtes par utilisateur, nombre maximal de tokens, 3 corrections au maximum, cache, PDF limités en taille et en pages ; support de cours : 12 chapitres au plus, un chapitre à la fois, délai de 3 min, un seul support en file par formateur | API : quota par formateur et plafond global dans `GenerationLock` ([ADR-0014](adr/0014-quota-generations-par-formateur.md)), `max_tokens`, plafond de dépense dans la console Anthropic, `cache_key`, file d'attente ([ADR-0010](adr/0010-generation-support-de-cours.md)) | V1 |
+| **LLM10 Consommation non bornée** | Limite de requêtes par utilisateur, nombre maximal de tokens, 3 corrections au maximum, PDF limités en taille et en pages ; support de cours : 12 chapitres au plus, un chapitre à la fois, délai de 3 min, un seul support en file par formateur | API : quota par formateur et plafond global dans `GenerationLock` ([ADR-0014](adr/0014-quota-generations-par-formateur.md)), `max_tokens`, plafond de dépense dans la console Anthropic, file d'attente ([ADR-0010](adr/0010-generation-support-de-cours.md)) | V1 |
 
 **Serveur MCP :** en V1, le transport HTTP n'écoute que sur `localhost` ou exige un jeton ; les paramètres des outils sont validés par Zod ; tous les outils sont en lecture seule.
 
@@ -1221,7 +1215,7 @@ flowchart LR
 | Expérience exprimée en tranches | Domaine : `GroupProfile` | V1 |
 | Aucun nom ni e-mail dans les prompts | Application : construction du prompt | V1 |
 | Prompts non conservés dans les journaux | API : *interceptor* de journalisation | V1 |
-| Profil de groupe conservé jusqu'à la fin de la session + 3 mois | Tâche planifiée de purge (`@nestjs/schedule`) basée sur `end_date` | V1 |
+| Profil de groupe conservé jusqu'à la fin de la session + 3 mois | Purge au démarrage de l'API puis toutes les heures, sans dépendance (`LearnerGroupsService.deleteExpired`), basée sur `end_date` ; fin de session bornée à la création (aujourd'hui à + 18 mois) ; `PRAGMA secure_delete` pour que rien ne reste dans le fichier | V1 |
 | À la purge d'un groupe, le lien `group_id` des plans est mis à vide | Même tâche de purge, dans une transaction | V1 |
 | Profil formateur supprimé sur demande, avec ses plans supprimés | API : route « supprimer mon profil » ; transaction | V1 |
 | Profil formateur purgé après 12 mois d'inactivité | Tâche planifiée | V3 |
@@ -1260,9 +1254,9 @@ Config / CI           → secrets en variables d'environnement, npm audit, lockf
 
 | Composant | Technologie | Justification | Version |
 |---|---|---|---|
-| Front | Angular + TypeScript | Compétence existante, framework structuré, typage partagé avec le back | Angular 20+ |
-| Back | NestJS (Node.js) | Architecture modulaire proche d'Angular, TypeScript de bout en bout | NestJS 11, Node.js 24 LTS |
-| Langage | TypeScript | Un seul langage pour front, back et serveur MCP ; SDK MCP de référence en TS | 5.x |
+| Front | Angular + TypeScript | Compétence existante, framework structuré, typage partagé avec le back | Angular 22 |
+| Back | NestJS (Node.js) | Architecture modulaire proche d'Angular, TypeScript de bout en bout | NestJS 12 (ADR-0008), Node.js 24 LTS |
+| Langage | TypeScript | Un seul langage pour front, back et serveur MCP ; SDK MCP de référence en TS | 6.0 (typescript-eslint et Angular 22 n'acceptent pas encore la 7) |
 | Workflows, agent / SDK LLM | SDK officiel Anthropic (`@anthropic-ai/sdk`) | SDK de référence pour Claude : sorties structurées pour les workflows, tool runner avec outils Zod pour l'agent, streaming, cache de prompt. Le fournisseur reste remplaçable grâce au port `LlmProvider` (second adaptateur en V3 si le fournisseur sous contrat n'est pas Anthropic) | À figer |
 | LLM | Claude, via l'API Anthropic (clé API payante) | Raisonnement fiable pour les plans sous contraintes, function calling et sorties structurées. Modèle choisi après tests, Opus 5.5 au maximum ; données fictives en V1 | `claude-haiku-5-5`, `claude-sonnet-5-5` ou `claude-opus-5-5` |
 | Embeddings | Modèle multilingue (multilingual-e5-small, quantifié 8 bits) via Transformers.js | Calcul local (aucun support envoyé pour l'indexation), adapté au français ; modèle téléchargé une fois à un commit figé, puis hors ligne | Transformers.js 4.x |

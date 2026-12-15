@@ -22,3 +22,15 @@ export function createPrismaClient(
     adapter: new PrismaBetterSqlite3({ url, fileMustExist: true, readonly }),
   });
 }
+
+/**
+ * Makes SQLite overwrite what it deletes with zeros (`PRAGMA secure_delete`). Without it, a deleted
+ * group stays readable in the file until its page is reused: the purge and the deletion of a group
+ * would only hide the profile (data minimisation). The pragma lasts as long as the connection, and
+ * the adapter keeps one connection per client: call it once, right after creating the client.
+ */
+export async function enableSecureDelete(prisma: PrismaClient): Promise<void> {
+  // A pragma answers with a row: $queryRaw, not $executeRaw.
+  const [row] = await prisma.$queryRaw<{ secure_delete: bigint }[]>`PRAGMA secure_delete = ON`;
+  if (row?.secure_delete !== 1n) throw new Error('SQLite did not turn secure_delete on');
+}

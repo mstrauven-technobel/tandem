@@ -10,7 +10,7 @@ export const GENERATION_IN_PROGRESS = 'GENERATION_IN_PROGRESS';
  * both, and no number nor date in the answer.
  */
 export const GENERATION_QUOTA_REACHED = 'GENERATION_QUOTA_REACHED';
-/** The generation is no longer waiting for the trainer: already approved or rejected (409). */
+/** The generation is no longer waiting for the trainer: already approved (409). */
 export const GENERATION_NOT_PENDING = 'GENERATION_NOT_PENDING';
 /** A solution of the card is not checked yet: the trainer checks each one before (409). */
 export const SOLUTIONS_TO_VERIFY = 'SOLUTIONS_TO_VERIFY';

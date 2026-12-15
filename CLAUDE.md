@@ -27,11 +27,11 @@ Référence fonctionnelle et technique : [docs/recap-copilote-pedagogique.md](do
 
 ## Stack (V1)
 
-TypeScript · Node 24 LTS · Angular 20+ (Material) · NestJS 12 (ADR-0008) · SDK Anthropic (ADR-0001) · SDK MCP v2 (ADR-0002) · ChromaDB 1.x · embeddings locaux (Transformers.js, multilingual-e5-small) · SQLite + Prisma · Zod 4 · Docker Compose (ChromaDB seulement).
+TypeScript · Node 24 LTS · Angular 22 (Material) · NestJS 12 (ADR-0008) · SDK Anthropic (ADR-0001) · SDK MCP v2 (ADR-0002) · ChromaDB 1.x · embeddings locaux (Transformers.js, multilingual-e5-small) · SQLite + Prisma · Zod 4 · Docker Compose (ChromaDB seulement).
 
 Aucune nouvelle dépendance sans l'accord du dev (et un ADR si elle est structurante).
 
-## Structure cible (monorepo npm workspaces)
+## Structure (monorepo npm workspaces)
 
 ```
 apps/web            Front Angular
@@ -39,19 +39,16 @@ apps/api            API NestJS (monolithe modulaire)
 apps/mcp-server     Serveur MCP course-materials (processus séparé, lecture seule)
 packages/schemas    Schémas Zod du canevas, partagés par tous
 packages/db         Schéma Prisma, migrations, client, amorçage (seed)
-packages/embeddings Embeddings locaux (multilingual-e5-small, Transformers.js), hors ligne
+packages/embeddings Embeddings locaux (multilingual-e5-small, Transformers.js), hors ligne, et découpage des PDF importés (ADR-0005)
 packages/vector-store Port VectorStore, adaptateur ChromaDB et faux (partagés par l'API, le serveur MCP et l'indexeur)
 packages/untrusted-content Garde-fous du contenu non fiable : nettoyage, repérage, encadrement <document> (ADR-0005)
 data                Données fictives écrites à la main (JSON validé par les schémas Zod)
 models              Modèle d'embeddings téléchargé (non versionné)
-tools/data-generator  Génération des données fictives (LLM)
-tools/indexer       Pipeline d'indexation (validation, tokens, découpage, embeddings, versions), réutilisé par l'API au n° 21
+tools/indexer       Pipeline d'indexation des supports et des fiches méthode (validation, tokens, découpage, embeddings, versions) ; ses chargeurs servent aussi aux scripts d'évaluation de l'API
 docs/adr            Décisions d'architecture
 docs/notions        Une notion technique expliquée par document
 compose.yaml        ChromaDB
 ```
-
-Le code n'existe pas encore : cette arborescence se crée au fil des incréments.
 
 ## Commandes
 
@@ -92,7 +89,7 @@ Les fichiers de `.claude/rules/` se chargent automatiquement selon les fichiers 
 |---|---|
 | `architecture.md` | `apps/api`, `apps/mcp-server`, `packages` : modules, hexagonale, ports |
 | `domain.md` | dossiers `domain/` : règles métier pures |
-| `llm.md` | prompts, workflows, agent, générateur : ADR-0001 + OWASP LLM |
+| `llm.md` | prompts, workflows, agent : ADR-0001 + OWASP LLM |
 | `security.md` | API et serveur MCP : OWASP web, préservation des données |
 | `mcp-server.md` | `apps/mcp-server` : ADR-0002 |
 | `database.md` | `packages/db` : Prisma, SQLite |

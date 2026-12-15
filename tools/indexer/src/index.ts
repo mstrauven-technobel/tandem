@@ -20,9 +20,3 @@ export {
   TEACHING_METHODS_FILE,
 } from './load-data.js';
 export { SEARCH_LIMIT, toSearches } from './rag-evaluation.js';
-export {
-  chunkReferenceDocument,
-  REFERENCE_CHUNK_TOKEN_BUDGET,
-  type ChunkingOptions,
-  type ReferenceChunk,
-} from './chunk-reference-document.js';

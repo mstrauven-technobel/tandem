@@ -2,10 +2,15 @@
 // cost (testing.md), but the request we build and the answer we read go through the SDK for real.
 import Anthropic from '@anthropic-ai/sdk';
 import { LessonPlanProposalSchema, teachingMethodProposalSchemaFor } from '@tandem/schemas';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { describeLlmProviderContract } from '../testing/llm-provider.contract.js';
-import { AnthropicLlmProvider, toOutputFormat } from './anthropic-llm-provider.js';
+import {
+  AnthropicLlmProvider,
+  createAnthropicLlmProvider,
+  LLM_CALL_TIMEOUT_MS,
+  toOutputFormat,
+} from './anthropic-llm-provider.js';
 
 interface FakeApi {
   provider: AnthropicLlmProvider;
@@ -114,6 +119,39 @@ describe('AnthropicLlmProvider', () => {
     await expect(fakeApi(status, error).provider.generateObject(request)).rejects.toMatchObject({
       code: 'UNAVAILABLE',
     });
+  });
+
+  it('gives up a call that never answers after one retry, with UNAVAILABLE', async () => {
+    // The provider of the API, through its own factory; only the network is replaced (testing.md),
+    // by a request that never answers until the SDK cancels it, and the clock by a fake one.
+    let attempts = 0;
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', (_url: string | URL | Request, init?: RequestInit) => {
+      attempts += 1;
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          reject(new DOMException('The request was aborted', 'AbortError'));
+        });
+      });
+    });
+    try {
+      const provider = createAnthropicLlmProvider('test-only-key', {
+        model: 'claude-haiku-5-5',
+        effort: 'low',
+      });
+      const outcome = provider.generateObject(request).catch((error: unknown) => error);
+
+      // The first call is cancelled at the timeout, the retry starts within the SDK's backoff.
+      await vi.advanceTimersByTimeAsync(LLM_CALL_TIMEOUT_MS + 10_000);
+      expect(attempts).toBe(2);
+      await vi.advanceTimersByTimeAsync(LLM_CALL_TIMEOUT_MS);
+
+      await expect(outcome).resolves.toMatchObject({ code: 'UNAVAILABLE' });
+      expect(attempts).toBe(2);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('turns the discriminated unions of the lesson plan into anyOf, the form the API accepts', () => {

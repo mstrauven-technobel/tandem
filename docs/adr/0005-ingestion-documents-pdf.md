@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-04
-- **Révision :** 2026-12-04, retrait logique d'un document, garde-fous appliqués à l'indexation des supports et des fiches, package `packages/untrusted-content`, caractères d'étiquette Unicode ajoutés à la liste fermée (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-06, lecture dans un `worker_thread`, limite de texte, PDF interdits de copie refusés, contrôles purs dans le cas d'usage (voir [Révision du 2026-12-06](#révision-du-2026-12-06)) ; 2026-12-07, liste fermée des caractères invisibles élargie, unicité par propriétaire et par formation, attestation d'absence de données personnelles, recherche limitée aux documents actifs (voir [Révision du 2026-12-07](#révision-du-2026-12-07)) ; 2026-12-07 également, découpage, embeddings et envoi à ChromaDB dans un worker, durée et nombre de morceaux limités (voir [Seconde révision du 2026-12-07](#seconde-révision-du-2026-12-07))
+- **Révision :** 2026-12-04, retrait logique d'un document, garde-fous appliqués à l'indexation des supports et des fiches, package `packages/untrusted-content`, caractères d'étiquette Unicode ajoutés à la liste fermée (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-06, lecture dans un `worker_thread`, limite de texte, PDF interdits de copie refusés, contrôles purs dans le cas d'usage (voir [Révision du 2026-12-06](#révision-du-2026-12-06)) ; 2026-12-07, liste fermée des caractères invisibles élargie, unicité par propriétaire et par formation, attestation d'absence de données personnelles, recherche limitée aux documents actifs (voir [Révision du 2026-12-07](#révision-du-2026-12-07)) ; 2026-12-07 également, découpage, embeddings et envoi à ChromaDB dans un worker, durée et nombre de morceaux limités (voir [Seconde révision du 2026-12-07](#seconde-révision-du-2026-12-07)) ; 2026-12-15, découpage des PDF déplacé de `tools/indexer` vers `packages/embeddings`, ordre du retrait inversé (voir [Révision du 2026-12-15](#révision-du-2026-12-15))
 
 ## Contexte
 
@@ -128,7 +128,7 @@ Même règle que pour les ports : ce qu'utilisent plusieurs processus vit dans u
 - **Formules suspectes dans un support ou une fiche** : avertissement dans la sortie de la commande (support, section), sans blocage ni métadonnée `flagged` en V1. Ce sont des données écrites à la main : le dev corrige le fichier.
 - **Retrait d'un document** :
   - colonne `deleted_at` (nullable) dans `reference_documents` ;
-  - d'abord retirer les morceaux de ChromaDB, puis renseigner `deleted_at`. Si la seconde étape échoue, le document n'est plus cherchable mais reste affiché, et le retrait peut être relancé sans risque ;
+  - d'abord retirer les morceaux de ChromaDB, puis renseigner `deleted_at`. Si la seconde étape échoue, le document n'est plus cherchable mais reste affiché, et le retrait peut être relancé sans risque ; *(ordre inversé le 2026-12-15, voir [Révision du 2026-12-15](#révision-du-2026-12-15))*
   - la liste des documents et la recherche ignorent les documents retirés ;
   - aucune suppression physique de la ligne en V1.
 - **Réimport** : même empreinte et document actif → `ALREADY_INDEXED` ; même empreinte et document retiré → `deleted_at` remis à `NULL` et réindexation sous le même `id` (`REACTIVATED`). Les métadonnées d'origine (titre, formation, `owner`) sont gardées.
@@ -317,7 +317,7 @@ Faits mesurés le 07/12/2026 sur Node 24.21, avec le vrai modèle (multilingual-
 
 - Les embeddings bloquent l'API eux aussi : jusqu'à 2,9 s par lot de 32. Le découpage la bloque pendant toute sa durée.
 - Le tokenizer de Transformers.js dépasse la pile d'appels (`RangeError`) sur une seule ligne d'environ 300 000 caractères qui contient des espaces. L'import répondait alors 500 au lieu d'un code fermé. Ce défaut existait avant cette révision.
-- Un `worker_thread` lancé avec `execArgv: ['--import', 'tsx']` et `env: { TSX_DISABLE_CACHE: '1' }` charge nos packages en `.ts` (`@tandem/embeddings`, `@tandem/indexer`, `@tandem/vector-store`), sans créer de dossier de cache. Le modèle s'y charge en 0,9 s. Sur le cas réaliste, **la pause maximale de l'API tombe à 31 ms**.
+- Un `worker_thread` lancé avec `execArgv: ['--import', 'tsx']` et `env: { TSX_DISABLE_CACHE: '1' }` charge nos packages en `.ts` (`@tandem/embeddings`, `@tandem/indexer` *(plus depuis le 2026-12-15 : le découpage est dans `@tandem/embeddings`)*, `@tandem/vector-store`), sans créer de dossier de cache. Le modèle s'y charge en 0,9 s. Sur le cas réaliste, **la pause maximale de l'API tombe à 31 ms**.
 
 | Point | Avant | Après | Pourquoi |
 |---|---|---|---|
@@ -373,6 +373,35 @@ Faits mesurés le 07/12/2026 sur Node 24.21, avec le vrai modèle (multilingual-
   - un PDF légitime de plus de 1 000 morceaux (environ 1 000 000 de caractères de texte dense) est refusé : il faut le découper ;
   - le titre est retokenisé pour chaque petite ligne pendant le découpage : sans effet sur l'API désormais, borné par les 120 s ;
   - les mesures viennent d'une seule machine : la limite de 120 s est à revoir sur la machine de la démonstration.
+
+## Révision du 2026-12-15
+
+La revue complète du projet (`/review-projet`, 2026-12-15) relève qu'une application, l'API, dépend d'un outil (`@tandem/indexer`) pour le seul découpage des PDF : l'outil ne s'en sert pas lui-même, et l'API embarquait toute la chaîne d'indexation des supports.
+
+**Décision :** `chunkReferenceDocument` et `REFERENCE_CHUNK_TOKEN_BUDGET` passent dans `packages/embeddings`. Le découpage dépend du budget de tokens du modèle (`MAX_TOKENS`), qui y vit déjà : aucun package nouveau. `@tandem/indexer` reste une dépendance de développement de l'API, pour ses scripts d'évaluation (`eval:hostile`, `eval:rag-llm`), qui lisent les données de `data/` par ses chargeurs. Le worker d'indexation de l'API ne charge plus `@tandem/indexer`.
+
+| Option écartée | Raison |
+|---|---|
+| Un package dédié (`packages/reference-chunks`) | Un package de plus pour un seul fichier, qui dépendrait de toute façon de `packages/embeddings` |
+| Garder la dépendance jusqu'à la V2 | L'API resterait liée à un outil en ligne de commande, et le point reviendrait devant le jury |
+
+### Ordre du retrait
+
+La même revue relève un défaut de l'ordre décidé plus haut (« d'abord retirer les morceaux, puis renseigner `deleted_at` ») : si ChromaDB répond mais pas SQLite, le document reste affiché **sans morceaux**. Un réimport du même fichier répond alors `ALREADY_INDEXED` : le document ne peut plus être réindexé sans un nouveau retrait, que rien n'indique au formateur.
+
+**Décision :** `deleted_at` d'abord, puis le retrait des morceaux. Si le retrait échoue, ou si ChromaDB n'a pas répondu en 10 s (comme la compensation de l'import, sinon un index muet garderait le verrou d'import et bloquerait tous les imports), `deleted_at` est remis à `NULL` et l'erreur remonte : le document reste affiché, avec ses morceaux, et le retrait peut être relancé. C'est le même schéma que la compensation de l'import : un document affiché a toujours ses morceaux.
+
+| Échec | Ce qui reste | Réparation |
+|---|---|---|
+| SQLite, au marquage | Rien n'a changé | Relancer le retrait |
+| ChromaDB, ou pas de réponse en 10 s | Document affiché, morceaux en place (ou une partie). Une réponse tardive de ChromaDB peut encore les retirer : le document est alors affiché sans morceaux | Relancer le retrait |
+| ChromaDB, puis SQLite à l'annulation | Document retiré, morceaux orphelins **encore stockés**, un journal (identifiant seul, A09) : `Chunks of deleted reference document … may be left in the index` | Pas de fuite : la recherche ne vise qu'un document actif (`isCitableDocument`). Mais la purge (RGPD) n'est pas faite et un nouveau retrait répond 404. Quand le journal apparaît : réimporter le même fichier (il est réactivé, ses morceaux remplacés), puis le retirer |
+
+| Option écartée | Raison |
+|---|---|
+| Inverser l'ordre sans annuler | Un échec de ChromaDB cacherait le document en laissant ses morceaux : la purge (RGPD) ne serait plus relançable par le formateur |
+| Réparer seul le double échec (purge périodique des morceaux des documents retirés, ou retrait relançable sur un document déjà retiré) | Du code et une route de plus pour deux pannes de suite ; la procédure manuelle suffit en V1 |
+| Garder l'ordre | Le formateur peut relancer le retrait, mais un réimport, le geste naturel, répond `ALREADY_INDEXED` sans rien réindexer |
 
 ## Liens
 

@@ -237,10 +237,13 @@ describe('NewRequest', () => {
     await fixture.whenStable();
     http.expectNone(`${API}/competencies?trainingCode=DEV`);
     expect(element.querySelector('select[aria-label="Compétence des exercices"]')).toBeNull();
+    expect(element.textContent).toContain(
+      'Les exercices ne sont pas compris dans la durée de la séance.',
+    );
 
     await next();
     expect(element.querySelector('.summary')?.textContent).toContain(
-      'Niveaux 0 à 3 et un bonus, sur la notion « La boucle while »',
+      'Niveaux 0 à 3 et un bonus, sur la notion « La boucle while », en plus de la durée de la séance',
     );
     await (await stepButton(/Générer/)).click();
 

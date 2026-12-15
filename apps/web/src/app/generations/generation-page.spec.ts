@@ -188,6 +188,9 @@ describe('GenerationPage', () => {
     expect(element.querySelector('.exercise b')).toBeNull();
     expect(element.querySelectorAll('.solution--to-verify')).toHaveLength(2);
     expect(element.textContent).toContain('Un exercice par niveau, de 0 à 3, et un bonus');
+    expect(element.textContent).toContain(
+      'Ces exercices ne sont pas compris dans la durée de la séance.',
+    );
   });
 
   it('waits for every solution to be checked before the validation', async () => {

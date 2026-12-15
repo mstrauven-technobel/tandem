@@ -88,6 +88,12 @@ describe('buildTeachingMethodPrompt', () => {
     expect(TEACHING_METHOD_SYSTEM_PROMPT).not.toContain('lit du code');
   });
 
+  it('keeps the exercises out of the timed sequence and its duration', () => {
+    expect(TEACHING_METHOD_SYSTEM_PROMPT).toContain(
+      'ils ne font pas partie du déroulé ("steps") ni de sa durée',
+    );
+  });
+
   it('drops the excluded methods before the call, and keeps them for the check after', () => {
     const { input, constraints } = buildTeachingMethodPrompt(request);
 

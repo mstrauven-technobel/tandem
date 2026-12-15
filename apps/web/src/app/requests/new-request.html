@@ -52,12 +52,6 @@
           <input matInput type="number" [formField]="requestForm.durationMin" />
           <mat-error>Un nombre entier de 1 à {{ maxDurationMin }} minutes.</mat-error>
         </mat-form-field>
-
-        <label class="checkbox">
-          <input type="checkbox" [formField]="requestForm.withExercises" />
-          Ajouter des exercices sur la notion, du niveau 0 au niveau 3, avec un bonus et leurs
-          corrigés
-        </label>
         }
 
         <mat-form-field>
@@ -91,7 +85,19 @@
         </mat-form-field>
         @if (documentsError()) {
         <p class="text-error">{{ documentsError() }}</p>
-        } }
+        }
+
+        <div class="exercises">
+          <label class="checkbox">
+            <input type="checkbox" [formField]="requestForm.withExercises" />
+            Ajouter des exercices sur la notion, du niveau 0 au niveau 3, avec un bonus et leurs
+            corrigés
+          </label>
+          @if (model().withExercises) {
+          <p class="checkbox-hint">Les exercices ne sont pas compris dans la durée de la séance.</p>
+          }
+        </div>
+        }
       </div>
       <div class="form-actions">
         <button mat-button type="button" matStepperPrevious>Retour</button>
@@ -203,7 +209,7 @@
         <dt>Exercices</dt>
         <dd>
           @if (model().withExercises) { Niveaux 0 à 3 et un bonus, sur la notion « {{
-          model().notion.trim() }} » } @else { Aucun }
+          model().notion.trim() }} », en plus de la durée de la séance } @else { Aucun }
         </dd>
         } @if (model().kind === 'LESSON_PLAN') {
         <dt>Jours</dt>

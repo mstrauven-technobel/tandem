@@ -59,6 +59,7 @@
 
       @if (card().exercises; as exercises) {
       <mat-tab [label]="'Exercices · ' + exercises.length">
+        <p class="muted">Ces exercices ne sont pas compris dans la durée de la séance.</p>
         @for (exercise of exercises; track $index) {
         <section class="exercise">
           <h4>{{ exerciseTitle(exercise) }}</h4>

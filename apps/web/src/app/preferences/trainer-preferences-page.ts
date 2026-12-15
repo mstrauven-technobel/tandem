@@ -25,7 +25,7 @@ import { PreferencesApi } from './preferences-api';
  * each method. Comfort levels and exclusions are for this trainer only.
  */
 @Component({
-  selector: 'app-trainer-preferences',
+  selector: 'app-trainer-preferences-page',
   imports: [
     FormField,
     Icon,
@@ -37,10 +37,10 @@ import { PreferencesApi } from './preferences-api';
     MatSelectModule,
     MatTooltipModule,
   ],
-  templateUrl: './trainer-preferences.html',
-  styleUrl: './trainer-preferences.scss',
+  templateUrl: './trainer-preferences-page.html',
+  styleUrl: './trainer-preferences-page.scss',
 })
-export class TrainerPreferences {
+export class TrainerPreferencesPage {
   private readonly api = inject(PreferencesApi);
   private readonly snackBar = inject(MatSnackBar);
   private readonly location = inject(Location);

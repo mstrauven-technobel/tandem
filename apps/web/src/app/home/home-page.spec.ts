@@ -9,7 +9,7 @@ import { provideRouter, Router } from '@angular/router';
 import type { GenerationSummary, LearnerGroup } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { provideDates } from '../shared/dates';
-import { Home } from './home';
+import { HomePage } from './home-page';
 
 const API = 'http://localhost:3000';
 const groupId = '3f1e2d4c-5b6a-4c7d-8e9f-0a1b2c3d4e5f';
@@ -49,8 +49,8 @@ const generations = [
   }),
 ];
 
-describe('Home', () => {
-  let fixture: ComponentFixture<Home>;
+describe('HomePage', () => {
+  let fixture: ComponentFixture<HomePage>;
   let http: HttpTestingController;
   let element: HTMLElement;
   let loader: HarnessLoader;
@@ -67,7 +67,7 @@ describe('Home', () => {
     });
     http = TestBed.inject(HttpTestingController);
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    fixture = TestBed.createComponent(Home);
+    fixture = TestBed.createComponent(HomePage);
     element = fixture.nativeElement as HTMLElement;
     loader = TestbedHarnessEnvironment.loader(fixture);
   });

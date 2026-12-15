@@ -58,7 +58,7 @@ function compare(a: Row, b: Row, column: Column): number {
  * trainer to describe one first: every request is better with it.
  */
 @Component({
-  selector: 'app-home',
+  selector: 'app-home-page',
   imports: [
     DatePipe,
     Icon,
@@ -71,10 +71,10 @@ function compare(a: Row, b: Row, column: Column): number {
     MatTabsModule,
     RouterLink,
   ],
-  templateUrl: './home.html',
-  styleUrl: './home.scss',
+  templateUrl: './home-page.html',
+  styleUrl: './home-page.scss',
 })
-export class Home {
+export class HomePage {
   private readonly generationApi = inject(GenerationApi);
   private readonly groupApi = inject(LearnerGroupApi);
   private readonly router = inject(Router);

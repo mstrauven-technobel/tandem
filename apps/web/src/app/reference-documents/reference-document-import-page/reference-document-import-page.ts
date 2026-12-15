@@ -37,7 +37,7 @@ const emptyImport = (): ImportModel => ({
  * which have no text the extraction can read.
  */
 @Component({
-  selector: 'app-reference-document-import',
+  selector: 'app-reference-document-import-page',
   imports: [
     FormField,
     Icon,
@@ -49,10 +49,10 @@ const emptyImport = (): ImportModel => ({
     RouterLink,
     TrainingSelect,
   ],
-  templateUrl: './reference-document-import.html',
-  styleUrl: './reference-document-import.scss',
+  templateUrl: './reference-document-import-page.html',
+  styleUrl: './reference-document-import-page.scss',
 })
-export class ReferenceDocumentImport {
+export class ReferenceDocumentImportPage {
   private readonly api = inject(ReferenceDocumentApi);
 
   protected readonly titleMaxLength = TITLE_MAX_LENGTH;

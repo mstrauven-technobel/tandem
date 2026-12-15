@@ -13,7 +13,7 @@ import type {
 } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { provideDates } from '../../shared/dates';
-import { ReferenceDocumentList } from './reference-document-list';
+import { ReferenceDocumentListPage } from './reference-document-list-page';
 
 const API = 'http://localhost:3000';
 
@@ -28,8 +28,8 @@ const document = (overrides: Partial<ReferenceDocumentSummary> = {}): ReferenceD
   ...overrides,
 });
 
-describe('ReferenceDocumentList', () => {
-  let fixture: ComponentFixture<ReferenceDocumentList>;
+describe('ReferenceDocumentListPage', () => {
+  let fixture: ComponentFixture<ReferenceDocumentListPage>;
   let http: HttpTestingController;
   let element: HTMLElement;
 
@@ -45,7 +45,7 @@ describe('ReferenceDocumentList', () => {
       ],
     });
     http = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(ReferenceDocumentList);
+    fixture = TestBed.createComponent(ReferenceDocumentListPage);
     element = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
   });

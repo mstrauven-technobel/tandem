@@ -12,7 +12,7 @@ import { MatStepperHarness } from '@angular/material/stepper/testing';
 import type { Competency, GroupPersona } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { provideDates } from '../../shared/dates';
-import { GroupProfileForm } from './group-profile-form';
+import { NewGroupPage } from './new-group-page';
 
 const API = 'http://localhost:3000';
 
@@ -45,8 +45,8 @@ const competency = (code: string, prerequisites: string[] = []): Competency => (
 });
 const framework = [competency('DEV-LOOPS', ['DEV-VARIABLES']), competency('DEV-VARIABLES')];
 
-describe('GroupProfileForm', () => {
-  let fixture: ComponentFixture<GroupProfileForm>;
+describe('NewGroupPage', () => {
+  let fixture: ComponentFixture<NewGroupPage>;
   let http: HttpTestingController;
   let element: HTMLElement;
   let loader: HarnessLoader;
@@ -56,7 +56,7 @@ describe('GroupProfileForm', () => {
       providers: [provideHttpClient(), provideHttpClientTesting(), provideDates()],
     });
     http = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(GroupProfileForm);
+    fixture = TestBed.createComponent(NewGroupPage);
     element = fixture.nativeElement as HTMLElement;
     loader = TestbedHarnessEnvironment.loader(fixture);
     // A synchronous render: `whenStable()` would wait for the resources' requests, still open.

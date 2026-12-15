@@ -74,7 +74,7 @@ const KIND_LABELS: Record<RequestKind, string> = {
  * request again with its Zod schema (A03). The generation then opens on its own page.
  */
 @Component({
-  selector: 'app-new-request',
+  selector: 'app-new-request-page',
   imports: [
     DatePipe,
     FormField,
@@ -89,10 +89,10 @@ const KIND_LABELS: Record<RequestKind, string> = {
     MatStepperModule,
     TrainingSelect,
   ],
-  templateUrl: './new-request.html',
-  styleUrl: './new-request.scss',
+  templateUrl: './new-request-page.html',
+  styleUrl: './new-request-page.scss',
 })
-export class NewRequest implements OnInit {
+export class NewRequestPage implements OnInit {
   /** From the query `?kind=`: the card of the home page chooses the kind ahead. */
   readonly kind = input<string>();
 

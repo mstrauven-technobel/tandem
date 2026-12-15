@@ -7,7 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import type { TrainerIdentity } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { requireSession } from '../session/require-session';
-import { TrainerSelection } from './trainer-selection';
+import { TrainerSelectionPage } from './trainer-selection-page';
 
 const API = 'http://localhost:3000';
 const trainers: TrainerIdentity[] = [
@@ -21,7 +21,7 @@ const nextTask = () => new Promise((resolve) => setTimeout(resolve));
 @Component({ template: '<p>home</p>' })
 class FakeHome {}
 
-describe('TrainerSelection', () => {
+describe('TrainerSelectionPage', () => {
   let harness: RouterTestingHarness;
   let http: HttpTestingController;
 
@@ -31,7 +31,7 @@ describe('TrainerSelection', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([
-          { path: 'select-trainer', component: TrainerSelection },
+          { path: 'select-trainer', component: TrainerSelectionPage },
           { path: '', component: FakeHome, canActivate: [requireSession] },
         ]),
       ],

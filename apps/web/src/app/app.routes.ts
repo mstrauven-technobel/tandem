@@ -1,10 +1,10 @@
 import type { Routes } from '@angular/router';
 import { requireSession } from './session/require-session';
-import { TrainerSelection } from './trainer-selection/trainer-selection';
+import { TrainerSelectionPage } from './trainer-selection/trainer-selection-page';
 
 // Each `title` is the page name, shown in the toolbar and the browser tab (PageTitle).
 export const routes: Routes = [
-  { path: 'select-trainer', component: TrainerSelection, title: 'Choix du formateur' },
+  { path: 'select-trainer', component: TrainerSelectionPage, title: 'Choix du formateur' },
   {
     path: '',
     // Loaded once signed in: the shell and its pages stay out of the first download.
@@ -14,12 +14,13 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        loadComponent: () => import('./home/home').then((module) => module.Home),
+        loadComponent: () => import('./home/home-page').then((module) => module.HomePage),
         title: 'Accueil',
       },
       {
         path: 'requests/new',
-        loadComponent: () => import('./requests/new-request').then((module) => module.NewRequest),
+        loadComponent: () =>
+          import('./requests/new-request-page').then((module) => module.NewRequestPage),
         title: 'Nouvelle demande',
       },
       {
@@ -34,20 +35,24 @@ export const routes: Routes = [
         // Out of the side menu: opened from the trainer's menu.
         path: 'preferences',
         loadComponent: () =>
-          import('./preferences/trainer-preferences').then((module) => module.TrainerPreferences),
+          import('./preferences/trainer-preferences-page').then(
+            (module) => module.TrainerPreferencesPage,
+          ),
         title: 'Mes préférences',
       },
       {
         path: 'groups',
         loadComponent: () =>
-          import('./learner-groups/group-list/group-list').then((module) => module.GroupList),
+          import('./learner-groups/group-list-page/group-list-page').then(
+            (module) => module.GroupListPage,
+          ),
         title: 'Groupes',
       },
       {
         path: 'groups/new',
         loadComponent: () =>
-          import('./learner-groups/group-profile-form/group-profile-form').then(
-            (module) => module.GroupProfileForm,
+          import('./learner-groups/new-group-page/new-group-page').then(
+            (module) => module.NewGroupPage,
           ),
         title: 'Nouveau groupe',
       },
@@ -63,16 +68,16 @@ export const routes: Routes = [
         // « Supports de cours » for the trainer: the imported PDF (ADR-0005).
         path: 'reference-documents',
         loadComponent: () =>
-          import('./reference-documents/reference-document-list/reference-document-list').then(
-            (module) => module.ReferenceDocumentList,
+          import('./reference-documents/reference-document-list-page/reference-document-list-page').then(
+            (module) => module.ReferenceDocumentListPage,
           ),
         title: 'Supports de cours',
       },
       {
         path: 'reference-documents/import',
         loadComponent: () =>
-          import('./reference-documents/reference-document-import/reference-document-import').then(
-            (module) => module.ReferenceDocumentImport,
+          import('./reference-documents/reference-document-import-page/reference-document-import-page').then(
+            (module) => module.ReferenceDocumentImportPage,
           ),
         title: 'Importer un PDF',
       },

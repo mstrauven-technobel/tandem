@@ -4,13 +4,13 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { ReferenceDocumentImportResult } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ReferenceDocumentImport } from './reference-document-import';
+import { ReferenceDocumentImportPage } from './reference-document-import-page';
 
 const API = 'http://localhost:3000';
 const documentId = '7f1c2a4e-0000-4000-8000-000000000001';
 
-describe('ReferenceDocumentImport', () => {
-  let fixture: ComponentFixture<ReferenceDocumentImport>;
+describe('ReferenceDocumentImportPage', () => {
+  let fixture: ComponentFixture<ReferenceDocumentImportPage>;
   let http: HttpTestingController;
   let element: HTMLElement;
 
@@ -19,7 +19,7 @@ describe('ReferenceDocumentImport', () => {
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(ReferenceDocumentImport);
+    fixture = TestBed.createComponent(ReferenceDocumentImportPage);
     element = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
     // One training taught: the chips choose it.

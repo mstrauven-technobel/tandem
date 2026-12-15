@@ -11,7 +11,7 @@ import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatSnackBarHarness } from '@angular/material/snack-bar/testing';
 import type { Trainer } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TrainerPreferences } from './trainer-preferences';
+import { TrainerPreferencesPage } from './trainer-preferences-page';
 
 const API = 'http://localhost:3000';
 
@@ -28,8 +28,8 @@ const catalogue = [
   { code: 'QUIZ', name: 'Quiz de rappel' },
 ];
 
-describe('TrainerPreferences', () => {
-  let fixture: ComponentFixture<TrainerPreferences>;
+describe('TrainerPreferencesPage', () => {
+  let fixture: ComponentFixture<TrainerPreferencesPage>;
   let http: HttpTestingController;
   let element: HTMLElement;
   let loader: HarnessLoader;
@@ -39,7 +39,7 @@ describe('TrainerPreferences', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(TrainerPreferences);
+    fixture = TestBed.createComponent(TrainerPreferencesPage);
     element = fixture.nativeElement as HTMLElement;
     loader = TestbedHarnessEnvironment.loader(fixture);
     fixture.detectChanges();

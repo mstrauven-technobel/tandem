@@ -5,13 +5,13 @@ import { provideRouter } from '@angular/router';
 import type { LearnerGroup } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { provideDates } from '../../shared/dates';
-import { GroupList } from './group-list';
+import { GroupListPage } from './group-list-page';
 
 const API = 'http://localhost:3000';
 const groupId = '7f1c2a4e-0000-4000-8000-000000000001';
 
-describe('GroupList', () => {
-  let fixture: ComponentFixture<GroupList>;
+describe('GroupListPage', () => {
+  let fixture: ComponentFixture<GroupListPage>;
   let http: HttpTestingController;
   let element: HTMLElement;
 
@@ -25,7 +25,7 @@ describe('GroupList', () => {
       ],
     });
     http = TestBed.inject(HttpTestingController);
-    fixture = TestBed.createComponent(GroupList);
+    fixture = TestBed.createComponent(GroupListPage);
     element = fixture.nativeElement as HTMLElement;
     fixture.detectChanges();
   });

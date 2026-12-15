@@ -23,7 +23,7 @@ import { DeleteDocumentDialog } from '../delete-document-dialog/delete-document-
  * Each can be deleted (logically), after a dialog that shows the generations citing it.
  */
 @Component({
-  selector: 'app-reference-document-list',
+  selector: 'app-reference-document-list-page',
   imports: [
     DatePipe,
     Icon,
@@ -34,10 +34,10 @@ import { DeleteDocumentDialog } from '../delete-document-dialog/delete-document-
     MatTooltipModule,
     RouterLink,
   ],
-  templateUrl: './reference-document-list.html',
-  styleUrl: './reference-document-list.scss',
+  templateUrl: './reference-document-list-page.html',
+  styleUrl: './reference-document-list-page.scss',
 })
-export class ReferenceDocumentList {
+export class ReferenceDocumentListPage {
   private readonly api = inject(ReferenceDocumentApi);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);

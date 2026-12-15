@@ -20,7 +20,7 @@ import type {
 } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { provideDates } from '../shared/dates';
-import { NewRequest } from './new-request';
+import { NewRequestPage } from './new-request-page';
 
 const API = 'http://localhost:3000';
 const groupId = '3f1e2d4c-5b6a-4c7d-8e9f-0a1b2c3d4e5f';
@@ -85,8 +85,8 @@ const plan: CreatedLessonPlan = {
   remainingErrors: [{ rule: 'THEORY_TOTAL', location: {} }],
 };
 
-describe('NewRequest', () => {
-  let fixture: ComponentFixture<NewRequest>;
+describe('NewRequestPage', () => {
+  let fixture: ComponentFixture<NewRequestPage>;
   let http: HttpTestingController;
   let element: HTMLElement;
   let loader: HarnessLoader;
@@ -103,7 +103,7 @@ describe('NewRequest', () => {
     });
     http = TestBed.inject(HttpTestingController);
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    fixture = TestBed.createComponent(NewRequest);
+    fixture = TestBed.createComponent(NewRequestPage);
     element = fixture.nativeElement as HTMLElement;
     loader = TestbedHarnessEnvironment.loader(fixture);
     fixture.detectChanges();
@@ -155,7 +155,7 @@ describe('NewRequest', () => {
   });
 
   it('starts with the kind chosen on the home page', async () => {
-    const chosen = TestBed.createComponent(NewRequest);
+    const chosen = TestBed.createComponent(NewRequestPage);
     chosen.componentRef.setInput('kind', 'LESSON_PLAN');
     chosen.detectChanges();
     for (const request of http.match(`${API}/trainers/me`)) request.flush(trainer);

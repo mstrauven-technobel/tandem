@@ -9,12 +9,12 @@ import { TrainerSession } from '../session/trainer-session';
 
 /** Simulated sign-in (CA12, ADR-0009): the trainer picks a fictitious identity. */
 @Component({
-  selector: 'app-trainer-selection',
+  selector: 'app-trainer-selection-page',
   imports: [MatButtonModule, MatCardModule],
-  templateUrl: './trainer-selection.html',
-  styleUrl: './trainer-selection.scss',
+  templateUrl: './trainer-selection-page.html',
+  styleUrl: './trainer-selection-page.scss',
 })
-export class TrainerSelection {
+export class TrainerSelectionPage {
   private readonly session = inject(TrainerSession);
   private readonly router = inject(Router);
 

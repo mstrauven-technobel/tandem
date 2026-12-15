@@ -16,7 +16,7 @@ import { LearnerGroupApi } from '../learner-group-api';
  * group has no name yet: it is told apart by its training, the end of its session and its size.
  */
 @Component({
-  selector: 'app-group-list',
+  selector: 'app-group-list-page',
   imports: [
     DatePipe,
     Icon,
@@ -26,10 +26,10 @@ import { LearnerGroupApi } from '../learner-group-api';
     MatTooltipModule,
     RouterLink,
   ],
-  templateUrl: './group-list.html',
-  styleUrl: './group-list.scss',
+  templateUrl: './group-list-page.html',
+  styleUrl: './group-list-page.scss',
 })
-export class GroupList {
+export class GroupListPage {
   private readonly api = inject(LearnerGroupApi);
 
   protected readonly groups = rxResource({ stream: () => this.api.list() });

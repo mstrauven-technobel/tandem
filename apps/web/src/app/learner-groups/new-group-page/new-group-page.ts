@@ -50,7 +50,7 @@ import { LearnerGroupApi } from '../learner-group-api';
  * Closed values only (security.md): every field is a choice or a count, never free text.
  */
 @Component({
-  selector: 'app-group-profile-form',
+  selector: 'app-new-group-page',
   imports: [
     DatePipe,
     FormField,
@@ -66,10 +66,10 @@ import { LearnerGroupApi } from '../learner-group-api';
     MatStepperModule,
     TrainingSelect,
   ],
-  templateUrl: './group-profile-form.html',
-  styleUrl: './group-profile-form.scss',
+  templateUrl: './new-group-page.html',
+  styleUrl: './new-group-page.scss',
 })
-export class GroupProfileForm {
+export class NewGroupPage {
   private readonly api = inject(LearnerGroupApi);
 
   protected readonly minSize = MIN_GROUP_SIZE;

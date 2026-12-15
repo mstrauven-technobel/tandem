@@ -22,6 +22,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ConfidentialitySchema,
+  REFERENCE_DOCUMENT_TITLE_MAX_LENGTH,
   type ReferenceDocumentImportResult,
   type ReferenceDocumentSummary,
   type TrainerIdentity,
@@ -41,7 +42,10 @@ import { ImportLockInterceptor } from './import-lock.interceptor.js';
 /** The fields sent with the file. A training the schemas do not know is refused here. */
 const ImportReferenceDocumentBody = z.strictObject({
   // The title goes into the embedded text with the chunks: cleaned like them (ADR-0005).
-  title: z.string().transform(removeInvisibleCharacters).pipe(z.string().trim().min(1).max(200)),
+  title: z
+    .string()
+    .transform(removeInvisibleCharacters)
+    .pipe(z.string().trim().min(1).max(REFERENCE_DOCUMENT_TITLE_MAX_LENGTH)),
   trainingCode: TrainingCodeSchema,
   confidentiality: ConfidentialitySchema,
   // The trainer attests the PDF holds no personal data (ADR-0005, revision of 2026-12-07). A

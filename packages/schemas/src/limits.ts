@@ -19,3 +19,13 @@ export const MCP_SERVER_TOKEN_MIN_LENGTH = 32;
 
 /** A plan covers 1 to 5 days: beyond, the answer would not fit in one call (OWASP LLM10, ADR-0012). */
 export const MAX_PLAN_DAYS = 5;
+
+/** A reference document's title (ADR-0005): it goes into the embedded text, with the chunks. */
+export const REFERENCE_DOCUMENT_TITLE_MAX_LENGTH = 200;
+
+/** An imported PDF (ADR-0005), checked before any reading: its size, then its page count. */
+export const REFERENCE_DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
+export const REFERENCE_DOCUMENT_MAX_PAGES = 200;
+
+/** The generation quota counts over the last hour (ADR-0014). */
+export const QUOTA_WINDOW_MS = 60 * 60 * 1000;

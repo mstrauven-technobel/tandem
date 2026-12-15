@@ -1,6 +1,8 @@
 // What the import of a PDF checks before and after the extraction of its text (ADR-0005), whatever
 // the library behind the DocumentExtractor port. Pure: no I/O, no PDF library.
 
+import { REFERENCE_DOCUMENT_MAX_BYTES, REFERENCE_DOCUMENT_MAX_PAGES } from '@tandem/schemas';
+
 /** Closed list (ADR-0005): the interface turns each code into a message for the trainer. */
 export const DOCUMENT_EXTRACTION_ERROR_CODES = [
   'NOT_A_PDF',
@@ -39,8 +41,9 @@ export interface DocumentLimits {
 
 /** ADR-0005, revisions of 2026-12-06 and of 2026-12-07 (second one: `maxChunks`, `indexingTimeoutMs`). */
 export const DOCUMENT_LIMITS: DocumentLimits = {
-  maxBytes: 20 * 1024 * 1024,
-  maxPages: 200,
+  // Shown to the trainer too: the front reads the same values.
+  maxBytes: REFERENCE_DOCUMENT_MAX_BYTES,
+  maxPages: REFERENCE_DOCUMENT_MAX_PAGES,
   maxTextLength: 1_000_000,
   timeoutMs: 10_000,
   maxHeapMb: 64,

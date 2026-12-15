@@ -24,14 +24,14 @@ export class TrainerSession {
 
   async open(trainerId: string): Promise<void> {
     await firstValueFrom(this.http.post<void>(`${this.apiUrl}/session`, { trainerId }));
-    this.current.set(await this.fetchCurrent());
+    this.current.set(await this.getCurrentTrainer());
   }
 
   /** Asks the API once per page load; a 401 means "no session", any other error is a real one. */
   async restore(): Promise<TrainerIdentity | null> {
     if (this.current() === undefined) {
       try {
-        this.current.set(await this.fetchCurrent());
+        this.current.set(await this.getCurrentTrainer());
       } catch (error) {
         if (!(error instanceof HttpErrorResponse && error.status === 401)) throw error;
         this.current.set(null);
@@ -45,7 +45,7 @@ export class TrainerSession {
     this.current.set(null);
   }
 
-  private fetchCurrent(): Promise<TrainerIdentity> {
+  private getCurrentTrainer(): Promise<TrainerIdentity> {
     return firstValueFrom(this.http.get<TrainerIdentity>(`${this.apiUrl}/session`));
   }
 }

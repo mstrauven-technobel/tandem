@@ -1,0 +1,26 @@
+<a mat-icon-button routerLink="/groups" aria-label="Retour aux groupes">
+  <app-icon name="arrow_back" />
+</a>
+
+@if (group.error()) {
+<p class="alert alert--error" role="alert">{{ loadError() }}</p>
+} @else if (currentGroup(); as group) {
+<p>
+  <span class="muted">Formation · fin de session :</span>
+  {{ group.profile.trainingCode }} · {{ group.endDate | date }}
+</p>
+
+<app-group-profile-sections [fields]="profileForm" [labelOf]="labelOf()" />
+
+@if (errorMessage()) {
+<p class="alert alert--error" role="alert">{{ errorMessage() }}</p>
+}
+<div class="form-actions">
+  <button mat-button type="button" class="delete" [disabled]="saving()" (click)="delete()">
+    <app-icon name="delete" class="button-icon" />Supprimer le groupe
+  </button>
+  <button mat-flat-button type="button" [disabled]="!canSave()" (click)="updateGroupProfile()">
+    <app-icon name="save" class="button-icon" />Enregistrer
+  </button>
+</div>
+}

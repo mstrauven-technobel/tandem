@@ -1,10 +1,9 @@
-import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, inject, model, type OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { FormValueControl } from '@angular/forms/signals';
 import { MatChipsModule } from '@angular/material/chips';
-import type { Trainer, TrainingCode } from '@tandem/schemas';
-import { API_URL } from '../api-url';
+import type { TrainingCode } from '@tandem/schemas';
+import { TrainerApi } from '../session/trainer-api';
 import { apiErrorMessage } from './api-error-message';
 
 /**
@@ -32,8 +31,7 @@ export class TrainingSelect implements FormValueControl<TrainingCode | ''>, OnIn
   protected readonly trainings = signal<readonly TrainingCode[]>([]);
   protected readonly loadError = signal('');
 
-  private readonly http = inject(HttpClient);
-  private readonly apiUrl = inject(API_URL);
+  private readonly trainerApi = inject(TrainerApi);
   private readonly destroyRef = inject(DestroyRef);
 
   /**
@@ -43,8 +41,8 @@ export class TrainingSelect implements FormValueControl<TrainingCode | ''>, OnIn
    */
   ngOnInit(): void {
     // The trainer's own profile: the API returns only the trainings they teach (A01).
-    this.http
-      .get<Trainer>(`${this.apiUrl}/trainers/me`)
+    this.trainerApi
+      .getTrainer()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ trainings }) => {

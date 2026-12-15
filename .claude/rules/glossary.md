@@ -63,7 +63,7 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Exemple fil rouge (d'un support généré) | `runningExample` |
 | Origine d'un support (rédigé ou généré, canevas `1.1`) | `MaterialOrigin` (`AUTHORED`, `GENERATED`) |
 | Statut d'un corrigé (à vérifier, vérifié) | `SolutionStatus` |
-| Document de référence importé (PDF, ADR-0005) | `ReferenceDocument` |
+| Document de référence importé (PDF, ADR-0005). À l'écran : « Supports de cours », voulu (ADR-0017, D6) ; dans le code, toujours `ReferenceDocument`, jamais `CourseMaterial` | `ReferenceDocument` |
 | Retrait d'un document importé (suppression **logique** : morceaux retirés de ChromaDB, ligne gardée avec `deleted_at`, réactivé par un réimport ; ADR-0005). À l'écran : « Retirer ». Dans le code, `delete` partout, le JSDoc dit si la suppression est logique ou physique (une seule suppression par module) | `delete` (cas d'usage : `DeleteReferenceDocument`) |
 | Morceau d'un document de référence, tel qu'indexé (ADR-0005) | `IndexedReferenceChunk` (identifiant : `referenceChunkId`, `{documentId}:p{page}#{index}`) |
 | Question du jeu d'évaluation du RAG (avec sa section attendue) | `RagEvaluationCase` (le jeu : `data/rag-evaluation.json`) |
@@ -78,9 +78,9 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Aisance par méthode | `MethodComfort` |
 | Question libre | `OpenQuestion` |
 
-## Verbes (ADR-0015)
+## Verbes (ADR-0015, ADR-0017)
 
-Un même verbe pour une même opération, toujours suivi d'un nom du glossaire (`delete-reference-document.ts`, `deleteReferenceDocument`), jamais seul (`delete.ts`). Vaut pour tout le code du back ; les verbes des bibliothèques (`findMany`, `deleteMany`, `@Get`) ne changent pas.
+Un même verbe pour une même opération, toujours suivi d'un nom du glossaire (`delete-reference-document.ts`, `deleteReferenceDocument`), jamais seul (`delete.ts`). Vaut pour tout le monorepo : le back, et dans le front les méthodes des `-api`, les fonctions des `-model` et les méthodes des composants. Le verbe d'un `-api` est celui du cas d'usage du back (`updateSolutionStatus` ↔ `update-solution-status.ts`) ; `list`, `get`, `create`, `delete` restent nus, le nom est porté par la classe. Les verbes des bibliothèques (`findMany`, `deleteMany`, `@Get`, `signal.set`, `HttpClient.get`, `MatDialog.open`) ne changent pas.
 
 | Opération | Verbe | Règle |
 |---|---|---|
@@ -93,5 +93,7 @@ Un même verbe pour une même opération, toujours suivi d'un nom du glossaire (
 | Vérifier | `check` | Renvoie la liste des violations ou un refus, ou lève une erreur du domaine (`checkPdfFile`) ; pas `validate` |
 | Actions métier | `generate` (appel au LLM avec correction), `build` (prompt, fonction pure), `import`, `index`, `approve` | Seulement ceux-là |
 | Prédicat | `is…`, `has…`, ou un verbe à la 3e personne (`teaches`, `keepsLessonPlanFrame`) | Renvoie un booléen, sans effet de bord |
+| Conversion | `to…`, `from…` | Fonction pure d'une forme vers une autre (`toTeachingMethodRequest`, `fromLearnerGroup`) |
+| Session du formateur | `open`, `close`, `restore` | Réservés à `TrainerSession` (ADR-0017, D5) : ce que fait le formateur, pas `create` ni `delete` une session |
 
 `verify` est réservé au métier (corrigé vérifié, `SolutionStatus`) : jamais comme verbe technique.

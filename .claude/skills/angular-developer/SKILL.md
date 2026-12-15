@@ -159,3 +159,4 @@ Ces règles priment sur celles du dessus :
 - **Pas de `ng add` ni de nouvelle dépendance sans accord du dev** (cf. Ponytail). Pas de Firebase, pas de `ng deploy`.
 - **Rendu : CSR uniquement en V1** (pas de SSR ni d'hydratation), sauf ADR contraire.
 - **Sécurité (OWASP LLM05)** : le texte produit par le LLM est affiché par interpolation, jamais via `innerHTML` ni `bypassSecurityTrust*`. Les guards du front ne remplacent jamais le contrôle d'accès de l'API.
+- **Structure et noms : [ADR-0017](../../../docs/adr/0017-structure-du-front.md)**, résumé dans `.claude/rules/angular.md`. Il prime sur `references/naming-conventions.md` : `-model` désigne le *model* d'un formulaire à signaux, au sens de `form(model)` (son état, ses règles, sa conversion), jamais un fichier d'interfaces ni une autre logique pure ; les interfaces d'échange viennent de `@tandem/schemas`. Les suffixes fermés sont `-page`, `-dialog`, `-api`, `-model`, `-labels`.

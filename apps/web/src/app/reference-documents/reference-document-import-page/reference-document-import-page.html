@@ -1,0 +1,85 @@
+@if (result(); as result) {
+<mat-card appearance="outlined" class="result">
+  @switch (result.status) { @case ('IMPORTED') {
+  <h2 class="section-title"><app-icon name="check" class="title-icon" />Document importé</h2>
+  <p>{{ result.pageCount }} pages lues, {{ result.chunkCount }} extraits indexés.</p>
+  } @case ('REACTIVATED') {
+  <h2 class="section-title">
+    <app-icon name="check" class="title-icon" />Document de nouveau disponible
+  </h2>
+  <p>
+    Ce fichier avait été retiré : il est indexé à nouveau ({{ result.pageCount }} pages), sous son
+    titre d’origine.
+  </p>
+  } @case ('ALREADY_INDEXED') {
+  <h2 class="section-title">Document déjà importé</h2>
+  <p>Ce fichier est déjà disponible dans cette formation : rien n’a changé.</p>
+  } } @if (result.flaggedPages.length > 0) {
+  <p class="alert alert--warning">
+    Formules suspectes repérées ({{ pageList(result.flaggedPages) }}) : relisez ces pages. Tandem
+    traite leur texte comme une donnée à citer, jamais comme une consigne.
+  </p>
+  } @if (result.status !== 'ALREADY_INDEXED' && result.pagesWithoutText.length > 0) {
+  <p class="alert">
+    Pages sans texte lisible ({{ pageList(result.pagesWithoutText) }}) : image, scan ou schéma. Leur
+    contenu n’est pas utilisé.
+  </p>
+  }
+  <div class="form-actions">
+    <button mat-button type="button" (click)="startAnotherImport()">Importer un autre PDF</button>
+    <a mat-flat-button routerLink="/reference-documents">Voir les supports</a>
+  </div>
+</mat-card>
+} @else {
+<mat-card appearance="outlined" class="import">
+  <p class="alert alert--warning">
+    Vérifiez que la licence du document permet de le reformuler (une documentation sous licence CC
+    BY, par exemple). Vous en restez responsable.
+  </p>
+  <form class="form-stack" novalidate (submit)="$event.preventDefault(); importDocument()">
+    <label class="file">
+      <span class="part-title">Fichier PDF</span>
+      <input type="file" accept="application/pdf,.pdf" (change)="chooseFile($event)" />
+    </label>
+
+    <mat-form-field>
+      <mat-label>Titre</mat-label>
+      <input matInput [formField]="importForm.title" />
+      <mat-hint
+        >Le nom du document, par exemple « Documentation officielle de JavaScript ».</mat-hint
+      >
+      <mat-error>Un titre de 1 à {{ titleMaxLength }} caractères.</mat-error>
+    </mat-form-field>
+
+    <h3 class="part-title">Formation</h3>
+    <app-training-select [formField]="importForm.trainingCode" />
+
+    <mat-form-field>
+      <mat-label>Confidentialité</mat-label>
+      <select matNativeControl [formField]="importForm.confidentiality">
+        <option value="">Choisir</option>
+        @for (option of confidentialities; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </mat-form-field>
+
+    <label class="checkbox">
+      <input type="checkbox" [formField]="importForm.containsNoPersonalData" />
+      Je certifie que ce PDF ne contient aucune donnée personnelle (nom, e-mail ou photo d’une
+      personne).
+    </label>
+
+    @if (errorMessage()) {
+    <p class="alert alert--error" role="alert">{{ errorMessage() }}</p>
+    } @if (importing()) {
+    <mat-progress-bar mode="indeterminate" />
+    <p class="muted">Lecture et indexation du PDF : cela peut prendre une minute.</p>
+    }
+    <div class="form-actions">
+      <a mat-button routerLink="/reference-documents">Annuler</a>
+      <button mat-flat-button type="submit" [disabled]="!ready() || importing()">Importer</button>
+    </div>
+  </form>
+</mat-card>
+}

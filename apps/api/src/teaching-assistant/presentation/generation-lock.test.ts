@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { GenerationLock, QUOTA_WINDOW_MS } from './generation-lock.js';
+import { QUOTA_WINDOW_MS } from '@tandem/schemas';
+import { GenerationLock } from './generation-lock.js';
 
 const quota = { perTrainer: 3, total: 5, windowMs: QUOTA_WINDOW_MS };
 

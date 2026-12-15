@@ -1,6 +1,6 @@
 import type { LessonPlanProposal } from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
-import { applyEdits, toEditModel } from './lesson-plan-edit-model';
+import { applyEdits, toLessonPlanEditModel } from './lesson-plan-edit-model';
 
 const source = { kind: 'MATERIAL' as const, materialId: 'dev-loops', version: 1, sectionId: 'for' };
 const plan: LessonPlanProposal = {
@@ -22,9 +22,9 @@ const plan: LessonPlanProposal = {
   ],
 };
 
-describe('toEditModel', () => {
+describe('toLessonPlanEditModel', () => {
   it('keeps only what may change, and what labels it', () => {
-    expect(toEditModel(plan)).toEqual({
+    expect(toLessonPlanEditModel(plan)).toEqual({
       context: 'Une épicerie.',
       hooks: [{ day: 1, text: 'La caisse.' }],
       days: [
@@ -42,11 +42,11 @@ describe('toEditModel', () => {
 
 describe('applyEdits', () => {
   it('gives back the plan unchanged when nothing was edited', () => {
-    expect(applyEdits(plan, toEditModel(plan))).toEqual(plan);
+    expect(applyEdits(plan, toLessonPlanEditModel(plan))).toEqual(plan);
   });
 
   it('takes the texts (trimmed) and durations, and copies the frame back', () => {
-    const edits = toEditModel(plan);
+    const edits = toLessonPlanEditModel(plan);
     edits.context = ' Une boulangerie. ';
     edits.hooks[0].text = 'Le four.';
     edits.days[0].blocks[0] = { kind: 'BREAK', title: ' Boucle for ', durationMin: 40 };

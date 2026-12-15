@@ -1,0 +1,55 @@
+.wizard {
+  margin-bottom: 1.5rem;
+}
+
+.step-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.kinds {
+  margin-bottom: 0.5rem;
+}
+
+/** After the label ("Suivant →"), not before it. */
+.button-icon--end {
+  margin: 0 0 0 8px;
+}
+
+.constraints {
+  margin: 0 0 0.5rem;
+}
+
+.activities {
+  width: 100%;
+  max-width: 30rem;
+}
+
+.wizard.is-hidden {
+  display: none;
+}
+
+/** A native checkbox: the signal form binds it directly, as for the native selects. */
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--mat-sys-primary);
+  }
+}
+
+.exercises {
+  margin: 0.5rem 0 1rem;
+}
+
+/** Under the label of the box, as the hint of a form field: past the box and its gap. */
+.checkbox-hint {
+  margin: 0.125rem 0 0 calc(18px + 0.5rem);
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}

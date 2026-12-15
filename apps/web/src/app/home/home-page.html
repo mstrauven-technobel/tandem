@@ -1,0 +1,122 @@
+<h2 class="page-title">Que voulez-vous préparer aujourd’hui ?</h2>
+<div class="kinds">
+  <a class="kind-link" routerLink="/requests/new" [queryParams]="{ kind: 'TEACHING_METHOD' }">
+    <mat-card class="kind" appearance="outlined">
+      <app-icon name="lightbulb" class="kind-icon" />
+      <h3>{{ kindLabels.TEACHING_METHOD }}</h3>
+      <p class="muted">{{ kindDescriptions.TEACHING_METHOD }}</p>
+    </mat-card>
+  </a>
+  <a class="kind-link" routerLink="/requests/new" [queryParams]="{ kind: 'LESSON_PLAN' }">
+    <mat-card class="kind" appearance="outlined">
+      <app-icon name="event_note" class="kind-icon" />
+      <h3>{{ kindLabels.LESSON_PLAN }}</h3>
+      <p class="muted">{{ kindDescriptions.LESSON_PLAN }}</p>
+    </mat-card>
+  </a>
+  <!-- n° 23: not a link until course materials can be asked for. -->
+  <mat-card class="kind kind--disabled" appearance="outlined" aria-disabled="true">
+    <app-icon name="menu_book" class="kind-icon" />
+    <h3>Support de cours</h3>
+    <p class="muted">Un support tiré d’une documentation officielle (PDF). Bientôt.</p>
+  </mat-card>
+</div>
+
+<h2 class="section-title">Mes générations récentes</h2>
+@if (generations.error(); as error) {
+<p class="alert alert--error" role="alert">{{ apiErrorMessage(error) }}</p>
+} @else if (!generations.hasValue()) {
+<mat-progress-bar mode="indeterminate" />
+} @else if (generations.value().length === 0) {
+<mat-card appearance="outlined" class="empty">
+  <app-icon name="event_note" class="empty-icon" />
+  <h3>Aucune génération pour l’instant</h3>
+  @if (hasGroup()) {
+  <p class="muted">Choisissez ce que vous voulez préparer.</p>
+  <a mat-flat-button routerLink="/requests/new"
+    ><app-icon name="add" class="button-icon" />Nouvelle demande</a
+  >
+  } @else {
+  <p class="muted">
+    Commencez par décrire votre groupe : Tandem s’en sert pour adapter vos demandes.
+  </p>
+  <a mat-flat-button routerLink="/groups/new"
+    ><app-icon name="add" class="button-icon" />Nouveau groupe</a
+  >
+  }
+</mat-card>
+} @else {
+<mat-card appearance="outlined">
+  <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
+    @for (tab of tabs(); track tab.label) {
+    <mat-tab [label]="tab.label + ' · ' + tab.rows.length">
+      @if (tab.rows.length === 0) {
+      <p class="muted none">Aucune pour l’instant.</p>
+      } @else {
+      <table
+        mat-table
+        [dataSource]="tab.rows"
+        matSort
+        [matSortActive]="sort().active"
+        [matSortDirection]="sort().direction"
+        (matSortChange)="sort.set($event)"
+      >
+        <ng-container matColumnDef="notion">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Notion</th>
+          <td mat-cell *matCellDef="let row">{{ row.notion }}</td>
+        </ng-container>
+        <ng-container matColumnDef="group">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Groupe</th>
+          <td mat-cell *matCellDef="let row">{{ row.group }}</td>
+        </ng-container>
+        <ng-container matColumnDef="createdAt">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Créé le</th>
+          <td mat-cell *matCellDef="let row">{{ row.createdAt | date }}</td>
+        </ng-container>
+        <ng-container matColumnDef="state">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>État</th>
+          <td mat-cell *matCellDef="let row">
+            <!-- Display only: chips the trainer cannot remove nor select. -->
+            <mat-chip-set [attr.aria-label]="'État de ' + row.notion">
+              @if (row.approved) {
+              <mat-chip class="chip chip--approved" disableRipple>
+                <app-icon matChipAvatar name="task_alt" />Validé
+              </mat-chip>
+              } @else {
+              <mat-chip class="chip chip--pending" disableRipple>
+                <app-icon matChipAvatar name="pending" />À valider
+              </mat-chip>
+              } @if (row.remainingErrorCount > 0) {
+              <mat-chip class="chip chip--error" disableRipple>
+                <app-icon matChipAvatar name="error" />{{ row.remainingErrorCount }} règle(s) non
+                respectée(s)
+              </mat-chip>
+              } @if (row.materialChanged) {
+              <mat-chip class="chip chip--pending" disableRipple>
+                <app-icon matChipAvatar name="warning" />Support modifié
+              </mat-chip>
+              } @if (row.profileChanged) {
+              <mat-chip class="chip chip--pending" disableRipple>
+                <app-icon matChipAvatar name="warning" />Profil modifié
+              </mat-chip>
+              }
+            </mat-chip-set>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: columns"
+          class="row"
+          tabindex="0"
+          [attr.aria-label]="'Ouvrir ' + row.notion"
+          (click)="showGeneration(row)"
+          (keydown.enter)="showGeneration(row)"
+        ></tr>
+      </table>
+      }
+    </mat-tab>
+    }
+  </mat-tab-group>
+</mat-card>
+}

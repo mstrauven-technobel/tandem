@@ -1,6 +1,8 @@
-import { DATE_PIPE_DEFAULT_OPTIONS, registerLocaleData } from '@angular/common';
+import { DATE_PIPE_DEFAULT_OPTIONS, formatDate, registerLocaleData } from '@angular/common';
 import localeFrBe from '@angular/common/locales/fr-BE';
 import { LOCALE_ID, type Provider } from '@angular/core';
+
+const DAY_FORMAT = 'dd/MM/yyyy';
 
 /**
  * How the whole app shows dates: in French (Belgium), as `26/03/2027`. The API sends days as
@@ -12,8 +14,13 @@ export function provideDates(): Provider[] {
   registerLocaleData(localeFrBe);
   return [
     { provide: LOCALE_ID, useValue: 'fr-BE' },
-    { provide: DATE_PIPE_DEFAULT_OPTIONS, useValue: { dateFormat: 'dd/MM/yyyy' } },
+    { provide: DATE_PIPE_DEFAULT_OPTIONS, useValue: { dateFormat: DAY_FORMAT } },
   ];
+}
+
+/** A day as the date pipe shows it, for a text built in code: `26/03/2027`. */
+export function formatDay(day: string, locale: string): string {
+  return formatDate(day, DAY_FORMAT, locale);
 }
 
 /**

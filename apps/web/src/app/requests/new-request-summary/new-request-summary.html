@@ -1,0 +1,36 @@
+<h2 class="section-title">Vérifiez votre demande</h2>
+<dl class="summary">
+  <dt>Type</dt>
+  <dd>{{ kindLabel() }}</dd>
+  <dt>Formation</dt>
+  <dd>{{ request().trainingCode }}</dd>
+  <dt>Notion</dt>
+  <dd>{{ request().notion.trim() }}</dd>
+  <dt>Groupe</dt>
+  <dd>{{ groupLabel() }}</dd>
+  @if (request().kind === 'TEACHING_METHOD') {
+  <dt>Durée</dt>
+  <dd>{{ formatMinutes(request().durationMin) }}</dd>
+  <dt>Document de référence</dt>
+  <dd>{{ documentTitle() ?? 'Aucun' }}</dd>
+  <dt>Exercices</dt>
+  <dd>
+    @if (request().withExercises) { Niveaux {{ firstExerciseLevel }} à {{ lastExerciseLevel }} et un
+    bonus, sur la notion « {{ request().notion.trim() }} », en plus de la durée de la séance } @else
+    { Aucun }
+  </dd>
+  } @if (request().kind === 'LESSON_PLAN') {
+  <dt>Jours</dt>
+  <dd>{{ request().dayCount }}</dd>
+  <dt>Théorie totale</dt>
+  <dd>{{ formatMinutes(request().theoryDurationMin) }}</dd>
+  <dt>Contraintes</dt>
+  <dd>
+    @if (ownDurations()) { Journée de {{ formatMinutes(request().dayLengthMin) }} · théorie {{
+    formatMinutes(request().maxTheoryBlockMin) }} au plus · pause au moins toutes les {{
+    formatMinutes(request().breakEveryMin) }} (pour cette demande) } @else { Vos préférences }
+  </dd>
+  <dt>Activités imposées</dt>
+  <dd>{{ activities() }}</dd>
+  }
+</dl>

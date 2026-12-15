@@ -1,7 +1,15 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { form } from '@angular/forms/signals';
 import { describe, expect, it } from 'vitest';
 import {
+  activitiesLabel,
   defaultTheoryMin,
   emptyRequest,
+  generatingLabel,
+  kindDescription,
+  kindLabel,
+  newRequestRules,
   type NewRequestModel,
   toLessonPlanRequest,
   toTeachingMethodRequest,
@@ -101,5 +109,69 @@ describe('toLessonPlanRequest', () => {
 
   it('refuses more days than a plan may have', () => {
     expect(toLessonPlanRequest({ ...plan, dayCount: 6 }, false).success).toBe(false);
+  });
+});
+
+describe('newRequestRules', () => {
+  /** The error kinds of each field, once the rules have run on the model. */
+  const errorsOf = (model: NewRequestModel, maxTheoryMin?: number, ownDurations = false) =>
+    TestBed.runInInjectionContext(() => {
+      const requestForm = form(
+        signal(model),
+        newRequestRules({ maxTheoryMin: () => maxTheoryMin, ownDurations: () => ownDurations }),
+      );
+      const kinds = (field: keyof NewRequestModel) =>
+        requestForm[field]()
+          .errors()
+          .map(({ kind }) => kind);
+      return {
+        notion: kinds('notion'),
+        durationMin: kinds('durationMin'),
+        theoryDurationMin: kinds('theoryDurationMin'),
+        dayLengthMin: kinds('dayLengthMin'),
+      };
+    });
+
+  it('counts the notion without its spaces, as the API', () => {
+    expect(errorsOf({ ...filled, kind: 'TEACHING_METHOD', notion: '  a  ' }).notion).toEqual([
+      'tooShort',
+    ]);
+  });
+
+  it('checks only the fields of the chosen kind', () => {
+    const plan = { ...filled, kind: 'LESSON_PLAN' as const, durationMin: 2.5 };
+    expect(errorsOf(plan).durationMin).toEqual([]);
+    expect(errorsOf({ ...plan, kind: 'TEACHING_METHOD' }).durationMin).toEqual(['notInteger']);
+  });
+
+  it('refuses more theory than the days can hold', () => {
+    const plan = { ...filled, kind: 'LESSON_PLAN' as const, theoryDurationMin: 500 };
+    expect(errorsOf(plan, 420).theoryDurationMin).toEqual(['longerThanDays']);
+    expect(errorsOf(plan, undefined).theoryDurationMin).toEqual([]);
+  });
+
+  it('checks the durations only when changed for this request', () => {
+    const plan = { ...filled, kind: 'LESSON_PLAN' as const };
+    expect(errorsOf(plan).dayLengthMin).toEqual([]);
+    expect(errorsOf(plan, undefined, true).dayLengthMin).not.toEqual([]);
+  });
+});
+
+describe('the texts of the request', () => {
+  it('names and describes the chosen kind, nothing before a choice', () => {
+    expect(kindLabel('LESSON_PLAN')).toBe('Plan de cours');
+    expect(kindDescription('TEACHING_METHOD')).toContain('méthode');
+    expect(kindLabel('')).toBe('');
+    expect(kindDescription('')).toBe('');
+  });
+
+  it('says what is being generated', () => {
+    expect(generatingLabel('LESSON_PLAN')).toBe('du plan');
+    expect(generatingLabel('TEACHING_METHOD')).toBe('de la fiche');
+  });
+
+  it('lists the imposed activities, or says there are none', () => {
+    expect(activitiesLabel([])).toBe('aucune');
+    expect(activitiesLabel(['QUIZ'])).not.toBe('aucune');
   });
 });

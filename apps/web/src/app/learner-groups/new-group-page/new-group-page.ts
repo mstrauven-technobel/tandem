@@ -11,7 +11,6 @@ import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { type MatStepper, MatStepperModule } from '@angular/material/stepper';
 import {
-  applyPersona,
   type CompetencyCode,
   type LearnerGroup,
   MAX_GROUP_SIZE,
@@ -24,15 +23,13 @@ import { TrainingSelect } from '../../shared/training-select';
 import {
   emptyGroupProfileModel,
   FROM_SCRATCH,
-  fromScratchPrefill,
   type GroupProfileModel,
+  prefillFor,
+  sectionRules,
   toNewLearnerGroup,
   withPrefill,
 } from '../group-profile-model';
-import {
-  GroupProfileSections,
-  sectionRules,
-} from '../group-profile-sections/group-profile-sections';
+import { GroupProfileSections } from '../group-profile-sections/group-profile-sections';
 import {
   competencySummary,
   PROFILE_SECTIONS,
@@ -159,11 +156,13 @@ export class NewGroupPage {
     const { personaId, size, trainingCode } = this.model();
     const from = JSON.stringify([trainingCode, personaId, size, this.targetCodes()]);
     if (from !== this.prefilledFrom) {
-      const persona = this.personas.value()?.find(({ id }) => id === personaId);
-      const prefill =
-        personaId === FROM_SCRATCH
-          ? fromScratchPrefill(size, this.targetCodes())
-          : persona && applyPersona(persona, size, this.targetCodes(), this.competencies());
+      const prefill = prefillFor(
+        personaId,
+        size,
+        this.targetCodes(),
+        this.personas.value() ?? [],
+        this.competencies(),
+      );
       if (!prefill) return;
       this.model.update((model) => withPrefill(model, prefill));
       this.prefilledFrom = from;

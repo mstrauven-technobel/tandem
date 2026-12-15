@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { type FieldTree, FormField, max, min, required, schema } from '@angular/forms/signals';
+import { type FieldTree, FormField } from '@angular/forms/signals';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -10,7 +10,6 @@ import {
   type CompetencyCode,
   ExperienceRangeSchema,
   LowMediumHighSchema,
-  MAX_GROUP_SIZE,
   MIN_GROUP_SIZE,
   MINORITY_THRESHOLD,
   SectorSchema,
@@ -32,13 +31,6 @@ import {
   sectionProblems,
   sectionSummaries,
 } from '../group-profile-summary';
-
-/** The field rules of the sections, applied by the form that owns them (`apply`). */
-export const sectionRules = schema<GroupProfileModel>((path) => {
-  min(path.size, MIN_GROUP_SIZE);
-  max(path.size, MAX_GROUP_SIZE);
-  required(path.participation);
-});
 
 /**
  * The counts of a group profile, one folded section each, its header saying its summary or its

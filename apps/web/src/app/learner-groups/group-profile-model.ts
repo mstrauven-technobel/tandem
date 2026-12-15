@@ -1,12 +1,18 @@
+import { max, min, required, schema } from '@angular/forms/signals';
 import {
+  applyPersona,
+  type Competency,
   type CompetencyCode,
   type ExperienceRange,
   ExperienceRangeSchema,
   type GroupDescription,
+  type GroupPersona,
   type GroupProfileUpdate,
   GroupProfileUpdateSchema,
   type LearnerGroup,
   type LowMediumHigh,
+  MAX_GROUP_SIZE,
+  MIN_GROUP_SIZE,
   type NewLearnerGroup,
   NewLearnerGroupSchema,
   type PersonaPrefill,
@@ -35,6 +41,13 @@ export interface GroupProfileModel {
   softSkills: Record<SoftSkill, number>;
   competencies: { code: CompetencyCode; levels: LevelCounts }[];
 }
+
+/** The field rules of the profile's sections, applied by the form that owns them (`apply`). */
+export const sectionRules = schema<GroupProfileModel>((path) => {
+  min(path.size, MIN_GROUP_SIZE);
+  max(path.size, MAX_GROUP_SIZE);
+  required(path.participation);
+});
 
 /**
  * The "Partir de zéro" card: no persona, nothing prefilled. Not a slug of `data/personas.json`,
@@ -94,6 +107,22 @@ export const fromScratchPrefill = (
     levels: { '0': 0, '1': 0, '2': 0, '3': 0, unknown: 0 },
   })),
 });
+
+/**
+ * What the chosen card prefills: zeros from scratch, else the persona scaled to the group and its
+ * targeted competencies. `undefined` while the personas are not loaded.
+ */
+export function prefillFor(
+  personaId: string,
+  size: number,
+  targetCodes: readonly CompetencyCode[],
+  personas: readonly GroupPersona[],
+  framework: readonly Competency[],
+): PersonaPrefill | undefined {
+  if (personaId === FROM_SCRATCH) return fromScratchPrefill(size, targetCodes);
+  const persona = personas.find(({ id }) => id === personaId);
+  return persona && applyPersona(persona, size, targetCodes, framework);
+}
 
 /** The non-zero counts of a grid, as the lists of the schema: a count there is positive. */
 const nonZero = <K extends string>(counts: Record<K, number>): [K, number][] =>

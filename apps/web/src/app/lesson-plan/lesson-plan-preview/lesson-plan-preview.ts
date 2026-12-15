@@ -8,11 +8,12 @@ import type {
   RemainingError,
 } from '@tandem/schemas';
 import { ACTIVITY_LABELS } from '@tandem/schemas/activities';
-import { type CheckedRule, RuleChecklist } from '../../generations/rule-checklist';
+import { RuleChecklist } from '../../generations/rule-checklist';
 import { formatMinutes } from '../../shared/durations';
 import { Icon, type IconName } from '../../shared/icon';
 import { remainingErrorMessage } from '../../generations/remaining-error-message';
-import { sourceLabel } from '../../teaching-method/teaching-method-preview';
+import { sourceLabel } from '../../generations/source-label';
+import { lessonPlanRules } from '../lesson-plan-checked-rules';
 import { LESSON_BLOCK_KIND_LABELS } from '../lesson-plan-labels';
 
 const KIND_ICONS: Record<LessonBlock['kind'], IconName> = {
@@ -22,53 +23,6 @@ const KIND_ICONS: Record<LessonBlock['kind'], IconName> = {
   RECAP: 'replay',
   BREAK: 'coffee',
 };
-
-/** The rules of a plan, with the values of the settings applied (CA3). */
-export function lessonPlanRules(settings: LessonPlanSettings): CheckedRule[] {
-  const activities = settings.imposedActivities.map((code) => ACTIVITY_LABELS[code]).join(', ');
-  return [
-    {
-      label: `${settings.dayCount} jour(s), numérotés dans l’ordre`,
-      rules: ['DAY_COUNT', 'DAY_NUMBERING'],
-    },
-    {
-      label: `${formatMinutes(settings.theoryDurationMin)} de théorie au total`,
-      rules: ['THEORY_TOTAL'],
-    },
-    {
-      label: `Des journées de ${formatMinutes(settings.dayLengthMin)} au plus`,
-      rules: ['DAY_TOO_LONG'],
-    },
-    {
-      label: `Des blocs de théorie de ${formatMinutes(settings.maxTheoryBlockMin)} au plus`,
-      rules: ['THEORY_BLOCK_TOO_LONG'],
-    },
-    {
-      label: `Une pause au moins toutes les ${formatMinutes(settings.breakEveryMin)}`,
-      rules: ['BREAK_MISSING'],
-    },
-    { label: 'De la pratique entre deux blocs de théorie', rules: ['THEORY_WITHOUT_PRACTICE'] },
-    { label: 'Un récap seulement sur une notion déjà enseignée', rules: ['RECAP_BEFORE_NOTION'] },
-    {
-      label: activities === '' ? 'Aucune activité imposée' : `Activités imposées : ${activities}`,
-      rules: ['IMPOSED_ACTIVITY_MISSING'],
-    },
-    {
-      label: 'Un fil conducteur, rappelé chaque jour',
-      rules: [
-        'STORYLINE_MISSING',
-        'STORYLINE_CONTEXT_EMPTY',
-        'STORYLINE_HOOK_UNKNOWN_DAY',
-        'STORYLINE_HOOK_EMPTY',
-      ],
-    },
-    {
-      label: 'Chaque bloc de théorie cite un extrait des supports',
-      rules: ['THEORY_SOURCE_MISSING', 'UNKNOWN_SOURCE'],
-    },
-    { label: 'Des durées en minutes entières', rules: ['INVALID_DURATION'] },
-  ];
-}
 
 /** What a block teaches, reviews or imposes, under its title. */
 function blockDetail(block: LessonBlock): string {

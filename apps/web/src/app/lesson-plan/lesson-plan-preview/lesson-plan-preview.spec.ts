@@ -7,8 +7,9 @@ import { RULE_MESSAGES } from '../../generations/remaining-error-message';
 import {
   EXERCISE_RULES,
   TEACHING_METHOD_RULES,
-} from '../../teaching-method/teaching-method-preview';
-import { lessonPlanRules, LessonPlanPreview } from './lesson-plan-preview';
+} from '../../teaching-method/teaching-method-checked-rules';
+import { lessonPlanRules } from '../lesson-plan-checked-rules';
+import { LessonPlanPreview } from './lesson-plan-preview';
 
 const source = { kind: 'MATERIAL' as const, materialId: 'dev-loops', version: 2, sectionId: 'for' };
 const plan: LessonPlanProposal = {

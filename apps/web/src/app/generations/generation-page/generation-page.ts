@@ -8,15 +8,18 @@ import { LearnerGroupApi } from '../../learner-groups/learner-group-api';
 import { LessonPlanEditor } from '../../lesson-plan/lesson-plan-editor/lesson-plan-editor';
 import { LessonPlanPreview } from '../../lesson-plan/lesson-plan-preview/lesson-plan-preview';
 import { apiErrorMessage } from '../../shared/api-error-message';
-import { formatDay } from '../../shared/dates';
-import { formatMinutes } from '../../shared/durations';
 import { Icon } from '../../shared/icon';
 import {
   type SolutionStatusEvent,
   TeachingMethodPreview,
 } from '../../teaching-method/teaching-method-preview';
 import { GenerationApi } from '../generation-api';
-import { GENERATION_KIND_LABELS } from '../generation-labels';
+import {
+  changeLines,
+  changesTitle,
+  generationFacts,
+  withSolutionStatus,
+} from '../generation-facts';
 import { GenerationReview } from '../generation-review/generation-review';
 
 /**
@@ -68,11 +71,6 @@ export class GenerationPage {
       ({ solutionStatus }) => solutionStatus === 'TO_VERIFY',
     ).length;
   });
-  protected readonly kindLabel = computed(() => {
-    const detail = this.detail();
-    return detail ? (GENERATION_KIND_LABELS[detail.kind] ?? '') : '';
-  });
-
   /** Only its id is kept with the generation: the group is read to name it. */
   protected readonly group = rxResource({
     params: () => this.detail()?.groupId ?? undefined,
@@ -83,46 +81,18 @@ export class GenerationPage {
     return this.group.hasValue() ? groupLabel(this.group.value(), this.locale) : 'Groupe';
   });
 
-  /** What was asked, in one line: kind, training, group, a plan's volume, creation date. */
   protected readonly facts = computed(() => {
     const detail = this.detail();
-    if (!detail) return '';
-    const volume =
-      detail.kind === 'LESSON_PLAN'
-        ? [
-            `${detail.lessonPlan.settings.dayCount} jour(s)`,
-            `${formatMinutes(detail.lessonPlan.settings.theoryDurationMin)} de théorie`,
-          ]
-        : [];
-    return [
-      this.kindLabel(),
-      detail.trainingCode,
-      this.groupLabel(),
-      ...volume,
-      `créée le ${formatDay(detail.createdAt, this.locale)}`,
-    ].join(' · ');
+    return detail ? generationFacts(detail, this.groupLabel(), this.locale) : '';
   });
-
-  /** CA9, one line per change, with the version cited and the current one. */
   protected readonly changeLines = computed(() => {
-    const changes = this.detail()?.changes;
-    if (!changes) return [];
-    const lines = changes.materials.map(
-      ({ title, citedVersion, currentVersion }) =>
-        `Support « ${title} » : construit sur la v${citedVersion}, support en v${currentVersion}.`,
-    );
-    if (changes.profile) {
-      const { citedVersion, currentVersion } = changes.profile;
-      lines.push(
-        `Profil du groupe : construit sur la v${citedVersion}, profil en v${currentVersion}.`,
-      );
-    }
-    return lines;
+    const detail = this.detail();
+    return detail ? changeLines(detail.changes) : [];
   });
-  protected readonly changesTitle = computed(
-    () =>
-      `Ce qui a changé depuis ${this.detail()?.kind === 'LESSON_PLAN' ? 'ce plan' : 'cette fiche'}`,
-  );
+  protected readonly changesTitle = computed(() => {
+    const detail = this.detail();
+    return detail ? changesTitle(detail.kind) : '';
+  });
 
   protected readonly loadError = computed(() => {
     const error = this.generation.error();
@@ -144,17 +114,9 @@ export class GenerationPage {
     this.solutionError.set('');
     try {
       await this.api.setSolutionStatus(detail.generationId, exerciseNumber, solutionStatus);
-      this.detail.update((current) => {
-        if (current?.kind !== 'TEACHING_METHOD') return current;
-        const { proposal } = current.teachingMethod;
-        const exercises = proposal.exercises?.map((exercise, index) =>
-          index === exerciseNumber - 1 ? { ...exercise, solutionStatus } : exercise,
-        );
-        return {
-          ...current,
-          teachingMethod: { ...current.teachingMethod, proposal: { ...proposal, exercises } },
-        };
-      });
+      this.detail.update(
+        (current) => current && withSolutionStatus(current, exerciseNumber, solutionStatus),
+      );
     } catch (error) {
       this.solutionError.set(apiErrorMessage(error));
     } finally {

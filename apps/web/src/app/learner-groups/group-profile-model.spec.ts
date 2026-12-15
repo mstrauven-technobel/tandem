@@ -1,10 +1,16 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { apply, form } from '@angular/forms/signals';
 import { describe, expect, it } from 'vitest';
-import type { LearnerGroup } from '@tandem/schemas';
+import type { GroupPersona, LearnerGroup } from '@tandem/schemas';
 import {
   emptyGroupProfileModel,
   fromLearnerGroup,
   fromScratchPrefill,
+  FROM_SCRATCH,
   type GroupProfileModel,
+  prefillFor,
+  sectionRules,
   toGroupProfileUpdate,
   toNewLearnerGroup,
   withPrefill,
@@ -144,5 +150,45 @@ describe('toGroupProfileUpdate', () => {
 
   it('refuses a profile whose totals do not match the size', () => {
     expect(toGroupProfileUpdate({ ...validModel(), size: 12 }, 3).success).toBe(false);
+  });
+});
+
+describe('sectionRules', () => {
+  it('refuses a size out of bounds and a participation not chosen', () => {
+    const kinds = TestBed.runInInjectionContext(() => {
+      const profileForm = form(signal({ ...emptyGroupProfileModel(), size: 2 }), (path) =>
+        apply(path, sectionRules),
+      );
+      return [profileForm.size(), profileForm.participation()].map((field) =>
+        field.errors().map(({ kind }) => kind),
+      );
+    });
+    expect(kinds).toEqual([['min'], ['required']]);
+  });
+});
+
+describe('prefillFor', () => {
+  const persona = {
+    id: 'upskilling',
+    experience: [{ range: '0-2', share: 100 }],
+    backgrounds: [{ sector: 'IT', share: 100 }],
+    levels: {
+      target: { '0': 100, '1': 0, '2': 0, '3': 0 },
+      prerequisites: { '0': 0, '1': 0, '2': 0, '3': 100 },
+    },
+  } as GroupPersona;
+
+  it('prefills zeros when starting from scratch', () => {
+    expect(prefillFor(FROM_SCRATCH, 10, ['DEV-LOOPS'], [], [])).toEqual(
+      fromScratchPrefill(10, ['DEV-LOOPS']),
+    );
+  });
+
+  it('scales the chosen persona to the group', () => {
+    expect(prefillFor('upskilling', 10, [], [persona], [])?.size).toBe(10);
+  });
+
+  it('waits while the personas are not loaded', () => {
+    expect(prefillFor('upskilling', 10, [], [], [])).toBeUndefined();
   });
 });

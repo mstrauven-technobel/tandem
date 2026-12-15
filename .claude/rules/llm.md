@@ -27,7 +27,7 @@ Lire le skill `claude-api` avant d'écrire un appel au SDK : ne jamais deviner u
 - **LLM06** : l'agent n'a que des outils de lecture, une liste fermée et un nombre d'étapes maximum.
 - **LLM07** : aucun secret ni règle sensible dans le prompt système.
 - **LLM09** : chaque génération cite ses sources (champ `sources` obligatoire, avec version) ; une source absente des extraits fournis est une violation `UNKNOWN_SOURCE`, corrigée dans la boucle (ADR-0006). Pas de juge LLM en V1 (ADR-0006 révisé) : seul le code déterministe décide, puis le formateur valide.
-- **LLM10** : `max_tokens` sur chaque appel, 3 corrections au maximum, une génération à la fois et quota par formateur (20 par heure, 100 pour l'API, ADR-0014) ; support de cours : un chapitre à la fois, délai de 3 min par chapitre, 12 chapitres au plus (ADR-0010).
+- **LLM10** : `max_tokens` sur chaque appel, délai de 5 min par appel et une seule relance (`anthropic-llm-provider.ts`), 3 corrections au maximum, une génération à la fois et quota par formateur (20 par heure, 100 pour l'API, ADR-0014) ; support de cours : un chapitre à la fois, délai de 3 min par chapitre, 12 chapitres au plus (ADR-0010).
 
 ## Prompts
 

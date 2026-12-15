@@ -20,7 +20,9 @@ export const routes: Routes = [
       {
         path: 'requests/new',
         loadComponent: () =>
-          import('./requests/new-request-page').then((module) => module.NewRequestPage),
+          import('./requests/new-request-page/new-request-page').then(
+            (module) => module.NewRequestPage,
+          ),
         title: 'Nouvelle demande',
       },
       {

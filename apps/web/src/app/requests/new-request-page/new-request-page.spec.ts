@@ -19,7 +19,7 @@ import type {
   Trainer,
 } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
-import { provideDates } from '../shared/dates';
+import { provideDates } from '../../shared/dates';
 import { NewRequestPage } from './new-request-page';
 
 const API = 'http://localhost:3000';

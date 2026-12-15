@@ -18,7 +18,6 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatStepperModule } from '@angular/material/stepper';
 import { Router } from '@angular/router';
@@ -31,29 +30,31 @@ import {
   NOTION_MAX_LENGTH,
   NOTION_MIN_LENGTH,
 } from '@tandem/schemas/limits';
-import { groupLabel, NO_GROUP_LABEL } from '../learner-groups/group-profile-summary';
-import { LearnerGroupApi } from '../learner-groups/learner-group-api';
-import { LessonPlanApi } from '../lesson-plan/lesson-plan-api';
-import { TrainerApi } from '../session/trainer-api';
-import { ReferenceDocumentApi } from '../reference-documents/reference-document-api';
-import { apiErrorMessage } from '../shared/api-error-message';
-import { formatMinutes } from '../shared/durations';
-import { Icon } from '../shared/icon';
-import { FIRST_EXERCISE_LEVEL, LAST_EXERCISE_LEVEL } from '../teaching-method/exercise-levels';
-import { TrainingSelect } from '../shared/training-select';
-import { TeachingMethodApi } from '../teaching-method/teaching-method-api';
+import { groupLabel, NO_GROUP_LABEL } from '../../learner-groups/group-profile-summary';
+import { LearnerGroupApi } from '../../learner-groups/learner-group-api';
+import { LessonPlanApi } from '../../lesson-plan/lesson-plan-api';
+import { TrainerApi } from '../../session/trainer-api';
+import { ReferenceDocumentApi } from '../../reference-documents/reference-document-api';
+import { apiErrorMessage } from '../../shared/api-error-message';
+import { formatMinutes } from '../../shared/durations';
+import { Icon } from '../../shared/icon';
+import { FIRST_EXERCISE_LEVEL, LAST_EXERCISE_LEVEL } from '../../teaching-method/exercise-levels';
+import { TrainingSelect } from '../../shared/training-select';
+import { TeachingMethodApi } from '../../teaching-method/teaching-method-api';
 import {
-  activitiesLabel,
   defaultTheoryMin,
   emptyRequest,
-  generatingLabel,
   kindDescription,
-  kindLabel,
   newRequestRules,
   type NewRequestModel,
   toLessonPlanRequest,
   toTeachingMethodRequest,
-} from './new-request-model';
+} from '../new-request-model';
+import {
+  GenerationProgress,
+  type GenerationPhase,
+} from '../generation-progress/generation-progress';
+import { NewRequestSummary } from '../new-request-summary/new-request-summary';
 
 /**
  * A new request in steps (CA1, CA2, CA3): what to prepare, for which notion and group, the settings
@@ -65,15 +66,16 @@ import {
   selector: 'app-new-request-page',
   imports: [
     FormField,
+    GenerationProgress,
     Icon,
     MatButtonModule,
     MatButtonToggleModule,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
-    MatProgressBarModule,
     MatSelectModule,
     MatStepperModule,
+    NewRequestSummary,
     TrainingSelect,
   ],
   templateUrl: './new-request-page.html',
@@ -197,18 +199,17 @@ export class NewRequestPage implements OnInit {
     );
     return group ? groupLabel(group, this.locale) : NO_GROUP_LABEL;
   });
-  protected readonly kindLabel = computed(() => kindLabel(this.model().kind));
   protected readonly kindDescription = computed(() => kindDescription(this.model().kind));
-  protected readonly generatingLabel = computed(() => generatingLabel(this.model().kind));
-  protected readonly chosenActivities = computed(() =>
-    activitiesLabel(this.model().imposedActivities),
-  );
 
   /**
    * The form, then the generation running, then its failure: the last two take the form's place,
    * which stays in the page (hidden) so that its fields and its step are kept.
    */
-  protected readonly phase = signal<'FORM' | 'GENERATING' | 'FAILED'>('FORM');
+  protected readonly phase = signal<'FORM' | GenerationPhase>('FORM');
+  /** The phase the progress shows: only read once the form has left the page. */
+  protected readonly generationPhase = computed(() =>
+    this.phase() === 'FAILED' ? 'FAILED' : 'GENERATING',
+  );
   protected readonly errorMessage = signal('');
   private generation?: Subscription;
 

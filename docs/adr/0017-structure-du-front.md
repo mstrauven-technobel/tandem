@@ -169,7 +169,7 @@ apps/web/src/app/
 | Avant | Après |
 |---|---|
 | `home/home.ts`, `Home` | `home/home-page.ts`, `HomePage` |
-| `requests/new-request.ts`, `NewRequest` | `requests/new-request-page.ts`, `NewRequestPage` (dans son dossier à l'incrément 11, quand ses sous-composants arrivent) |
+| `requests/new-request.ts`, `NewRequest` | `requests/new-request-page/new-request-page.ts`, `NewRequestPage` |
 | `preferences/trainer-preferences.ts`, `TrainerPreferences` | `preferences/trainer-preferences-page.ts`, `TrainerPreferencesPage` |
 | `trainer-selection/trainer-selection.ts`, `TrainerSelection` | `trainer-selection/trainer-selection-page.ts`, `TrainerSelectionPage` |
 | `learner-groups/group-list.ts`, `GroupList` | `learner-groups/group-list-page/group-list-page.ts`, `GroupListPage` |

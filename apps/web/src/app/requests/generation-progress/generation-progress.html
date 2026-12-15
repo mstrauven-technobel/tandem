@@ -1,0 +1,27 @@
+@switch (phase()) { @case ('GENERATING') {
+<mat-card appearance="outlined" class="phase" role="status">
+  <app-icon name="auto_awesome" class="phase-icon" />
+  <h2 class="section-title">Génération {{ generatingLabel() }}…</h2>
+  <p>
+    Tandem cherche les passages des supports et les méthodes adaptées à votre groupe, génère puis
+    vérifie le résultat avec les règles métier. Comptez en général moins d’une minute.
+  </p>
+  <mat-progress-bar mode="indeterminate" />
+  <div class="form-actions">
+    <button mat-button type="button" (click)="cancelRequested.emit()">Annuler</button>
+  </div>
+</mat-card>
+} @case ('FAILED') {
+<mat-card appearance="outlined" class="phase">
+  <app-icon name="error" class="phase-icon phase-icon--error" />
+  <h2 class="section-title">La génération n’a pas abouti</h2>
+  <p class="alert alert--error" role="alert">{{ errorMessage() }}</p>
+  <p class="muted">Votre demande est conservée.</p>
+  <div class="form-actions">
+    <button mat-button type="button" (click)="editRequested.emit()">Modifier la demande</button>
+    <button mat-flat-button type="button" (click)="retryRequested.emit()">
+      <app-icon name="refresh" class="button-icon" />Réessayer
+    </button>
+  </div>
+</mat-card>
+} }

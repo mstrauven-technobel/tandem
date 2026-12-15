@@ -1,0 +1,85 @@
+{
+  "id": "dev-conditions",
+  "title": "Les conditions en JavaScript",
+  "trainingCode": "DEV",
+  "module": "Algorithmique",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-CONDITIONS"],
+  "prerequisiteCompetencies": ["DEV-VARIABLES"],
+  "objectives": [
+    "Écrire une condition avec if, else if et else",
+    "Combiner des conditions avec &&, || et !",
+    "Comparer des valeurs avec === plutôt qu'avec =="
+  ],
+  "sections": [
+    {
+      "id": "intro-why-conditions",
+      "kind": "INTRODUCTION",
+      "title": "Choisir un chemin",
+      "content": "Un programme ne fait pas toujours la même chose : il accorde une remise seulement au-delà d'un montant, il refuse un mot de passe trop court, il affiche « Bonjour » ou « Bonsoir » selon l'heure.\n\nUne **condition** permet de choisir quelles instructions exécuter. Ce support présente `if` / `else`, les opérateurs de comparaison et les opérateurs logiques.",
+      "competencyCodes": ["DEV-CONDITIONS"]
+    },
+    {
+      "id": "concept-if-else",
+      "kind": "CONCEPT",
+      "title": "if, else if et else",
+      "notion": "if / else",
+      "content": "```js\nconst hour = 14;\n\nif (hour < 12) {\n  console.log('Bonjour');\n} else if (hour < 18) {\n  console.log('Bon après-midi');\n} else {\n  console.log('Bonsoir');\n}\n```\n\nJavaScript teste les conditions **dans l'ordre** et exécute le premier bloc dont la condition est vraie. Les autres sont ignorés. Le bloc `else`, facultatif, s'exécute si aucune condition n'est vraie.\n\nLes opérateurs de comparaison : `===` (égal), `!==` (différent), `<`, `<=`, `>`, `>=`. Ils renvoient un booléen.",
+      "competencyCodes": ["DEV-CONDITIONS", "DEV-VARIABLES"]
+    },
+    {
+      "id": "concept-logical-operators",
+      "kind": "CONCEPT",
+      "title": "Combiner des conditions",
+      "notion": "opérateurs logiques",
+      "content": "Trois opérateurs logiques :\n\n| Opérateur | Vrai si… | Exemple |\n|---|---|---|\n| `&&` (et) | les deux côtés sont vrais | `age >= 18 && hasTicket` |\n| `\\|\\|` (ou) | au moins un côté est vrai | `isAdmin \\|\\| isOwner` |\n| `!` (non) | la valeur est fausse | `!isBlocked` |\n\n`&&` s'arrête au premier côté faux, `||` au premier côté vrai : le second côté n'est alors pas évalué.\n\nDes parenthèses rendent l'intention claire : `(isMember || total > 100) && !isBlocked`.",
+      "competencyCodes": ["DEV-CONDITIONS"]
+    },
+    {
+      "id": "ex-grade-mention",
+      "kind": "EXERCISE",
+      "title": "Mention d'un examen",
+      "number": "Ex. 1.3",
+      "difficulty": 1,
+      "durationMin": 15,
+      "content": "Écrire le code qui affiche la mention correspondant à une note sur 20 :\n- moins de 10 : « Échec » ;\n- de 10 à moins de 14 : « Réussite » ;\n- de 14 à moins de 17 : « Distinction » ;\n- 17 et plus : « Grande distinction ».\n\nTester avec les notes 9, 10, 16 et 17.",
+      "solution": "```js\nconst grade = 16;\n\nif (grade < 10) {\n  console.log('Échec');\n} else if (grade < 14) {\n  console.log('Réussite');\n} else if (grade < 17) {\n  console.log('Distinction');\n} else {\n  console.log('Grande distinction');\n}\n```\n\nComme les conditions sont testées dans l'ordre, il est inutile d'écrire `grade >= 10 && grade < 14` : si on arrive au deuxième test, la note est déjà au moins 10.",
+      "competencyCodes": ["DEV-CONDITIONS", "DEV-VARIABLES"]
+    },
+    {
+      "id": "ex-free-shipping",
+      "kind": "EXERCISE",
+      "title": "Livraison gratuite",
+      "number": "Ex. 1.4",
+      "difficulty": 2,
+      "durationMin": 20,
+      "content": "Une boutique offre la livraison si le panier dépasse 50 € **ou** si le client est membre, **sauf** si l'adresse est hors de Belgique.\n\nAvec les variables `cartTotal`, `isMember` et `isAbroad`, écrire une seule condition qui affiche « Livraison gratuite » ou « Livraison payante ».",
+      "solution": "```js\nconst cartTotal = 42;\nconst isMember = true;\nconst isAbroad = false;\n\nif ((cartTotal > 50 || isMember) && !isAbroad) {\n  console.log('Livraison gratuite');\n} else {\n  console.log('Livraison payante');\n}\n```\n\nSans les parenthèses, `cartTotal > 50 || isMember && !isAbroad` se lit `cartTotal > 50 || (isMember && !isAbroad)`, car `&&` passe avant `||` : un gros panier à l'étranger serait livré gratuitement.",
+      "competencyCodes": ["DEV-CONDITIONS", "DEV-VARIABLES"]
+    },
+    {
+      "id": "pitfall-loose-equality",
+      "kind": "PITFALL",
+      "title": "== au lieu de ===",
+      "content": "`==` convertit les valeurs avant de les comparer, avec des règles difficiles à retenir :\n\n```js\n0 == '';        // true\n'1' == 1;       // true\nnull == undefined; // true\n```\n\n`===` compare sans conversion : `'1' === 1` vaut `false`, ce qui est presque toujours ce qu'on veut.\n\nAutre piège : écrire `=` (affectation) dans une condition. `if (status = 'done')` affecte la valeur et rend la condition toujours vraie.",
+      "competencyCodes": ["DEV-CONDITIONS"]
+    },
+    {
+      "id": "convention-conditions",
+      "kind": "CONVENTION",
+      "title": "Écrire des conditions lisibles",
+      "content": "- Toujours `===` et `!==`, jamais `==` ni `!=`.\n- Toujours des accolades, même pour une seule instruction.\n- Une condition complexe est rangée dans une variable au nom parlant : `const isFreeShipping = (cartTotal > 50 || isMember) && !isAbroad;`\n- Tester d'abord le cas particulier, puis le cas général.",
+      "competencyCodes": ["DEV-CONDITIONS"]
+    },
+    {
+      "id": "summary-conditions",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- `if` / `else if` / `else` : le premier bloc dont la condition est vraie s'exécute, et lui seul.\n- `&&`, `||`, `!` combinent des conditions ; `&&` passe avant `||`, d'où les parenthèses.\n- `===` compare sans conversion : jamais `==`.",
+      "competencyCodes": ["DEV-CONDITIONS"]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "id": "net-osi",
+  "title": "Le modèle OSI",
+  "trainingCode": "NET",
+  "module": "Fondamentaux",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["NET-OSI"],
+  "prerequisiteCompetencies": [],
+  "objectives": [
+    "Citer les sept couches du modèle OSI et leur rôle",
+    "Situer un équipement ou un protocole dans la bonne couche",
+    "Expliquer l'encapsulation d'une donnée de l'émetteur au récepteur"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-osi",
+      "kind": "INTRODUCTION",
+      "title": "Un langage commun",
+      "content": "Quand un poste ne joint plus un serveur, la panne peut venir d'un câble débranché, d'une mauvaise adresse IP ou d'un service arrêté. Pour chercher avec méthode, il faut découper la communication en étapes.\n\nLe **modèle OSI** découpe une communication réseau en sept couches. Ce n'est pas un protocole : c'est une grille de lecture, commune à tous les techniciens. Ce support présente les couches, l'encapsulation et la place des équipements courants.",
+      "competencyCodes": ["NET-OSI"]
+    },
+    {
+      "id": "concept-osi-layers",
+      "kind": "CONCEPT",
+      "title": "Les sept couches",
+      "notion": "couches OSI",
+      "content": "| N° | Couche | Rôle | Unité | Exemples |\n|---|---|---|---|---|\n| 7 | Application | Service rendu à l'utilisateur | Donnée | HTTP, DNS, SMTP |\n| 6 | Présentation | Format, chiffrement | Donnée | TLS, encodages |\n| 5 | Session | Dialogue entre applications | Donnée | — |\n| 4 | Transport | Bout en bout, ports | Segment | TCP, UDP |\n| 3 | Réseau | Adressage logique, routage | Paquet | IPv4, IPv6, ICMP |\n| 2 | Liaison | Adressage physique, trames | Trame | Ethernet, 802.1Q |\n| 1 | Physique | Signal sur le support | Bit | câble RJ45, fibre, Wi-Fi |\n\nMoyen mnémotechnique, de la couche 1 à la 7 : « **P**our **L**e **R**éseau, **T**out **S**e **P**asse **A**utomatiquement ».\n\nÉquipements : le concentrateur (hub) travaille en couche 1, le commutateur en couche 2, le routeur en couche 3.",
+      "competencyCodes": ["NET-OSI"]
+    },
+    {
+      "id": "concept-encapsulation",
+      "kind": "CONCEPT",
+      "title": "L'encapsulation",
+      "notion": "encapsulation",
+      "content": "En descendant les couches, chacune ajoute son **en-tête** à ce qu'elle reçoit de la couche du dessus :\n\n1. L'application produit une donnée (une requête HTTP).\n2. La couche 4 ajoute un en-tête TCP avec les ports : c'est un **segment**.\n3. La couche 3 ajoute un en-tête IP avec les adresses IP : c'est un **paquet**.\n4. La couche 2 ajoute un en-tête Ethernet avec les adresses MAC (et une fin de trame) : c'est une **trame**.\n5. La couche 1 envoie les bits sur le câble.\n\nLe récepteur fait le chemin inverse : chaque couche lit et retire son en-tête, c'est la **désencapsulation**.\n\nUn routeur désencapsule jusqu'à la couche 3 pour lire l'adresse IP, puis réencapsule dans une nouvelle trame.",
+      "competencyCodes": ["NET-OSI"]
+    },
+    {
+      "id": "ex-place-in-osi",
+      "kind": "EXERCISE",
+      "title": "Situer dans le modèle OSI",
+      "number": "Ex. 1.1",
+      "difficulty": 1,
+      "durationMin": 15,
+      "content": "Pour chaque élément, donner la couche OSI (numéro et nom) :\n\n1. Une adresse MAC\n2. Le protocole HTTPS\n3. Un commutateur\n4. Le port TCP 443\n5. Une adresse IPv4\n6. Un câble à paires torsadées\n7. Un routeur\n8. Le protocole ICMP (`ping`)",
+      "solution": "1. Adresse MAC : couche 2, liaison.\n2. HTTPS : couche 7, application (le chiffrement TLS relève de la couche 6).\n3. Commutateur : couche 2, liaison.\n4. Port TCP 443 : couche 4, transport.\n5. Adresse IPv4 : couche 3, réseau.\n6. Câble à paires torsadées : couche 1, physique.\n7. Routeur : couche 3, réseau.\n8. ICMP : couche 3, réseau (il est transporté directement dans IP, sans TCP ni UDP).",
+      "competencyCodes": ["NET-OSI"]
+    },
+    {
+      "id": "ex-troubleshoot-bottom-up",
+      "kind": "EXERCISE",
+      "title": "Dépanner couche par couche",
+      "number": "Ex. 1.2",
+      "difficulty": 2,
+      "durationMin": 20,
+      "content": "Un utilisateur dit : « Internet ne marche pas. » Proposer, dans l'ordre, une vérification par couche, de la couche 1 à la couche 7, avec la commande ou l'observation correspondante sur un poste Windows.",
+      "solution": "1. **Physique** : le voyant de la carte réseau est allumé, le câble est branché.\n2. **Liaison** : `ipconfig /all` montre la carte active avec une adresse MAC.\n3. **Réseau** : `ipconfig` montre une adresse IP du bon réseau (pas 169.254.x.x) ; `ping` vers la passerelle répond.\n4. **Transport** : `Test-NetConnection exemple.be -Port 443` indique que le port est joignable.\n5. à 7. **Application** : `nslookup exemple.be` résout le nom ; la page s'ouvre dans un autre navigateur.\n\nPartir du bas évite de chercher un problème DNS sur un câble débranché.",
+      "competencyCodes": ["NET-OSI"]
+    },
+    {
+      "id": "pitfall-osi-vs-tcpip",
+      "kind": "PITFALL",
+      "title": "Confondre OSI et TCP/IP",
+      "content": "Le modèle OSI a sept couches ; le modèle **TCP/IP**, celui d'Internet, en a quatre : accès réseau, Internet, transport, application. Les couches 5, 6 et 7 d'OSI sont regroupées dans la couche application de TCP/IP, les couches 1 et 2 dans l'accès réseau.\n\nOn parle quand même d'« équipement de couche 3 » ou de « commutateur de niveau 2 » : ces numéros viennent toujours du modèle OSI. Dans un énoncé, vérifier de quel modèle il est question avant de répondre.",
+      "competencyCodes": ["NET-OSI"]
+    },
+    {
+      "id": "convention-osi-vocabulary",
+      "kind": "CONVENTION",
+      "title": "Le bon mot pour chaque couche",
+      "content": "- On parle de **trame** en couche 2, de **paquet** en couche 3, de **segment** en couche 4. « Paquet » pour tout est une imprécision.\n- On désigne une couche par son numéro et son nom : « couche 3, réseau ».\n- Dans un rapport de dépannage, on indique la couche où la panne a été trouvée.",
+      "competencyCodes": ["NET-OSI"]
+    },
+    {
+      "id": "summary-osi",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- Sept couches : physique, liaison, réseau, transport, session, présentation, application.\n- Encapsulation : chaque couche ajoute son en-tête ; donnée, segment, paquet, trame, bits.\n- Commutateur en couche 2 (MAC), routeur en couche 3 (IP).\n- Dépanner de bas en haut.",
+      "competencyCodes": ["NET-OSI"]
+    }
+  ]
+}

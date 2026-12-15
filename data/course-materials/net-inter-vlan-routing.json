@@ -1,0 +1,85 @@
+{
+  "id": "net-inter-vlan-routing",
+  "title": "Le routage entre VLAN",
+  "trainingCode": "NET",
+  "module": "Routage",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["NET-INTER-VLAN-ROUTING"],
+  "prerequisiteCompetencies": ["NET-VLAN", "NET-IP-ADDRESSING"],
+  "objectives": [
+    "Expliquer pourquoi deux VLAN ont besoin d'un routeur pour communiquer",
+    "Configurer un routeur sur un bâton (router-on-a-stick) avec des sous-interfaces 802.1Q",
+    "Vérifier et dépanner le routage entre VLAN"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-inter-vlan",
+      "kind": "INTRODUCTION",
+      "title": "Des VLAN qui doivent se parler",
+      "content": "Les VLAN séparent la comptabilité de l'accueil : très bien. Mais la comptabilité doit quand même imprimer sur l'imprimante de l'accueil, et tout le monde doit joindre le serveur de fichiers.\n\nChaque VLAN est un réseau IP à part : pour passer de l'un à l'autre, il faut un **routeur**. Ce support présente le routeur sur un bâton, sa configuration sur un routeur Cisco et les vérifications utiles.",
+      "competencyCodes": ["NET-INTER-VLAN-ROUTING"]
+    },
+    {
+      "id": "concept-router-on-a-stick",
+      "kind": "CONCEPT",
+      "title": "Le routeur sur un bâton",
+      "notion": "router-on-a-stick",
+      "content": "Plutôt qu'une interface physique par VLAN, le routeur n'utilise qu'**une** interface, reliée au trunk du commutateur. Cette interface est découpée en **sous-interfaces**, une par VLAN :\n\n- `Gi0/0.10` reçoit les trames étiquetées VLAN 10 et porte l'adresse `192.168.10.1/24`, passerelle du VLAN 10 ;\n- `Gi0/0.20` reçoit les trames du VLAN 20 et porte `192.168.20.1/24`.\n\nUn poste du VLAN 10 qui veut joindre le VLAN 20 envoie sa trame à sa passerelle. Le routeur la reçoit sur `Gi0/0.10`, consulte sa table de routage et la renvoie, étiquetée VLAN 20, par `Gi0/0.20`, sur le même câble.\n\nCôté commutateur, le port vers le routeur est un **trunk**.",
+      "competencyCodes": ["NET-INTER-VLAN-ROUTING", "NET-VLAN", "NET-IP-ADDRESSING"]
+    },
+    {
+      "id": "concept-l3-switch",
+      "kind": "CONCEPT",
+      "title": "Le commutateur de niveau 3",
+      "notion": "SVI",
+      "content": "Dans un réseau plus grand, le lien unique du routeur sur un bâton devient un goulet : tout le trafic entre VLAN le traverse deux fois.\n\nUn **commutateur de niveau 3** route lui-même entre les VLAN, avec une interface virtuelle par VLAN (**SVI**) :\n\n```\nSW-CORE(config)# ip routing\nSW-CORE(config)# interface vlan 10\nSW-CORE(config-if)# ip address 192.168.10.1 255.255.255.0\nSW-CORE(config-if)# no shutdown\n```\n\nLe principe ne change pas : chaque VLAN a sa passerelle, et un équipement de couche 3 passe d'un réseau à l'autre.",
+      "competencyCodes": ["NET-INTER-VLAN-ROUTING", "NET-VLAN"]
+    },
+    {
+      "id": "ex-configure-roas",
+      "kind": "EXERCISE",
+      "title": "Configurer un routeur sur un bâton",
+      "number": "Ex. 5.1",
+      "difficulty": 2,
+      "durationMin": 35,
+      "content": "Le commutateur SW1 a déjà les VLAN 10 `COMPTA` et 20 `ACCUEIL`, et le VLAN natif 99. Son port Gi0/1 est relié à l'interface Gi0/0 du routeur R1.\n\n1. Configurer Gi0/1 de SW1 en trunk avec le VLAN natif 99.\n2. Sur R1, créer les sous-interfaces des VLAN 10 et 20, passerelles `192.168.10.1/24` et `192.168.20.1/24`.\n3. Activer l'interface physique.\n4. Vérifier avec `show ip interface brief` et `show ip route`.",
+      "solution": "```\nSW1(config)# interface gi0/1\nSW1(config-if)# switchport mode trunk\nSW1(config-if)# switchport trunk native vlan 99\n\nR1(config)# interface gi0/0.10\nR1(config-subif)# encapsulation dot1Q 10\nR1(config-subif)# ip address 192.168.10.1 255.255.255.0\nR1(config-subif)# interface gi0/0.20\nR1(config-subif)# encapsulation dot1Q 20\nR1(config-subif)# ip address 192.168.20.1 255.255.255.0\nR1(config-subif)# interface gi0/0.99\nR1(config-subif)# encapsulation dot1Q 99 native\nR1(config-subif)# interface gi0/0\nR1(config-if)# no shutdown\nR1(config-if)# end\nR1# show ip interface brief\nR1# show ip route\n```\n\n`show ip route` doit montrer deux routes « C » (directement connectées) : `192.168.10.0/24` et `192.168.20.0/24`.",
+      "competencyCodes": ["NET-INTER-VLAN-ROUTING", "NET-VLAN", "NET-IP-ADDRESSING"]
+    },
+    {
+      "id": "ex-troubleshoot-inter-vlan",
+      "kind": "EXERCISE",
+      "title": "Dépanner le routage entre VLAN",
+      "number": "Ex. 5.2",
+      "difficulty": 3,
+      "durationMin": 20,
+      "content": "Un poste du VLAN 10 (`192.168.10.25/24`, passerelle `192.168.10.1`) ne joint pas un poste du VLAN 20, mais joint sa passerelle.\n\n`show running-config` sur R1 montre :\n\n```\ninterface GigabitEthernet0/0.20\n encapsulation dot1Q 10\n ip address 192.168.20.1 255.255.255.0\n```\n\nTrouver l'erreur, l'expliquer et la corriger.",
+      "solution": "La sous-interface `Gi0/0.20` est associée au **VLAN 10** au lieu du VLAN 20. Les trames du VLAN 20 n'arrivent sur aucune sous-interface : les postes du VLAN 20 n'ont pas de passerelle joignable, et les réponses ne reviennent jamais.\n\nLe numéro après le point (`.20`) n'est qu'un nom : c'est `encapsulation dot1Q` qui choisit le VLAN.\n\n```\nR1(config)# interface gi0/0.20\nR1(config-subif)# encapsulation dot1Q 20\n```",
+      "competencyCodes": ["NET-INTER-VLAN-ROUTING", "NET-VLAN"]
+    },
+    {
+      "id": "pitfall-physical-shutdown",
+      "kind": "PITFALL",
+      "title": "L'interface physique éteinte",
+      "content": "Sur un routeur Cisco, les interfaces sont éteintes par défaut. Les sous-interfaces sont bien configurées, mais `show ip interface brief` les montre toutes « administratively down » : il manque `no shutdown` sur l'interface **physique** `Gi0/0`.\n\nUne sous-interface ne s'allume pas seule : elle suit l'état de son interface physique.\n\nAutre oubli fréquent : le port du commutateur relié au routeur laissé en mode accès. Seul le VLAN de ce port passe, les autres VLAN n'atteignent jamais le routeur.",
+      "competencyCodes": ["NET-INTER-VLAN-ROUTING", "NET-VLAN"]
+    },
+    {
+      "id": "convention-subinterface-numbering",
+      "kind": "CONVENTION",
+      "title": "Numéroter les sous-interfaces",
+      "content": "- Le numéro de sous-interface reprend le numéro de VLAN : `Gi0/0.10` pour le VLAN 10. Rien ne l'impose, mais un écart rend le dépannage trompeur.\n- La passerelle de chaque VLAN est la première adresse du réseau (`.1`).\n- Une description sur chaque sous-interface : `description Passerelle VLAN 10 COMPTA`.",
+      "competencyCodes": ["NET-INTER-VLAN-ROUTING"]
+    },
+    {
+      "id": "summary-inter-vlan",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- Un VLAN = un réseau IP ; passer d'un VLAN à l'autre demande un équipement de couche 3.\n- Routeur sur un bâton : un trunk, une sous-interface par VLAN, `encapsulation dot1Q <vlan>`.\n- Commutateur de niveau 3 : une SVI par VLAN et `ip routing`.\n- Vérifier : `show ip interface brief`, `show ip route`, `show interfaces trunk`.",
+      "competencyCodes": ["NET-INTER-VLAN-ROUTING"]
+    }
+  ]
+}

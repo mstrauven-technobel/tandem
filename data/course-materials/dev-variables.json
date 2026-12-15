@@ -1,0 +1,85 @@
+{
+  "id": "dev-variables",
+  "title": "Les variables en JavaScript",
+  "trainingCode": "DEV",
+  "module": "Algorithmique",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-VARIABLES"],
+  "prerequisiteCompetencies": [],
+  "objectives": [
+    "Déclarer une variable avec let ou const et lui donner une valeur",
+    "Reconnaître les types de base : nombre, chaîne, booléen",
+    "Choisir entre let et const"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-variables",
+      "kind": "INTRODUCTION",
+      "title": "Retenir une valeur",
+      "content": "Un programme manipule des valeurs : un prix, un nom, un nombre de tentatives. Pour s'en servir plus tard, il faut les **ranger** quelque part et leur donner un nom.\n\nUne **variable** est une étiquette posée sur une valeur. Ce support présente la déclaration avec `let` et `const`, les types de base de JavaScript et les règles pour bien nommer.",
+      "competencyCodes": ["DEV-VARIABLES"]
+    },
+    {
+      "id": "concept-declaration",
+      "kind": "CONCEPT",
+      "title": "Déclarer avec let et const",
+      "notion": "déclaration de variable",
+      "content": "On déclare une variable avec un mot-clé, un nom et, le plus souvent, une valeur de départ :\n\n```js\nconst vatRate = 0.21;\nlet quantity = 3;\nquantity = quantity + 1; // 4\n```\n\n- `const` : la variable garde toujours la même valeur. Une nouvelle affectation provoque une erreur.\n- `let` : la valeur peut changer au cours du programme.\n\nPar défaut, on écrit `const`. On passe à `let` seulement si la valeur doit vraiment changer (un compteur, un total qui s'accumule).\n\n`var` existe encore dans du code ancien : on ne l'utilise plus, ses règles de portée surprennent.",
+      "competencyCodes": ["DEV-VARIABLES"]
+    },
+    {
+      "id": "concept-types",
+      "kind": "CONCEPT",
+      "title": "Les types de base",
+      "notion": "types de base",
+      "content": "Chaque valeur a un **type** :\n\n| Type | Exemples |\n|---|---|\n| `number` | `42`, `3.14`, `-7` |\n| `string` | `'Bonjour'`, `\"Liège\"` |\n| `boolean` | `true`, `false` |\n| `undefined` | une variable déclarée sans valeur |\n| `null` | « aucune valeur », mis volontairement |\n\n`typeof` donne le type d'une valeur : `typeof 42` vaut `'number'`.\n\nAttention aux mélanges : `'5' + 2` donne la chaîne `'52'`, car `+` colle deux chaînes dès que l'une d'elles est une chaîne. `Number('5') + 2` donne bien `7`.",
+      "competencyCodes": ["DEV-VARIABLES"]
+    },
+    {
+      "id": "ex-shopping-total",
+      "kind": "EXERCISE",
+      "title": "Total d'un panier",
+      "number": "Ex. 1.1",
+      "difficulty": 1,
+      "durationMin": 15,
+      "content": "Un client achète 3 cahiers à 2,50 € et 2 stylos à 1,20 €. La TVA est de 21 %.\n\n1. Déclarer les prix, les quantités et le taux de TVA, avec le bon mot-clé.\n2. Calculer le total hors TVA, puis le total TVA comprise.\n3. Afficher le total TVA comprise avec `console.log`.",
+      "solution": "```js\nconst notebookPrice = 2.5;\nconst penPrice = 1.2;\nconst notebookCount = 3;\nconst penCount = 2;\nconst vatRate = 0.21;\n\nconst totalExcludingVat = notebookPrice * notebookCount + penPrice * penCount;\nconst totalIncludingVat = totalExcludingVat * (1 + vatRate);\nconsole.log(totalIncludingVat); // 11.979\n```\n\nTout est en `const` : aucune valeur ne change après son calcul.",
+      "competencyCodes": ["DEV-VARIABLES"]
+    },
+    {
+      "id": "ex-swap-values",
+      "kind": "EXERCISE",
+      "title": "Échanger deux valeurs",
+      "number": "Ex. 1.2",
+      "difficulty": 2,
+      "durationMin": 15,
+      "content": "Deux variables contiennent `let left = 'café'` et `let right = 'thé'`.\n\nÉcrire le code qui échange leurs valeurs, pour obtenir `left === 'thé'` et `right === 'café'`. Expliquer pourquoi `left = right; right = left;` ne fonctionne pas.",
+      "solution": "```js\nlet left = 'café';\nlet right = 'thé';\n\nconst previousLeft = left;\nleft = right;\nright = previousLeft;\n```\n\nAvec `left = right; right = left;`, la première ligne écrase `'café'` : les deux variables valent ensuite `'thé'`. Il faut garder l'ancienne valeur dans une troisième variable avant de l'écraser.",
+      "competencyCodes": ["DEV-VARIABLES"]
+    },
+    {
+      "id": "pitfall-const-reassign",
+      "kind": "PITFALL",
+      "title": "Réaffecter une const",
+      "content": "```js\nconst total = 0;\ntotal = total + 10; // TypeError: Assignment to constant variable.\n```\n\nL'erreur arrive à l'exécution, à la ligne de la réaffectation. Deux corrections possibles :\n- la valeur doit changer : déclarer avec `let` ;\n- la valeur ne devait pas changer : créer une nouvelle variable (`const newTotal = total + 10`).\n\nÀ l'inverse, utiliser `let` partout cache cette information : le lecteur ne sait plus quelles valeurs bougent.",
+      "competencyCodes": ["DEV-VARIABLES"]
+    },
+    {
+      "id": "convention-variable-naming",
+      "kind": "CONVENTION",
+      "title": "Nommer les variables",
+      "content": "- En anglais et en `camelCase` : `totalPrice`, `isLoggedIn`, `retryCount`.\n- Un nom qui dit ce que contient la variable, pas son type : `price` plutôt que `number1`.\n- Un booléen se lit comme une question : `isActive`, `hasDiscount`.\n- Pas d'abréviation obscure : `quantity` plutôt que `qty`, sauf usage universel (`id`, `url`).",
+      "competencyCodes": ["DEV-VARIABLES"]
+    },
+    {
+      "id": "summary-variables",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- Une variable donne un nom à une valeur.\n- `const` par défaut, `let` si la valeur change, jamais `var`.\n- Types de base : `number`, `string`, `boolean`, `undefined`, `null`.\n- `+` avec une chaîne colle au lieu d'additionner : convertir avec `Number()`.",
+      "competencyCodes": ["DEV-VARIABLES"]
+    }
+  ]
+}

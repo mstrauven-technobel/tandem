@@ -1,0 +1,85 @@
+{
+  "id": "net-ethernet",
+  "title": "La commutation Ethernet",
+  "trainingCode": "NET",
+  "module": "Commutation",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["NET-ETHERNET"],
+  "prerequisiteCompetencies": ["NET-OSI"],
+  "objectives": [
+    "Décrire la structure d'une trame Ethernet et le rôle de l'adresse MAC",
+    "Expliquer comment un commutateur apprend et utilise sa table d'adresses MAC",
+    "Distinguer domaine de collision et domaine de diffusion"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-switching",
+      "kind": "INTRODUCTION",
+      "title": "Du concentrateur au commutateur",
+      "content": "Un concentrateur (hub) répète chaque signal sur tous ses ports : tous les postes reçoivent tout, et deux émissions simultanées entrent en collision.\n\nUn **commutateur** (switch) lit l'adresse de destination de chaque trame et ne l'envoie que sur le bon port. Ce support présente la trame Ethernet, l'adresse MAC et la manière dont un commutateur apprend où se trouvent les postes.",
+      "competencyCodes": ["NET-ETHERNET"]
+    },
+    {
+      "id": "concept-mac-frame",
+      "kind": "CONCEPT",
+      "title": "La trame et l'adresse MAC",
+      "notion": "adresse MAC",
+      "content": "Une **adresse MAC** identifie une carte réseau. Elle fait 48 bits, écrits en 12 chiffres hexadécimaux : `00:1A:2B:3C:4D:5E`. Les 24 premiers bits identifient le fabricant (OUI).\n\nUne trame Ethernet contient, dans l'ordre :\n- l'adresse MAC de **destination** (6 octets) ;\n- l'adresse MAC **source** (6 octets) ;\n- le type (2 octets), par exemple `0x0800` pour IPv4 ;\n- les données (46 à 1500 octets) ;\n- le FCS (4 octets), un contrôle d'erreur.\n\nL'adresse `FF:FF:FF:FF:FF:FF` est l'adresse de **diffusion** (broadcast) : la trame est destinée à tous les postes du réseau.",
+      "competencyCodes": ["NET-ETHERNET", "NET-OSI"]
+    },
+    {
+      "id": "concept-mac-table",
+      "kind": "CONCEPT",
+      "title": "La table d'adresses MAC",
+      "notion": "table d'adresses MAC",
+      "content": "Le commutateur tient une **table d'adresses MAC** : pour chaque adresse, le port où elle a été vue.\n\nÀ chaque trame reçue :\n1. **Apprentissage** : il note l'adresse MAC **source** et le port d'arrivée.\n2. **Transmission** : il cherche l'adresse MAC **destination** dans la table.\n   - Trouvée : la trame part sur ce seul port (**filtrage**).\n   - Inconnue, ou adresse de diffusion : la trame part sur tous les ports sauf celui d'arrivée (**inondation**).\n\nUne entrée inutilisée disparaît après un délai (300 s par défaut sur Cisco). Commande de vérification : `show mac address-table`.\n\nChaque port d'un commutateur est un domaine de collision ; l'ensemble des ports forme un seul domaine de diffusion.",
+      "competencyCodes": ["NET-ETHERNET"]
+    },
+    {
+      "id": "ex-mac-learning",
+      "kind": "EXERCISE",
+      "title": "Suivre l'apprentissage",
+      "number": "Ex. 2.1",
+      "difficulty": 2,
+      "durationMin": 20,
+      "content": "Un commutateur vient de démarrer, sa table est vide. PC-A (MAC `...AA`) est sur Fa0/1, PC-B (`...BB`) sur Fa0/2, PC-C (`...CC`) sur Fa0/3.\n\nPour chaque trame, dire sur quel(s) port(s) le commutateur l'envoie et ce qu'il ajoute à sa table :\n1. PC-A envoie une trame à PC-B.\n2. PC-B répond à PC-A.\n3. PC-C envoie une trame de diffusion.\n4. PC-A envoie une trame à PC-C.",
+      "solution": "1. Apprend `...AA` → Fa0/1. `...BB` inconnue : **inondation** vers Fa0/2 et Fa0/3.\n2. Apprend `...BB` → Fa0/2. `...AA` connue : envoi sur **Fa0/1** seulement.\n3. Apprend `...CC` → Fa0/3. Diffusion : envoi vers Fa0/1 et Fa0/2.\n4. Rien de nouveau à apprendre. `...CC` connue : envoi sur **Fa0/3** seulement.\n\nTable finale : `...AA` Fa0/1, `...BB` Fa0/2, `...CC` Fa0/3.",
+      "competencyCodes": ["NET-ETHERNET"]
+    },
+    {
+      "id": "ex-collision-broadcast",
+      "kind": "EXERCISE",
+      "title": "Compter les domaines",
+      "number": "Ex. 2.2",
+      "difficulty": 2,
+      "durationMin": 15,
+      "content": "Un réseau comprend un routeur avec deux interfaces. Sur la première est branché un commutateur de 8 postes ; sur la seconde, un concentrateur de 4 postes.\n\nCombien y a-t-il de domaines de collision et de domaines de diffusion ? Justifier.",
+      "solution": "**Domaines de collision : 10.**\n- Côté commutateur : un par port utilisé, soit 8 postes + le lien vers le routeur = 9.\n- Côté concentrateur : tous ses ports, lien vers le routeur compris, partagent un seul domaine = 1.\n\n**Domaines de diffusion : 2**, un par interface du routeur : le routeur ne transmet pas les diffusions.",
+      "competencyCodes": ["NET-ETHERNET", "NET-OSI"]
+    },
+    {
+      "id": "pitfall-unknown-unicast",
+      "kind": "PITFALL",
+      "title": "Croire qu'un commutateur isole tout",
+      "content": "Un commutateur n'envoie une trame que vers le bon port **une fois l'adresse apprise**. Une trame vers une adresse inconnue, et toute trame de diffusion, part sur tous les ports.\n\nConséquences :\n- un commutateur ne remplace pas un pare-feu : un poste reçoit les diffusions de tout le réseau ;\n- un grand réseau commuté à plat souffre de trop de diffusions ;\n- pour séparer des groupes de postes, il faut des **VLAN** ou un routeur.",
+      "competencyCodes": ["NET-ETHERNET"]
+    },
+    {
+      "id": "convention-mac-notation",
+      "kind": "CONVENTION",
+      "title": "Écrire une adresse MAC",
+      "content": "- Plusieurs notations coexistent : `00:1A:2B:3C:4D:5E` (Linux), `00-1A-2B-3C-4D-5E` (Windows), `001a.2b3c.4d5e` (Cisco). Garder celle de l'équipement concerné dans un relevé.\n- Dans un schéma, indiquer le port du commutateur à côté de chaque poste (`Fa0/3`).\n- Ne jamais noter l'adresse MAC d'un poste personnel dans un document partagé : elle identifie un appareil.",
+      "competencyCodes": ["NET-ETHERNET"]
+    },
+    {
+      "id": "summary-ethernet",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- Trame Ethernet : MAC destination, MAC source, type, données, FCS.\n- Le commutateur apprend la MAC **source**, transmet selon la MAC **destination**.\n- Destination inconnue ou diffusion : inondation.\n- Un port de commutateur = un domaine de collision ; un routeur sépare les domaines de diffusion.",
+      "competencyCodes": ["NET-ETHERNET"]
+    }
+  ]
+}

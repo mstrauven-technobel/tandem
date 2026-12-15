@@ -1,7 +1,7 @@
 [
   {
-    "displayName": "Formateur Dev (démo)",
-    "trainings": ["DEV"],
+    "displayName": "Marie Martin",
+    "trainings": ["DEV", "NET"],
     "planPreferences": {
       "dayLengthMin": 420,
       "maxTheoryBlockMin": 45,
@@ -29,7 +29,7 @@
     ]
   },
   {
-    "displayName": "Formateur Réseaux (démo)",
+    "displayName": "Charles Smith",
     "trainings": ["NET"],
     "planPreferences": {
       "dayLengthMin": 450,

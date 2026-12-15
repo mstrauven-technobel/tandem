@@ -31,7 +31,15 @@ describe('data/', () => {
       'dev-angular-ssr',
       'dev-angular-templates',
       'dev-angular-testing',
+      'dev-arrays',
+      'dev-conditions',
+      'dev-functions',
       'dev-loops',
+      'dev-variables',
+      'net-ethernet',
+      'net-inter-vlan-routing',
+      'net-ip-addressing',
+      'net-osi',
       'net-vlan',
     ]);
     expect(loadTeachingMethods(TEACHING_METHODS_FILE)).toHaveLength(5);

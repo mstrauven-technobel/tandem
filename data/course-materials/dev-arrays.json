@@ -1,0 +1,85 @@
+{
+  "id": "dev-arrays",
+  "title": "Les tableaux en JavaScript",
+  "trainingCode": "DEV",
+  "module": "Algorithmique",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-ARRAYS"],
+  "prerequisiteCompetencies": ["DEV-LOOPS"],
+  "objectives": [
+    "Créer un tableau, lire et modifier ses éléments par leur indice",
+    "Ajouter et retirer des éléments avec push et pop",
+    "Parcourir un tableau avec for...of et le transformer avec map et filter"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-arrays",
+      "kind": "INTRODUCTION",
+      "title": "Une liste de valeurs",
+      "content": "Une classe de 12 stagiaires, c'est 12 notes. Les ranger dans 12 variables (`grade1`, `grade2`…) rend tout calcul pénible : impossible de les parcourir avec une boucle.\n\nUn **tableau** range plusieurs valeurs dans une seule variable, dans un ordre précis. Ce support présente la création, l'accès par indice, le parcours et les méthodes les plus utiles.",
+      "competencyCodes": ["DEV-ARRAYS"]
+    },
+    {
+      "id": "concept-array-index",
+      "kind": "CONCEPT",
+      "title": "Créer et lire un tableau",
+      "notion": "indice de tableau",
+      "content": "```js\nconst grades = [12, 15, 9, 18];\n\ngrades[0];        // 12 : le premier élément\ngrades[3];        // 18 : le dernier\ngrades.length;    // 4\ngrades[grades.length - 1]; // 18, quelle que soit la taille\n\ngrades[2] = 10;   // modifie le troisième élément\ngrades.push(14);  // ajoute à la fin : [12, 15, 10, 18, 14]\ngrades.pop();     // retire le dernier et le renvoie : 14\n```\n\nLes indices commencent à **0** : le dernier élément est à l'indice `length - 1`. Lire un indice qui n'existe pas renvoie `undefined`, sans erreur.\n\nUn tableau déclaré avec `const` peut être modifié : `const` empêche seulement de remplacer le tableau entier.",
+      "competencyCodes": ["DEV-ARRAYS"]
+    },
+    {
+      "id": "concept-array-methods",
+      "kind": "CONCEPT",
+      "title": "Parcourir et transformer",
+      "notion": "map et filter",
+      "content": "`for...of` parcourt les valeurs, sans gérer d'indice :\n\n```js\nfor (const grade of grades) {\n  console.log(grade);\n}\n```\n\nTrois méthodes renvoient un résultat **sans modifier** le tableau d'origine :\n\n```js\nconst passed = grades.filter((grade) => grade >= 10);  // garde les notes ≥ 10\nconst bonus = grades.map((grade) => grade + 1);        // un nouveau tableau, +1 partout\nconst hasPerfect = grades.includes(20);                // true ou false\n```\n\n`filter` garde les éléments pour lesquels la fonction renvoie `true` ; `map` remplace chaque élément par ce que renvoie la fonction.",
+      "competencyCodes": ["DEV-ARRAYS", "DEV-LOOPS"]
+    },
+    {
+      "id": "ex-class-average",
+      "kind": "EXERCISE",
+      "title": "Moyenne de la classe",
+      "number": "Ex. 3.1",
+      "difficulty": 1,
+      "durationMin": 20,
+      "content": "Avec `const grades = [12, 15, 9, 18, 7, 14];` :\n\n1. Calculer la moyenne avec une boucle `for...of`.\n2. Compter les notes inférieures à 10.\n3. Afficher la note la plus haute, sans utiliser `Math.max`.",
+      "solution": "```js\nconst grades = [12, 15, 9, 18, 7, 14];\n\nlet sum = 0;\nlet failedCount = 0;\nlet best = grades[0];\nfor (const grade of grades) {\n  sum += grade;\n  if (grade < 10) {\n    failedCount++;\n  }\n  if (grade > best) {\n    best = grade;\n  }\n}\nconsole.log(sum / grades.length); // 12.5\nconsole.log(failedCount);         // 2\nconsole.log(best);                // 18\n```\n\n`best` part du premier élément, pas de 0 : avec des valeurs toutes négatives, 0 serait faux.",
+      "competencyCodes": ["DEV-ARRAYS", "DEV-LOOPS"]
+    },
+    {
+      "id": "ex-filter-products",
+      "kind": "EXERCISE",
+      "title": "Produits en promotion",
+      "number": "Ex. 3.2",
+      "difficulty": 2,
+      "durationMin": 15,
+      "content": "Avec `const prices = [19.99, 5, 42.5, 12, 3.2];` :\n\n1. Construire avec `filter` le tableau des prix inférieurs à 15 €.\n2. Construire avec `map` le tableau des prix après une remise de 10 %.\n3. Vérifier que `prices` n'a pas changé.",
+      "solution": "```js\nconst prices = [19.99, 5, 42.5, 12, 3.2];\n\nconst cheap = prices.filter((price) => price < 15);\n// [5, 12, 3.2]\nconst discounted = prices.map((price) => price * 0.9);\n// [17.991, 4.5, 38.25, 10.8, 2.88]\nconsole.log(prices); // inchangé\n```\n\n`filter` et `map` renvoient un **nouveau** tableau : l'original reste intact, contrairement à `push` ou `pop`.",
+      "competencyCodes": ["DEV-ARRAYS"]
+    },
+    {
+      "id": "pitfall-index-out-of-range",
+      "kind": "PITFALL",
+      "title": "L'indice hors du tableau",
+      "content": "```js\nconst names = ['Ana', 'Bilal', 'Chloé'];\nfor (let i = 0; i <= names.length; i++) {\n  console.log(names[i].toUpperCase());\n}\n```\n\nAu dernier tour, `i` vaut 3 : `names[3]` est `undefined`, et `undefined.toUpperCase()` lève une `TypeError`.\n\nLa condition correcte est `i < names.length`. Plus simple encore : `for (const name of names)`, qui ne manipule aucun indice.",
+      "competencyCodes": ["DEV-ARRAYS", "DEV-LOOPS"]
+    },
+    {
+      "id": "convention-array-naming",
+      "kind": "CONVENTION",
+      "title": "Nommer les tableaux",
+      "content": "- Un nom au pluriel pour le tableau, au singulier pour l'élément : `for (const student of students)`.\n- `for...of` quand l'indice ne sert pas ; une boucle `for` classique seulement si l'indice est utile.\n- `map` / `filter` plutôt qu'une boucle qui remplit un tableau vide, quand on construit un nouveau tableau.",
+      "competencyCodes": ["DEV-ARRAYS"]
+    },
+    {
+      "id": "summary-arrays",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- Indices de 0 à `length - 1` ; un indice absent donne `undefined`.\n- `push` / `pop` modifient le tableau ; `map`, `filter` et `includes` ne le modifient pas.\n- `for...of` parcourt les valeurs sans risque d'indice hors limites.",
+      "competencyCodes": ["DEV-ARRAYS"]
+    }
+  ]
+}

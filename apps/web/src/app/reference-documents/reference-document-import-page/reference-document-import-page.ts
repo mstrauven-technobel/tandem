@@ -7,6 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import type { Confidentiality, ReferenceDocumentImportResult, TrainingCode } from '@tandem/schemas';
+import { REFERENCE_DOCUMENT_TITLE_MAX_LENGTH } from '@tandem/schemas/limits';
 import { apiErrorMessage } from '../../shared/api-error-message';
 import { Icon } from '../../shared/icon';
 import { TrainingSelect } from '../../shared/training-select';
@@ -21,9 +22,6 @@ interface ImportModel {
   confidentiality: Confidentiality | '';
   containsNoPersonalData: boolean;
 }
-
-/** As the API: the title is cut at 200 characters, after its spaces are trimmed. */
-const TITLE_MAX_LENGTH = 200;
 
 const emptyImport = (): ImportModel => ({
   title: '',
@@ -56,7 +54,7 @@ const emptyImport = (): ImportModel => ({
 export class ReferenceDocumentImportPage {
   private readonly api = inject(ReferenceDocumentApi);
 
-  protected readonly titleMaxLength = TITLE_MAX_LENGTH;
+  protected readonly titleMaxLength = REFERENCE_DOCUMENT_TITLE_MAX_LENGTH;
   protected readonly confidentialities = CONFIDENTIALITY_CHOICES;
   protected readonly pageList = pageList;
 
@@ -66,7 +64,8 @@ export class ReferenceDocumentImportPage {
     required(path.confidentiality);
     // Counted without the spaces around, as the API trims the title before checking it.
     validate(path.title, ({ value }) => (value().trim() === '' ? { kind: 'required' } : undefined));
-    maxLength(path.title, TITLE_MAX_LENGTH);
+    // As the API, once the spaces are trimmed.
+    maxLength(path.title, REFERENCE_DOCUMENT_TITLE_MAX_LENGTH);
     validate(path.containsNoPersonalData, ({ value }) =>
       value() ? undefined : { kind: 'notAttested' },
     );

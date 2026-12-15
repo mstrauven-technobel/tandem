@@ -1,4 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { REFERENCE_DOCUMENT_MAX_BYTES, REFERENCE_DOCUMENT_MAX_PAGES } from '@tandem/schemas/limits';
+
+const MEGABYTE = 1024 * 1024;
 
 /**
  * What the trainer reads for each closed code of the API (A05): the API never sends a message, the
@@ -8,6 +11,7 @@ const MESSAGES: Record<string, string> = {
   GENERATION_IN_PROGRESS:
     'Une génération est déjà en cours pour vous. Attendez qu’elle se termine.',
   // The same code for the trainer's quota and the API's (ADR-0014): no blame on the trainer.
+  // « en une heure » is `QUOTA_WINDOW_MS`: a test fails if the window changes.
   GENERATION_QUOTA_REACHED: 'Trop de générations en une heure. Réessayez plus tard.',
   TRAINING_NOT_TAUGHT: 'Vous n’enseignez pas cette formation.',
   GROUP_NOT_FOUND: 'Ce groupe est introuvable.',
@@ -34,8 +38,8 @@ const MESSAGES: Record<string, string> = {
   // Import of a PDF: the limits are those of ADR-0005.
   IMPORT_IN_PROGRESS: 'Un autre PDF est en cours d’import. Réessayez dans un moment.',
   NOT_A_PDF: 'Ce fichier n’est pas un PDF.',
-  FILE_TOO_LARGE: 'Ce PDF dépasse 20 Mo.',
-  TOO_MANY_PAGES: 'Ce PDF dépasse 200 pages : découpez-le.',
+  FILE_TOO_LARGE: `Ce PDF dépasse ${REFERENCE_DOCUMENT_MAX_BYTES / MEGABYTE} Mo.`,
+  TOO_MANY_PAGES: `Ce PDF dépasse ${REFERENCE_DOCUMENT_MAX_PAGES} pages : découpez-le.`,
   TOO_MUCH_TEXT: 'Ce PDF contient trop de texte : découpez-le.',
   ENCRYPTED: 'Ce PDF est protégé par un mot de passe.',
   COPY_NOT_ALLOWED: 'Ce PDF interdit la copie de son texte.',

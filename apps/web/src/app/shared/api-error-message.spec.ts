@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { QUOTA_WINDOW_MS } from '@tandem/schemas/limits';
 import { describe, expect, it } from 'vitest';
 import { apiErrorMessage } from './api-error-message';
 
@@ -11,6 +12,17 @@ describe('apiErrorMessage', () => {
     expect(apiErrorMessage(apiError(429, 'GENERATION_QUOTA_REACHED'))).toContain('en une heure');
     expect(apiErrorMessage(apiError(422, 'LLM_REFUSED'))).toContain('refusé');
     expect(apiErrorMessage(apiError(503, 'LLM_UNAVAILABLE'))).toContain('indisponible');
+  });
+
+  it('keeps « en une heure » true to the window of the quota', () => {
+    expect(QUOTA_WINDOW_MS).toBe(60 * 60 * 1000);
+  });
+
+  it('gives the limits of a PDF as the API checks them', () => {
+    expect(apiErrorMessage(apiError(413, 'FILE_TOO_LARGE'))).toBe('Ce PDF dépasse 20 Mo.');
+    expect(apiErrorMessage(apiError(422, 'TOO_MANY_PAGES'))).toBe(
+      'Ce PDF dépasse 200 pages : découpez-le.',
+    );
   });
 
   it('tells an API that does not answer from an expired session', () => {

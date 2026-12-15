@@ -1,4 +1,5 @@
 import { HttpException, Logger } from '@nestjs/common';
+import { QUOTA_WINDOW_MS } from '@tandem/schemas';
 import { CourseMaterialsUnavailableError } from '../../course-materials/application/course-material-search.js';
 import { LlmProviderError } from '../application/llm-provider.js';
 import {
@@ -12,7 +13,6 @@ import {
 /** Starting values (ADR-0014): a hypothesis to adjust once measured, without a new ADR. */
 export const MAX_GENERATIONS_PER_TRAINER_PER_HOUR = 20;
 const MAX_GENERATIONS_PER_HOUR = 100;
-export const QUOTA_WINDOW_MS = 60 * 60 * 1000;
 
 interface GenerationQuota {
   perTrainer: number;

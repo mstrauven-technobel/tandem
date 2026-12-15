@@ -10,8 +10,8 @@ interface PlanDurationPaths {
 
 /**
  * The limits of the shared Zod schema (`planDurationsShape`, `checkPlanDurations`) for a signal
- * form: whole minutes, a day of at most `MAX_DAY_LENGTH_MIN`, and a theory block or a stretch without a break
- * that fits in the day. Used by the preferences and by a plan request. The API checks them again.
+ * form: whole minutes, a day of at most `MAX_DAY_LENGTH_MIN`, and a theory block or a stretch
+ * without a break that fits in the day. Used by the preferences and by a plan request. The API checks them again.
  */
 export function planDurationRules(path: PlanDurationPaths): void {
   for (const duration of [path.dayLengthMin, path.maxTheoryBlockMin, path.breakEveryMin]) {

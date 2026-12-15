@@ -12,10 +12,10 @@
         [formField]="requestForm.kind"
       >
         <mat-button-toggle value="TEACHING_METHOD">
-          <app-icon name="lightbulb" class="button-icon" />Fiche méthode
+          <app-icon name="lightbulb" class="button-icon" />{{ kindLabels.TEACHING_METHOD }}
         </mat-button-toggle>
         <mat-button-toggle value="LESSON_PLAN">
-          <app-icon name="event_note" class="button-icon" />Plan de cours
+          <app-icon name="event_note" class="button-icon" />{{ kindLabels.LESSON_PLAN }}
         </mat-button-toggle>
         <mat-button-toggle value="COURSE_MATERIAL" disabled>
           <app-icon name="menu_book" class="button-icon" />Support de cours
@@ -142,9 +142,7 @@
           <mat-error>Un nombre entier de minutes, au plus la journée.</mat-error>
         </mat-form-field>
       </div>
-      <button mat-button type="button" (click)="restorePreferences()">
-        Rétablir mes préférences
-      </button>
+      <button mat-button type="button" (click)="usePreferences()">Rétablir mes préférences</button>
       } @else if (preferences.hasValue()) { @let durations = preferences.value().planPreferences;
       <p class="constraints">
         Journée de {{ formatMinutes(durations.dayLengthMin) }} · théorie {{

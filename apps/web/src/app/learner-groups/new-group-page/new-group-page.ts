@@ -151,7 +151,7 @@ export class NewGroupPage {
    * Prefills the counts from the persona, scaled to the group, or with zeros when starting from
    * scratch, then opens step 2. Back at step 1 with nothing changed, the adjusted counts are kept.
    */
-  protected toAdjustStep(stepper: MatStepper): void {
+  protected goToAdjustStep(stepper: MatStepper): void {
     if (!this.groupStepComplete()) return;
     if (!this.prefillCounts()) return;
     stepper.next();

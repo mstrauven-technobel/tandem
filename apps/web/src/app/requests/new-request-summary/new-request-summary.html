@@ -15,8 +15,9 @@
   <dd>{{ documentTitle() ?? 'Aucun' }}</dd>
   <dt>Exercices</dt>
   <dd>
-    @if (request().withExercises) { Niveaux 0 à 3 et un bonus, sur la notion « {{
-    request().notion.trim() }} », en plus de la durée de la séance } @else { Aucun }
+    @if (request().withExercises) { Niveaux {{ firstExerciseLevel }} à {{ lastExerciseLevel }} et un
+    bonus, sur la notion « {{ request().notion.trim() }} », en plus de la durée de la séance } @else
+    { Aucun }
   </dd>
   } @if (request().kind === 'LESSON_PLAN') {
   <dt>Jours</dt>

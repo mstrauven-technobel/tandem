@@ -61,5 +61,5 @@ export function apiErrorMessage(error: unknown, notFound?: string): string {
   if (error.status === 0) return UNREACHABLE;
   if (error.status === 401) return SESSION_EXPIRED;
   const code: unknown = (error.error as { errorCode?: unknown } | null)?.errorCode;
-  return (typeof code === 'string' && MESSAGES[code]) || UNEXPECTED;
+  return typeof code === 'string' && Object.hasOwn(MESSAGES, code) ? MESSAGES[code] : UNEXPECTED;
 }

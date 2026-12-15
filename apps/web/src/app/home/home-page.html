@@ -3,14 +3,14 @@
   <a class="kind-link" routerLink="/requests/new" [queryParams]="{ kind: 'TEACHING_METHOD' }">
     <mat-card class="kind" appearance="outlined">
       <app-icon name="lightbulb" class="kind-icon" />
-      <h3>Fiche méthode</h3>
+      <h3>{{ kindLabels.TEACHING_METHOD }}</h3>
       <p class="muted">{{ kindDescriptions.TEACHING_METHOD }}</p>
     </mat-card>
   </a>
   <a class="kind-link" routerLink="/requests/new" [queryParams]="{ kind: 'LESSON_PLAN' }">
     <mat-card class="kind" appearance="outlined">
       <app-icon name="event_note" class="kind-icon" />
-      <h3>Plan de cours</h3>
+      <h3>{{ kindLabels.LESSON_PLAN }}</h3>
       <p class="muted">{{ kindDescriptions.LESSON_PLAN }}</p>
     </mat-card>
   </a>
@@ -110,8 +110,8 @@
           class="row"
           tabindex="0"
           [attr.aria-label]="'Ouvrir ' + row.notion"
-          (click)="open(row)"
-          (keydown.enter)="open(row)"
+          (click)="showGeneration(row)"
+          (keydown.enter)="showGeneration(row)"
         ></tr>
       </table>
       }

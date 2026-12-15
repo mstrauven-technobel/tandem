@@ -11,7 +11,10 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { Router, RouterLink } from '@angular/router';
 import type { GenerationKind, GenerationSummary, LearnerGroup } from '@tandem/schemas';
 import { GenerationApi } from '../generations/generation-api';
-import { GENERATION_KIND_DESCRIPTIONS } from '../generations/generation-labels';
+import {
+  GENERATION_KIND_DESCRIPTIONS,
+  GENERATION_KIND_LABELS,
+} from '../generations/generation-labels';
 import { LearnerGroupApi } from '../learner-groups/learner-group-api';
 import { apiErrorMessage } from '../shared/api-error-message';
 import { formatDay } from '../shared/dates';
@@ -134,6 +137,7 @@ export class HomePage {
   private readonly locale = inject(LOCALE_ID);
 
   protected readonly apiErrorMessage = apiErrorMessage;
+  protected readonly kindLabels = GENERATION_KIND_LABELS;
   protected readonly kindDescriptions = GENERATION_KIND_DESCRIPTIONS;
   protected readonly columns = COLUMNS;
 
@@ -169,7 +173,7 @@ export class HomePage {
   });
 
   /** The whole row opens the generation, with the keyboard too: it is focusable. */
-  protected open(row: GenerationRow): void {
+  protected showGeneration(row: GenerationRow): void {
     void this.router.navigate(['/generations', row.generationId]);
   }
 }

@@ -64,7 +64,6 @@ export class ReferenceDocumentImportPage {
     required(path.confidentiality);
     // Counted without the spaces around, as the API trims the title before checking it.
     validate(path.title, ({ value }) => (value().trim() === '' ? { kind: 'required' } : undefined));
-    // As the API, once the spaces are trimmed.
     maxLength(path.title, REFERENCE_DOCUMENT_TITLE_MAX_LENGTH);
     validate(path.containsNoPersonalData, ({ value }) =>
       value() ? undefined : { kind: 'notAttested' },

@@ -141,7 +141,7 @@ apps/web/src/app/
 
 - Un composant qui a son propre `.html` a son dossier, au nom de son fichier, sauf s'il est le seul composant de sa fonctionnalité. Un composant écrit dans un seul fichier reste à plat.
 - Les services, modèles, libellés et fonctions restent à la racine de leur fonctionnalité. Pas de `components/`, `services/`, `models/`, `utils.ts`, `helpers.ts`, ni de dossier au nom d'un rôle (`list/`, `form/`).
-- Un fichier utilisé par une seule fonctionnalité va dans son dossier. Un fichier utilisé par plusieurs générations va dans `generations/`. `shared/` ne contient que ce qui ne dépend d'aucune fonctionnalité.
+- Un fichier utilisé par une seule fonctionnalité va dans son dossier. Un fichier utilisé par plusieurs générations va dans `generations/`. `shared/` ne contient que ce qui ne dépend d'aucune fonctionnalité. `session/` (le formateur connecté) n'est pas une fonctionnalité mais le socle de toutes : `shared/` peut en dépendre, comme `TrainingSelect` lit `TrainerApi`.
 - Un composant n'exporte que sa classe : une constante ou une fonction importée ailleurs sort du composant.
 - Les tests suivent leur fichier, dans le même dossier, et s'appellent `.spec.ts`.
 - Les noms des sous-composants (`new-request-summary`, `generation-progress`) et des fichiers nouveaux peuvent être ajustés en relecture d'incrément, s'ils suivent les règles de nommage ci-dessous.
@@ -205,6 +205,7 @@ La table « Verbes » du glossaire (ADR-0015) vaut pour le front : méthodes des
 | `TrainerSession.fetchCurrent` (privée) | `getCurrentTrainer` |
 | `save()` de `group-profile-page`, `trainer-preferences`, `lesson-plan-editor` | `updateGroupProfile()`, `updatePreferences()`, `updateLessonPlan()` |
 | `send()`, `another()` de `reference-document-import` | `importDocument()`, `startAnotherImport()` |
+| `open(row)` de `home`, `restorePreferences()` et `send()` de `new-request` | `showGeneration(row)`, `usePreferences()`, `createGeneration()` (`open`, `restore` réservés à `TrainerSession`) |
 | `checkSolution()` de `teaching-method-preview` | `updateSolutionStatus()` |
 | `DiagramRenderer.load()` (privée) | `getMermaid()` |
 | sortie `solutionStatusChange`, gestionnaire `setSolutionStatus($event)` | `solutionStatusChanged`, `solutionStatusChanged($event)` |
@@ -225,7 +226,7 @@ La table « Verbes » du glossaire (ADR-0015) vaut pour le front : méthodes des
 - Les types d'échange se dérivent de `packages/schemas`, jamais recopiés : `LevelCounts`, `RequestKind = Exclude<GenerationKind, 'COURSE_MATERIAL'>`, `MethodChoice = MethodComfortLevel | 'EXCLUDED'` (déplacé dans `preferences-model.ts`).
 - Un commentaire cite le nom d'une constante, jamais sa valeur (« up to `MAX_CORRECTIONS` corrections »).
 - Une route HTTP n'est appelée que par un seul `-api` : `GET /learner-groups` par `LearnerGroupApi`, `GET /trainers/me` par `TrainerApi` (D4).
-- Les libellés d'une valeur fermée n'existent qu'une fois : `generation-labels.ts` remplace les trois copies de `GenerationKind` et les deux descriptions des types de demande.
+- Les libellés d'une valeur fermée n'existent qu'une fois : `generation-labels.ts` remplace les trois copies de `GenerationKind` et les deux descriptions des types de demande. Les titres des onglets de l'accueil (« Fiches méthode », « Plans de cours ») sont un autre texte, au pluriel : ils restent dans `home-page.ts`.
 - Les fonctions communes sans fonctionnalité vont dans `shared/` : `integer.ts` (règle `integer(path)` d'un formulaire à signaux, écrite comme `required` ou `min`), `formatDay`, et un message « introuvable » passé à `apiErrorMessage`. La phrase qui présente un groupe (`groupLabel`) va dans `learner-groups/group-profile-summary.ts`.
 - Les identifiants mis dans une URL passent par `encodeURIComponent` dans tous les `-api`, comme dans `generation-api.ts`.
 
@@ -238,7 +239,7 @@ La table « Verbes » du glossaire (ADR-0015) vaut pour le front : méthodes des
 
 - Après chaque incrément : `npm run typecheck`, `npm run lint`, `npm test`, `npm run build -w apps/web`. Référence au 15/12/2026 : 141 tests verts dans `apps/web` (26 fichiers).
 - Un test existant ne change que par ses imports, les noms renommés, les sélecteurs et ses fournisseurs (`LearnerGroupApi` au lieu de `TeachingMethodApi.myGroups`, `TrainerApi`). S'il faut changer une assertion, ce n'est plus une refacto : on s'arrête et on en parle. Les tests ajoutés pour les fonctions extraites ne comptent pas comme des changements.
-- Les chemins des routes, leurs titres, le chargement à la demande (`loadComponent`) et les textes affichés ne changent pas.
+- Les chemins des routes, leurs titres, le chargement à la demande (`loadComponent`) et les textes affichés ne changent pas. Seule exception : l'accueil et la demande décrivaient le plan de cours par deux phrases différentes ; l'unique description garde celle de la demande (« Un plan sur une ou plusieurs journées, vérifié par les règles métier. »).
 - L'incrément des limites partagées garde les valeurs exactes et les codes d'erreur de l'API (ADR-0005, ADR-0014) ; le contrôle du titre reste dans le pipe Zod du contrôleur.
 
 ### Ordre des incréments
@@ -254,7 +255,7 @@ La table « Verbes » du glossaire (ADR-0015) vaut pour le front : méthodes des
 9. Fonctions pures sorties des composants : `*-checked-rules.ts`, `source-label.ts`, `sectionRules` vers `group-profile-model.ts`, `generation-facts.ts`, préremplissage (`prefillFor`) vers `group-profile-model.ts`, avec leurs tests.
 10. `new-request`, partie 1 : règles et textes du récapitulatif dans `new-request-model.ts` (avec tests), groupes en `rxResource`, constructeur en Compose Method.
 11. `new-request`, partie 2 : `new-request-summary` et `generation-progress` ; la page passe dans son dossier.
-12. Compose Method : `home.tabs` (`toRows`, `sortRows`, sans cast de la colonne de tri), `sectionProblems`, `toAdjustStep`.
+12. Compose Method : `home.tabs` (`toRows`, `sortRows`, sans cast de la colonne de tri), `sectionProblems`, `goToAdjustStep`.
 13. Verbes (D2) : renommages de la table ci-dessus, sorties et gestionnaires.
 14. Règles : `.claude/rules/angular.md` et section « Tandem » du skill `angular-developer` (renvoi à cet ADR, sens de `-model`) ; `.claude/rules/testing.md` (`.spec.ts` dans le front) ; `.claude/rules/glossary.md` (verbes pour tout le monorepo, `to…` / `from…`, exemption de la session, « Supports de cours » à l'écran pour `ReferenceDocument`).
 

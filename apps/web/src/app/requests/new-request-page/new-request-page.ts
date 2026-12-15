@@ -30,6 +30,7 @@ import {
   NOTION_MAX_LENGTH,
   NOTION_MIN_LENGTH,
 } from '@tandem/schemas/limits';
+import { GENERATION_KIND_LABELS } from '../../generations/generation-labels';
 import { groupLabel, NO_GROUP_LABEL } from '../../learner-groups/group-profile-summary';
 import { LearnerGroupApi } from '../../learner-groups/learner-group-api';
 import { LessonPlanApi } from '../../lesson-plan/lesson-plan-api';
@@ -102,6 +103,7 @@ export class NewRequestPage implements OnInit {
   protected readonly lastExerciseLevel = LAST_EXERCISE_LEVEL;
   protected readonly activityOptions = Object.entries(ACTIVITY_LABELS) as [ActivityCode, string][];
   protected readonly activityLabels = ACTIVITY_LABELS;
+  protected readonly kindLabels = GENERATION_KIND_LABELS;
   protected readonly formatMinutes = formatMinutes;
   protected readonly apiErrorMessage = apiErrorMessage;
 
@@ -269,7 +271,7 @@ export class NewRequestPage implements OnInit {
     this.ownDurations.set(true);
   }
 
-  protected restorePreferences(): void {
+  protected usePreferences(): void {
     this.ownDurations.set(false);
   }
 
@@ -279,7 +281,7 @@ export class NewRequestPage implements OnInit {
 
   protected generate(): void {
     void submit(this.requestForm, () => {
-      const generation = this.send(this.model());
+      const generation = this.createGeneration(this.model());
       if (generation === undefined) return Promise.resolve();
       this.phase.set('GENERATING');
       this.errorMessage.set('');
@@ -308,7 +310,7 @@ export class NewRequestPage implements OnInit {
   }
 
   /** The id of the generation saved. `undefined` only for a request the form already refuses. */
-  private send(model: NewRequestModel): Observable<string> | undefined {
+  private createGeneration(model: NewRequestModel): Observable<string> | undefined {
     if (model.kind === 'TEACHING_METHOD') {
       const request = toTeachingMethodRequest(model);
       if (!request.success) return undefined;

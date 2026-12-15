@@ -1,0 +1,85 @@
+{
+  "id": "dev-functions",
+  "title": "Les fonctions en JavaScript",
+  "trainingCode": "DEV",
+  "module": "Algorithmique",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["DEV-FUNCTIONS"],
+  "prerequisiteCompetencies": ["DEV-VARIABLES"],
+  "objectives": [
+    "Déclarer une fonction avec des paramètres et une valeur de retour",
+    "Distinguer paramètre, argument et valeur renvoyée",
+    "Écrire une fonction fléchée courte"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-functions",
+      "kind": "INTRODUCTION",
+      "title": "Ne pas se répéter",
+      "content": "Le même calcul de TVA apparaît à cinq endroits d'un programme. Le jour où le taux change, il faut le corriger cinq fois, et on en oublie un.\n\nUne **fonction** donne un nom à un morceau de programme, qu'on appelle autant de fois que nécessaire. Ce support présente la déclaration, les paramètres, le `return` et les fonctions fléchées.",
+      "competencyCodes": ["DEV-FUNCTIONS"]
+    },
+    {
+      "id": "concept-function-declaration",
+      "kind": "CONCEPT",
+      "title": "Déclarer et appeler une fonction",
+      "notion": "paramètres et return",
+      "content": "```js\nfunction addVat(amount, rate) {\n  return amount * (1 + rate);\n}\n\nconst total = addVat(100, 0.21); // 121\n```\n\n- `amount` et `rate` sont les **paramètres** : des variables qui n'existent que dans la fonction.\n- `100` et `0.21` sont les **arguments** : les valeurs données à l'appel.\n- `return` renvoie une valeur à l'appelant et **termine** la fonction : les lignes suivantes ne s'exécutent pas.\n\nUne fonction sans `return` renvoie `undefined`. Une variable déclarée dans la fonction n'est pas visible à l'extérieur : c'est sa **portée**.",
+      "competencyCodes": ["DEV-FUNCTIONS", "DEV-VARIABLES"]
+    },
+    {
+      "id": "concept-arrow-function",
+      "kind": "CONCEPT",
+      "title": "Les fonctions fléchées",
+      "notion": "fonction fléchée",
+      "content": "Une fonction fléchée est une écriture courte, très utilisée pour les petites fonctions :\n\n```js\nconst double = (value) => value * 2;\ndouble(4); // 8\n\nconst greet = (name) => {\n  const message = `Bonjour ${name}`;\n  return message;\n};\n```\n\nAvec une seule expression après la flèche, la valeur est renvoyée sans `return`. Avec des accolades, le `return` redevient obligatoire.\n\nOn les retrouve surtout comme arguments d'autres fonctions, par exemple avec `map` ou `filter`.",
+      "competencyCodes": ["DEV-FUNCTIONS"]
+    },
+    {
+      "id": "ex-temperature",
+      "kind": "EXERCISE",
+      "title": "Convertir des températures",
+      "number": "Ex. 3.3",
+      "difficulty": 1,
+      "durationMin": 15,
+      "content": "1. Écrire une fonction `toFahrenheit(celsius)` qui renvoie la température en degrés Fahrenheit (F = C × 9 / 5 + 32).\n2. Écrire la fonction inverse `toCelsius(fahrenheit)`, en fonction fléchée.\n3. Vérifier que `toCelsius(toFahrenheit(37))` vaut 37.",
+      "solution": "```js\nfunction toFahrenheit(celsius) {\n  return (celsius * 9) / 5 + 32;\n}\n\nconst toCelsius = (fahrenheit) => ((fahrenheit - 32) * 5) / 9;\n\nconsole.log(toFahrenheit(37));            // 98.6\nconsole.log(toCelsius(toFahrenheit(37))); // 37\n```",
+      "competencyCodes": ["DEV-FUNCTIONS"]
+    },
+    {
+      "id": "ex-password-check",
+      "kind": "EXERCISE",
+      "title": "Vérifier un mot de passe",
+      "number": "Ex. 3.4",
+      "difficulty": 2,
+      "durationMin": 20,
+      "content": "Écrire une fonction `isStrongPassword(password)` qui renvoie `true` si le mot de passe :\n- fait au moins 12 caractères ;\n- contient au moins un chiffre (indice : `/[0-9]/.test(password)`).\n\nSinon elle renvoie `false`. Écrire ensuite trois appels qui couvrent les trois cas : trop court, sans chiffre, valide.",
+      "solution": "```js\nfunction isStrongPassword(password) {\n  if (password.length < 12) {\n    return false;\n  }\n  return /[0-9]/.test(password);\n}\n\nconsole.log(isStrongPassword('abc1'));           // false : trop court\nconsole.log(isStrongPassword('abcdefghijklm'));  // false : sans chiffre\nconsole.log(isStrongPassword('formation2026!')); // true\n```\n\nLe premier `return false` termine la fonction tout de suite : pas besoin de `else`.",
+      "competencyCodes": ["DEV-FUNCTIONS", "DEV-VARIABLES"]
+    },
+    {
+      "id": "pitfall-missing-return",
+      "kind": "PITFALL",
+      "title": "Oublier le return",
+      "content": "```js\nfunction square(value) {\n  value * value;\n}\nconst area = square(4); // undefined\n```\n\nLa fonction calcule `16`, puis le jette : sans `return`, elle renvoie `undefined`. Aucun message d'erreur à cet endroit ; le problème apparaît plus loin, quand `area` est utilisée.\n\nMême piège avec une fonction fléchée à accolades : `(value) => { value * value }` renvoie `undefined`. Sans accolades, `(value) => value * value` renvoie bien le résultat.",
+      "competencyCodes": ["DEV-FUNCTIONS"]
+    },
+    {
+      "id": "convention-function-naming",
+      "kind": "CONVENTION",
+      "title": "Nommer et découper",
+      "content": "- Un verbe qui dit ce que fait la fonction : `computeTotal`, `formatDate`, `sendInvitation`.\n- Une fonction qui renvoie un booléen commence par `is`, `has` ou `can` : `isStrongPassword`.\n- Une fonction fait une seule chose ; si son nom contient « et », la découper.\n- Peu de paramètres : au-delà de trois, regrouper dans un objet.",
+      "competencyCodes": ["DEV-FUNCTIONS"]
+    },
+    {
+      "id": "summary-functions",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- Paramètres à la déclaration, arguments à l'appel.\n- `return` renvoie une valeur et termine la fonction ; sans lui, la fonction renvoie `undefined`.\n- Fonction fléchée : `(x) => expression` renvoie l'expression ; avec des accolades, il faut `return`.",
+      "competencyCodes": ["DEV-FUNCTIONS"]
+    }
+  ]
+}

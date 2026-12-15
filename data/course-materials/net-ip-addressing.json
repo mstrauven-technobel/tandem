@@ -1,0 +1,85 @@
+{
+  "id": "net-ip-addressing",
+  "title": "L'adressage IPv4",
+  "trainingCode": "NET",
+  "module": "Adressage",
+  "version": 1,
+  "templateVersion": "1.0",
+  "owner": "TECHNOBEL",
+  "confidentiality": "INTERNAL",
+  "targetCompetencies": ["NET-IP-ADDRESSING"],
+  "prerequisiteCompetencies": ["NET-OSI"],
+  "objectives": [
+    "Lire une adresse IPv4 et son masque, en notation décimale et CIDR",
+    "Calculer l'adresse de réseau, l'adresse de diffusion et le nombre d'hôtes",
+    "Découper un réseau en sous-réseaux selon des besoins donnés"
+  ],
+  "sections": [
+    {
+      "id": "intro-why-ip",
+      "kind": "INTRODUCTION",
+      "title": "Une adresse pour chaque poste",
+      "content": "L'adresse MAC suffit pour joindre un poste du même réseau. Pour joindre un poste d'un autre réseau, il faut une adresse **logique**, que les routeurs savent acheminer : l'adresse **IP**.\n\nCe support présente l'adresse IPv4, le masque, le calcul d'un réseau et le découpage en sous-réseaux, la tâche la plus fréquente avant de configurer un réseau.",
+      "competencyCodes": ["NET-IP-ADDRESSING"]
+    },
+    {
+      "id": "concept-ipv4-mask",
+      "kind": "CONCEPT",
+      "title": "Adresse et masque",
+      "notion": "masque de sous-réseau",
+      "content": "Une adresse IPv4 fait 32 bits, écrits en quatre octets décimaux : `192.168.10.37`.\n\nLe **masque** dit quelle partie désigne le **réseau** et quelle partie désigne l'**hôte**. `255.255.255.0` a 24 bits à 1 : on l'écrit aussi `/24` (notation CIDR).\n\nPour `192.168.10.37/24` :\n- adresse de **réseau** (partie hôte à 0) : `192.168.10.0` ;\n- adresse de **diffusion** (partie hôte à 1) : `192.168.10.255` ;\n- hôtes utilisables : de `.1` à `.254`, soit 2⁸ − 2 = **254**.\n\nFormule : avec h bits d'hôte, 2ʰ − 2 hôtes (on retire réseau et diffusion).\n\nPlages privées (RFC 1918) : `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`.",
+      "competencyCodes": ["NET-IP-ADDRESSING"]
+    },
+    {
+      "id": "concept-subnetting",
+      "kind": "CONCEPT",
+      "title": "Découper en sous-réseaux",
+      "notion": "découpage en sous-réseaux",
+      "content": "Découper, c'est emprunter des bits d'hôte pour le réseau.\n\nExemple : découper `192.168.10.0/24` en 4 sous-réseaux. Il faut 2 bits (2² = 4) : le masque passe à `/26` (`255.255.255.192`). Il reste 6 bits d'hôte : 2⁶ − 2 = 62 hôtes par sous-réseau.\n\nLe **pas** est 256 − 192 = 64 :\n\n| Sous-réseau | Réseau | Hôtes | Diffusion |\n|---|---|---|---|\n| 1 | .0 | .1 – .62 | .63 |\n| 2 | .64 | .65 – .126 | .127 |\n| 3 | .128 | .129 – .190 | .191 |\n| 4 | .192 | .193 – .254 | .255 |\n\nAvec des besoins différents (VLSM), on attribue d'abord le plus grand sous-réseau, puis le suivant à la première adresse libre.",
+      "competencyCodes": ["NET-IP-ADDRESSING"]
+    },
+    {
+      "id": "ex-network-of-host",
+      "kind": "EXERCISE",
+      "title": "Retrouver le réseau d'un poste",
+      "number": "Ex. 3.1",
+      "difficulty": 2,
+      "durationMin": 25,
+      "content": "Pour chaque adresse, donner l'adresse de réseau, l'adresse de diffusion et le nombre d'hôtes utilisables :\n\n1. `10.4.7.200/24`\n2. `172.16.45.10/20`\n3. `192.168.1.100/27`",
+      "solution": "1. `/24` : réseau `10.4.7.0`, diffusion `10.4.7.255`, **254** hôtes.\n2. `/20` : le masque est `255.255.240.0`, pas de 16 sur le 3e octet. 45 est entre 32 et 47 : réseau `172.16.32.0`, diffusion `172.16.47.255`, 2¹² − 2 = **4094** hôtes.\n3. `/27` : le masque est `255.255.255.224`, pas de 32. 100 est entre 96 et 127 : réseau `192.168.1.96`, diffusion `192.168.1.127`, 2⁵ − 2 = **30** hôtes.",
+      "competencyCodes": ["NET-IP-ADDRESSING"]
+    },
+    {
+      "id": "ex-vlsm-plan",
+      "kind": "EXERCISE",
+      "title": "Plan d'adressage d'une PME",
+      "number": "Ex. 3.2",
+      "difficulty": 3,
+      "durationMin": 35,
+      "content": "Une PME dispose de `192.168.50.0/24`. Elle a besoin de quatre réseaux :\n- Production : 100 postes ;\n- Bureaux : 50 postes ;\n- Wi-Fi invités : 20 appareils ;\n- Lien entre deux routeurs : 2 adresses.\n\nProposer un plan VLSM : pour chaque réseau, l'adresse, le masque et la plage d'hôtes.",
+      "solution": "Du plus grand au plus petit :\n\n| Réseau | Besoin | Masque | Réseau | Hôtes | Diffusion |\n|---|---|---|---|---|---|\n| Production | 100 | /25 (126) | .0 | .1 – .126 | .127 |\n| Bureaux | 50 | /26 (62) | .128 | .129 – .190 | .191 |\n| Wi-Fi invités | 20 | /27 (30) | .192 | .193 – .222 | .223 |\n| Lien routeurs | 2 | /30 (2) | .224 | .225 – .226 | .227 |\n\nIl reste `192.168.50.228` à `.255` pour une extension.",
+      "competencyCodes": ["NET-IP-ADDRESSING"]
+    },
+    {
+      "id": "pitfall-network-broadcast",
+      "kind": "PITFALL",
+      "title": "Donner l'adresse de réseau à un poste",
+      "content": "Configurer un poste avec `192.168.10.0/24` ou `192.168.10.255/24` est refusé ou cause des pannes : ce sont les adresses de réseau et de diffusion, pas des adresses d'hôte.\n\nAutre erreur fréquente : un masque différent sur deux postes du même réseau. Avec `192.168.10.20/24` et `192.168.10.200/25`, le second croit que le premier est sur un autre réseau et envoie tout à sa passerelle.\n\nUne adresse `169.254.x.x` sur un poste signifie qu'il n'a reçu aucune adresse du serveur DHCP.",
+      "competencyCodes": ["NET-IP-ADDRESSING"]
+    },
+    {
+      "id": "convention-ip-plan",
+      "kind": "CONVENTION",
+      "title": "Documenter un plan d'adressage",
+      "content": "- Un tableau unique : réseau, masque en CIDR, passerelle, plage DHCP, usage.\n- La passerelle prend la première adresse utilisable du réseau (`.1`), toujours la même règle.\n- Les équipements à adresse fixe (imprimantes, serveurs) dans une plage réservée, hors DHCP.\n- Le plan est écrit **avant** la configuration, et mis à jour avec elle.",
+      "competencyCodes": ["NET-IP-ADDRESSING"]
+    },
+    {
+      "id": "summary-ip-addressing",
+      "kind": "SUMMARY",
+      "title": "À retenir",
+      "content": "- 32 bits en quatre octets ; le masque sépare réseau et hôte (`/24` = `255.255.255.0`).\n- Réseau : hôte à 0 ; diffusion : hôte à 1 ; 2ʰ − 2 hôtes.\n- Pas = 256 − valeur du masque dans l'octet découpé.\n- VLSM : attribuer du plus grand besoin au plus petit.",
+      "competencyCodes": ["NET-IP-ADDRESSING"]
+    }
+  ]
+}

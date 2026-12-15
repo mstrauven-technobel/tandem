@@ -3,7 +3,7 @@
 // lesson plan, every violation is returned at once, with positions (2nd step, 1st section), never
 // numbers the LLM wrote. A message never quotes text of the LLM (a title, a code): it goes back to
 // the LLM outside the <document> frame, where our instructions are (OWASP LLM01).
-import type { GenerationSource, GroupDescription, TeachingMethodProposal } from '@tandem/schemas';
+import type { GenerationSource, TeachingMethodProposal } from '@tandem/schemas';
 import { checkExerciseCoverage } from './exercise-coverage.js';
 import { checkUnknownSources } from './generation-sources.js';
 import type { GenerationViolation } from './generation-violation.js';
@@ -18,13 +18,8 @@ export interface TeachingMethodConstraints {
   durationMin: number;
   /** The excerpts given to the LLM, the only sources it may cite. */
   providedSources: readonly GenerationSource[];
-  /** Only with `withExercises` (n° 25): without it, no exercise rule applies. */
-  exercises?: {
-    /** Chosen by the trainer. */
-    competencyCode: string;
-    /** The group's levels, or `undefined` for a standard card. */
-    groupCompetencies: GroupDescription['competencies'] | undefined;
-  };
+  /** The trainer asked for exercises (n° 25): without them, no exercise rule applies. */
+  withExercises: boolean;
 }
 
 export function checkTeachingMethodProposal(
@@ -175,10 +170,6 @@ function checkExercises(
   proposal: TeachingMethodProposal,
   constraints: TeachingMethodConstraints,
 ): GenerationViolation[] {
-  if (constraints.exercises === undefined) return [];
-  return checkExerciseCoverage(
-    proposal.exercises ?? [],
-    constraints.exercises.competencyCode,
-    constraints.exercises.groupCompetencies,
-  );
+  if (!constraints.withExercises) return [];
+  return checkExerciseCoverage(proposal.exercises ?? []);
 }

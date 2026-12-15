@@ -20,9 +20,8 @@ export interface NewRequestModel {
   groupId: string;
   /** Teaching method: the length of the session. */
   durationMin: number;
-  /** Teaching method: exercises by level (CA31), on the competency chosen ('' = not chosen). */
+  /** Teaching method: exercises on the notion, levels 0 to 3 and a bonus (CA31). */
   withExercises: boolean;
-  competencyCode: string;
   /** Teaching method: an imported PDF of the training, whose excerpts are added ('' = none). */
   referenceDocumentId: string;
   // Lesson plan.
@@ -48,7 +47,6 @@ export function emptyRequest(): NewRequestModel {
     groupId: '',
     durationMin: 30,
     withExercises: false,
-    competencyCode: '',
     referenceDocumentId: '',
     dayCount: LESSON_PLAN_DEFAULTS.dayCount,
     theoryDurationMin: defaultTheoryMin(LESSON_PLAN_DEFAULTS.dayCount),
@@ -67,13 +65,12 @@ function context({ trainingCode, notion, groupId }: NewRequestModel) {
 
 /** Checked by the API's own schema: a wrong request never leaves the screen. */
 export function toTeachingMethodRequest(model: NewRequestModel) {
-  const { durationMin, withExercises, competencyCode, referenceDocumentId } = model;
+  const { durationMin, withExercises, referenceDocumentId } = model;
   return TeachingMethodRequestSchema.safeParse({
     ...context(model),
     durationMin,
     ...(referenceDocumentId === '' ? {} : { referenceDocumentId }),
-    // The competency only with the exercises: the API refuses it alone.
-    ...(withExercises ? { withExercises, competencyCode } : {}),
+    withExercises,
   });
 }
 

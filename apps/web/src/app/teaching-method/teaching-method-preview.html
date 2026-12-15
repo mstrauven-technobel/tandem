@@ -58,7 +58,7 @@
       <mat-tab [label]="'Exercices · ' + exercises.length">
         @for (exercise of exercises; track $index) {
         <section class="exercise">
-          <h4>{{ exerciseTitle(exercise) }} · {{ exercise.competencyCode }}</h4>
+          <h4>{{ exerciseTitle(exercise) }}</h4>
           <p class="text">
             @for (span of codeSpans(exercise.statement); track $index) { @if (span.code) {
             <code>{{ span.text }}</code>

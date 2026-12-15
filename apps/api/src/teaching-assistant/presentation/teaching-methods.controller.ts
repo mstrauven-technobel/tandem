@@ -50,7 +50,6 @@ export class TeachingMethodsController {
       // Not found, whether it does not exist or is not the trainer's (A01).
       case 'GROUP_NOT_FOUND':
       case 'DOCUMENT_NOT_FOUND':
-      case 'COMPETENCY_NOT_FOUND':
         throw new NotFoundException(result.status, { errorCode: result.status });
       case 'NO_METHOD':
       case 'NO_EXCERPT':

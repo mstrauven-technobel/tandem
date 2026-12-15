@@ -24,9 +24,8 @@ export function toStoredTeachingMethodSettings({
   durationMin,
   referenceDocumentId,
   withExercises,
-  competencyCode,
 }: TeachingMethodRequest) {
-  return { trainingCode, notion, durationMin, referenceDocumentId, withExercises, competencyCode };
+  return { trainingCode, notion, durationMin, referenceDocumentId, withExercises };
 }
 
 /** The request of a plan as stored: its training and notion, then its completed settings. */

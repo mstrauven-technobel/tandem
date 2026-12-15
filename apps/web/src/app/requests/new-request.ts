@@ -33,7 +33,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatStepperModule } from '@angular/material/stepper';
 import { Router } from '@angular/router';
 import { map, type Observable, type Subscription } from 'rxjs';
-import { isCompetencyOfTraining, type LearnerGroup } from '@tandem/schemas';
+import type { LearnerGroup } from '@tandem/schemas';
 import { type ActivityCode, ACTIVITY_LABELS } from '@tandem/schemas/activities';
 import {
   MAX_PLAN_DAYS,
@@ -41,7 +41,6 @@ import {
   NOTION_MAX_LENGTH,
   NOTION_MIN_LENGTH,
 } from '@tandem/schemas/limits';
-import { LearnerGroupApi } from '../learner-groups/learner-group-api';
 import { LessonPlanApi } from '../lesson-plan/lesson-plan-api';
 import { PreferencesApi } from '../preferences/preferences-api';
 import { ReferenceDocumentApi } from '../reference-documents/reference-document-api';
@@ -100,7 +99,6 @@ export class NewRequest implements OnInit {
   private readonly teachingMethodApi = inject(TeachingMethodApi);
   private readonly lessonPlanApi = inject(LessonPlanApi);
   private readonly preferencesApi = inject(PreferencesApi);
-  private readonly learnerGroupApi = inject(LearnerGroupApi);
   private readonly referenceDocumentApi = inject(ReferenceDocumentApi);
   private readonly router = inject(Router);
 
@@ -149,13 +147,6 @@ export class NewRequest implements OnInit {
         min(method.durationMin, 1);
         max(method.durationMin, MAX_TEACHING_METHOD_DURATION_MIN);
         validate(method.durationMin, ({ value }) => wholeNumber(value()));
-        applyWhen(
-          method,
-          ({ value }) => value().withExercises,
-          (exercises) => {
-            required(exercises.competencyCode);
-          },
-        );
       },
     );
     applyWhen(
@@ -182,12 +173,7 @@ export class NewRequest implements OnInit {
   // Step completion, for the linear stepper: one cannot skip a step that is not right.
   protected readonly contextComplete = computed(() => {
     const fields = this.requestForm;
-    return (
-      fields.trainingCode().valid() &&
-      fields.notion().valid() &&
-      fields.durationMin().valid() &&
-      fields.competencyCode().valid()
-    );
+    return fields.trainingCode().valid() && fields.notion().valid() && fields.durationMin().valid();
   });
   /**
    * Prefilled, the settings are right before the trainer sees them: the step is shown done only
@@ -205,28 +191,6 @@ export class NewRequest implements OnInit {
       fields.breakEveryMin,
     ].every((field) => field().valid());
   });
-
-  /** The framework of the chosen training, read only when the trainer asks for exercises. */
-  private readonly framework = rxResource({
-    params: () => {
-      const { kind, trainingCode, withExercises } = this.model();
-      return kind === 'TEACHING_METHOD' && withExercises && trainingCode !== ''
-        ? trainingCode
-        : undefined;
-    },
-    stream: ({ params }) => this.learnerGroupApi.competencies(params),
-  });
-  // `value()` throws while a resource is in error: read it through `hasValue()`.
-  protected readonly competencies = computed(() =>
-    this.framework.hasValue() ? this.framework.value() : [],
-  );
-  protected readonly frameworkError = computed(() => {
-    const error = this.framework.error();
-    return error === undefined ? '' : apiErrorMessage(error);
-  });
-  protected readonly chosenCompetency = computed(() =>
-    this.competencies().find(({ code }) => code === this.model().competencyCode),
-  );
 
   /** The imported PDF of the trainings the trainer teaches, read once. */
   private readonly documents = rxResource({ stream: () => this.referenceDocumentApi.list() });
@@ -282,15 +246,8 @@ export class NewRequest implements OnInit {
   private generation?: Subscription;
 
   constructor() {
-    // A competency of the previous training is not one of this one: chosen again. Written only
-    // when it changes something: writing the model reruns this effect.
-    effect(() => {
-      const { trainingCode, competencyCode } = this.model();
-      if (competencyCode !== '' && !isCompetencyOfTraining(competencyCode, trainingCode)) {
-        this.model.update((model) => ({ ...model, competencyCode: '' }));
-      }
-    });
-    // Likewise, a document of the previous training is not one of this one.
+    // A document of the previous training is not one of this one: chosen again. Written only when
+    // it changes something: writing the model reruns this effect.
     effect(() => {
       const { referenceDocumentId } = this.model();
       if (referenceDocumentId !== '' && this.chosenDocument() === undefined) {

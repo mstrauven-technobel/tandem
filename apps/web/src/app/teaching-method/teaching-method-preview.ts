@@ -104,8 +104,10 @@ export interface SolutionStatusEvent {
   solutionStatus: SolutionStatus;
 }
 
+/** The competency is only on cards stored before exercises moved to the notion (2026-12-15). */
 function exerciseTitle(exercise: Exercise): string {
-  return 'bonus' in exercise ? 'Bonus' : `Niveau ${exercise.targetLevel}`;
+  const title = 'bonus' in exercise ? 'Bonus' : `Niveau ${exercise.targetLevel}`;
+  return exercise.competencyCode === undefined ? title : `${title} · ${exercise.competencyCode}`;
 }
 
 export function sourceLabel(source: GenerationSource): string {

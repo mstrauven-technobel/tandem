@@ -53,6 +53,7 @@ const request: TeachingMethodPromptInput = {
   group: null,
   prerequisiteGaps: [],
   methods: [method('ROLE_PLAY'), method('PAIR_PROGRAMMING'), method('FLIPPED_CLASSROOM')],
+  withExercises: false,
   materialExcerpts: [
     {
       materialId: 'dev-loops',
@@ -166,22 +167,20 @@ describe('buildTeachingMethodPrompt', () => {
     const { input, constraints } = buildTeachingMethodPrompt(request);
 
     expect(input).not.toContain('# Exercices');
-    expect(constraints.exercises).toBeUndefined();
+    expect(constraints.withExercises).toBe(false);
   });
 
-  it('gives the levels of the group to cover, and the same to the validation (n° 25)', () => {
+  it('asks for exercises on the notion, levels 0 to 3, even with a group (ADR-0006, 2026-12-15)', () => {
     const { input, constraints } = buildTeachingMethodPrompt({
       ...request,
       group,
-      exercises: { competencyCode: 'DEV-LOOPS' },
+      withExercises: true,
     });
 
     expect(input).toContain(
-      'Sujet : la notion de la fiche\nCompétence : DEV-LOOPS\nNiveaux à couvrir : 0, 1, et un exercice bonus',
+      '# Exercices\nSujet : la notion de la fiche\nNiveaux à couvrir : 0, 1, 2, 3, et un exercice bonus',
     );
-    expect(constraints.exercises).toEqual({
-      competencyCode: 'DEV-LOOPS',
-      groupCompetencies: group.competencies,
-    });
+    expect(input).not.toContain('Compétence :');
+    expect(constraints.withExercises).toBe(true);
   });
 });

@@ -39,8 +39,6 @@ export type CreateTeachingMethodResult =
     }
   /** Same answer for "does not exist" and "not yours": nothing is learnt of the others (A01). */
   | { status: 'TRAINING_NOT_TAUGHT' | 'GROUP_NOT_FOUND' | 'DOCUMENT_NOT_FOUND' }
-  /** The competency of the exercises is not in the framework of the training (n° 25). */
-  | { status: 'COMPETENCY_NOT_FOUND' }
   /** Nothing to build a sourced card on: the LLM is not called (no cost for an empty answer). */
   | { status: 'NO_METHOD' | 'NO_EXCERPT' };
 
@@ -87,10 +85,7 @@ export class CreateTeachingMethod {
       prerequisiteGaps: await this.prerequisiteGaps(access.profile),
       methods,
       ...excerpts,
-      // A competency comes only with `withExercises` (TeachingMethodRequestSchema).
-      ...(request.competencyCode !== undefined && {
-        exercises: { competencyCode: request.competencyCode },
-      }),
+      withExercises: request.withExercises,
     });
     const generationId = await this.save(trainerId, request, access.profile, generation);
 
@@ -99,25 +94,17 @@ export class CreateTeachingMethod {
   }
 
   /**
-   * What only a card asks for: its reference document and the competency of its exercises. Always
-   * called, so the document check is never an option a caller could forget.
+   * What only a card asks for: its reference document. Always called, so the document check is
+   * never an option a caller could forget.
    */
   private async checkCardRequest(
     request: TeachingMethodRequest,
-  ): Promise<{ status: 'DOCUMENT_NOT_FOUND' | 'COMPETENCY_NOT_FOUND' } | null> {
+  ): Promise<{ status: 'DOCUMENT_NOT_FOUND' } | null> {
     if (
       request.referenceDocumentId !== undefined &&
       !(await this.materials.isCitableDocument(request.referenceDocumentId, request.trainingCode))
     ) {
       return { status: 'DOCUMENT_NOT_FOUND' };
-    }
-    if (
-      request.competencyCode !== undefined &&
-      !(await this.competencies.listForTraining(request.trainingCode)).some(
-        ({ code }) => code === request.competencyCode,
-      )
-    ) {
-      return { status: 'COMPETENCY_NOT_FOUND' };
     }
     return null;
   }

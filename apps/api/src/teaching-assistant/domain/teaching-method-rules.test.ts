@@ -19,6 +19,7 @@ const constraints: TeachingMethodConstraints = {
   excludedMethodCodes: ['FLIPPED_CLASSROOM'],
   durationMin: 30,
   providedSources: [whileSection, pdfPage],
+  withExercises: false,
 };
 
 const valid: TeachingMethodProposal = {
@@ -190,15 +191,11 @@ describe('checkTeachingMethodProposal', () => {
 
   describe('with exercises (n° 25)', () => {
     const exercise = (level: 0 | 1 | 2 | 3) => ({
-      competencyCode: 'DEV-LOOPS',
       targetLevel: level,
       statement: 'Énoncé',
       solution: 'Corrigé',
     });
-    const withExercises = {
-      ...constraints,
-      exercises: { competencyCode: 'DEV-LOOPS', groupCompetencies: undefined },
-    };
+    const withExercises: TeachingMethodConstraints = { ...constraints, withExercises: true };
 
     it('checks no exercise when none was asked, even incomplete ones', () => {
       expect(
@@ -219,7 +216,7 @@ describe('checkTeachingMethodProposal', () => {
     it('accepts a card whose exercises cover the levels and a bonus', () => {
       const exercises = [
         ...([0, 1, 2, 3] as const).map(exercise),
-        { competencyCode: 'DEV-LOOPS', bonus: true as const, statement: 'É', solution: 'C' },
+        { bonus: true as const, statement: 'É', solution: 'C' },
       ];
 
       expect(checkTeachingMethodProposal({ ...valid, exercises }, withExercises)).toEqual([]);
@@ -241,14 +238,14 @@ describe('messages of the violations (LLM01)', () => {
         { title: canary, text: '', sources: [{ kind: 'DOCUMENT', documentId: canary, page: 9 }] },
       ],
       exercises: [
-        { competencyCode: canary, targetLevel: 0, statement: canary, solution: '' },
-        { competencyCode: canary, bonus: true, statement: '', solution: canary },
+        { targetLevel: 0, statement: canary, solution: '' },
+        { bonus: true, statement: '', solution: canary },
       ],
     };
 
     const violations = checkTeachingMethodProposal(trapped, {
       ...constraints,
-      exercises: { competencyCode: 'DEV-LOOPS', groupCompetencies: undefined },
+      withExercises: true,
     });
 
     expect(violations.length).toBeGreaterThan(5);

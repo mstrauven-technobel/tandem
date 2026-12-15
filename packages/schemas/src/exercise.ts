@@ -1,24 +1,31 @@
-// Exercises by level (CA31, ADR-0006 revised on 2026-12-09): one schema for the teaching method
-// (when the trainer asks `withExercises`) and, later, for the chapters of a generated course
-// material (ADR-0010). As for the other proposals, Zod checks the SHAPE; which levels must be
-// covered is a domain rule (`checkExerciseCoverage`), corrected in the loop.
+// Exercises by level on the notion of the card (CA31, ADR-0006 revised on 2026-12-15): one schema
+// for the teaching method (when the trainer asks `withExercises`) and, later, for the chapters of a
+// generated course material (ADR-0010). As for the other proposals, Zod checks the SHAPE; which
+// levels must be covered is a domain rule (`checkExerciseCoverage`), corrected in the loop.
 import { z } from 'zod';
 
 /**
- * At most 4 levels and a bonus are asked for: 12 leaves room for a second exercise on some
- * levels, and keeps the answer and each correction small (OWASP LLM10).
+ * 4 levels and a bonus are asked for: 12 leaves room for a second exercise on some levels, and
+ * keeps the answer and each correction small (OWASP LLM10).
  */
 export const MAX_EXERCISES = 12;
 
-/** A level of the competency framework: 0 (none) to 3 (mastery). */
+/** A level on the notion: 0 (discovers it) to 3 (combines or adapts it). */
 export const ExerciseLevelSchema = z.literal([0, 1, 2, 3]);
 export type ExerciseLevel = z.infer<typeof ExerciseLevelSchema>;
 
 const exerciseBase = {
-  /** The competency the exercise trains, a code of the framework (`DEV-LOOPS`). */
-  competencyCode: z.string(),
   statement: z.string(),
   solution: z.string(),
+};
+
+/**
+ * Only read: cards stored before the revision of 2026-12-15 still carry the competency the trainer
+ * chose. Never written again, and the schemas are strict: without it, they could not be read back.
+ */
+const storedExerciseBase = {
+  ...exerciseBase,
+  competencyCode: z.string().optional(),
 };
 
 /**
@@ -46,10 +53,14 @@ export type SolutionStatusChange = z.infer<typeof SolutionStatusChangeSchema>;
 /** An exercise as stored in a generation: the proposal and the status of its solution. */
 export const ExerciseSchema = z.union([
   z.strictObject({
-    ...exerciseBase,
+    ...storedExerciseBase,
     targetLevel: ExerciseLevelSchema,
     solutionStatus: SolutionStatusSchema,
   }),
-  z.strictObject({ ...exerciseBase, bonus: z.literal(true), solutionStatus: SolutionStatusSchema }),
+  z.strictObject({
+    ...storedExerciseBase,
+    bonus: z.literal(true),
+    solutionStatus: SolutionStatusSchema,
+  }),
 ]);
 export type Exercise = z.infer<typeof ExerciseSchema>;

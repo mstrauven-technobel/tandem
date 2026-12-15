@@ -2,7 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-04
-- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, trois types de génération (exercices dans la fiche méthode, capsule remplacée par le support de cours généré), juge LLM hors du parcours de la V1, impression par le navigateur et port `DocumentExporter` reporté en V2 (voir [Révision du 2026-12-09](#révision-du-2026-12-09)) ; 2026-12-11, aperçu rendu par un composant Angular sans état au lieu d'une fonction qui construit du HTML, route de validation et retouche du plan limitée aux textes et aux durées (voir [Révision du 2026-12-11](#révision-du-2026-12-11)) ; 2026-12-13, deux codes de règle d'exercice de plus (voir [Révision du 2026-12-13](#révision-du-2026-12-13)) ; 2026-12-14, aperçu en onglets, impression retirée de la V1, corrigés cochés un à un (voir [Révision du 2026-12-14](#révision-du-2026-12-14))
+- **Révision :** 2026-12-04, après relecture du code existant : cache vidé au rejet, trigger « figée » limité au contenu, deux tables de sources, violations stockées sans texte du LLM, `days` (voir [Révision du 2026-12-04](#révision-du-2026-12-04)) ; 2026-12-09, trois types de génération (exercices dans la fiche méthode, capsule remplacée par le support de cours généré), juge LLM hors du parcours de la V1, impression par le navigateur et port `DocumentExporter` reporté en V2 (voir [Révision du 2026-12-09](#révision-du-2026-12-09)) ; 2026-12-11, aperçu rendu par un composant Angular sans état au lieu d'une fonction qui construit du HTML, route de validation et retouche du plan limitée aux textes et aux durées (voir [Révision du 2026-12-11](#révision-du-2026-12-11)) ; 2026-12-13, deux codes de règle d'exercice de plus (voir [Révision du 2026-12-13](#révision-du-2026-12-13)) ; 2026-12-14, aperçu en onglets, impression retirée de la V1, corrigés cochés un à un (voir [Révision du 2026-12-14](#révision-du-2026-12-14)) ; 2026-12-15, exercices sur la notion seule, sans compétence choisie, niveaux 0 à 3 toujours (voir [Révision du 2026-12-15](#révision-du-2026-12-15))
 
 ## Contexte
 
@@ -358,4 +358,83 @@ Le reste de la validation ne change pas : `APPROVED`, contenu figé par le trigg
 - Le support de cours généré ([ADR-0010](0010-generation-support-de-cours.md)) passe aussi ses corrigés à `VERIFIED` à la validation : à aligner sur cette règle à son incrément.
 - CA5 devient : aperçu, retouche, validation. « Rien ne s'imprime sans validation » n'a plus d'objet ; « une génération validée n'est plus modifiable » reste.
 - Le support de cours généré ([ADR-0010](0010-generation-support-de-cours.md)) n'est plus « imprimable » en V1 : il se consulte dans l'app ; son export suit le même chemin (bonus ou V2).
+
+## Révision du 2026-12-15
+
+### Contexte
+
+Au n° 25, le formateur choisit la compétence des exercices (`competencyCode`, obligatoire avec `withExercises`). Elle sert à une seule chose : lire dans le profil du groupe les niveaux présents sur cette compétence, donc les niveaux à couvrir.
+
+À l'usage, la notion et la compétence se contredisent. Une fiche sur les boucles, avec des exercices sur `DEV-ANGULAR-ROUTING`, ne contient aucun exercice de routing :
+
+- le LLM ne reçoit que le code de la compétence, ni son libellé ni la description de ses niveaux ;
+- le prompt lui dit que le sujet des exercices est la notion ;
+- la recherche des extraits ne porte que sur la notion : aucun extrait de routing ;
+- `EXERCISE_INVALID` vérifie seulement que le code est recopié, pas que l'exercice parle de la compétence.
+
+Le besoin écrit (CA31) est « des exercices **sur une notion** ». Le formateur ne devrait pas avoir à choisir une deuxième source de vérité.
+
+### Options
+
+| Option | Avantages | Inconvénients | Retenue |
+|---|---|---|---|
+| **A. Exercices sur la notion, niveaux 0 à 3 toujours, plus un bonus** | Plus de contradiction possible ; formulaire plus simple ; règle constante, facile à expliquer | Le nombre d'exercices ne suit plus le profil du groupe | **Oui** |
+| B. Niveaux déduits des compétences des sections trouvées, puis du profil | Garde l'adaptation au groupe sans rien demander au formateur | Environ ½ journée : `FoundSection` et le schéma de sortie de l'outil MCP exposent `competencyCodes` ; plusieurs compétences par notion à départager ; un PDF n'a pas de compétence | Non |
+| C. Le LLM choisit la compétence dans le référentiel | Rien à saisir | Le LLM prend une décision que le code sait prendre ; pas mieux vérifiable | Non |
+| D. Garder le champ, donner au LLM le libellé et les niveaux | Petit changement | La contradiction entre notion et compétence reste possible ; le formateur garde un choix de plus | Non |
+
+### Décision
+
+**Les exercices portent sur la notion de la fiche. Ils couvrent toujours les niveaux 0, 1, 2 et 3, plus un exercice bonus, avec ou sans profil de groupe.**
+
+| Point | Avant | Après |
+|---|---|---|
+| Demande (`TeachingMethodRequest`) | `withExercises`, et `competencyCode` obligatoire avec lui | `withExercises` seul |
+| Niveaux à couvrir | Ceux présents dans le groupe sur la compétence ; 0 à 3 sans profil ou sans niveau connu | **0 à 3, toujours** |
+| Échelle donnée au LLM | « de 0 aucune connaissance à 3 maîtrise » | Une échelle générique, appliquée à la notion : 0 la découvre, 1 la reconnaît et la lit, 2 l'applique seul, 3 la combine ou l'adapte à un cas nouveau |
+| Proposition du LLM (`ExerciseProposal`) | `competencyCode`, `statement`, `solution`, et `targetLevel` ou `bonus` | Sans `competencyCode` |
+| Exercice enregistré (`Exercise`) | `competencyCode` obligatoire | `competencyCode` **facultatif en lecture**, pour relire les fiches déjà enregistrées ; jamais écrit |
+| `EXERCISE_INVALID` | Autre compétence que celle choisie, énoncé ou corrigé vide | Énoncé ou corrigé vide |
+| `EXERCISE_LEVEL_MISSING`, `EXERCISE_BONUS_MISSING`, `EXERCISE_TOO_MANY` | — | Inchangés |
+| Refus `COMPETENCY_NOT_FOUND` | 404 si la compétence n'est pas du référentiel de la formation | Supprimé (API et message du front) |
+
+Le profil du groupe reste utilisé par la fiche : exemples, rythme et écarts de prérequis. Il ne fixe plus le nombre d'exercices.
+
+### Justification
+
+1. **Le besoin est la notion.** CA31 demande des exercices sur une notion ; la compétence n'était qu'un moyen d'obtenir des niveaux.
+2. **Une seule source de vérité.** Sans champ de compétence, la notion et les exercices ne peuvent plus se contredire.
+3. **Le plus simple à expliquer** : une règle constante, sans lecture du profil ni du référentiel.
+4. **Le coût de B ne se justifie pas en V1** : il touche le serveur MCP et ne règle pas le cas d'une notion trouvée seulement dans un PDF.
+
+### Options écartées pour les fiches déjà enregistrées
+
+| Option | Raison |
+|---|---|
+| Garder `competencyCode` obligatoire dans `Exercise` | Le LLM ne l'écrit plus : les nouvelles fiches ne passeraient plus le schéma |
+| Le retirer de `Exercise` | Les schémas sont stricts : une fiche enregistrée avant cette révision ne se relirait plus (`GET /generations/:generationId` en erreur) |
+| Vider la base (`migrate:reset`) | Perd les générations de démonstration ; à décider par le dev seulement |
+
+### Conséquences
+
+**Positives**
+
+- Le bug « fiche sur les boucles sans exercice de routing » disparaît à sa source.
+- Le formulaire perd un champ et la lecture du référentiel qui allait avec.
+- La règle `requiredExerciseLevels` devient constante : moins de cas à tester.
+
+**Négatives et risques**
+
+- **Le nombre d'exercices ne suit plus le groupe** : un groupe sans débutant reçoit quand même un exercice de niveau 0. Le formateur peut l'ignorer. L'option B reste possible plus tard, sans changer la demande.
+- **Toujours 5 exercices au moins** (4 niveaux et un bonus) : une fiche plus longue et un peu plus de tokens, loin du plafond de 16 000 et de `MAX_EXERCISES` (12).
+- **Rien ne vérifie que l'exercice porte vraiment sur la notion** : pas de juge LLM en V1. C'est la relecture du formateur, qui coche chaque corrigé, qui le garantit (OWASP LLM09).
+- **Le support de cours généré** ([ADR-0010](0010-generation-support-de-cours.md)) applique la même règle à chaque chapitre : niveaux 0 à 3 et un bonus, à son incrément.
+- CA31 est réécrit dans le récapitulatif : « un exercice par niveau, de 0 à 3, plus un bonus ».
+
+### Règles d'implémentation
+
+- `packages/schemas` : retirer `competencyCode` de `TeachingMethodRequestSchema` et de ses contrôles (`superRefine`), et de `ExerciseProposalSchema` ; le rendre facultatif dans `ExerciseSchema`.
+- `apps/api` : supprimer `checkCardRequest` pour la compétence et `COMPETENCY_NOT_FOUND` ; `requiredExerciseLevels` sans paramètre (ou une constante) ; `checkExerciseCoverage` sans `competencyCode` ; le prompt décrit l'échelle générique et dit que le sujet est la notion.
+- `apps/web` : retirer le champ, la lecture du référentiel, l'effet qui réinitialise la compétence, le message `COMPETENCY_NOT_FOUND` et l'affichage du code dans l'aperçu (sauf s'il est présent sur une ancienne fiche).
+- Tests : la couverture demande 0 à 3 avec et sans profil ; une ancienne fiche avec `competencyCode` se relit ; le prompt ne contient plus de compétence.
 

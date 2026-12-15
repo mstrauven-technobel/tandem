@@ -51,7 +51,7 @@ describe('TeachingMethodProposalSchema', () => {
   });
 
   it('refuses exercises not asked, and asks for them when they are', () => {
-    const exercise = { competencyCode: 'DEV-LOOPS', bonus: true, statement: 'É', solution: 'C' };
+    const exercise = { bonus: true, statement: 'É', solution: 'C' };
 
     expect(
       teachingMethodProposalSchemaFor(false).safeParse({ ...proposal, exercises: [exercise] })
@@ -65,13 +65,7 @@ describe('TeachingMethodProposalSchema', () => {
   });
 
   it('refuses a solution status written by the LLM', () => {
-    const exercise = {
-      competencyCode: 'DEV-LOOPS',
-      bonus: true,
-      statement: 'É',
-      solution: 'C',
-      solutionStatus: 'VERIFIED',
-    };
+    const exercise = { bonus: true, statement: 'É', solution: 'C', solutionStatus: 'VERIFIED' };
 
     expect(
       teachingMethodProposalSchemaFor(true).safeParse({ ...proposal, exercises: [exercise] })
@@ -101,9 +95,10 @@ describe('TeachingMethodRequestSchema', () => {
     ['a notion longer than 200 characters', { notion: 'x'.repeat(201) }],
     ['a one-letter notion, shorter than a search accepts', { notion: ' C ' }],
     ['a trainer id, which comes from the session only', { trainerId: 'someone-else' }],
-    ['exercises without their competency', { withExercises: true }],
-    ['a competency without exercises', { competencyCode: 'DEV-LOOPS' }],
-    ['a competency of another training', { withExercises: true, competencyCode: 'NET-VLAN' }],
+    [
+      'a competency: the exercises are on the notion',
+      { withExercises: true, competencyCode: 'DEV-LOOPS' },
+    ],
   ])('rejects %s', (_case, change) => {
     expect(TeachingMethodRequestSchema.safeParse({ ...request, ...change }).success).toBe(false);
   });
@@ -112,20 +107,15 @@ describe('TeachingMethodRequestSchema', () => {
     expect(TeachingMethodRequestSchema.parse(request).withExercises).toBe(false);
   });
 
-  it('accepts exercises on a competency of the training', () => {
-    expect(
-      TeachingMethodRequestSchema.safeParse({
-        ...request,
-        withExercises: true,
-        competencyCode: 'DEV-LOOPS',
-      }).success,
-    ).toBe(true);
+  it('accepts exercises on the notion', () => {
+    expect(TeachingMethodRequestSchema.safeParse({ ...request, withExercises: true }).success).toBe(
+      true,
+    );
   });
 });
 
 describe('GeneratedTeachingMethodSchema', () => {
   const exercise = {
-    competencyCode: 'DEV-LOOPS',
     targetLevel: 0,
     statement: 'Affiche 1 à 5.',
     solution: 'for…',

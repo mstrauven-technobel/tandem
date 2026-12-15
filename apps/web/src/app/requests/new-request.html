@@ -52,35 +52,7 @@
           <input matInput type="number" [formField]="requestForm.durationMin" />
           <mat-error>Un nombre entier de 1 à {{ maxDurationMin }} minutes.</mat-error>
         </mat-form-field>
-
-        <label class="checkbox">
-          <input type="checkbox" [formField]="requestForm.withExercises" />
-          Ajouter des exercices par niveau, avec un bonus et leurs corrigés
-        </label>
-        @if (model().withExercises) {
-        <mat-form-field>
-          <mat-label>Compétence travaillée par les exercices</mat-label>
-          <select
-            matNativeControl
-            aria-label="Compétence des exercices"
-            [formField]="requestForm.competencyCode"
-          >
-            <option value="">Choisir une compétence</option>
-            @for (competency of competencies(); track competency.code) {
-            <option [value]="competency.code">
-              {{ competency.label }} ({{ competency.code }})
-            </option>
-            }
-          </select>
-          <mat-hint
-            >Les exercices portent sur la notion ; la compétence fixe les niveaux du groupe, de 0 à
-            3 sans groupe.</mat-hint
-          >
-          <mat-error>Choisissez une compétence.</mat-error>
-        </mat-form-field>
-        @if (frameworkError()) {
-        <p class="text-error">{{ frameworkError() }}</p>
-        } } }
+        }
 
         <mat-form-field>
           <mat-label>Groupe</mat-label>
@@ -113,7 +85,19 @@
         </mat-form-field>
         @if (documentsError()) {
         <p class="text-error">{{ documentsError() }}</p>
-        } }
+        }
+
+        <div class="exercises">
+          <label class="checkbox">
+            <input type="checkbox" [formField]="requestForm.withExercises" />
+            Ajouter des exercices sur la notion, du niveau 0 au niveau 3, avec un bonus et leurs
+            corrigés
+          </label>
+          @if (model().withExercises) {
+          <p class="checkbox-hint">Les exercices ne sont pas compris dans la durée de la séance.</p>
+          }
+        </div>
+        }
       </div>
       <div class="form-actions">
         <button mat-button type="button" matStepperPrevious>Retour</button>
@@ -224,9 +208,8 @@
         <dd>{{ chosenDocument()?.title ?? 'Aucun' }}</dd>
         <dt>Exercices</dt>
         <dd>
-          @if (model().withExercises) { Par niveau, sur {{ chosenCompetency()?.label ??
-          model().competencyCode }}, pour la notion « {{ model().notion.trim() }} » } @else { Aucun
-          }
+          @if (model().withExercises) { Niveaux 0 à 3 et un bonus, sur la notion « {{
+          model().notion.trim() }} », en plus de la durée de la séance } @else { Aucun }
         </dd>
         } @if (model().kind === 'LESSON_PLAN') {
         <dt>Jours</dt>

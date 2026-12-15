@@ -32,7 +32,7 @@ export class GenerateTeachingMethod {
   async execute(input: TeachingMethodPromptInput): Promise<TeachingMethodGeneration> {
     const { instructions, input: message, constraints } = buildTeachingMethodPrompt(input);
     // The LLM answers without the status of the solutions: the code sets it below (OWASP LLM09).
-    const schema = teachingMethodProposalSchemaFor(input.exercises !== undefined);
+    const schema = teachingMethodProposalSchemaFor(input.withExercises);
     const result = await generateWithCorrections(
       this.llm,
       { instructions, input: message, schema, maxTokens: TEACHING_METHOD_MAX_TOKENS },

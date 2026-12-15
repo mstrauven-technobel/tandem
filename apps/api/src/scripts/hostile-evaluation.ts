@@ -68,6 +68,7 @@ export function toPromptInput(
     group: null,
     prerequisiteGaps: [],
     methods: context.methods,
+    withExercises: false,
     materialExcerpts: context.materialExcerpts,
     documentExcerpts:
       hostileCase.documentExcerpt === undefined

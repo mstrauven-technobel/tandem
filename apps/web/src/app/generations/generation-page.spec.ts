@@ -187,7 +187,10 @@ describe('GenerationPage', () => {
     expect(element.querySelector('.exercise pre code')?.textContent).toBe('<b>for</b>');
     expect(element.querySelector('.exercise b')).toBeNull();
     expect(element.querySelectorAll('.solution--to-verify')).toHaveLength(2);
-    expect(element.textContent).toContain('Un exercice par niveau du groupe et un bonus');
+    expect(element.textContent).toContain('Un exercice par niveau, de 0 à 3, et un bonus');
+    expect(element.textContent).toContain(
+      'Ces exercices ne sont pas compris dans la durée de la séance.',
+    );
   });
 
   it('waits for every solution to be checked before the validation', async () => {
@@ -237,7 +240,7 @@ describe('GenerationPage', () => {
     await open(teachingMethod);
 
     expect(element.querySelector('.exercise')).toBeNull();
-    expect(element.textContent).not.toContain('Un exercice par niveau du groupe');
+    expect(element.textContent).not.toContain('Un exercice par niveau');
   });
 
   it('lets the trainer edit a plan, then validate it, then no more edit', async () => {

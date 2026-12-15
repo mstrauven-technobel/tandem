@@ -32,6 +32,7 @@ const input: TeachingMethodPromptInput = {
   group: null,
   prerequisiteGaps: [],
   methods: [rolePlay],
+  withExercises: false,
   materialExcerpts: [
     {
       materialId: 'dev-loops',

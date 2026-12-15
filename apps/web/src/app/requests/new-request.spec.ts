@@ -229,37 +229,27 @@ describe('NewRequest', () => {
     expect(navigate).toHaveBeenCalledWith(['/generations', 'g-1']);
   });
 
-  it('asks for exercises on a competency chosen in the framework of the training (CA31)', async () => {
+  it('asks for exercises on the notion, without any competency to choose (CA31)', async () => {
     await chooseKind('Fiche méthode');
     await (await input('Notion')).setValue('La boucle while');
     element.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
     fixture.detectChanges();
-    http.expectOne(`${API}/competencies?trainingCode=DEV`).flush([
-      {
-        code: 'DEV-LOOPS',
-        trainingCode: 'DEV',
-        label: 'Boucles',
-        levelDescriptions: [],
-        prerequisites: [],
-      },
-    ]);
     await fixture.whenStable();
-    expect(await (await stepButton(/Suivant/)).isDisabled()).toBe(true);
+    http.expectNone(`${API}/competencies?trainingCode=DEV`);
+    expect(element.querySelector('select[aria-label="Compétence des exercices"]')).toBeNull();
+    expect(element.textContent).toContain(
+      'Les exercices ne sont pas compris dans la durée de la séance.',
+    );
 
-    const competencySelect = element.querySelector<HTMLSelectElement>(
-      'select[aria-label="Compétence des exercices"]',
-    )!;
-    competencySelect.value = 'DEV-LOOPS';
-    competencySelect.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
     await next();
     expect(element.querySelector('.summary')?.textContent).toContain(
-      'Par niveau, sur Boucles, pour la notion « La boucle while »',
+      'Niveaux 0 à 3 et un bonus, sur la notion « La boucle while », en plus de la durée de la séance',
     );
     await (await stepButton(/Générer/)).click();
 
     const post = http.expectOne({ method: 'POST', url: `${API}/teaching-methods` });
-    expect(post.request.body).toMatchObject({ withExercises: true, competencyCode: 'DEV-LOOPS' });
+    expect(post.request.body).toMatchObject({ withExercises: true });
+    expect(post.request.body).not.toHaveProperty('competencyCode');
   });
 
   it('asks for a plan with the settings of the preferences, then opens it on its own page', async () => {

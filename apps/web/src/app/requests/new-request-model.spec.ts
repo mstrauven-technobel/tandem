@@ -57,27 +57,11 @@ describe('toTeachingMethodRequest', () => {
     expect(result.success && result.data).not.toHaveProperty('groupId');
   });
 
-  it('sends the exercises with the competency chosen', () => {
-    const result = toTeachingMethodRequest({
-      ...filled,
-      withExercises: true,
-      competencyCode: 'DEV-LOOPS',
-    });
+  it('sends the exercises, on the notion only', () => {
+    const result = toTeachingMethodRequest({ ...filled, withExercises: true });
 
-    expect(result.success && result.data).toMatchObject({
-      withExercises: true,
-      competencyCode: 'DEV-LOOPS',
-    });
-  });
-
-  it('leaves out a competency chosen before the box was unticked', () => {
-    const result = toTeachingMethodRequest({ ...filled, competencyCode: 'DEV-LOOPS' });
-
+    expect(result.success && result.data).toMatchObject({ withExercises: true });
     expect(result.success && result.data).not.toHaveProperty('competencyCode');
-  });
-
-  it('refuses exercises without a competency', () => {
-    expect(toTeachingMethodRequest({ ...filled, withExercises: true }).success).toBe(false);
   });
 });
 

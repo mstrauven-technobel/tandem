@@ -4,13 +4,8 @@
 // duration, matter present, sources given) live in the domain (`checkTeachingMethodProposal`):
 // a violation there goes back to the LLM as a precise correction request.
 import { z } from 'zod';
-import {
-  CompetencyCodeSchema,
-  IdSchema,
-  isCompetencyOfTraining,
-  TextSchema,
-  TrainingCodeSchema,
-} from './common.js';
+import { IdSchema, TextSchema, TrainingCodeSchema } from './common.js';
+import { DiagramSourceSchema } from './diagram.js';
 import { ExerciseProposalSchema, ExerciseSchema } from './exercise.js';
 import { GenerationSourceSchema, type RemainingError } from './generation.js';
 import {
@@ -32,6 +27,8 @@ export type TeachingMethodStep = z.infer<typeof TeachingMethodStepSchema>;
 export const TeachingMethodContentSectionSchema = z.strictObject({
   title: z.string(),
   text: z.string(),
+  /** Only when the notion is better understood drawn; the text explains it (ADR-0016). */
+  diagram: DiagramSourceSchema.optional(),
   sources: z.array(GenerationSourceSchema),
 });
 export type TeachingMethodContentSection = z.infer<typeof TeachingMethodContentSectionSchema>;
@@ -82,46 +79,17 @@ export type GeneratedTeachingMethod = z.infer<typeof GeneratedTeachingMethodSche
  * What the trainer asks for. Free text is limited to the notion, which names a subject, never a
  * learner. The trainer, the group and the document are checked by the server (OWASP A01).
  */
-export const TeachingMethodRequestSchema = z
-  .strictObject({
-    trainingCode: TrainingCodeSchema,
-    notion: TextSchema.min(NOTION_MIN_LENGTH).max(NOTION_MAX_LENGTH),
-    durationMin: z.int().min(1).max(MAX_TEACHING_METHOD_DURATION_MIN),
-    /** Without a group, a standard card (ADR-0003). */
-    groupId: IdSchema.optional(),
-    /** An imported PDF whose excerpts are added to those of the course materials. */
-    referenceDocumentId: IdSchema.optional(),
-    /** Exercises by level, with their solutions (CA31). */
-    withExercises: z.boolean().default(false),
-    /**
-     * The competency the exercises train, chosen by the trainer: required with `withExercises`,
-     * refused without. Its existence in the framework is checked by the server.
-     */
-    competencyCode: CompetencyCodeSchema.optional(),
-  })
-  .superRefine(({ trainingCode, withExercises, competencyCode }, ctx) => {
-    if (withExercises && competencyCode === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'Choose the competency of the exercises',
-        path: ['competencyCode'],
-      });
-    }
-    if (!withExercises && competencyCode !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'A competency is only asked with exercises',
-        path: ['competencyCode'],
-      });
-    }
-    if (competencyCode !== undefined && !isCompetencyOfTraining(competencyCode, trainingCode)) {
-      ctx.addIssue({
-        code: 'custom',
-        message: `Not a competency of the ${trainingCode} training`,
-        path: ['competencyCode'],
-      });
-    }
-  });
+export const TeachingMethodRequestSchema = z.strictObject({
+  trainingCode: TrainingCodeSchema,
+  notion: TextSchema.min(NOTION_MIN_LENGTH).max(NOTION_MAX_LENGTH),
+  durationMin: z.int().min(1).max(MAX_TEACHING_METHOD_DURATION_MIN),
+  /** Without a group, a standard card (ADR-0003). */
+  groupId: IdSchema.optional(),
+  /** An imported PDF whose excerpts are added to those of the course materials. */
+  referenceDocumentId: IdSchema.optional(),
+  /** Exercises on the notion, levels 0 to 3 and a bonus, with their solutions (CA31). */
+  withExercises: z.boolean().default(false),
+});
 export type TeachingMethodRequest = z.infer<typeof TeachingMethodRequestSchema>;
 
 /** The answer of `POST /teaching-methods`: the card saved waiting for validation, and its errors. */

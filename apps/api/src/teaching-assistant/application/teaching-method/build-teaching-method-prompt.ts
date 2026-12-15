@@ -9,7 +9,7 @@ import type {
   FoundSection,
 } from '@tandem/schemas';
 import { frameDocument } from '@tandem/untrusted-content';
-import { requiredExerciseLevels } from '../../domain/exercise-coverage.js';
+import { REQUIRED_EXERCISE_LEVELS } from '../../domain/exercise-coverage.js';
 import type { PrerequisiteGap } from '../../domain/prerequisite-gap.js';
 import type { TeachingMethodConstraints } from '../../domain/teaching-method-rules.js';
 import {
@@ -40,8 +40,8 @@ export interface TeachingMethodPromptInput {
   methods: readonly TeachingMethod[];
   materialExcerpts: readonly FoundSection[];
   documentExcerpts: readonly DocumentExcerpt[];
-  /** Only with `withExercises`: the competency the trainer chose for the exercises (n° 25). */
-  exercises?: { competencyCode: string };
+  /** The trainer asked for exercises on the notion (n° 25). */
+  withExercises: boolean;
 }
 
 export interface TeachingMethodPrompt {
@@ -62,12 +62,9 @@ export function buildTeachingMethodPrompt(
   const materialSources = request.materialExcerpts.map(materialSource);
   const documentSources = request.documentExcerpts.map(documentSource);
 
-  const groupCompetencies = request.group?.competencies;
   const input = [
     `# Demande\nNotion : ${request.notion}\nDurée de la séance : ${request.durationMin} minutes`,
-    ...(request.exercises === undefined
-      ? []
-      : [describeExercises(request.exercises.competencyCode, groupCompetencies)]),
+    ...(request.withExercises ? [describeExercises()] : []),
     `# Formateur\n${describeComfort(request.trainer, methods)}`,
     `# Groupe\n${describeGroup(request.group)}`,
     `# Écarts de prérequis\n${describeGaps(request.prerequisiteGaps)}`,
@@ -90,23 +87,18 @@ export function buildTeachingMethodPrompt(
       excludedMethodCodes,
       durationMin: request.durationMin,
       providedSources: [...materialSources, ...documentSources],
-      ...(request.exercises !== undefined && {
-        exercises: { competencyCode: request.exercises.competencyCode, groupCompetencies },
-      }),
+      withExercises: request.withExercises,
     },
   };
 }
 
 /**
  * The levels the validation will ask for, given ahead: the LLM gets them right the first time more
- * often than after a correction. The code comes from the trainer, checked against the framework.
+ * often than after a correction. The scale itself is in the system prompt.
  */
-function describeExercises(
-  competencyCode: string,
-  groupCompetencies: GroupDescription['competencies'] | undefined,
-): string {
-  const levels = requiredExerciseLevels(competencyCode, groupCompetencies).join(', ');
-  return `# Exercices\nSujet : la notion de la fiche\nCompétence : ${competencyCode}\nNiveaux à couvrir : ${levels}, et un exercice bonus`;
+function describeExercises(): string {
+  const levels = REQUIRED_EXERCISE_LEVELS.join(', ');
+  return `# Exercices\nSujet : la notion de la fiche\nNiveaux à couvrir : ${levels}, et un exercice bonus`;
 }
 
 /** Only the methods given here: the comfort on another method tells the LLM nothing useful. */

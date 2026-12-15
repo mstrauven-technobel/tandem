@@ -71,11 +71,22 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 1rem;
 
   input {
     width: 18px;
     height: 18px;
+    margin: 0;
     accent-color: var(--mat-sys-primary);
   }
+}
+
+.exercises {
+  margin: 0.5rem 0 1rem;
+}
+
+/** Under the label of the box, as the hint of a form field: past the box and its gap. */
+.checkbox-hint {
+  margin: 0.125rem 0 0 calc(18px + 0.5rem);
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
 }

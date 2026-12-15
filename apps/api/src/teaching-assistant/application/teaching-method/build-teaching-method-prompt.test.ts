@@ -1,4 +1,9 @@
-import type { GroupDescription, TeachingMethod, TrainerPromptContext } from '@tandem/schemas';
+import {
+  DIAGRAM_TYPES,
+  type GroupDescription,
+  type TeachingMethod,
+  type TrainerPromptContext,
+} from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
 import {
   buildTeachingMethodPrompt,
@@ -53,6 +58,7 @@ const request: TeachingMethodPromptInput = {
   group: null,
   prerequisiteGaps: [],
   methods: [method('ROLE_PLAY'), method('PAIR_PROGRAMMING'), method('FLIPPED_CLASSROOM')],
+  withExercises: false,
   materialExcerpts: [
     {
       materialId: 'dev-loops',
@@ -72,6 +78,20 @@ describe('buildTeachingMethodPrompt', () => {
 
     expect(prompt.instructions).toBe(TEACHING_METHOD_SYSTEM_PROMPT);
     expect(prompt.instructions).not.toContain('La boucle while répète');
+  });
+
+  it('asks for a diagram when the notion is drawn, in the types the rule accepts (ADR-0016)', () => {
+    for (const type of DIAGRAM_TYPES) expect(TEACHING_METHOD_SYSTEM_PROMPT).toContain(type);
+    expect(TEACHING_METHOD_SYSTEM_PROMPT).toContain('"statementDiagram"');
+    expect(TEACHING_METHOD_SYSTEM_PROMPT).toContain('"solutionDiagram"');
+    expect(TEACHING_METHOD_SYSTEM_PROMPT).toContain('jamais pour décorer');
+    expect(TEACHING_METHOD_SYSTEM_PROMPT).not.toContain('lit du code');
+  });
+
+  it('keeps the exercises out of the timed sequence and its duration', () => {
+    expect(TEACHING_METHOD_SYSTEM_PROMPT).toContain(
+      'ils ne font pas partie du déroulé ("steps") ni de sa durée',
+    );
   });
 
   it('drops the excluded methods before the call, and keeps them for the check after', () => {
@@ -166,22 +186,20 @@ describe('buildTeachingMethodPrompt', () => {
     const { input, constraints } = buildTeachingMethodPrompt(request);
 
     expect(input).not.toContain('# Exercices');
-    expect(constraints.exercises).toBeUndefined();
+    expect(constraints.withExercises).toBe(false);
   });
 
-  it('gives the levels of the group to cover, and the same to the validation (n° 25)', () => {
+  it('asks for exercises on the notion, levels 0 to 3, even with a group (ADR-0006, 2026-12-15)', () => {
     const { input, constraints } = buildTeachingMethodPrompt({
       ...request,
       group,
-      exercises: { competencyCode: 'DEV-LOOPS' },
+      withExercises: true,
     });
 
     expect(input).toContain(
-      'Sujet : la notion de la fiche\nCompétence : DEV-LOOPS\nNiveaux à couvrir : 0, 1, et un exercice bonus',
+      '# Exercices\nSujet : la notion de la fiche\nNiveaux à couvrir : 0, 1, 2, 3, et un exercice bonus',
     );
-    expect(constraints.exercises).toEqual({
-      competencyCode: 'DEV-LOOPS',
-      groupCompetencies: group.competencies,
-    });
+    expect(input).not.toContain('Compétence :');
+    expect(constraints.withExercises).toBe(true);
   });
 });

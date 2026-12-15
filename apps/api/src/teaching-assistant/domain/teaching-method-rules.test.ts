@@ -19,6 +19,7 @@ const constraints: TeachingMethodConstraints = {
   excludedMethodCodes: ['FLIPPED_CLASSROOM'],
   durationMin: 30,
   providedSources: [whileSection, pdfPage],
+  withExercises: false,
 };
 
 const valid: TeachingMethodProposal = {
@@ -190,15 +191,11 @@ describe('checkTeachingMethodProposal', () => {
 
   describe('with exercises (n° 25)', () => {
     const exercise = (level: 0 | 1 | 2 | 3) => ({
-      competencyCode: 'DEV-LOOPS',
       targetLevel: level,
       statement: 'Énoncé',
       solution: 'Corrigé',
     });
-    const withExercises = {
-      ...constraints,
-      exercises: { competencyCode: 'DEV-LOOPS', groupCompetencies: undefined },
-    };
+    const withExercises: TeachingMethodConstraints = { ...constraints, withExercises: true };
 
     it('checks no exercise when none was asked, even incomplete ones', () => {
       expect(
@@ -219,10 +216,52 @@ describe('checkTeachingMethodProposal', () => {
     it('accepts a card whose exercises cover the levels and a bonus', () => {
       const exercises = [
         ...([0, 1, 2, 3] as const).map(exercise),
-        { competencyCode: 'DEV-LOOPS', bonus: true as const, statement: 'É', solution: 'C' },
+        { bonus: true as const, statement: 'É', solution: 'C' },
       ];
 
       expect(checkTeachingMethodProposal({ ...valid, exercises }, withExercises)).toEqual([]);
+    });
+  });
+
+  describe('with diagrams (ADR-0016)', () => {
+    const flowchart = 'flowchart TD\n  a([Valider]) --> b{Payé ?}';
+
+    it('accepts a diagram in a section and in an exercise', () => {
+      const card: TeachingMethodProposal = {
+        ...valid,
+        content: valid.content.map((section) => ({ ...section, diagram: flowchart })),
+        exercises: [{ targetLevel: 2, statement: 'É', solution: 'C', solutionDiagram: flowchart }],
+      };
+
+      expect(checkTeachingMethodProposal(card, constraints)).toEqual([]);
+    });
+
+    it('reports each diagram that cannot be drawn, at its section or exercise', () => {
+      const card: TeachingMethodProposal = {
+        ...valid,
+        content: [{ ...valid.content[0]!, diagram: 'pie' }],
+        exercises: [
+          { targetLevel: 0, statement: 'É', solution: 'C' },
+          {
+            targetLevel: 1,
+            statement: 'É',
+            statementDiagram: `${flowchart}\nclick a "x"`,
+            solution: 'C',
+            solutionDiagram: '%%{init}%%',
+          },
+        ],
+      };
+
+      expect(
+        checkTeachingMethodProposal(card, constraints).map(({ rule, location }) => ({
+          rule,
+          location,
+        })),
+      ).toEqual([
+        { rule: 'DIAGRAM_INVALID', location: { section: 1 } },
+        { rule: 'DIAGRAM_INVALID', location: { exercise: 2 } },
+        { rule: 'DIAGRAM_INVALID', location: { exercise: 2 } },
+      ]);
     });
   });
 });
@@ -238,17 +277,22 @@ describe('messages of the violations (LLM01)', () => {
       materials: [canary],
       variant: canary,
       content: [
-        { title: canary, text: '', sources: [{ kind: 'DOCUMENT', documentId: canary, page: 9 }] },
+        {
+          title: canary,
+          text: '',
+          diagram: canary,
+          sources: [{ kind: 'DOCUMENT', documentId: canary, page: 9 }],
+        },
       ],
       exercises: [
-        { competencyCode: canary, targetLevel: 0, statement: canary, solution: '' },
-        { competencyCode: canary, bonus: true, statement: '', solution: canary },
+        { targetLevel: 0, statement: canary, statementDiagram: canary, solution: '' },
+        { bonus: true, statement: '', solution: canary, solutionDiagram: `click ${canary}` },
       ],
     };
 
     const violations = checkTeachingMethodProposal(trapped, {
       ...constraints,
-      exercises: { competencyCode: 'DEV-LOOPS', groupCompetencies: undefined },
+      withExercises: true,
     });
 
     expect(violations.length).toBeGreaterThan(5);

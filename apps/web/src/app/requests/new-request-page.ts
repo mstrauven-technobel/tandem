@@ -10,18 +10,8 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  applyWhen,
-  form,
-  FormField,
-  max,
-  maxLength,
-  min,
-  required,
-  submit,
-  validate,
-} from '@angular/forms/signals';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { form, FormField, submit } from '@angular/forms/signals';
 import type { StepperSelectionEvent } from '@angular/cdk/stepper';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -33,7 +23,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatStepperModule } from '@angular/material/stepper';
 import { Router } from '@angular/router';
 import { map, type Observable, type Subscription } from 'rxjs';
-import { type LearnerGroup, MAX_DAY_LENGTH_MIN } from '@tandem/schemas';
+import { MAX_DAY_LENGTH_MIN } from '@tandem/schemas';
 import { type ActivityCode, ACTIVITY_LABELS } from '@tandem/schemas/activities';
 import {
   MAX_PLAN_DAYS,
@@ -41,10 +31,6 @@ import {
   NOTION_MAX_LENGTH,
   NOTION_MIN_LENGTH,
 } from '@tandem/schemas/limits';
-import {
-  GENERATION_KIND_DESCRIPTIONS,
-  GENERATION_KIND_LABELS,
-} from '../generations/generation-labels';
 import { groupLabel, NO_GROUP_LABEL } from '../learner-groups/group-profile-summary';
 import { LearnerGroupApi } from '../learner-groups/learner-group-api';
 import { LessonPlanApi } from '../lesson-plan/lesson-plan-api';
@@ -53,14 +39,17 @@ import { ReferenceDocumentApi } from '../reference-documents/reference-document-
 import { apiErrorMessage } from '../shared/api-error-message';
 import { formatMinutes } from '../shared/durations';
 import { Icon } from '../shared/icon';
-import { integer } from '../shared/integer';
-import { planDurationRules } from '../shared/plan-duration-rules';
 import { FIRST_EXERCISE_LEVEL, LAST_EXERCISE_LEVEL } from '../teaching-method/exercise-levels';
 import { TrainingSelect } from '../shared/training-select';
 import { TeachingMethodApi } from '../teaching-method/teaching-method-api';
 import {
+  activitiesLabel,
   defaultTheoryMin,
   emptyRequest,
+  generatingLabel,
+  kindDescription,
+  kindLabel,
+  newRequestRules,
   type NewRequestModel,
   toLessonPlanRequest,
   toTeachingMethodRequest,
@@ -134,44 +123,10 @@ export class NewRequestPage implements OnInit {
     return dayLength === undefined ? undefined : dayLength * this.model().dayCount;
   });
 
-  protected readonly requestForm = form(this.model, (path) => {
-    required(path.kind);
-    required(path.trainingCode);
-    required(path.notion);
-    // Counted without the spaces around, as the API trims the notion before checking it.
-    validate(path.notion, ({ value }) =>
-      value().trim().length < NOTION_MIN_LENGTH ? { kind: 'tooShort' } : undefined,
-    );
-    maxLength(path.notion, NOTION_MAX_LENGTH);
-    applyWhen(
-      path,
-      ({ value }) => value().kind === 'TEACHING_METHOD',
-      (method) => {
-        min(method.durationMin, 1);
-        max(method.durationMin, MAX_TEACHING_METHOD_DURATION_MIN);
-        integer(method.durationMin);
-      },
-    );
-    applyWhen(
-      path,
-      ({ value }) => value().kind === 'LESSON_PLAN',
-      (plan) => {
-        min(plan.dayCount, 1);
-        max(plan.dayCount, MAX_PLAN_DAYS);
-        integer(plan.dayCount);
-        min(plan.theoryDurationMin, 1);
-        integer(plan.theoryDurationMin);
-        // Otherwise the API refuses the request (400): the theory must fit in the days together.
-        validate(plan.theoryDurationMin, ({ value }) => {
-          const maxTheory = this.maxTheoryMin();
-          return maxTheory !== undefined && value() > maxTheory
-            ? { kind: 'longerThanDays' }
-            : undefined;
-        });
-      },
-    );
-    applyWhen(path, () => this.ownDurations(), planDurationRules);
-  });
+  protected readonly requestForm = form(
+    this.model,
+    newRequestRules({ maxTheoryMin: this.maxTheoryMin, ownDurations: this.ownDurations }),
+  );
 
   // Step completion, for the linear stepper: one cannot skip a step that is not right.
   protected readonly contextComplete = computed(() => {
@@ -215,11 +170,20 @@ export class NewRequestPage implements OnInit {
     ),
   );
 
-  private readonly groups = signal<readonly LearnerGroup[]>([]);
+  private readonly groups = rxResource({ stream: () => this.groupApi.list() });
   /** Only the groups of the chosen training: the API refuses the others (GROUP_NOT_FOUND). */
   private readonly trainingGroups = computed(() =>
-    this.groups().filter(({ profile }) => profile.trainingCode === this.model().trainingCode),
+    this.groups.hasValue()
+      ? this.groups
+          .value()
+          .filter(({ profile }) => profile.trainingCode === this.model().trainingCode)
+      : [],
   );
+  /** Only an error of loading the groups: shown with the form. */
+  protected readonly groupsError = computed(() => {
+    const error = this.groups.error();
+    return error === undefined ? '' : apiErrorMessage(error);
+  });
   protected readonly groupOptions = computed(() =>
     this.trainingGroups().map((group) => ({
       groupId: group.profile.groupId,
@@ -233,23 +197,11 @@ export class NewRequestPage implements OnInit {
     );
     return group ? groupLabel(group, this.locale) : NO_GROUP_LABEL;
   });
-  protected readonly kindLabel = computed(() => {
-    const kind = this.model().kind;
-    return kind === '' ? '' : (GENERATION_KIND_LABELS[kind] ?? '');
-  });
-  protected readonly kindDescription = computed(() => {
-    const kind = this.model().kind;
-    return kind === '' ? '' : (GENERATION_KIND_DESCRIPTIONS[kind] ?? '');
-  });
-  /** « Génération du plan… » or « de la fiche… ». */
-  protected readonly generatingLabel = computed(() =>
-    this.model().kind === 'LESSON_PLAN' ? 'du plan' : 'de la fiche',
-  );
-  protected readonly chosenActivities = computed(
-    () =>
-      this.model()
-        .imposedActivities.map((code) => ACTIVITY_LABELS[code])
-        .join(', ') || 'aucune',
+  protected readonly kindLabel = computed(() => kindLabel(this.model().kind));
+  protected readonly kindDescription = computed(() => kindDescription(this.model().kind));
+  protected readonly generatingLabel = computed(() => generatingLabel(this.model().kind));
+  protected readonly chosenActivities = computed(() =>
+    activitiesLabel(this.model().imposedActivities),
   );
 
   /**
@@ -258,22 +210,34 @@ export class NewRequestPage implements OnInit {
    */
   protected readonly phase = signal<'FORM' | 'GENERATING' | 'FAILED'>('FORM');
   protected readonly errorMessage = signal('');
-  /** Only an error of loading the groups: shown with the form. */
-  protected readonly groupsError = signal('');
   private generation?: Subscription;
 
   constructor() {
-    // A document of the previous training is not one of this one: chosen again. Written only when
-    // it changes something: writing the model reruns this effect.
+    this.forgetDocumentOfOtherTraining();
+    this.prefillTheoryFromDayCount();
+    // Leaving the page cancels a generation still running, as « Annuler » does.
+    inject(DestroyRef).onDestroy(() => this.generation?.unsubscribe());
+  }
+
+  /**
+   * A document of the previous training is not one of this one: chosen again. Written only when it
+   * changes something: writing the model reruns this effect.
+   */
+  private forgetDocumentOfOtherTraining(): void {
     effect(() => {
       const { referenceDocumentId } = this.model();
       if (referenceDocumentId !== '' && this.chosenDocument() === undefined) {
         this.model.update((model) => ({ ...model, referenceDocumentId: '' }));
       }
     });
-    // The prefilled theory follows the day count, as the API's default would
-    // (`LESSON_PLAN_DEFAULTS.theoryMinPerDay` a day), until the trainer types their own: then it
-    // is theirs.
+  }
+
+  /**
+   * The prefilled theory follows the day count, as the API's default would
+   * (`LESSON_PLAN_DEFAULTS.theoryMinPerDay` a day), until the trainer types their own: then it is
+   * theirs.
+   */
+  private prefillTheoryFromDayCount(): void {
     effect(() => {
       const { dayCount, theoryDurationMin } = this.model();
       if (!Number.isInteger(dayCount) || dayCount < 1 || dayCount > MAX_PLAN_DAYS) return;
@@ -283,17 +247,6 @@ export class NewRequestPage implements OnInit {
         this.model.update((model) => ({ ...model, theoryDurationMin: theory }));
       }
     });
-
-    const destroyRef = inject(DestroyRef);
-    // Leaving the page cancels a generation still running, as « Annuler » does.
-    destroyRef.onDestroy(() => this.generation?.unsubscribe());
-    this.groupApi
-      .list()
-      .pipe(takeUntilDestroyed(destroyRef))
-      .subscribe({
-        next: (groups) => this.groups.set(groups),
-        error: (error: unknown) => this.groupsError.set(apiErrorMessage(error)),
-      });
   }
 
   ngOnInit(): void {

@@ -5,15 +5,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
-import type { GenerationKind, ReferenceDocumentSummary } from '@tandem/schemas';
+import type { ReferenceDocumentSummary } from '@tandem/schemas';
+import { GENERATION_KIND_LABELS } from '../../generations/generation-labels';
 import { apiErrorMessage } from '../../shared/api-error-message';
 import { ReferenceDocumentApi } from '../reference-document-api';
-
-/** As on the result page; a course material cannot cite a PDF yet (n° 24). */
-const KIND_LABELS: Partial<Record<GenerationKind, string>> = {
-  TEACHING_METHOD: 'Fiche méthode',
-  LESSON_PLAN: 'Plan de cours',
-};
 
 /**
  * Asks before a deletion, a logical one, and tells what it changes (ADR-0005): the generations
@@ -34,6 +29,6 @@ export class DeleteDocumentDialog {
   protected readonly citations = rxResource({
     stream: () => this.api.citations(this.document.documentId),
   });
-  protected readonly kindLabels = KIND_LABELS;
+  protected readonly kindLabels = GENERATION_KIND_LABELS;
   protected readonly apiErrorMessage = apiErrorMessage;
 }

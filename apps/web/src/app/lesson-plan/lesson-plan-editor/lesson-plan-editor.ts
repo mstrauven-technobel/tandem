@@ -17,7 +17,7 @@ import { apiErrorMessage } from '../../shared/api-error-message';
 import { Icon } from '../../shared/icon';
 import { applyEdits, type PlanEditModel, toEditModel } from '../lesson-plan-edit-model';
 import { LessonPlanApi } from '../lesson-plan-api';
-import { KIND_LABELS } from '../lesson-plan-preview/lesson-plan-preview';
+import { LESSON_BLOCK_KIND_LABELS } from '../lesson-plan-labels';
 
 const notBlank = (value: string) => (value.trim() === '' ? { kind: 'blank' } : undefined);
 
@@ -42,7 +42,7 @@ export class LessonPlanEditor {
 
   private readonly api = inject(LessonPlanApi);
 
-  protected readonly kindLabels = KIND_LABELS;
+  protected readonly kindLabels = LESSON_BLOCK_KIND_LABELS;
   protected readonly model = linkedSignal<PlanEditModel>(() => toEditModel(this.plan()));
   protected readonly editForm = form(this.model, (path) => {
     required(path.context);

@@ -4,14 +4,14 @@
     <mat-card class="kind" appearance="outlined">
       <app-icon name="lightbulb" class="kind-icon" />
       <h3>Fiche méthode</h3>
-      <p class="muted">Une méthode pour une notion, avec la matière prête à l’emploi.</p>
+      <p class="muted">{{ kindDescriptions.TEACHING_METHOD }}</p>
     </mat-card>
   </a>
   <a class="kind-link" routerLink="/requests/new" [queryParams]="{ kind: 'LESSON_PLAN' }">
     <mat-card class="kind" appearance="outlined">
       <app-icon name="event_note" class="kind-icon" />
       <h3>Plan de cours</h3>
-      <p class="muted">Une ou plusieurs journées, vérifiées par les règles métier.</p>
+      <p class="muted">{{ kindDescriptions.LESSON_PLAN }}</p>
     </mat-card>
   </a>
   <!-- n° 23: not a link until course materials can be asked for. -->

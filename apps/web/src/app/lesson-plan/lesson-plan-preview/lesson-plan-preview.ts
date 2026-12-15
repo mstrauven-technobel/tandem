@@ -13,14 +13,7 @@ import { formatMinutes } from '../../shared/durations';
 import { Icon, type IconName } from '../../shared/icon';
 import { remainingErrorMessage } from '../../generations/remaining-error-message';
 import { sourceLabel } from '../../teaching-method/teaching-method-preview';
-
-export const KIND_LABELS: Record<LessonBlock['kind'], string> = {
-  THEORY: 'Théorie',
-  PRACTICE: 'Pratique',
-  ACTIVITY: 'Activité',
-  RECAP: 'Récap',
-  BREAK: 'Pause',
-};
+import { LESSON_BLOCK_KIND_LABELS } from '../lesson-plan-labels';
 
 const KIND_ICONS: Record<LessonBlock['kind'], IconName> = {
   THEORY: 'menu_book',
@@ -128,7 +121,7 @@ export class LessonPlanPreview {
     const errors = this.remainingErrors();
     return this.plan().days.map((day, dayIndex) => {
       const blocks = day.blocks.map((block, blockIndex) => ({
-        kind: KIND_LABELS[block.kind],
+        kind: LESSON_BLOCK_KIND_LABELS[block.kind],
         icon: KIND_ICONS[block.kind],
         title: block.title,
         durationMin: block.durationMin,

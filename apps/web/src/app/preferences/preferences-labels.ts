@@ -1,7 +1,5 @@
 import type { MethodExclusionReason } from '@tandem/schemas';
-
-/** A method's line on the preferences screen: one choice, or nothing yet. */
-export type MethodChoice = 'COMFORTABLE' | 'TO_DISCOVER' | 'EXCLUDED';
+import type { MethodChoice } from './preferences-model';
 
 export const METHOD_CHOICES: readonly { value: MethodChoice; label: string; meaning: string }[] = [
   { value: 'COMFORTABLE', label: 'À l’aise', meaning: 'Proposée telle quelle.' },

@@ -41,6 +41,10 @@ import {
   NOTION_MAX_LENGTH,
   NOTION_MIN_LENGTH,
 } from '@tandem/schemas/limits';
+import {
+  GENERATION_KIND_DESCRIPTIONS,
+  GENERATION_KIND_LABELS,
+} from '../generations/generation-labels';
 import { LessonPlanApi } from '../lesson-plan/lesson-plan-api';
 import { PreferencesApi } from '../preferences/preferences-api';
 import { ReferenceDocumentApi } from '../reference-documents/reference-document-api';
@@ -54,18 +58,12 @@ import {
   defaultTheoryMin,
   emptyRequest,
   type NewRequestModel,
-  type RequestKind,
   toLessonPlanRequest,
   toTeachingMethodRequest,
 } from './new-request-model';
 
 const wholeNumber = (value: number) =>
   Number.isInteger(value) ? undefined : { kind: 'notInteger' };
-
-const KIND_LABELS: Record<RequestKind, string> = {
-  TEACHING_METHOD: 'Fiche méthode',
-  LESSON_PLAN: 'Plan de cours',
-};
 
 /**
  * A new request in steps (CA1, CA2, CA3): what to prepare, for which notion and group, the settings
@@ -222,7 +220,11 @@ export class NewRequestPage implements OnInit {
   );
   protected readonly kindLabel = computed(() => {
     const kind = this.model().kind;
-    return kind === '' ? '' : KIND_LABELS[kind];
+    return kind === '' ? '' : (GENERATION_KIND_LABELS[kind] ?? '');
+  });
+  protected readonly kindDescription = computed(() => {
+    const kind = this.model().kind;
+    return kind === '' ? '' : (GENERATION_KIND_DESCRIPTIONS[kind] ?? '');
   });
   /** « Génération du plan… » or « de la fiche… ». */
   protected readonly generatingLabel = computed(() =>

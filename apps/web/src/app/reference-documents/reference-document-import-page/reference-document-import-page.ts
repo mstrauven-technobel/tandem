@@ -12,6 +12,7 @@ import { Icon } from '../../shared/icon';
 import { TrainingSelect } from '../../shared/training-select';
 import { pageList } from '../page-list';
 import { ReferenceDocumentApi } from '../reference-document-api';
+import { CONFIDENTIALITY_CHOICES } from '../reference-document-labels';
 
 /** The fields of the form; the file is kept apart, as a signal form holds plain values. */
 interface ImportModel {
@@ -56,11 +57,7 @@ export class ReferenceDocumentImportPage {
   private readonly api = inject(ReferenceDocumentApi);
 
   protected readonly titleMaxLength = TITLE_MAX_LENGTH;
-  protected readonly confidentialities: readonly { value: Confidentiality; label: string }[] = [
-    { value: 'PUBLIC', label: 'Public' },
-    { value: 'INTERNAL', label: 'Interne' },
-    { value: 'CONFIDENTIAL', label: 'Confidentiel' },
-  ];
+  protected readonly confidentialities = CONFIDENTIALITY_CHOICES;
   protected readonly pageList = pageList;
 
   protected readonly model = signal<ImportModel>(emptyImport());

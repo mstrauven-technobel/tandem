@@ -11,6 +11,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { Router, RouterLink } from '@angular/router';
 import type { GenerationKind, GenerationSummary, LearnerGroup } from '@tandem/schemas';
 import { GenerationApi } from '../generations/generation-api';
+import { GENERATION_KIND_DESCRIPTIONS } from '../generations/generation-labels';
 import { LearnerGroupApi } from '../learner-groups/learner-group-api';
 import { apiErrorMessage } from '../shared/api-error-message';
 import { Icon } from '../shared/icon';
@@ -81,6 +82,7 @@ export class HomePage {
   private readonly locale = inject(LOCALE_ID);
 
   protected readonly apiErrorMessage = apiErrorMessage;
+  protected readonly kindDescriptions = GENERATION_KIND_DESCRIPTIONS;
   protected readonly columns: Column[] = ['notion', 'group', 'createdAt', 'state'];
 
   protected readonly generations = rxResource({ stream: () => this.generationApi.list() });

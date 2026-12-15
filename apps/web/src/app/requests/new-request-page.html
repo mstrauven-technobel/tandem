@@ -21,11 +21,7 @@
           <app-icon name="menu_book" class="button-icon" />Support de cours
         </mat-button-toggle>
       </mat-button-toggle-group>
-      <p class="muted">
-        @switch (model().kind) { @case ('TEACHING_METHOD') { Une méthode pour une notion, avec la
-        matière prête à l’emploi. } @case ('LESSON_PLAN') { Un plan sur une ou plusieurs journées,
-        vérifié par les règles métier. }}
-      </p>
+      <p class="muted">{{ kindDescription() }}</p>
       <div class="form-actions">
         <button mat-flat-button type="button" matStepperNext [disabled]="model().kind === ''">
           Suivant<app-icon name="arrow_forward" class="button-icon button-icon--end" />

@@ -4,7 +4,7 @@ import { Component, computed, inject, input, linkedSignal, LOCALE_ID, signal } f
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import type { ApprovedGeneration, CreatedLessonPlan, GenerationKind } from '@tandem/schemas';
+import type { ApprovedGeneration, CreatedLessonPlan } from '@tandem/schemas';
 import { LearnerGroupApi } from '../../learner-groups/learner-group-api';
 import { LessonPlanEditor } from '../../lesson-plan/lesson-plan-editor/lesson-plan-editor';
 import { LessonPlanPreview } from '../../lesson-plan/lesson-plan-preview/lesson-plan-preview';
@@ -16,12 +16,8 @@ import {
   TeachingMethodPreview,
 } from '../../teaching-method/teaching-method-preview';
 import { GenerationApi } from '../generation-api';
+import { GENERATION_KIND_LABELS } from '../generation-labels';
 import { GenerationReview } from '../generation-review/generation-review';
-
-const KIND_LABELS: Partial<Record<GenerationKind, string>> = {
-  TEACHING_METHOD: 'Fiche méthode',
-  LESSON_PLAN: 'Plan de cours',
-};
 
 /**
  * One generation, read again from the API (n° 26): what was asked, the preview, and what the
@@ -74,7 +70,7 @@ export class GenerationPage {
   });
   protected readonly kindLabel = computed(() => {
     const detail = this.detail();
-    return detail ? (KIND_LABELS[detail.kind] ?? '') : '';
+    return detail ? (GENERATION_KIND_LABELS[detail.kind] ?? '') : '';
   });
 
   /** Only its id is kept with the generation: the group is read to name it. */

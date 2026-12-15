@@ -4,6 +4,7 @@ export * from './common.js';
 export * from './competency.js';
 export * from './course-material-queries.js';
 export * from './course-material.js';
+export * from './days.js';
 export * from './diagram.js';
 export * from './exercise.js';
 export * from './generation-history.js';

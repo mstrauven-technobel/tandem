@@ -6,7 +6,8 @@ import {
   type LearnerGroup,
   PROFILE_RETENTION_MONTHS,
 } from '@tandem/schemas';
-import { addMonths, formatDay } from '../shared/dates';
+import { addMonths } from '@tandem/schemas/days';
+import { formatDay } from '../shared/dates';
 import type { IconName } from '../shared/icon';
 import {
   EXPERIENCE_LABELS,

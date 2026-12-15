@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { MAX_SESSION_MONTHS } from '@tandem/schemas/days';
 import { REFERENCE_DOCUMENT_MAX_BYTES, REFERENCE_DOCUMENT_MAX_PAGES } from '@tandem/schemas/limits';
 
 const MEGABYTE = 1024 * 1024;
@@ -19,6 +20,7 @@ const MESSAGES: Record<string, string> = {
     'Ce profil a été modifié ailleurs entre-temps, dans un autre onglet par exemple. Rechargez la page pour repartir de la dernière version.',
   TRAINING_CHANGED: 'La formation d’un groupe ne change pas : créez un autre groupe.',
   UNKNOWN_COMPETENCY: 'Une compétence du profil n’existe pas dans le référentiel.',
+  END_DATE_OUT_OF_RANGE: `La fin de session doit tomber entre aujourd’hui et dans ${MAX_SESSION_MONTHS} mois.`,
   UNKNOWN_METHOD: 'Une méthode n’existe plus dans le catalogue. Rechargez la page.',
   DOCUMENT_NOT_FOUND: 'Ce document est introuvable.',
   INVALID_SETTINGS:

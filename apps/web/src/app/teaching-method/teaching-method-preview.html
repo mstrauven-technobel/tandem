@@ -1,7 +1,9 @@
 <mat-card appearance="outlined">
   <mat-card-header>
-    <mat-card-title><h2>{{ card().title }}</h2></mat-card-title>
-    <mat-card-subtitle> Méthode {{ card().methodCode }} · {{ totalMin() }} min </mat-card-subtitle>
+    <mat-card-title><h2>{{ teachingMethod().title }}</h2></mat-card-title>
+    <mat-card-subtitle>
+      Méthode {{ teachingMethod().methodCode }} · {{ totalMin() }} min
+    </mat-card-subtitle>
   </mat-card-header>
   <mat-card-content>
     @if (errorMessages().length > 0) {
@@ -20,11 +22,11 @@
     <mat-tab-group mat-stretch-tabs="false" animationDuration="0ms">
       <mat-tab label="Déroulé">
         <h3>Pourquoi cette méthode</h3>
-        <p class="text">{{ card().justification.text }}</p>
+        <p class="text">{{ teachingMethod().justification.text }}</p>
 
         <h3>Étapes</h3>
         <ol>
-          @for (step of card().steps; track $index) {
+          @for (step of teachingMethod().steps; track $index) {
           <li>
             <strong>{{ step.title }}</strong> ({{ step.durationMin }} min)
             <p class="text">{{ step.instructions }}</p>
@@ -32,21 +34,21 @@
           }
         </ol>
 
-        @if (card().materials.length > 0) {
+        @if (teachingMethod().materials.length > 0) {
         <h3>Matériel</h3>
         <ul>
-          @for (material of card().materials; track $index) {
+          @for (material of teachingMethod().materials; track $index) {
           <li>{{ material }}</li>
           }
         </ul>
         }
 
         <h3>Variante</h3>
-        <p class="text">{{ card().variant }}</p>
+        <p class="text">{{ teachingMethod().variant }}</p>
       </mat-tab>
 
       <mat-tab label="Matière">
-        @for (section of card().content; track $index) {
+        @for (section of teachingMethod().content; track $index) {
         <section>
           <h4>{{ section.title }}</h4>
           <p class="text">{{ section.text }}</p>
@@ -57,7 +59,7 @@
         }
       </mat-tab>
 
-      @if (card().exercises; as exercises) {
+      @if (teachingMethod().exercises; as exercises) {
       <mat-tab [label]="'Exercices · ' + exercises.length">
         <p class="muted">Ces exercices ne sont pas compris dans la durée de la séance.</p>
         @for (exercise of exercises; track $index) {

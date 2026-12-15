@@ -5,7 +5,7 @@ import type { LessonBlock, LessonPlanProposal } from '@tandem/schemas';
  * (days, blocks, their kind, notions and sources, the hooks' days) is not in the form: it is
  * copied back from the plan, so the edit cannot change it.
  */
-export interface PlanEditModel {
+export interface LessonPlanEditModel {
   context: string;
   hooks: { day: number; text: string }[];
   days: {
@@ -14,7 +14,10 @@ export interface PlanEditModel {
   }[];
 }
 
-export function toEditModel({ storyline, days }: LessonPlanProposal): PlanEditModel {
+export function toLessonPlanEditModel({
+  storyline,
+  days,
+}: LessonPlanProposal): LessonPlanEditModel {
   return {
     context: storyline.context,
     hooks: storyline.hooks.map(({ day, text }) => ({ day, text })),
@@ -26,7 +29,10 @@ export function toEditModel({ storyline, days }: LessonPlanProposal): PlanEditMo
 }
 
 /** The plan with the trainer's texts and durations, everything else as it was. */
-export function applyEdits(plan: LessonPlanProposal, edits: PlanEditModel): LessonPlanProposal {
+export function applyEdits(
+  plan: LessonPlanProposal,
+  edits: LessonPlanEditModel,
+): LessonPlanProposal {
   return {
     storyline: {
       context: edits.context.trim(),

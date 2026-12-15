@@ -2,6 +2,7 @@ import {
   type CompetencyCode,
   type ExperienceRange,
   ExperienceRangeSchema,
+  type GroupDescription,
   type GroupProfileUpdate,
   GroupProfileUpdateSchema,
   type LearnerGroup,
@@ -16,13 +17,7 @@ import {
   type TrainingCode,
 } from '@tandem/schemas';
 
-export interface LevelCounts {
-  '0': number;
-  '1': number;
-  '2': number;
-  '3': number;
-  unknown: number;
-}
+type LevelCounts = GroupDescription['competencies'][number]['levels'];
 
 /**
  * The form of a group profile. One count per closed value, 0 meaning "nobody": the trainer types

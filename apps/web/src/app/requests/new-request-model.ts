@@ -1,4 +1,5 @@
 import {
+  type GenerationKind,
   LESSON_PLAN_DEFAULTS,
   LessonPlanRequestSchema,
   type TrainingCode,
@@ -7,7 +8,7 @@ import {
 import type { ActivityCode } from '@tandem/schemas/activities';
 
 /** What the trainer prepares. A course material (n° 21 and later) is not offered yet. */
-export type RequestKind = 'TEACHING_METHOD' | 'LESSON_PLAN';
+export type RequestKind = Exclude<GenerationKind, 'COURSE_MATERIAL'>;
 
 /**
  * One model for every kind: each kind reads its own fields. No null in a signal form model: ''

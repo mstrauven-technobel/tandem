@@ -23,7 +23,7 @@ const TABS: readonly { kind: GenerationKind; label: string }[] = [
 ];
 
 /** A generation as a row of the list: its group named, its state in words. */
-interface Row {
+interface GenerationRow {
   generationId: string;
   notion: string;
   group: string;
@@ -37,7 +37,7 @@ interface Row {
 
 type Column = 'notion' | 'group' | 'createdAt' | 'state';
 
-function compare(a: Row, b: Row, column: Column): number {
+function compare(a: GenerationRow, b: GenerationRow, column: Column): number {
   switch (column) {
     case 'notion':
     case 'group':
@@ -125,7 +125,7 @@ export class HomePage {
       changes,
     }: GenerationSummary,
     groups: ReadonlyMap<string, LearnerGroup>,
-  ): Row {
+  ): GenerationRow {
     const group = groupId === null ? undefined : groups.get(groupId);
     return {
       generationId,
@@ -143,7 +143,7 @@ export class HomePage {
   }
 
   /** The whole row opens the generation, with the keyboard too: it is focusable. */
-  protected open(row: Row): void {
+  protected open(row: GenerationRow): void {
     void this.router.navigate(['/generations', row.generationId]);
   }
 }

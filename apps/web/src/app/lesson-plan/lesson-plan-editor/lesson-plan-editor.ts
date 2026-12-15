@@ -15,7 +15,11 @@ import { MatInputModule } from '@angular/material/input';
 import type { CreatedLessonPlan, LessonPlanProposal } from '@tandem/schemas';
 import { apiErrorMessage } from '../../shared/api-error-message';
 import { Icon } from '../../shared/icon';
-import { applyEdits, type PlanEditModel, toEditModel } from '../lesson-plan-edit-model';
+import {
+  applyEdits,
+  type LessonPlanEditModel,
+  toLessonPlanEditModel,
+} from '../lesson-plan-edit-model';
 import { LessonPlanApi } from '../lesson-plan-api';
 import { LESSON_BLOCK_KIND_LABELS } from '../lesson-plan-labels';
 
@@ -43,7 +47,9 @@ export class LessonPlanEditor {
   private readonly api = inject(LessonPlanApi);
 
   protected readonly kindLabels = LESSON_BLOCK_KIND_LABELS;
-  protected readonly model = linkedSignal<PlanEditModel>(() => toEditModel(this.plan()));
+  protected readonly model = linkedSignal<LessonPlanEditModel>(() =>
+    toLessonPlanEditModel(this.plan()),
+  );
   protected readonly editForm = form(this.model, (path) => {
     required(path.context);
     validate(path.context, ({ value }) => notBlank(value()));

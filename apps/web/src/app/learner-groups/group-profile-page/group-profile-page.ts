@@ -48,13 +48,13 @@ export class GroupProfilePage {
     stream: ({ params }) => this.api.get(params),
   });
   // `value()` throws while a resource is in error: read it through `hasValue()`.
-  protected readonly saved = computed(() =>
+  protected readonly currentGroup = computed(() =>
     this.group.hasValue() ? this.group.value() : undefined,
   );
 
   /** The labels of the group's competencies, from the framework of its training. */
   private readonly framework = rxResource({
-    params: () => this.saved()?.profile.trainingCode,
+    params: () => this.currentGroup()?.profile.trainingCode,
     stream: ({ params }) => this.api.competencies(params),
   });
   protected readonly labelOf = computed(
@@ -66,13 +66,13 @@ export class GroupProfilePage {
 
   /** The form starts again from each saved version: the loaded one, then each one saved here. */
   protected readonly model = linkedSignal<GroupProfileModel>(() => {
-    const group = this.saved();
+    const group = this.currentGroup();
     return group ? fromLearnerGroup(group) : emptyGroupProfileModel();
   });
   protected readonly profileForm = form(this.model, (path) => apply(path, sectionRules));
 
   private readonly unchanged = computed(() => {
-    const group = this.saved();
+    const group = this.currentGroup();
     return (
       group !== undefined &&
       JSON.stringify(this.model()) === JSON.stringify(fromLearnerGroup(group))
@@ -89,14 +89,16 @@ export class GroupProfilePage {
   protected readonly errorMessage = signal('');
 
   /** The API answers 404 for another trainer's group as for a missing one: nothing is revealed. */
-  protected loadError(error: Error): string {
+  protected readonly loadError = computed(() => {
+    const error = this.group.error();
+    if (!error) return '';
     return error instanceof HttpErrorResponse && error.status === 404
       ? 'Ce groupe est introuvable.'
       : apiErrorMessage(error);
-  }
+  });
 
   protected save(): void {
-    const group = this.saved();
+    const group = this.currentGroup();
     if (!group) return;
     void submit(this.profileForm, async () => {
       const result = toGroupProfileUpdate(this.model(), group.profile.version);
@@ -118,7 +120,7 @@ export class GroupProfilePage {
 
   /** After a confirmation: the deletion cannot be undone. Back to the list once done. */
   protected async delete(): Promise<void> {
-    const group = this.saved();
+    const group = this.currentGroup();
     if (!group) return;
     const confirmed = await firstValueFrom(
       this.dialog

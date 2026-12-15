@@ -143,7 +143,7 @@ export class NewGroupPage {
 
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal('');
-  protected readonly saved = signal<LearnerGroup | undefined>(undefined);
+  protected readonly createdGroup = signal<LearnerGroup | undefined>(undefined);
 
   /** What step 3 says of a section: the same line as its folded header at step 2. */
   protected headerOf(key: SectionKey): string {
@@ -179,7 +179,7 @@ export class NewGroupPage {
       this.saving.set(true);
       this.errorMessage.set('');
       try {
-        this.saved.set(await this.api.create(result.data));
+        this.createdGroup.set(await this.api.create(result.data));
       } catch (error) {
         this.errorMessage.set(apiErrorMessage(error));
       } finally {

@@ -1,4 +1,5 @@
 import {
+  type MethodComfortLevel,
   type MethodExclusionReason,
   type TeachingMethodSummary,
   type Trainer,
@@ -7,7 +8,7 @@ import {
 } from '@tandem/schemas';
 
 /** A method's line on the preferences screen: one choice, or nothing yet. */
-export type MethodChoice = 'COMFORTABLE' | 'TO_DISCOVER' | 'EXCLUDED';
+export type MethodChoice = MethodComfortLevel | 'EXCLUDED';
 
 /** One line per method of the catalogue. No null in a signal form model: '' means "not set". */
 export interface MethodLine {

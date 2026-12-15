@@ -54,7 +54,7 @@ export const EXERCISE_RULES: readonly CheckedRule[] = [
   styleUrl: './teaching-method-preview.scss',
 })
 export class TeachingMethodPreview {
-  readonly card = input.required<GeneratedTeachingMethod>();
+  readonly teachingMethod = input.required<GeneratedTeachingMethod>();
   readonly remainingErrors = input.required<readonly RemainingError[]>();
   /** While the card waits for validation, and no check is being saved: each box can be ticked. */
   readonly solutionsCheckable = input(false);
@@ -65,11 +65,11 @@ export class TeachingMethodPreview {
     this.remainingErrors().map(remainingErrorMessage),
   );
   protected readonly totalMin = computed(() =>
-    this.card().steps.reduce((total, step) => total + step.durationMin, 0),
+    this.teachingMethod().steps.reduce((total, step) => total + step.durationMin, 0),
   );
   /** The exercise rules only for a card asked with exercises: the others were never checked. */
   protected readonly rules = computed(() =>
-    this.card().exercises === undefined
+    this.teachingMethod().exercises === undefined
       ? TEACHING_METHOD_RULES
       : [...TEACHING_METHOD_RULES, ...EXERCISE_RULES],
   );
@@ -89,7 +89,7 @@ export class TeachingMethodPreview {
   }
   /** Every source of the card once: the justification's, then the matter's. */
   protected readonly sources = computed(() => {
-    const { justification, content } = this.card();
+    const { justification, content } = this.teachingMethod();
     return [
       ...new Set(
         [...justification.sources, ...content.flatMap((section) => section.sources)].map(

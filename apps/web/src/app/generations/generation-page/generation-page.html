@@ -38,7 +38,7 @@
   <p class="alert alert--error" role="alert">{{ solutionError() }}</p>
   } @switch (detail.kind) { @case ('TEACHING_METHOD') {
   <app-teaching-method-preview
-    [card]="detail.teachingMethod.proposal"
+    [teachingMethod]="detail.teachingMethod.proposal"
     [remainingErrors]="detail.teachingMethod.remainingErrors"
     [solutionsCheckable]="detail.status === 'PENDING_VALIDATION' && !savingSolution()"
     (solutionStatusChange)="setSolutionStatus($event)"

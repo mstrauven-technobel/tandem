@@ -122,7 +122,7 @@
 
       @if (errorMessage()) {
       <p class="alert alert--error" role="alert">{{ errorMessage() }}</p>
-      } @if (saved(); as group) {
+      } @if (createdGroup(); as group) {
       <p class="alert" role="status">
         Groupe créé : {{ group.profile.size }} apprenants, fin de session le {{ group.endDate | date
         }}.
@@ -130,8 +130,15 @@
       }
 
       <div class="form-actions">
-        <button mat-button type="button" matStepperPrevious [disabled]="saved()">Retour</button>
-        <button mat-flat-button type="button" [disabled]="saving() || saved()" (click)="create()">
+        <button mat-button type="button" matStepperPrevious [disabled]="createdGroup()">
+          Retour
+        </button>
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="saving() || createdGroup()"
+          (click)="create()"
+        >
           <app-icon name="add" class="button-icon" />Créer le groupe
         </button>
       </div>

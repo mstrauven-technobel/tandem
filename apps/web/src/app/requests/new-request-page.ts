@@ -33,7 +33,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatStepperModule } from '@angular/material/stepper';
 import { Router } from '@angular/router';
 import { map, type Observable, type Subscription } from 'rxjs';
-import type { LearnerGroup } from '@tandem/schemas';
+import { type LearnerGroup, MAX_DAY_LENGTH_MIN } from '@tandem/schemas';
 import { type ActivityCode, ACTIVITY_LABELS } from '@tandem/schemas/activities';
 import {
   MAX_PLAN_DAYS,
@@ -52,6 +52,7 @@ import { apiErrorMessage } from '../shared/api-error-message';
 import { formatMinutes } from '../shared/durations';
 import { Icon } from '../shared/icon';
 import { planDurationRules } from '../shared/plan-duration-rules';
+import { FIRST_EXERCISE_LEVEL, LAST_EXERCISE_LEVEL } from '../teaching-method/exercise-levels';
 import { TrainingSelect } from '../shared/training-select';
 import { TeachingMethodApi } from '../teaching-method/teaching-method-api';
 import {
@@ -104,6 +105,9 @@ export class NewRequestPage implements OnInit {
   protected readonly notionMaxLength = NOTION_MAX_LENGTH;
   protected readonly maxDurationMin = MAX_TEACHING_METHOD_DURATION_MIN;
   protected readonly maxPlanDays = MAX_PLAN_DAYS;
+  protected readonly maxDayLength = MAX_DAY_LENGTH_MIN;
+  protected readonly firstExerciseLevel = FIRST_EXERCISE_LEVEL;
+  protected readonly lastExerciseLevel = LAST_EXERCISE_LEVEL;
   protected readonly activityOptions = Object.entries(ACTIVITY_LABELS) as [ActivityCode, string][];
   protected readonly activityLabels = ACTIVITY_LABELS;
   protected readonly formatMinutes = formatMinutes;
@@ -256,8 +260,9 @@ export class NewRequestPage implements OnInit {
         this.model.update((model) => ({ ...model, referenceDocumentId: '' }));
       }
     });
-    // The prefilled theory follows the day count, as the API's default would (150 min a day), until
-    // the trainer types their own: then it is theirs.
+    // The prefilled theory follows the day count, as the API's default would
+    // (`LESSON_PLAN_DEFAULTS.theoryMinPerDay` a day), until the trainer types their own: then it
+    // is theirs.
     effect(() => {
       const { dayCount, theoryDurationMin } = this.model();
       if (!Number.isInteger(dayCount) || dayCount < 1 || dayCount > MAX_PLAN_DAYS) return;

@@ -40,13 +40,16 @@ export function defaultTheoryMin(dayCount: number): number {
   return LESSON_PLAN_DEFAULTS.theoryMinPerDay * dayCount;
 }
 
+/** A teaching method's session until the trainer says otherwise: a choice of the front. */
+const DEFAULT_SESSION_DURATION_MIN = 30;
+
 export function emptyRequest(): NewRequestModel {
   return {
     kind: '',
     trainingCode: '',
     notion: '',
     groupId: '',
-    durationMin: 30,
+    durationMin: DEFAULT_SESSION_DURATION_MIN,
     withExercises: false,
     referenceDocumentId: '',
     dayCount: LESSON_PLAN_DEFAULTS.dayCount,

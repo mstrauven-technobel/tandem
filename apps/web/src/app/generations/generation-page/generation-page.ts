@@ -1,4 +1,3 @@
-import { formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, LOCALE_ID, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -9,6 +8,7 @@ import { LearnerGroupApi } from '../../learner-groups/learner-group-api';
 import { LessonPlanEditor } from '../../lesson-plan/lesson-plan-editor/lesson-plan-editor';
 import { LessonPlanPreview } from '../../lesson-plan/lesson-plan-preview/lesson-plan-preview';
 import { apiErrorMessage } from '../../shared/api-error-message';
+import { formatDay } from '../../shared/dates';
 import { formatMinutes } from '../../shared/durations';
 import { Icon } from '../../shared/icon';
 import {
@@ -82,7 +82,7 @@ export class GenerationPage {
     if (this.detail()?.groupId === null) return 'Sans groupe (version standard)';
     if (!this.group.hasValue()) return 'Groupe';
     const { profile, endDate } = this.group.value();
-    return `Groupe de ${profile.size} apprenants, fin le ${this.formatDate(endDate)}`;
+    return `Groupe de ${profile.size} apprenants, fin le ${formatDay(endDate, this.locale)}`;
   });
 
   /** What was asked, in one line: kind, training, group, a plan's volume, creation date. */
@@ -101,7 +101,7 @@ export class GenerationPage {
       detail.trainingCode,
       this.groupLabel(),
       ...volume,
-      `créée le ${this.formatDate(detail.createdAt)}`,
+      `créée le ${formatDay(detail.createdAt, this.locale)}`,
     ].join(' · ');
   });
 
@@ -134,10 +134,6 @@ export class GenerationPage {
       ? 'Cette génération est introuvable.'
       : apiErrorMessage(error);
   });
-
-  private formatDate(date: string): string {
-    return formatDate(date, 'dd/MM/yyyy', this.locale);
-  }
 
   protected approved({ status, validatedAt }: ApprovedGeneration): void {
     this.detail.update((detail) => detail && { ...detail, status, validatedAt });

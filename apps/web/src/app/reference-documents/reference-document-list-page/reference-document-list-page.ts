@@ -65,7 +65,7 @@ export class ReferenceDocumentListPage {
     this.errorMessage.set('');
     try {
       await this.api.delete(document.documentId);
-      this.snackBar.open('Document retiré.', 'OK', { duration: 5000 });
+      this.snackBar.open('Document retiré.', 'OK');
     } catch (error) {
       this.errorMessage.set(apiErrorMessage(error));
     } finally {

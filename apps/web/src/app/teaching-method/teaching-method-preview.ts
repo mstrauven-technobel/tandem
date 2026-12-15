@@ -13,6 +13,7 @@ import { type CheckedRule, RuleChecklist } from '../generations/rule-checklist';
 import { Diagram } from '../shared/diagram';
 import { Icon } from '../shared/icon';
 import { codeSpans } from './code-spans';
+import { FIRST_EXERCISE_LEVEL, LAST_EXERCISE_LEVEL } from './exercise-levels';
 import { remainingErrorMessage } from '../generations/remaining-error-message';
 
 /** The rules of a teaching method card, as the trainer reads them. */
@@ -34,7 +35,7 @@ export const TEACHING_METHOD_RULES: readonly CheckedRule[] = [
 /** Only for a card asked with exercises (`withExercises`, n° 25). */
 export const EXERCISE_RULES: readonly CheckedRule[] = [
   {
-    label: 'Un exercice par niveau, de 0 à 3, et un bonus',
+    label: `Un exercice par niveau, de ${FIRST_EXERCISE_LEVEL} à ${LAST_EXERCISE_LEVEL}, et un bonus`,
     rules: ['EXERCISE_LEVEL_MISSING', 'EXERCISE_BONUS_MISSING'],
   },
   {

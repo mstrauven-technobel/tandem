@@ -45,9 +45,12 @@ export const FROM_SCRATCH = 'from-scratch';
 const zeros = <K extends string>(keys: readonly K[]): Record<K, number> =>
   Object.fromEntries(keys.map((key) => [key, 0])) as Record<K, number>;
 
+/** A new group's size until the trainer or a persona sets it: a choice of the front. */
+const DEFAULT_GROUP_SIZE = 12;
+
 export const emptyGroupProfileModel = (): GroupProfileModel => ({
   trainingCode: '',
-  size: 12,
+  size: DEFAULT_GROUP_SIZE,
   personaId: '',
   endDate: '',
   participation: '',

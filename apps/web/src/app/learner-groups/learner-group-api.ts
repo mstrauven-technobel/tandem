@@ -17,7 +17,7 @@ export class LearnerGroupApi {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = inject(API_URL);
 
-  /** The 5 typical groups, the same for every trainer. */
+  /** The typical groups (`data/personas.json`), the same for every trainer. */
   personas(): Observable<GroupPersona[]> {
     return this.http.get<GroupPersona[]>(`${this.apiUrl}/group-personas`);
   }

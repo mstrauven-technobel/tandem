@@ -86,8 +86,8 @@
         <div class="exercises">
           <label class="checkbox">
             <input type="checkbox" [formField]="requestForm.withExercises" />
-            Ajouter des exercices sur la notion, du niveau 0 au niveau 3, avec un bonus et leurs
-            corrigés
+            Ajouter des exercices sur la notion, du niveau {{ firstExerciseLevel }} au niveau {{
+            lastExerciseLevel }}, avec un bonus et leurs corrigés
           </label>
           @if (model().withExercises) {
           <p class="checkbox-hint">Les exercices ne sont pas compris dans la durée de la séance.</p>
@@ -131,7 +131,7 @@
           <mat-label>Durée de la journée (min)</mat-label>
           <input matInput type="number" [formField]="requestForm.dayLengthMin" />
           <mat-hint>{{ formatMinutes(model().dayLengthMin) }}</mat-hint>
-          <mat-error>Un nombre entier de 1 à 600 minutes.</mat-error>
+          <mat-error>Un nombre entier de 1 à {{ maxDayLength }} minutes.</mat-error>
         </mat-form-field>
         <mat-form-field>
           <mat-label>Bloc de théorie maximal (min)</mat-label>

@@ -91,7 +91,7 @@ export class NewGroupPage {
    */
   private readonly trainingCode = computed(() => this.model().trainingCode);
 
-  /** The 5 typical groups, loaded once. */
+  /** The typical groups (`data/personas.json`), loaded once. */
   protected readonly personas = rxResource({ stream: () => this.api.personas() });
   /** The framework of the chosen training, loaded again when the training changes. */
   protected readonly framework = rxResource({

@@ -10,7 +10,7 @@ export class LessonPlanApi {
   private readonly apiUrl = inject(API_URL);
 
   /**
-   * Calls the LLM: from a few seconds to a minute or more (up to 3 corrections). An Observable, so
+   * Calls the LLM: from a few seconds to a minute or more (up to `MAX_CORRECTIONS` corrections). An Observable, so
    * that unsubscribing cancels the request (the server may still finish and save it).
    */
   create(request: LessonPlanRequest): Observable<CreatedLessonPlan> {

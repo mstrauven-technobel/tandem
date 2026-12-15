@@ -109,7 +109,7 @@ export class GroupProfilePage {
       try {
         this.group.set(await this.api.updateProfile(group.profile.groupId, result.data));
         // The version stays internal: the trainer is told what changes for them.
-        this.snackBar.open('Profil enregistré.', 'OK', { duration: 5000 });
+        this.snackBar.open('Profil enregistré.', 'OK');
       } catch (error) {
         this.errorMessage.set(apiErrorMessage(error));
       } finally {
@@ -139,7 +139,7 @@ export class GroupProfilePage {
     this.errorMessage.set('');
     try {
       await this.api.delete(group.profile.groupId);
-      this.snackBar.open('Groupe supprimé.', 'OK', { duration: 5000 });
+      this.snackBar.open('Groupe supprimé.', 'OK');
       await this.router.navigateByUrl('/groups');
     } catch (error) {
       this.errorMessage.set(apiErrorMessage(error));

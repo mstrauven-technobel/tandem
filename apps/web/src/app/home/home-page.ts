@@ -1,4 +1,4 @@
-import { DatePipe, formatDate } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, LOCALE_ID, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,6 +14,7 @@ import { GenerationApi } from '../generations/generation-api';
 import { GENERATION_KIND_DESCRIPTIONS } from '../generations/generation-labels';
 import { LearnerGroupApi } from '../learner-groups/learner-group-api';
 import { apiErrorMessage } from '../shared/api-error-message';
+import { formatDay } from '../shared/dates';
 import { Icon } from '../shared/icon';
 
 /** The kinds the trainer can ask for in V1, each with its tab of generations. */
@@ -132,7 +133,7 @@ export class HomePage {
       notion,
       // Without a group, or once purged (its id cleared): the standard version.
       group: group
-        ? `${trainingCode} · fin le ${formatDate(group.endDate, 'dd/MM/yyyy', this.locale)}`
+        ? `${trainingCode} · fin le ${formatDay(group.endDate, this.locale)}`
         : `${trainingCode} · sans groupe`,
       createdAt,
       approved: status === 'APPROVED',

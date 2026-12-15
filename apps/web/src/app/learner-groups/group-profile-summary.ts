@@ -113,8 +113,15 @@ const SECTION_OF: Record<string, ProfileSection> = {
  * schema's (`toNewLearnerGroup`): this only says which section breaks one, and how, from the model.
  */
 export function sectionProblems(model: GroupProfileModel): Partial<Record<ProfileSection, string>> {
+  const problems: Partial<Record<ProfileSection, string>> = {};
+  for (const section of brokenSections(model)) problems[section] = problemOf(section, model);
+  return problems;
+}
+
+/** The sections where the schema finds an issue, or where a total is wrong. */
+function brokenSections(model: GroupProfileModel): Set<ProfileSection> {
   const result = toNewLearnerGroup(model);
-  if (result.success) return {};
+  if (result.success) return new Set();
   const broken = new Set(
     result.error.issues
       .filter(({ path }) => path[0] === 'description')
@@ -129,32 +136,35 @@ export function sectionProblems(model: GroupProfileModel): Partial<Record<Profil
   if (model.competencies.some(({ levels }) => sumOf({ ...levels }) !== size)) {
     broken.add('competencies');
   }
-  const total = (counts: Record<string, number>) =>
-    isWhole(Object.values(counts))
-      ? `Total ${sumOf(counts)} / ${size}`
-      : 'Un effectif est vide ou n’est pas un nombre entier';
+  return broken;
+}
 
-  const problems: Partial<Record<ProfileSection, string>> = {};
-  if (broken.has('sizeAndParticipation')) {
-    const sizeOk = Number.isInteger(size) && size >= MIN_GROUP_SIZE && size <= MAX_GROUP_SIZE;
-    problems.sizeAndParticipation = sizeOk
-      ? 'Participation à choisir'
-      : `${size} apprenants : de ${MIN_GROUP_SIZE} à ${MAX_GROUP_SIZE}`;
-  }
-  if (broken.has('backgrounds')) {
-    problems.backgrounds =
-      sumOf(model.backgrounds) === size
+/** How a broken section breaks its rule, in the words of its header. */
+function problemOf(section: ProfileSection, model: GroupProfileModel): string {
+  const { size } = model;
+  switch (section) {
+    case 'sizeAndParticipation':
+      return Number.isInteger(size) && size >= MIN_GROUP_SIZE && size <= MAX_GROUP_SIZE
+        ? 'Participation à choisir'
+        : `${size} apprenants : de ${MIN_GROUP_SIZE} à ${MAX_GROUP_SIZE}`;
+    case 'backgrounds':
+      return sumOf(model.backgrounds) === size
         ? `Moins de ${MINORITY_THRESHOLD} apprenants dans un secteur : comptez-les dans « Autres »`
-        : total(model.backgrounds);
+        : totalProblem(model.backgrounds, size);
+    case 'experience':
+      return totalProblem(model.experience, size);
+    case 'competencies':
+      return `Le total de chaque compétence doit faire ${size}`;
+    case 'softSkills':
+      return `0, ou de ${MINORITY_THRESHOLD} à ${size} apprenants`;
   }
-  if (broken.has('experience')) problems.experience = total(model.experience);
-  if (broken.has('competencies')) {
-    problems.competencies = `Le total de chaque compétence doit faire ${size}`;
-  }
-  if (broken.has('softSkills')) {
-    problems.softSkills = `0, ou de ${MINORITY_THRESHOLD} à ${size} apprenants`;
-  }
-  return problems;
+}
+
+/** A grid whose counts do not add up to the group: its total, or that a count is not a number. */
+function totalProblem(counts: Record<string, number>, size: number): string {
+  return isWhole(Object.values(counts))
+    ? `Total ${sumOf(counts)} / ${size}`
+    : 'Un effectif est vide ou n’est pas un nombre entier';
 }
 
 /** The day the profile is purged, as `YYYY-MM-DD`: `PROFILE_RETENTION_MONTHS` after the session. */

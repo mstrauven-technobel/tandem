@@ -153,21 +153,26 @@ export class NewGroupPage {
    */
   protected toAdjustStep(stepper: MatStepper): void {
     if (!this.groupStepComplete()) return;
+    if (!this.prefillCounts()) return;
+    stepper.next();
+  }
+
+  /** Prefills the counts if step 1 changed since; `false` while the personas are not loaded. */
+  private prefillCounts(): boolean {
     const { personaId, size, trainingCode } = this.model();
     const from = JSON.stringify([trainingCode, personaId, size, this.targetCodes()]);
-    if (from !== this.prefilledFrom) {
-      const prefill = prefillFor(
-        personaId,
-        size,
-        this.targetCodes(),
-        this.personas.value() ?? [],
-        this.competencies(),
-      );
-      if (!prefill) return;
-      this.model.update((model) => withPrefill(model, prefill));
-      this.prefilledFrom = from;
-    }
-    stepper.next();
+    if (from === this.prefilledFrom) return true;
+    const prefill = prefillFor(
+      personaId,
+      size,
+      this.targetCodes(),
+      this.personas.value() ?? [],
+      this.competencies(),
+    );
+    if (!prefill) return false;
+    this.model.update((model) => withPrefill(model, prefill));
+    this.prefilledFrom = from;
+    return true;
   }
 
   protected create(): void {

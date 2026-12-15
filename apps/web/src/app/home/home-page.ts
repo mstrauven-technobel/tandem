@@ -26,6 +26,7 @@ const TABS: readonly { kind: GenerationKind; label: string }[] = [
 /** A generation as a row of the list: its group named, its state in words. */
 interface GenerationRow {
   generationId: string;
+  kind: GenerationKind;
   notion: string;
   group: string;
   createdAt: string;
@@ -36,7 +37,9 @@ interface GenerationRow {
   profileChanged: boolean;
 }
 
-type Column = 'notion' | 'group' | 'createdAt' | 'state';
+/** The columns of the table, in order: also those it can be sorted by. */
+const COLUMNS = ['notion', 'group', 'createdAt', 'state'] as const;
+type Column = (typeof COLUMNS)[number];
 
 function compare(a: GenerationRow, b: GenerationRow, column: Column): number {
   switch (column) {
@@ -52,6 +55,54 @@ function compare(a: GenerationRow, b: GenerationRow, column: Column): number {
         Number(a.approved) - Number(b.approved) || b.remainingErrorCount - a.remainingErrorCount
       );
   }
+}
+
+/** One row per generation, its group named from the trainer's groups. */
+function toRows(
+  generations: readonly GenerationSummary[],
+  groups: ReadonlyMap<string, LearnerGroup>,
+  locale: string,
+): GenerationRow[] {
+  return generations.map(
+    ({
+      generationId,
+      kind,
+      notion,
+      trainingCode,
+      groupId,
+      createdAt,
+      status,
+      remainingErrorCount,
+      changes,
+    }) => {
+      const group = groupId === null ? undefined : groups.get(groupId);
+      return {
+        generationId,
+        kind,
+        notion,
+        // Without a group, or once purged (its id cleared): the standard version.
+        group: group
+          ? `${trainingCode} · fin le ${formatDay(group.endDate, locale)}`
+          : `${trainingCode} · sans groupe`,
+        createdAt,
+        approved: status === 'APPROVED',
+        remainingErrorCount,
+        materialChanged: changes.materials.length > 0,
+        profileChanged: changes.profile !== null,
+      };
+    },
+  );
+}
+
+/**
+ * The rows in the order the trainer chose. `MatSort` gives the column as any text: a column the
+ * table does not have, or no direction, leaves the order as it is.
+ */
+function sortRows(rows: GenerationRow[], { active, direction }: Sort): GenerationRow[] {
+  const column = COLUMNS.find((name) => name === active);
+  if (column === undefined || direction === '') return rows;
+  const sign = direction === 'asc' ? 1 : -1;
+  return [...rows].sort((a, b) => sign * compare(a, b, column));
 }
 
 /**
@@ -84,7 +135,7 @@ export class HomePage {
 
   protected readonly apiErrorMessage = apiErrorMessage;
   protected readonly kindDescriptions = GENERATION_KIND_DESCRIPTIONS;
-  protected readonly columns: Column[] = ['notion', 'group', 'createdAt', 'state'];
+  protected readonly columns = COLUMNS;
 
   protected readonly generations = rxResource({ stream: () => this.generationApi.list() });
   private readonly groups = rxResource({ stream: () => this.groupApi.list() });
@@ -95,53 +146,27 @@ export class HomePage {
   /** Most recent first, until the trainer sorts by another column. */
   protected readonly sort = signal<Sort>({ active: 'createdAt', direction: 'desc' });
 
+  private readonly groupsById = computed(
+    () =>
+      new Map(
+        (this.groups.hasValue() ? this.groups.value() : []).map((group) => [
+          group.profile.groupId,
+          group,
+        ]),
+      ),
+  );
+
   protected readonly tabs = computed(() => {
     const generations = this.generations.hasValue() ? this.generations.value() : [];
-    const groups = new Map(
-      (this.groups.hasValue() ? this.groups.value() : []).map((group) => [
-        group.profile.groupId,
-        group,
-      ]),
-    );
-    const { active, direction } = this.sort();
-    const sign = direction === 'asc' ? 1 : direction === 'desc' ? -1 : 0;
-    return TABS.map(({ kind, label }) => {
-      const rows = generations
-        .filter((generation) => generation.kind === kind)
-        .map((generation) => this.toRow(generation, groups));
-      if (sign !== 0) rows.sort((a, b) => sign * compare(a, b, active as Column));
-      return { label, rows };
-    });
+    const rows = toRows(generations, this.groupsById(), this.locale);
+    return TABS.map(({ kind, label }) => ({
+      label,
+      rows: sortRows(
+        rows.filter((row) => row.kind === kind),
+        this.sort(),
+      ),
+    }));
   });
-
-  private toRow(
-    {
-      generationId,
-      notion,
-      trainingCode,
-      groupId,
-      createdAt,
-      status,
-      remainingErrorCount,
-      changes,
-    }: GenerationSummary,
-    groups: ReadonlyMap<string, LearnerGroup>,
-  ): GenerationRow {
-    const group = groupId === null ? undefined : groups.get(groupId);
-    return {
-      generationId,
-      notion,
-      // Without a group, or once purged (its id cleared): the standard version.
-      group: group
-        ? `${trainingCode} · fin le ${formatDay(group.endDate, this.locale)}`
-        : `${trainingCode} · sans groupe`,
-      createdAt,
-      approved: status === 'APPROVED',
-      remainingErrorCount,
-      materialChanged: changes.materials.length > 0,
-      profileChanged: changes.profile !== null,
-    };
-  }
 
   /** The whole row opens the generation, with the keyboard too: it is focusable. */
   protected open(row: GenerationRow): void {

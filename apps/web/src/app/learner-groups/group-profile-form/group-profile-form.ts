@@ -18,9 +18,9 @@ import {
   MIN_GROUP_SIZE,
   type TrainingCode,
 } from '@tandem/schemas';
-import { apiErrorMessage } from '../shared/api-error-message';
-import { Icon } from '../shared/icon';
-import { TrainingSelect } from '../shared/training-select';
+import { apiErrorMessage } from '../../shared/api-error-message';
+import { Icon } from '../../shared/icon';
+import { TrainingSelect } from '../../shared/training-select';
 import {
   emptyGroupProfileModel,
   FROM_SCRATCH,
@@ -28,8 +28,11 @@ import {
   type GroupProfileModel,
   toNewLearnerGroup,
   withPrefill,
-} from './group-profile-model';
-import { GroupProfileSections, sectionRules } from './group-profile-sections';
+} from '../group-profile-model';
+import {
+  GroupProfileSections,
+  sectionRules,
+} from '../group-profile-sections/group-profile-sections';
 import {
   competencySummary,
   PROFILE_SECTIONS,
@@ -38,8 +41,8 @@ import {
   sectionHeader,
   sectionProblems,
   sectionSummaries,
-} from './group-profile-summary';
-import { LearnerGroupApi } from './learner-group-api';
+} from '../group-profile-summary';
+import { LearnerGroupApi } from '../learner-group-api';
 
 /**
  * Creation of a group profile (CA4, ADR-0003), in three steps: describe the group (training,

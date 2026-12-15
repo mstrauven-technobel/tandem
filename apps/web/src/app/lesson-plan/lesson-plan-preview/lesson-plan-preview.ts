@@ -8,11 +8,11 @@ import type {
   RemainingError,
 } from '@tandem/schemas';
 import { ACTIVITY_LABELS } from '@tandem/schemas/activities';
-import { type CheckedRule, RuleChecklist } from '../generations/rule-checklist';
-import { formatMinutes } from '../shared/durations';
-import { Icon, type IconName } from '../shared/icon';
-import { remainingErrorMessage } from '../teaching-method/remaining-error-message';
-import { sourceLabel } from '../teaching-method/teaching-method-preview';
+import { type CheckedRule, RuleChecklist } from '../../generations/rule-checklist';
+import { formatMinutes } from '../../shared/durations';
+import { Icon, type IconName } from '../../shared/icon';
+import { remainingErrorMessage } from '../../generations/remaining-error-message';
+import { sourceLabel } from '../../teaching-method/teaching-method-preview';
 
 export const KIND_LABELS: Record<LessonBlock['kind'], string> = {
   THEORY: 'Théorie',

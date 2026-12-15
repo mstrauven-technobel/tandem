@@ -25,7 +25,9 @@ export const routes: Routes = [
       {
         path: 'generations/:generationId',
         loadComponent: () =>
-          import('./generations/generation-page').then((module) => module.GenerationPage),
+          import('./generations/generation-page/generation-page').then(
+            (module) => module.GenerationPage,
+          ),
         title: 'Résultat',
       },
       {
@@ -38,26 +40,30 @@ export const routes: Routes = [
       {
         path: 'groups',
         loadComponent: () =>
-          import('./learner-groups/group-list').then((module) => module.GroupList),
+          import('./learner-groups/group-list/group-list').then((module) => module.GroupList),
         title: 'Groupes',
       },
       {
         path: 'groups/new',
         loadComponent: () =>
-          import('./learner-groups/group-profile-form').then((module) => module.GroupProfileForm),
+          import('./learner-groups/group-profile-form/group-profile-form').then(
+            (module) => module.GroupProfileForm,
+          ),
         title: 'Nouveau groupe',
       },
       {
         path: 'groups/:groupId',
         loadComponent: () =>
-          import('./learner-groups/group-profile-page').then((module) => module.GroupProfilePage),
+          import('./learner-groups/group-profile-page/group-profile-page').then(
+            (module) => module.GroupProfilePage,
+          ),
         title: 'Profil de groupe',
       },
       {
         // « Supports de cours » for the trainer: the imported PDF (ADR-0005).
         path: 'reference-documents',
         loadComponent: () =>
-          import('./reference-documents/reference-document-list').then(
+          import('./reference-documents/reference-document-list/reference-document-list').then(
             (module) => module.ReferenceDocumentList,
           ),
         title: 'Supports de cours',
@@ -65,7 +71,7 @@ export const routes: Routes = [
       {
         path: 'reference-documents/import',
         loadComponent: () =>
-          import('./reference-documents/reference-document-import').then(
+          import('./reference-documents/reference-document-import/reference-document-import').then(
             (module) => module.ReferenceDocumentImport,
           ),
         title: 'Importer un PDF',

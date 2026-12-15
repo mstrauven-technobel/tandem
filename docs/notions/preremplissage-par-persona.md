@@ -117,10 +117,10 @@ flowchart TD
 | [group-profile.ts](../../packages/schemas/src/group-profile.ts) | `GroupPersonaSchema` (parts qui font 100) et `GroupDescriptionSchema` (ce que l'API accepte) |
 | [personas.json](../../data/personas.json) | Les 5 personas, données fictives |
 | [group-personas.service.ts](../../apps/api/src/learner-groups/group-personas.service.ts) | Lit et valide les personas au démarrage de l'API |
-| [group-profile-form.ts](../../apps/web/src/app/learner-groups/group-profile-form.ts) | L'assistant en trois étapes : `toAdjustStep` appelle `applyPersona` (ou remplit de zéros) puis passe à l'étape 2 |
+| [group-profile-form.ts](../../apps/web/src/app/learner-groups/group-profile-form/group-profile-form.ts) | L'assistant en trois étapes : `toAdjustStep` appelle `applyPersona` (ou remplit de zéros) puis passe à l'étape 2 |
 | [group-profile-model.ts](../../apps/web/src/app/learner-groups/group-profile-model.ts) | Le formulaire (un effectif par valeur fermée), `withPrefill`, `fromScratchPrefill` ; `toNewLearnerGroup` construit l'envoi, sans le persona |
 | [group-profile-summary.ts](../../apps/web/src/app/learner-groups/group-profile-summary.ts) | Le résumé et le problème de chaque section, tirés des messages de Zod |
-| [group-profile-sections.ts](../../apps/web/src/app/learner-groups/group-profile-sections.ts) | Les sections repliables, partagées par l'assistant et la page du profil |
+| [group-profile-sections.ts](../../apps/web/src/app/learner-groups/group-profile-sections/group-profile-sections.ts) | Les sections repliables, partagées par l'assistant et la page du profil |
 
 **Questions probables du jury :**
 

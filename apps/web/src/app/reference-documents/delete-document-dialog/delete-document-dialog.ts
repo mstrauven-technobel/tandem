@@ -6,8 +6,8 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import type { GenerationKind, ReferenceDocumentSummary } from '@tandem/schemas';
-import { apiErrorMessage } from '../shared/api-error-message';
-import { ReferenceDocumentApi } from './reference-document-api';
+import { apiErrorMessage } from '../../shared/api-error-message';
+import { ReferenceDocumentApi } from '../reference-document-api';
 
 /** As on the result page; a course material cannot cite a PDF yet (n° 24). */
 const KIND_LABELS: Partial<Record<GenerationKind, string>> = {

@@ -11,7 +11,7 @@ import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatStepperHarness } from '@angular/material/stepper/testing';
 import type { Competency, GroupPersona } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { provideDates } from '../shared/dates';
+import { provideDates } from '../../shared/dates';
 import { GroupProfileForm } from './group-profile-form';
 
 const API = 'http://localhost:3000';

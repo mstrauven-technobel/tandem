@@ -7,9 +7,9 @@ import { MatListModule } from '@angular/material/list';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { PROFILE_RETENTION_MONTHS } from '@tandem/schemas';
-import { apiErrorMessage } from '../shared/api-error-message';
-import { Icon } from '../shared/icon';
-import { LearnerGroupApi } from './learner-group-api';
+import { apiErrorMessage } from '../../shared/api-error-message';
+import { Icon } from '../../shared/icon';
+import { LearnerGroupApi } from '../learner-group-api';
 
 /**
  * The trainer's groups, each opening its profile. The API sends only the trainer's own (A01). A

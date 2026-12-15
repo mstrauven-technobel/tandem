@@ -14,7 +14,7 @@ import { MatSnackBarHarness } from '@angular/material/snack-bar/testing';
 import { provideRouter, Router } from '@angular/router';
 import type { Competency, LearnerGroup } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { provideDates } from '../shared/dates';
+import { provideDates } from '../../shared/dates';
 import { GroupProfilePage } from './group-profile-page';
 
 const API = 'http://localhost:3000';

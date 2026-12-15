@@ -8,18 +8,21 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { apiErrorMessage } from '../shared/api-error-message';
-import { ConfirmDialog, type ConfirmDialogData } from '../shared/confirm-dialog';
-import { Icon } from '../shared/icon';
-import { GroupProfileSections, sectionRules } from './group-profile-sections';
+import { apiErrorMessage } from '../../shared/api-error-message';
+import { ConfirmDialog, type ConfirmDialogData } from '../../shared/confirm-dialog';
+import { Icon } from '../../shared/icon';
+import {
+  GroupProfileSections,
+  sectionRules,
+} from '../group-profile-sections/group-profile-sections';
 import {
   emptyGroupProfileModel,
   fromLearnerGroup,
   type GroupProfileModel,
   toGroupProfileUpdate,
-} from './group-profile-model';
-import { sectionProblems } from './group-profile-summary';
-import { LearnerGroupApi } from './learner-group-api';
+} from '../group-profile-model';
+import { sectionProblems } from '../group-profile-summary';
+import { LearnerGroupApi } from '../learner-group-api';
 
 /**
  * The profile of a saved group, to adjust as the trainer gets to know it (ADR-0003). Saving makes

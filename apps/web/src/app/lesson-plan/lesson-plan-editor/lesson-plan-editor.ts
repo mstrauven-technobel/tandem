@@ -13,11 +13,11 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import type { CreatedLessonPlan, LessonPlanProposal } from '@tandem/schemas';
-import { apiErrorMessage } from '../shared/api-error-message';
-import { Icon } from '../shared/icon';
-import { applyEdits, type PlanEditModel, toEditModel } from './lesson-plan-edit-model';
-import { LessonPlanApi } from './lesson-plan-api';
-import { KIND_LABELS } from './lesson-plan-preview';
+import { apiErrorMessage } from '../../shared/api-error-message';
+import { Icon } from '../../shared/icon';
+import { applyEdits, type PlanEditModel, toEditModel } from '../lesson-plan-edit-model';
+import { LessonPlanApi } from '../lesson-plan-api';
+import { KIND_LABELS } from '../lesson-plan-preview/lesson-plan-preview';
 
 const notBlank = (value: string) => (value.trim() === '' ? { kind: 'blank' } : undefined);
 

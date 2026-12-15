@@ -7,11 +7,11 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import type { Confidentiality, ReferenceDocumentImportResult, TrainingCode } from '@tandem/schemas';
-import { apiErrorMessage } from '../shared/api-error-message';
-import { Icon } from '../shared/icon';
-import { TrainingSelect } from '../shared/training-select';
-import { pageList } from './page-list';
-import { ReferenceDocumentApi } from './reference-document-api';
+import { apiErrorMessage } from '../../shared/api-error-message';
+import { Icon } from '../../shared/icon';
+import { TrainingSelect } from '../../shared/training-select';
+import { pageList } from '../page-list';
+import { ReferenceDocumentApi } from '../reference-document-api';
 
 /** The fields of the form; the file is kept apart, as a signal form holds plain values. */
 interface ImportModel {

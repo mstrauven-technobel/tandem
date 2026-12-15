@@ -5,7 +5,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Icon } from '../shared/icon';
+import { Icon } from '../../shared/icon';
 import {
   type CompetencyCode,
   ExperienceRangeSchema,
@@ -22,8 +22,8 @@ import {
   PARTICIPATION_LABELS,
   SECTOR_LABELS,
   SOFT_SKILL_LABELS,
-} from './group-profile-labels';
-import { type GroupProfileModel, sumOf } from './group-profile-model';
+} from '../group-profile-labels';
+import { type GroupProfileModel, sumOf } from '../group-profile-model';
 import {
   competencySummary,
   PROFILE_SECTIONS,
@@ -31,7 +31,7 @@ import {
   sectionHeader,
   sectionProblems,
   sectionSummaries,
-} from './group-profile-summary';
+} from '../group-profile-summary';
 
 /** The field rules of the sections, applied by the form that owns them (`apply`). */
 export const sectionRules = schema<GroupProfileModel>((path) => {

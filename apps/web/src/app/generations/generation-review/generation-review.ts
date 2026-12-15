@@ -2,9 +2,9 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import type { ApprovedGeneration } from '@tandem/schemas';
-import { apiErrorMessage } from '../shared/api-error-message';
-import { Icon } from '../shared/icon';
-import { GenerationApi } from './generation-api';
+import { apiErrorMessage } from '../../shared/api-error-message';
+import { Icon } from '../../shared/icon';
+import { GenerationApi } from '../generation-api';
 
 /**
  * The trainer's validation around the preview of a generation, whatever its kind (ADR-0006):

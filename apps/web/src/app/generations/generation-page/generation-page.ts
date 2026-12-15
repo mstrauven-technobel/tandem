@@ -5,18 +5,18 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import type { ApprovedGeneration, CreatedLessonPlan, GenerationKind } from '@tandem/schemas';
-import { LearnerGroupApi } from '../learner-groups/learner-group-api';
-import { LessonPlanEditor } from '../lesson-plan/lesson-plan-editor';
-import { LessonPlanPreview } from '../lesson-plan/lesson-plan-preview';
-import { apiErrorMessage } from '../shared/api-error-message';
-import { formatMinutes } from '../shared/durations';
-import { Icon } from '../shared/icon';
+import { LearnerGroupApi } from '../../learner-groups/learner-group-api';
+import { LessonPlanEditor } from '../../lesson-plan/lesson-plan-editor/lesson-plan-editor';
+import { LessonPlanPreview } from '../../lesson-plan/lesson-plan-preview/lesson-plan-preview';
+import { apiErrorMessage } from '../../shared/api-error-message';
+import { formatMinutes } from '../../shared/durations';
+import { Icon } from '../../shared/icon';
 import {
   type SolutionStatusEvent,
   TeachingMethodPreview,
-} from '../teaching-method/teaching-method-preview';
-import { GenerationApi } from './generation-api';
-import { GenerationReview } from './generation-review';
+} from '../../teaching-method/teaching-method-preview';
+import { GenerationApi } from '../generation-api';
+import { GenerationReview } from '../generation-review/generation-review';
 
 const KIND_LABELS: Partial<Record<GenerationKind, string>> = {
   TEACHING_METHOD: 'Fiche méthode',

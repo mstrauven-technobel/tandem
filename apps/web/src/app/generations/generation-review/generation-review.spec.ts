@@ -6,7 +6,7 @@ import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { provideDates } from '../shared/dates';
+import { provideDates } from '../../shared/dates';
 import { GenerationReview } from './generation-review';
 
 const API = 'http://localhost:3000';

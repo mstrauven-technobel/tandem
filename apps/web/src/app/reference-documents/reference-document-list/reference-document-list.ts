@@ -11,11 +11,11 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import type { ReferenceDocumentSummary } from '@tandem/schemas';
 import { firstValueFrom } from 'rxjs';
-import { apiErrorMessage } from '../shared/api-error-message';
-import { Icon } from '../shared/icon';
-import { pageList } from './page-list';
-import { ReferenceDocumentApi } from './reference-document-api';
-import { DeleteDocumentDialog } from './delete-document-dialog';
+import { apiErrorMessage } from '../../shared/api-error-message';
+import { Icon } from '../../shared/icon';
+import { pageList } from '../page-list';
+import { ReferenceDocumentApi } from '../reference-document-api';
+import { DeleteDocumentDialog } from '../delete-document-dialog/delete-document-dialog';
 
 /**
  * The imported PDF still active in the trainings the trainer teaches (ADR-0005). Shown under

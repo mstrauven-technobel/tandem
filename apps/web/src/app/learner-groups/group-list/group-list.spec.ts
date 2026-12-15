@@ -4,7 +4,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { LearnerGroup } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { provideDates } from '../shared/dates';
+import { provideDates } from '../../shared/dates';
 import { GroupList } from './group-list';
 
 const API = 'http://localhost:3000';

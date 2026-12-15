@@ -12,7 +12,7 @@ import type {
   ReferenceDocumentSummary,
 } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { provideDates } from '../shared/dates';
+import { provideDates } from '../../shared/dates';
 import { ReferenceDocumentList } from './reference-document-list';
 
 const API = 'http://localhost:3000';

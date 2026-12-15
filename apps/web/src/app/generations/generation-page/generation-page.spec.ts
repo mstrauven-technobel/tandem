@@ -10,7 +10,7 @@ import { MatInputHarness } from '@angular/material/input/testing';
 import { MatTabGroupHarness } from '@angular/material/tabs/testing';
 import type { GenerationDetail } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { provideDates } from '../shared/dates';
+import { provideDates } from '../../shared/dates';
 import { GenerationPage } from './generation-page';
 
 const API = 'http://localhost:3000';

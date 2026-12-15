@@ -32,7 +32,7 @@ export class TeachingMethodPreview {
   /** While the card waits for validation, and no check is being saved: each box can be ticked. */
   readonly solutionsCheckable = input(false);
   /** The trainer ticks or unticks a solution. The page saves it: this component keeps no state. */
-  readonly solutionStatusChange = output<SolutionStatusEvent>();
+  readonly solutionStatusChanged = output<SolutionStatusEvent>();
 
   protected readonly errorMessages = computed(() =>
     this.remainingErrors().map(remainingErrorMessage),
@@ -48,9 +48,12 @@ export class TeachingMethodPreview {
    * The box goes back as it was: it follows the card, which changes once the page has saved the
    * check. Refused, the box still shows what the API holds.
    */
-  protected checkSolution(exerciseNumber: number, { checked, source }: MatCheckboxChange): void {
+  protected updateSolutionStatus(
+    exerciseNumber: number,
+    { checked, source }: MatCheckboxChange,
+  ): void {
     source.checked = !checked;
-    this.solutionStatusChange.emit({
+    this.solutionStatusChanged.emit({
       exerciseNumber,
       solutionStatus: checked ? 'VERIFIED' : 'TO_VERIFY',
     });

@@ -11,12 +11,12 @@ export class PreferencesApi {
   private readonly apiUrl = inject(API_URL);
 
   /** The catalogue of methods, code and name. */
-  methods(): Observable<TeachingMethodSummary[]> {
+  listTeachingMethods(): Observable<TeachingMethodSummary[]> {
     return this.http.get<TeachingMethodSummary[]>(`${this.apiUrl}/teaching-methods`);
   }
 
   /** Replaces every preference at once; the API gives back the profile. */
-  update(preferences: TrainerPreferencesUpdate): Promise<Trainer> {
+  updatePreferences(preferences: TrainerPreferencesUpdate): Promise<Trainer> {
     return firstValueFrom(
       this.http.put<Trainer>(`${this.apiUrl}/trainers/me/preferences`, preferences),
     );

@@ -89,11 +89,11 @@ export class NewGroupPage {
   private readonly trainingCode = computed(() => this.model().trainingCode);
 
   /** The typical groups (`data/personas.json`), loaded once. */
-  protected readonly personas = rxResource({ stream: () => this.api.personas() });
+  protected readonly personas = rxResource({ stream: () => this.api.listGroupPersonas() });
   /** The framework of the chosen training, loaded again when the training changes. */
   protected readonly framework = rxResource({
     params: () => this.trainingCode() || undefined,
-    stream: ({ params }) => this.api.competencies(params),
+    stream: ({ params }) => this.api.listCompetencies(params),
   });
   // `value()` throws while a resource is in error: read it through `hasValue()`.
   protected readonly competencies = computed(() =>

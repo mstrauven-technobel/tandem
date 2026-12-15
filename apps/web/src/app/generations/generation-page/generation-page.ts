@@ -104,7 +104,7 @@ export class GenerationPage {
   }
 
   /** Saved first, then shown: the box shows what the API holds. */
-  protected async setSolutionStatus({
+  protected async solutionStatusChanged({
     exerciseNumber,
     solutionStatus,
   }: SolutionStatusEvent): Promise<void> {
@@ -113,7 +113,7 @@ export class GenerationPage {
     this.savingSolution.set(true);
     this.solutionError.set('');
     try {
-      await this.api.setSolutionStatus(detail.generationId, exerciseNumber, solutionStatus);
+      await this.api.updateSolutionStatus(detail.generationId, exerciseNumber, solutionStatus);
       this.detail.update(
         (current) => current && withSolutionStatus(current, exerciseNumber, solutionStatus),
       );

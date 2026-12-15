@@ -46,7 +46,7 @@ export class ReferenceDocumentApi {
   }
 
   /** The generations that cite a document: the trainer's own, and the number of the others'. */
-  citations(documentId: string): Observable<ReferenceDocumentCitations> {
+  listCitations(documentId: string): Observable<ReferenceDocumentCitations> {
     return this.http.get<ReferenceDocumentCitations>(
       `${this.apiUrl}/reference-documents/${encodeURIComponent(documentId)}/citations`,
     );

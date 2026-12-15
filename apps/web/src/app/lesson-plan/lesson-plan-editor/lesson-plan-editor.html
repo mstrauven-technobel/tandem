@@ -59,7 +59,7 @@
   }
   <div class="form-actions">
     <button mat-button type="button" (click)="cancelled.emit()">Annuler</button>
-    <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()">
+    <button mat-flat-button type="button" [disabled]="!canSave()" (click)="updateLessonPlan()">
       <app-icon name="save" class="button-icon" />Enregistrer
     </button>
   </div>

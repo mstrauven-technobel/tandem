@@ -12,13 +12,13 @@ export class DiagramRenderer {
 
   /** The SVG of the diagram; rejects a source Mermaid cannot read. */
   async render(source: string): Promise<string> {
-    const mermaid = await this.load();
+    const mermaid = await this.getMermaid();
     this.count += 1;
     const { svg } = await mermaid.render(`tandem-diagram-${this.count}`, source);
     return withOwnSize(svg);
   }
 
-  private load(): Promise<typeof import('mermaid').default> {
+  private getMermaid(): Promise<typeof import('mermaid').default> {
     this.mermaid ??= import('mermaid').then(({ default: mermaid }) => {
       // strict: HTML in the labels is encoded, clicks are off; a %%{init}%% in the source cannot
       // change it. Labels as SVG text, without HTML, so that the diagram can be shown as an image.

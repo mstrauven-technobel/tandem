@@ -27,7 +27,7 @@ export class DeleteDocumentDialog {
   private readonly api = inject(ReferenceDocumentApi);
 
   protected readonly citations = rxResource({
-    stream: () => this.api.citations(this.document.documentId),
+    stream: () => this.api.listCitations(this.document.documentId),
   });
   protected readonly kindLabels = GENERATION_KIND_LABELS;
   protected readonly apiErrorMessage = apiErrorMessage;

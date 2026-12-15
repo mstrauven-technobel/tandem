@@ -37,7 +37,7 @@ export class GenerationApi {
   }
 
   /** Checks or unchecks the solution of one exercise of a card; `exerciseNumber` counts from 1. */
-  setSolutionStatus(
+  updateSolutionStatus(
     generationId: string,
     exerciseNumber: number,
     solutionStatus: SolutionStatus,

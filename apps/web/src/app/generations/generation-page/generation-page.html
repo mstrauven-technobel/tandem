@@ -41,7 +41,7 @@
     [teachingMethod]="detail.teachingMethod.proposal"
     [remainingErrors]="detail.teachingMethod.remainingErrors"
     [solutionsCheckable]="detail.status === 'PENDING_VALIDATION' && !savingSolution()"
-    (solutionStatusChange)="setSolutionStatus($event)"
+    (solutionStatusChanged)="solutionStatusChanged($event)"
   />
   } @case ('LESSON_PLAN') {
   <app-lesson-plan-preview

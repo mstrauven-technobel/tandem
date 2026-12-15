@@ -88,7 +88,7 @@
 <p class="alert alert--error" role="alert">{{ errorMessage() }}</p>
 }
 <div class="form-actions">
-  <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()">
+  <button mat-flat-button type="button" [disabled]="!canSave()" (click)="updatePreferences()">
     <app-icon name="save" class="button-icon" />Enregistrer
   </button>
 </div>

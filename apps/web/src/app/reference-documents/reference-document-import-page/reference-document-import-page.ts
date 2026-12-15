@@ -81,7 +81,7 @@ export class ReferenceDocumentImportPage {
     this.file.set((event.target as HTMLInputElement).files?.[0]);
   }
 
-  protected send(): void {
+  protected importDocument(): void {
     void submit(this.importForm, async () => {
       const file = this.file();
       const { title, trainingCode, confidentiality } = this.model();
@@ -102,7 +102,7 @@ export class ReferenceDocumentImportPage {
   }
 
   /** Back to an empty form, for another PDF. */
-  protected another(): void {
+  protected startAnotherImport(): void {
     this.model.set(emptyImport());
     this.file.set(undefined);
     this.result.set(undefined);

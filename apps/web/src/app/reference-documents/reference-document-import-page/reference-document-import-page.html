@@ -26,7 +26,7 @@
   </p>
   }
   <div class="form-actions">
-    <button mat-button type="button" (click)="another()">Importer un autre PDF</button>
+    <button mat-button type="button" (click)="startAnotherImport()">Importer un autre PDF</button>
     <a mat-flat-button routerLink="/reference-documents">Voir les supports</a>
   </div>
 </mat-card>
@@ -36,7 +36,7 @@
     Vérifiez que la licence du document permet de le reformuler (une documentation sous licence CC
     BY, par exemple). Vous en restez responsable.
   </p>
-  <form class="form-stack" novalidate (submit)="$event.preventDefault(); send()">
+  <form class="form-stack" novalidate (submit)="$event.preventDefault(); importDocument()">
     <label class="file">
       <span class="part-title">Fichier PDF</span>
       <input type="file" accept="application/pdf,.pdf" (change)="chooseFile($event)" />

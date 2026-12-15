@@ -88,7 +88,7 @@
               <mat-checkbox
                 [checked]="exercise.solutionStatus === 'VERIFIED'"
                 [disabled]="!solutionsCheckable()"
-                (change)="checkSolution($index + 1, $event)"
+                (change)="updateSolutionStatus($index + 1, $event)"
                 >Corrigé vérifié</mat-checkbox
               >
             </div>

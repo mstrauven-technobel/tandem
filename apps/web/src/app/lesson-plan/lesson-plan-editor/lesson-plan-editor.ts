@@ -78,7 +78,7 @@ export class LessonPlanEditor {
       JSON.stringify(this.edited()) !== JSON.stringify(this.plan()),
   );
 
-  protected save(): void {
+  protected updateLessonPlan(): void {
     void submit(this.editForm, async () => {
       this.saving.set(true);
       this.errorMessage.set('');

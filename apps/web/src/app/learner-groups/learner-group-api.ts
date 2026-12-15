@@ -18,12 +18,12 @@ export class LearnerGroupApi {
   private readonly apiUrl = inject(API_URL);
 
   /** The typical groups (`data/personas.json`), the same for every trainer. */
-  personas(): Observable<GroupPersona[]> {
+  listGroupPersonas(): Observable<GroupPersona[]> {
     return this.http.get<GroupPersona[]>(`${this.apiUrl}/group-personas`);
   }
 
   /** The framework of a training the trainer teaches: what to tick, and the prerequisites. */
-  competencies(trainingCode: TrainingCode): Observable<Competency[]> {
+  listCompetencies(trainingCode: TrainingCode): Observable<Competency[]> {
     return this.http.get<Competency[]>(`${this.apiUrl}/competencies`, {
       params: { trainingCode },
     });

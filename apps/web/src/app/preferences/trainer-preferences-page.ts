@@ -56,7 +56,10 @@ export class TrainerPreferencesPage {
   /** The profile and the catalogue, together: a line needs both. */
   protected readonly loaded = rxResource({
     stream: () =>
-      forkJoin({ trainer: this.trainerApi.getTrainer(), catalogue: this.api.methods() }),
+      forkJoin({
+        trainer: this.trainerApi.getTrainer(),
+        catalogue: this.api.listTeachingMethods(),
+      }),
   });
   /** The profile last saved: the loaded one, then each one saved here. */
   private readonly saved = linkedSignal<Trainer | undefined>(() =>
@@ -90,7 +93,7 @@ export class TrainerPreferencesPage {
     this.location.back();
   }
 
-  protected save(): void {
+  protected updatePreferences(): void {
     void submit(this.preferencesForm, async () => {
       const result = toPreferencesUpdate(this.model());
       // The button is off while a field is wrong: this only narrows the type.
@@ -98,7 +101,7 @@ export class TrainerPreferencesPage {
       this.saving.set(true);
       this.errorMessage.set('');
       try {
-        this.saved.set(await this.api.update(result.data));
+        this.saved.set(await this.api.updatePreferences(result.data));
         this.snackBar.open('Préférences enregistrées.', 'OK');
       } catch (error) {
         this.errorMessage.set(apiErrorMessage(error));

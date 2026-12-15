@@ -52,7 +52,7 @@ export class GroupProfilePage {
   /** The labels of the group's competencies, from the framework of its training. */
   private readonly framework = rxResource({
     params: () => this.currentGroup()?.profile.trainingCode,
-    stream: ({ params }) => this.api.competencies(params),
+    stream: ({ params }) => this.api.listCompetencies(params),
   });
   protected readonly labelOf = computed(
     () =>
@@ -90,7 +90,7 @@ export class GroupProfilePage {
     return error ? apiErrorMessage(error, 'Ce groupe est introuvable.') : '';
   });
 
-  protected save(): void {
+  protected updateGroupProfile(): void {
     const group = this.currentGroup();
     if (!group) return;
     void submit(this.profileForm, async () => {

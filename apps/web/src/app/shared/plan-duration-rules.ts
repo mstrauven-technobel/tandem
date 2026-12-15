@@ -1,5 +1,6 @@
 import { max, min, required, type SchemaPathTree, validate } from '@angular/forms/signals';
 import { MAX_DAY_LENGTH_MIN } from '@tandem/schemas';
+import { integer } from './integer';
 
 interface PlanDurationPaths {
   dayLengthMin: SchemaPathTree<number>;
@@ -16,9 +17,7 @@ export function planDurationRules(path: PlanDurationPaths): void {
   for (const duration of [path.dayLengthMin, path.maxTheoryBlockMin, path.breakEveryMin]) {
     required(duration);
     min(duration, 1);
-    validate(duration, ({ value }) =>
-      Number.isInteger(value()) ? undefined : { kind: 'notInteger' },
-    );
+    integer(duration);
   }
   max(path.dayLengthMin, MAX_DAY_LENGTH_MIN);
   for (const withinDay of [path.maxTheoryBlockMin, path.breakEveryMin]) {

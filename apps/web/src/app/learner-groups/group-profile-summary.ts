@@ -3,9 +3,10 @@ import {
   MAX_GROUP_SIZE,
   MIN_GROUP_SIZE,
   MINORITY_THRESHOLD,
+  type LearnerGroup,
   PROFILE_RETENTION_MONTHS,
 } from '@tandem/schemas';
-import { addMonths } from '../shared/dates';
+import { addMonths, formatDay } from '../shared/dates';
 import type { IconName } from '../shared/icon';
 import {
   EXPERIENCE_LABELS,
@@ -14,6 +15,17 @@ import {
   SOFT_SKILL_LABELS,
 } from './group-profile-labels';
 import { type GroupProfileModel, sumOf, toNewLearnerGroup } from './group-profile-model';
+
+/** A group has no name: the trainer tells it by its size and its end date. */
+export function groupLabel(
+  { profile, endDate }: Pick<LearnerGroup, 'profile' | 'endDate'>,
+  locale: string,
+): string {
+  return `Groupe de ${profile.size} apprenants, fin le ${formatDay(endDate, locale)}`;
+}
+
+/** A request without a group: the generation is the standard version. */
+export const NO_GROUP_LABEL = 'Sans groupe (version standard)';
 
 /** The sections of the "Ajuster le profil" step, each folded behind a one-line summary. */
 export type ProfileSection =

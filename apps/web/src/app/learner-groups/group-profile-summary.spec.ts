@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { provideDates } from '../shared/dates';
 import { emptyGroupProfileModel, type GroupProfileModel, withPrefill } from './group-profile-model';
 import {
   competencySummary,
+  groupLabel,
   purgeDay,
   sectionHeader,
   sectionProblems,
@@ -150,5 +152,16 @@ describe('purgeDay', () => {
 
   it('is empty until the end date is entered', () => {
     expect(purgeDay('')).toBe('');
+  });
+});
+
+describe('groupLabel', () => {
+  it('names a group by its size and its end date', () => {
+    provideDates(); // registers the locale data of fr-BE, as for the app
+    const group = { profile: { size: 12 }, endDate: '2027-03-01' } as Parameters<
+      typeof groupLabel
+    >[0];
+
+    expect(groupLabel(group, 'fr-BE')).toBe('Groupe de 12 apprenants, fin le 01/03/2027');
   });
 });

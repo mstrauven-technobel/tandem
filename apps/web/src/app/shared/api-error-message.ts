@@ -51,8 +51,13 @@ const UNREACHABLE = 'L’API ne répond pas. Vérifiez qu’elle est démarrée.
 const SESSION_EXPIRED = 'Votre session a expiré. Choisissez à nouveau votre formateur.';
 const UNEXPECTED = 'Une erreur inattendue est survenue. Réessayez.';
 
-export function apiErrorMessage(error: unknown): string {
+/**
+ * `notFound` is what a page says when the API answers 404 for what it loads: the API answers the
+ * same for another trainer's group or generation as for a missing one, so nothing is revealed (A01).
+ */
+export function apiErrorMessage(error: unknown, notFound?: string): string {
   if (!(error instanceof HttpErrorResponse)) return UNEXPECTED;
+  if (error.status === 404 && notFound) return notFound;
   if (error.status === 0) return UNREACHABLE;
   if (error.status === 401) return SESSION_EXPIRED;
   const code: unknown = (error.error as { errorCode?: unknown } | null)?.errorCode;

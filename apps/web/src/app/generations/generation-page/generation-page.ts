@@ -1,9 +1,9 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, LOCALE_ID, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import type { ApprovedGeneration, CreatedLessonPlan } from '@tandem/schemas';
+import { groupLabel, NO_GROUP_LABEL } from '../../learner-groups/group-profile-summary';
 import { LearnerGroupApi } from '../../learner-groups/learner-group-api';
 import { LessonPlanEditor } from '../../lesson-plan/lesson-plan-editor/lesson-plan-editor';
 import { LessonPlanPreview } from '../../lesson-plan/lesson-plan-preview/lesson-plan-preview';
@@ -79,10 +79,8 @@ export class GenerationPage {
     stream: ({ params }) => this.groupApi.get(params),
   });
   protected readonly groupLabel = computed(() => {
-    if (this.detail()?.groupId === null) return 'Sans groupe (version standard)';
-    if (!this.group.hasValue()) return 'Groupe';
-    const { profile, endDate } = this.group.value();
-    return `Groupe de ${profile.size} apprenants, fin le ${formatDay(endDate, this.locale)}`;
+    if (this.detail()?.groupId === null) return NO_GROUP_LABEL;
+    return this.group.hasValue() ? groupLabel(this.group.value(), this.locale) : 'Groupe';
   });
 
   /** What was asked, in one line: kind, training, group, a plan's volume, creation date. */
@@ -128,11 +126,7 @@ export class GenerationPage {
 
   protected readonly loadError = computed(() => {
     const error = this.generation.error();
-    if (!error) return '';
-    // Another trainer's generation answers 404 too: the API reveals nothing more (A01).
-    return error instanceof HttpErrorResponse && error.status === 404
-      ? 'Cette génération est introuvable.'
-      : apiErrorMessage(error);
+    return error ? apiErrorMessage(error, 'Cette génération est introuvable.') : '';
   });
 
   protected approved({ status, validatedAt }: ApprovedGeneration): void {

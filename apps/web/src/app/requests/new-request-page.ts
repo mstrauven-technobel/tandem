@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   Component,
   computed,
@@ -6,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  LOCALE_ID,
   type OnInit,
   signal,
   untracked,
@@ -45,12 +45,14 @@ import {
   GENERATION_KIND_DESCRIPTIONS,
   GENERATION_KIND_LABELS,
 } from '../generations/generation-labels';
+import { groupLabel, NO_GROUP_LABEL } from '../learner-groups/group-profile-summary';
 import { LessonPlanApi } from '../lesson-plan/lesson-plan-api';
 import { PreferencesApi } from '../preferences/preferences-api';
 import { ReferenceDocumentApi } from '../reference-documents/reference-document-api';
 import { apiErrorMessage } from '../shared/api-error-message';
 import { formatMinutes } from '../shared/durations';
 import { Icon } from '../shared/icon';
+import { integer } from '../shared/integer';
 import { planDurationRules } from '../shared/plan-duration-rules';
 import { FIRST_EXERCISE_LEVEL, LAST_EXERCISE_LEVEL } from '../teaching-method/exercise-levels';
 import { TrainingSelect } from '../shared/training-select';
@@ -63,9 +65,6 @@ import {
   toTeachingMethodRequest,
 } from './new-request-model';
 
-const wholeNumber = (value: number) =>
-  Number.isInteger(value) ? undefined : { kind: 'notInteger' };
-
 /**
  * A new request in steps (CA1, CA2, CA3): what to prepare, for which notion and group, the settings
  * of a plan prefilled by the trainer's preferences, then a summary to generate from. The limits
@@ -75,7 +74,6 @@ const wholeNumber = (value: number) =>
 @Component({
   selector: 'app-new-request-page',
   imports: [
-    DatePipe,
     FormField,
     Icon,
     MatButtonModule,
@@ -100,6 +98,7 @@ export class NewRequestPage implements OnInit {
   private readonly preferencesApi = inject(PreferencesApi);
   private readonly referenceDocumentApi = inject(ReferenceDocumentApi);
   private readonly router = inject(Router);
+  private readonly locale = inject(LOCALE_ID);
 
   protected readonly notionMinLength = NOTION_MIN_LENGTH;
   protected readonly notionMaxLength = NOTION_MAX_LENGTH;
@@ -148,7 +147,7 @@ export class NewRequestPage implements OnInit {
       (method) => {
         min(method.durationMin, 1);
         max(method.durationMin, MAX_TEACHING_METHOD_DURATION_MIN);
-        validate(method.durationMin, ({ value }) => wholeNumber(value()));
+        integer(method.durationMin);
       },
     );
     applyWhen(
@@ -157,9 +156,9 @@ export class NewRequestPage implements OnInit {
       (plan) => {
         min(plan.dayCount, 1);
         max(plan.dayCount, MAX_PLAN_DAYS);
-        validate(plan.dayCount, ({ value }) => wholeNumber(value()));
+        integer(plan.dayCount);
         min(plan.theoryDurationMin, 1);
-        validate(plan.theoryDurationMin, ({ value }) => wholeNumber(value()));
+        integer(plan.theoryDurationMin);
         // Otherwise the API refuses the request (400): the theory must fit in the days together.
         validate(plan.theoryDurationMin, ({ value }) => {
           const maxTheory = this.maxTheoryMin();
@@ -216,12 +215,22 @@ export class NewRequestPage implements OnInit {
 
   private readonly groups = signal<readonly LearnerGroup[]>([]);
   /** Only the groups of the chosen training: the API refuses the others (GROUP_NOT_FOUND). */
-  protected readonly trainingGroups = computed(() =>
+  private readonly trainingGroups = computed(() =>
     this.groups().filter(({ profile }) => profile.trainingCode === this.model().trainingCode),
   );
-  protected readonly chosenGroup = computed(() =>
-    this.trainingGroups().find(({ profile }) => profile.groupId === this.model().groupId),
+  protected readonly groupOptions = computed(() =>
+    this.trainingGroups().map((group) => ({
+      groupId: group.profile.groupId,
+      label: groupLabel(group, this.locale),
+    })),
   );
+  protected readonly noGroupLabel = NO_GROUP_LABEL;
+  protected readonly chosenGroupLabel = computed(() => {
+    const group = this.trainingGroups().find(
+      ({ profile }) => profile.groupId === this.model().groupId,
+    );
+    return group ? groupLabel(group, this.locale) : NO_GROUP_LABEL;
+  });
   protected readonly kindLabel = computed(() => {
     const kind = this.model().kind;
     return kind === '' ? '' : (GENERATION_KIND_LABELS[kind] ?? '');

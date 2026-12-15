@@ -53,11 +53,9 @@
         <mat-form-field>
           <mat-label>Groupe</mat-label>
           <select matNativeControl [formField]="requestForm.groupId">
-            <option value="">Sans groupe (version standard)</option>
-            @for (group of trainingGroups(); track group.profile.groupId) {
-            <option [value]="group.profile.groupId">
-              Groupe de {{ group.profile.size }} apprenants, fin le {{ group.endDate | date }}
-            </option>
+            <option value="">{{ noGroupLabel }}</option>
+            @for (group of groupOptions(); track group.groupId) {
+            <option [value]="group.groupId">{{ group.label }}</option>
             }
           </select>
         </mat-form-field>
@@ -193,10 +191,7 @@
         <dt>Notion</dt>
         <dd>{{ model().notion.trim() }}</dd>
         <dt>Groupe</dt>
-        <dd>
-          @if (chosenGroup(); as group) { Groupe de {{ group.profile.size }} apprenants, fin le {{
-          group.endDate | date }} } @else { Sans groupe (version standard) }
-        </dd>
+        <dd>{{ chosenGroupLabel() }}</dd>
         @if (model().kind === 'TEACHING_METHOD') {
         <dt>Durée</dt>
         <dd>{{ formatMinutes(model().durationMin) }}</dd>

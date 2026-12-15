@@ -15,6 +15,7 @@ import { MatInputModule } from '@angular/material/input';
 import type { CreatedLessonPlan, LessonPlanProposal } from '@tandem/schemas';
 import { apiErrorMessage } from '../../shared/api-error-message';
 import { Icon } from '../../shared/icon';
+import { integer } from '../../shared/integer';
 import {
   applyEdits,
   type LessonPlanEditModel,
@@ -62,9 +63,7 @@ export class LessonPlanEditor {
         required(block.title);
         validate(block.title, ({ value }) => notBlank(value()));
         min(block.durationMin, 1);
-        validate(block.durationMin, ({ value }) =>
-          Number.isInteger(value()) ? undefined : { kind: 'notInteger' },
-        );
+        integer(block.durationMin);
       });
     });
   });

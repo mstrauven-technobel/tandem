@@ -25,6 +25,13 @@ describe('apiErrorMessage', () => {
     );
   });
 
+  it('says what a page could not find when the API answers 404', () => {
+    const notFound = 'Ce groupe est introuvable.';
+    expect(apiErrorMessage(apiError(404), notFound)).toBe(notFound);
+    expect(apiErrorMessage(apiError(404, 'GROUP_NOT_FOUND'), notFound)).toBe(notFound);
+    expect(apiErrorMessage(apiError(404))).toContain('inattendue');
+  });
+
   it('tells an API that does not answer from an expired session', () => {
     expect(apiErrorMessage(apiError(0))).toContain('L’API ne répond pas');
     expect(apiErrorMessage(apiError(401))).toContain('session a expiré');

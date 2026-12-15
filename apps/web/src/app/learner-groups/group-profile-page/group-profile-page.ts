@@ -1,5 +1,4 @@
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { apply, form, submit } from '@angular/forms/signals';
@@ -88,13 +87,9 @@ export class GroupProfilePage {
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal('');
 
-  /** The API answers 404 for another trainer's group as for a missing one: nothing is revealed. */
   protected readonly loadError = computed(() => {
     const error = this.group.error();
-    if (!error) return '';
-    return error instanceof HttpErrorResponse && error.status === 404
-      ? 'Ce groupe est introuvable.'
-      : apiErrorMessage(error);
+    return error ? apiErrorMessage(error, 'Ce groupe est introuvable.') : '';
   });
 
   protected save(): void {

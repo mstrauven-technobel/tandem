@@ -136,7 +136,7 @@ apps/web/src/app/
   session/              + trainer-api.ts (D4)
   home/, preferences/, trainer-selection/   un seul composant : restent à plat
   shell/                inchangé
-  shared/               à plat, + whole-number.ts
+  shared/               à plat, + integer.ts
 ```
 
 - Un composant qui a son propre `.html` a son dossier, au nom de son fichier, sauf s'il est le seul composant de sa fonctionnalité. Un composant écrit dans un seul fichier reste à plat.
@@ -226,7 +226,7 @@ La table « Verbes » du glossaire (ADR-0015) vaut pour le front : méthodes des
 - Un commentaire cite le nom d'une constante, jamais sa valeur (« up to `MAX_CORRECTIONS` corrections »).
 - Une route HTTP n'est appelée que par un seul `-api` : `GET /learner-groups` par `LearnerGroupApi`, `GET /trainers/me` par `TrainerApi` (D4).
 - Les libellés d'une valeur fermée n'existent qu'une fois : `generation-labels.ts` remplace les trois copies de `GenerationKind` et les deux descriptions des types de demande.
-- Les fonctions communes sans fonctionnalité vont dans `shared/` : `whole-number.ts` (validateur « nombre entier »), `formatDay`, et un message « introuvable » passé à `apiErrorMessage`. La phrase qui présente un groupe (`groupLabel`) va dans `learner-groups/group-profile-summary.ts`.
+- Les fonctions communes sans fonctionnalité vont dans `shared/` : `integer.ts` (règle `integer(path)` d'un formulaire à signaux, écrite comme `required` ou `min`), `formatDay`, et un message « introuvable » passé à `apiErrorMessage`. La phrase qui présente un groupe (`groupLabel`) va dans `learner-groups/group-profile-summary.ts`.
 - Les identifiants mis dans une URL passent par `encodeURIComponent` dans tous les `-api`, comme dans `generation-api.ts`.
 
 ### Tests
@@ -249,7 +249,7 @@ La table « Verbes » du glossaire (ADR-0015) vaut pour le front : méthodes des
 4. Noms et types : types dérivés de `packages/schemas`, `LessonPlanEditModel`, `teachingMethod`, `currentGroup` / `createdGroup`, `GenerationRow`, `loadError` en `computed`.
 5. Valeurs du front : `MAX_DAY_LENGTH_MIN`, niveaux calculés, `formatDay`, snack-bar, défauts nommés, commentaires.
 6. Limites partagées (D1) : `@tandem/schemas/limits`, le back et le front.
-7. Fonctions communes : `shared/whole-number.ts`, message « introuvable », `groupLabel`, avec leurs tests.
+7. Fonctions communes : `shared/integer.ts`, message « introuvable », `groupLabel`, avec leurs tests.
 8. HTTP : `TrainerApi` (D4), suppression de `myGroups`, `encodeURIComponent`, test de `ReferenceDocumentApi.import` (D7).
 9. Fonctions pures sorties des composants : `*-checked-rules.ts`, `source-label.ts`, `sectionRules` vers `group-profile-model.ts`, `generation-facts.ts`, préremplissage (`prefillFor`) vers `group-profile-model.ts`, avec leurs tests.
 10. `new-request`, partie 1 : règles et textes du récapitulatif dans `new-request-model.ts` (avec tests), groupes en `rxResource`, constructeur en Compose Method.

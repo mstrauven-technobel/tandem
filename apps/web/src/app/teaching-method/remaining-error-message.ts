@@ -34,9 +34,11 @@ export const RULE_MESSAGES: Record<RemainingError['rule'], string> = {
   // Exercises by level (n° 25).
   EXERCISE_LEVEL_MISSING: 'Il manque un exercice pour un niveau à couvrir',
   EXERCISE_BONUS_MISSING: 'Il manque un exercice bonus pour les plus avancés',
-  EXERCISE_INVALID:
-    'Un exercice porte sur une autre compétence, ou son énoncé ou son corrigé est vide',
+  EXERCISE_INVALID: 'L’énoncé ou le corrigé d’un exercice est vide',
   EXERCISE_TOO_MANY: 'La fiche compte trop d’exercices',
+  // Diagrams (ADR-0016).
+  DIAGRAM_INVALID:
+    'Un diagramme n’est pas d’un type accepté, est trop long ou contient une ligne interdite',
 };
 
 const PLACES: Record<keyof ViolationLocation, string> = {

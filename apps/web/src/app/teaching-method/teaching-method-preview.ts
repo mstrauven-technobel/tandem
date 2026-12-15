@@ -10,6 +10,7 @@ import type {
   SolutionStatus,
 } from '@tandem/schemas';
 import { type CheckedRule, RuleChecklist } from '../generations/rule-checklist';
+import { Diagram } from '../shared/diagram';
 import { Icon } from '../shared/icon';
 import { codeSpans } from './code-spans';
 import { remainingErrorMessage } from './remaining-error-message';
@@ -27,16 +28,17 @@ export const TEACHING_METHOD_RULES: readonly CheckedRule[] = [
     rules: ['JUSTIFICATION_SOURCE_MISSING', 'SECTION_SOURCE_MISSING', 'UNKNOWN_SOURCE'],
   },
   { label: 'Des durées en minutes entières', rules: ['INVALID_DURATION'] },
+  { label: 'Des diagrammes d’un type accepté, sans ligne interdite', rules: ['DIAGRAM_INVALID'] },
 ];
 
 /** Only for a card asked with exercises (`withExercises`, n° 25). */
 export const EXERCISE_RULES: readonly CheckedRule[] = [
   {
-    label: 'Un exercice par niveau du groupe et un bonus',
+    label: 'Un exercice par niveau, de 0 à 3, et un bonus',
     rules: ['EXERCISE_LEVEL_MISSING', 'EXERCISE_BONUS_MISSING'],
   },
   {
-    label: 'Des exercices complets, sur la compétence choisie, en nombre raisonnable',
+    label: 'Des exercices complets, en nombre raisonnable',
     rules: ['EXERCISE_INVALID', 'EXERCISE_TOO_MANY'],
   },
 ];
@@ -47,7 +49,7 @@ export const EXERCISE_RULES: readonly CheckedRule[] = [
  */
 @Component({
   selector: 'app-teaching-method-preview',
-  imports: [Icon, MatCardModule, MatCheckboxModule, MatTabsModule, RuleChecklist],
+  imports: [Diagram, Icon, MatCardModule, MatCheckboxModule, MatTabsModule, RuleChecklist],
   templateUrl: './teaching-method-preview.html',
   styleUrl: './teaching-method-preview.scss',
 })

@@ -3,6 +3,7 @@
 // generated course material (ADR-0010). As for the other proposals, Zod checks the SHAPE; which
 // levels must be covered is a domain rule (`checkExerciseCoverage`), corrected in the loop.
 import { z } from 'zod';
+import { DiagramSourceSchema } from './diagram.js';
 
 /**
  * 4 levels and a bonus are asked for: 12 leaves room for a second exercise on some levels, and
@@ -16,7 +17,12 @@ export type ExerciseLevel = z.infer<typeof ExerciseLevelSchema>;
 
 const exerciseBase = {
   statement: z.string(),
+  /** A diagram to read, for a notion that is drawn (ADR-0016). */
+  statementDiagram: DiagramSourceSchema.optional(),
+  /** With a diagram, the text explains the choices of the expected diagram. */
   solution: z.string(),
+  /** The expected diagram, for a notion that is drawn (ADR-0016). */
+  solutionDiagram: DiagramSourceSchema.optional(),
 };
 
 /**

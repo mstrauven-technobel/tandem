@@ -4,6 +4,7 @@
 // numbers the LLM wrote. A message never quotes text of the LLM (a title, a code): it goes back to
 // the LLM outside the <document> frame, where our instructions are (OWASP LLM01).
 import type { GenerationSource, TeachingMethodProposal } from '@tandem/schemas';
+import { checkDiagrams, type LocatedDiagram } from './diagram-rules.js';
 import { checkExerciseCoverage } from './exercise-coverage.js';
 import { checkUnknownSources } from './generation-sources.js';
 import type { GenerationViolation } from './generation-violation.js';
@@ -34,6 +35,7 @@ export function checkTeachingMethodProposal(
     ...checkJustificationSources(proposal, constraints),
     ...checkSectionSources(proposal, constraints),
     ...checkExercises(proposal, constraints),
+    ...checkDiagrams(teachingMethodDiagrams(proposal)),
   ];
 }
 
@@ -172,4 +174,43 @@ function checkExercises(
 ): GenerationViolation[] {
   if (!constraints.withExercises) return [];
   return checkExerciseCoverage(proposal.exercises ?? []);
+}
+
+/** Every diagram of the card (ADR-0016): the matter's, then the exercises'. */
+function teachingMethodDiagrams(proposal: TeachingMethodProposal): LocatedDiagram[] {
+  const sectionDiagrams = proposal.content.flatMap((section, sectionIndex) =>
+    section.diagram === undefined
+      ? []
+      : [
+          {
+            source: section.diagram,
+            location: { section: sectionIndex + 1 },
+            where: `section ${sectionIndex + 1}`,
+          },
+        ],
+  );
+  const exerciseDiagrams = (proposal.exercises ?? []).flatMap((exercise, exerciseIndex) => {
+    const location = { exercise: exerciseIndex + 1 };
+    return [
+      ...(exercise.statementDiagram === undefined
+        ? []
+        : [
+            {
+              source: exercise.statementDiagram,
+              location,
+              where: `exercise ${exerciseIndex + 1} (statement)`,
+            },
+          ]),
+      ...(exercise.solutionDiagram === undefined
+        ? []
+        : [
+            {
+              source: exercise.solutionDiagram,
+              location,
+              where: `exercise ${exerciseIndex + 1} (solution)`,
+            },
+          ]),
+    ];
+  });
+  return [...sectionDiagrams, ...exerciseDiagrams];
 }

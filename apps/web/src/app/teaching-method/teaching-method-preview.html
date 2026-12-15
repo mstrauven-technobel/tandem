@@ -50,6 +50,9 @@
         <section>
           <h4>{{ section.title }}</h4>
           <p class="text">{{ section.text }}</p>
+          @if (section.diagram; as diagram) {
+          <app-diagram [source]="diagram" [alt]="'Diagramme de la section ' + section.title" />
+          }
         </section>
         }
       </mat-tab>
@@ -64,6 +67,12 @@
             <code>{{ span.text }}</code>
             } @else {{{ span.text }}} }
           </p>
+          @if (exercise.statementDiagram; as diagram) {
+          <app-diagram
+            [source]="diagram"
+            [alt]="'Diagramme de l’énoncé, ' + exerciseTitle(exercise)"
+          />
+          }
           <div
             class="solution"
             [class.solution--to-verify]="exercise.solutionStatus === 'TO_VERIFY'"
@@ -80,7 +89,15 @@
                 >Corrigé vérifié</mat-checkbox
               >
             </div>
+            @if (exercise.solutionDiagram; as diagram) {
+            <app-diagram
+              [source]="diagram"
+              [alt]="'Diagramme du corrigé, ' + exerciseTitle(exercise)"
+            />
+            <p class="text">{{ exercise.solution }}</p>
+            } @else {
             <pre class="code"><code>{{ exercise.solution }}</code></pre>
+            }
           </div>
         </section>
         }

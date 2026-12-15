@@ -48,6 +48,30 @@ describe('ExerciseProposalSchema', () => {
   });
 });
 
+describe('diagrams of an exercise (ADR-0016)', () => {
+  it('accepts a diagram to read and an expected diagram, both optional', () => {
+    expect(
+      ExerciseProposalSchema.safeParse({
+        ...base,
+        targetLevel: 1,
+        statementDiagram: 'flowchart TD\n  a --> b',
+        solutionDiagram: 'flowchart TD\n  a --> c',
+      }).success,
+    ).toBe(true);
+  });
+
+  it('reads back a stored exercise with a diagram', () => {
+    expect(
+      ExerciseSchema.safeParse({
+        ...base,
+        bonus: true,
+        solutionDiagram: 'classDiagram',
+        solutionStatus: 'TO_VERIFY',
+      }).success,
+    ).toBe(true);
+  });
+});
+
 describe('ExerciseSchema', () => {
   it('stores an exercise with the status of its solution', () => {
     expect(

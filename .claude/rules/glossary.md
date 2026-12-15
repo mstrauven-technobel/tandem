@@ -56,6 +56,7 @@ Utiliser ces noms partout (classes, schémas, tables, routes). Un terme absent :
 | Avis du juge LLM (non bloquant ; aucun juge en V1, `review_notes` reste vide, ADR-0006 révisé) | `ReviewNote` |
 | Exercice (fiche méthode ou chapitre d'un support généré ; niveau visé ou bonus) | `Exercise` (niveau : `targetLevel`, bonus : `bonus`) ; tel que proposé par le LLM, sans statut du corrigé : `ExerciseProposal` |
 | Demande d'exercices dans une fiche méthode | `withExercises` |
+| Diagramme (source Mermaid d'un énoncé, d'un corrigé ou d'une section, ADR-0016) | `diagram` (`statementDiagram`, `solutionDiagram`) ; son service de dessin : `DiagramRenderer` |
 | Support de cours généré (sommaire, ADR-0010) | `CourseMaterialOutline` |
 | Chapitre d'un support généré | `CourseMaterialChapter` |
 | Statut d'un chapitre (non lancé, en file, en cours, échec, à relire, relu) | `ChapterStatus` (`NOT_STARTED`, `QUEUED`, `RUNNING`, `FAILED`, `TO_REVIEW`, `REVIEWED`) |

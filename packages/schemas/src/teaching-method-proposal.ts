@@ -5,6 +5,7 @@
 // a violation there goes back to the LLM as a precise correction request.
 import { z } from 'zod';
 import { IdSchema, TextSchema, TrainingCodeSchema } from './common.js';
+import { DiagramSourceSchema } from './diagram.js';
 import { ExerciseProposalSchema, ExerciseSchema } from './exercise.js';
 import { GenerationSourceSchema, type RemainingError } from './generation.js';
 import {
@@ -26,6 +27,8 @@ export type TeachingMethodStep = z.infer<typeof TeachingMethodStepSchema>;
 export const TeachingMethodContentSectionSchema = z.strictObject({
   title: z.string(),
   text: z.string(),
+  /** Only when the notion is better understood drawn; the text explains it (ADR-0016). */
+  diagram: DiagramSourceSchema.optional(),
   sources: z.array(GenerationSourceSchema),
 });
 export type TeachingMethodContentSection = z.infer<typeof TeachingMethodContentSectionSchema>;

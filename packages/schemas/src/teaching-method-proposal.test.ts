@@ -73,6 +73,14 @@ describe('TeachingMethodProposalSchema', () => {
     ).toBe(false);
   });
 
+  it('accepts a section with a diagram, and reads a card stored before diagrams (ADR-0016)', () => {
+    const [section] = proposal.content;
+    const withDiagram = { ...proposal, content: [{ ...section, diagram: 'erDiagram' }] };
+
+    expect(TeachingMethodProposalSchema.safeParse(withDiagram).success).toBe(true);
+    expect(TeachingMethodProposalSchema.safeParse(proposal).success).toBe(true);
+  });
+
   it('rejects a section without sources', () => {
     const sectionWithoutSources = { title: 'La boucle while', text: 'Elle répète son bloc.' };
 

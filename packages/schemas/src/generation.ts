@@ -46,9 +46,11 @@ export const GenerationViolationRuleSchema = z.enum([
   // Exercises by level, teaching method and course material chapters (n° 25).
   'EXERCISE_LEVEL_MISSING',
   'EXERCISE_BONUS_MISSING',
-  // An exercise off the chosen competency, or with an empty statement or solution.
+  // An exercise with an empty statement or solution.
   'EXERCISE_INVALID',
   'EXERCISE_TOO_MANY',
+  // A diagram of a section or an exercise that cannot be drawn safely (ADR-0016).
+  'DIAGRAM_INVALID',
 ]);
 export type GenerationViolationRule = z.infer<typeof GenerationViolationRuleSchema>;
 

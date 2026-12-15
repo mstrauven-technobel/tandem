@@ -222,6 +222,48 @@ describe('checkTeachingMethodProposal', () => {
       expect(checkTeachingMethodProposal({ ...valid, exercises }, withExercises)).toEqual([]);
     });
   });
+
+  describe('with diagrams (ADR-0016)', () => {
+    const flowchart = 'flowchart TD\n  a([Valider]) --> b{Payé ?}';
+
+    it('accepts a diagram in a section and in an exercise', () => {
+      const card: TeachingMethodProposal = {
+        ...valid,
+        content: valid.content.map((section) => ({ ...section, diagram: flowchart })),
+        exercises: [{ targetLevel: 2, statement: 'É', solution: 'C', solutionDiagram: flowchart }],
+      };
+
+      expect(checkTeachingMethodProposal(card, constraints)).toEqual([]);
+    });
+
+    it('reports each diagram that cannot be drawn, at its section or exercise', () => {
+      const card: TeachingMethodProposal = {
+        ...valid,
+        content: [{ ...valid.content[0]!, diagram: 'pie' }],
+        exercises: [
+          { targetLevel: 0, statement: 'É', solution: 'C' },
+          {
+            targetLevel: 1,
+            statement: 'É',
+            statementDiagram: `${flowchart}\nclick a "x"`,
+            solution: 'C',
+            solutionDiagram: '%%{init}%%',
+          },
+        ],
+      };
+
+      expect(
+        checkTeachingMethodProposal(card, constraints).map(({ rule, location }) => ({
+          rule,
+          location,
+        })),
+      ).toEqual([
+        { rule: 'DIAGRAM_INVALID', location: { section: 1 } },
+        { rule: 'DIAGRAM_INVALID', location: { exercise: 2 } },
+        { rule: 'DIAGRAM_INVALID', location: { exercise: 2 } },
+      ]);
+    });
+  });
 });
 
 describe('messages of the violations (LLM01)', () => {
@@ -235,11 +277,16 @@ describe('messages of the violations (LLM01)', () => {
       materials: [canary],
       variant: canary,
       content: [
-        { title: canary, text: '', sources: [{ kind: 'DOCUMENT', documentId: canary, page: 9 }] },
+        {
+          title: canary,
+          text: '',
+          diagram: canary,
+          sources: [{ kind: 'DOCUMENT', documentId: canary, page: 9 }],
+        },
       ],
       exercises: [
-        { targetLevel: 0, statement: canary, solution: '' },
-        { bonus: true, statement: '', solution: canary },
+        { targetLevel: 0, statement: canary, statementDiagram: canary, solution: '' },
+        { bonus: true, statement: '', solution: canary, solutionDiagram: `click ${canary}` },
       ],
     };
 

@@ -1,4 +1,9 @@
-import type { GroupDescription, TeachingMethod, TrainerPromptContext } from '@tandem/schemas';
+import {
+  DIAGRAM_TYPES,
+  type GroupDescription,
+  type TeachingMethod,
+  type TrainerPromptContext,
+} from '@tandem/schemas';
 import { describe, expect, it } from 'vitest';
 import {
   buildTeachingMethodPrompt,
@@ -73,6 +78,14 @@ describe('buildTeachingMethodPrompt', () => {
 
     expect(prompt.instructions).toBe(TEACHING_METHOD_SYSTEM_PROMPT);
     expect(prompt.instructions).not.toContain('La boucle while répète');
+  });
+
+  it('asks for a diagram when the notion is drawn, in the types the rule accepts (ADR-0016)', () => {
+    for (const type of DIAGRAM_TYPES) expect(TEACHING_METHOD_SYSTEM_PROMPT).toContain(type);
+    expect(TEACHING_METHOD_SYSTEM_PROMPT).toContain('"statementDiagram"');
+    expect(TEACHING_METHOD_SYSTEM_PROMPT).toContain('"solutionDiagram"');
+    expect(TEACHING_METHOD_SYSTEM_PROMPT).toContain('jamais pour décorer');
+    expect(TEACHING_METHOD_SYSTEM_PROMPT).not.toContain('lit du code');
   });
 
   it('drops the excluded methods before the call, and keeps them for the check after', () => {

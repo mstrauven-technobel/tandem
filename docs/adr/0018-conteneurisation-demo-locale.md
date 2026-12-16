@@ -2,6 +2,7 @@
 
 - **Statut :** accepté
 - **Date :** 2026-12-16
+- **Révision :** 2026-12-16, après l'essai du réseau partagé (incrément n° 1) : port par défaut de la démo 8080 au lieu de 4200 (voir [Révision du 2026-12-16](#révision-du-2026-12-16))
 
 ## Contexte
 
@@ -84,7 +85,7 @@ Faits vérifiés à la source le 16/12/2026 :
 
 ```mermaid
 flowchart LR
-    B[Navigateur] -->|127.0.0.1:4200| W
+    B[Navigateur] -->|127.0.0.1:8080| W
     subgraph NET [Réseau partagé du conteneur web : 127.0.0.1]
         W[web : nginx<br/>front + /api] -->|127.0.0.1:3000| A[api]
         A -->|127.0.0.1:3001, jeton| M[mcp-server]
@@ -142,7 +143,7 @@ flowchart LR
 - **`apps/web/Dockerfile`** et **`apps/web/nginx.conf`** : l'image du front.
 - **`docker/demo-init.sh`** : le script du service `init` (POSIX `sh`).
 - **`.dockerignore`** à la racine : au moins `node_modules/`, `**/.env`, `.env.demo`, `*.db*`, `models/`, `dist/`, `.angular/`, `.git/`, `coverage/`, `packages/db/src/generated/`.
-- **`.env.demo.example`** versionné (`ANTHROPIC_API_KEY=`, `LLM_MODEL=`, `DEMO_PORT=4200`, avec un commentaire par variable) ; **`.env.demo`** ajouté à `.gitignore`.
+- **`.env.demo.example`** versionné (`ANTHROPIC_API_KEY=`, `LLM_MODEL=`, `DEMO_PORT=8080`, avec un commentaire par variable) ; **`.env.demo`** ajouté à `.gitignore`.
 - **`.gitattributes`** : `*.sh`, `Dockerfile` et `*.conf` en fins de ligne `LF`, pour qu'un clone sous Windows ne casse pas le script ni la configuration lus dans Linux.
 
 **Commande de lancement** (la même pour le dev et le jury)
@@ -153,7 +154,7 @@ docker compose -f compose.demo.yaml --env-file .env.demo up --build
 
 **Services**
 
-- `web` : possède le réseau partagé ; seul port publié : `127.0.0.1:${DEMO_PORT:-4200}:4200`.
+- `web` : possède le réseau partagé ; seul port publié : `127.0.0.1:${DEMO_PORT:-8080}:8080`.
 - `chromadb` : la même image que `compose.yaml`, figée par son *digest*, avec le même `healthcheck` ; `network_mode: "service:web"`.
 - `init` : `network_mode: "service:web"`, lancé à chaque `up`, s'arrête une fois fini ; attend que `chromadb` soit sain.
 - `api` et `mcp-server` : `network_mode: "service:web"` ; attendent `init` (`condition: service_completed_successfully`).
@@ -181,7 +182,7 @@ Toute erreur arrête `init` avec un code non nul : `api` et `mcp-server` ne dém
 **Configuration des services**
 
 - `DATABASE_URL=file:/data/tandem.db` est donnée par `environment:` (ce n'est pas un secret).
-- `WEB_ORIGIN=http://localhost:${DEMO_PORT:-4200}` est donnée par `environment:` : elle suit toujours le port publié.
+- `WEB_ORIGIN=http://localhost:${DEMO_PORT:-8080}` est donnée par `environment:` : elle suit toujours le port publié.
 - `api` reçoit `env_file: .env.demo` (clé et modèle du jury). Ni `api` ni `mcp-server` ne lisent les `.env` des dossiers `apps/` : ils ne sont pas dans l'image (`.dockerignore`).
 - `api` et `mcp-server` chargent `/secrets/demo.env` dans leur environnement juste avant de démarrer (`set -a; . /secrets/demo.env; exec npm run …`). Les secrets ne sont jamais dans `compose.demo.yaml`, une image, un `ENV` ni un `ARG`.
 
@@ -193,7 +194,7 @@ Toute erreur arrête `init` avec un code non nul : `api` et `mcp-server` ne dém
 
 **nginx**
 
-- Écoute sur le port 4200. Sert le front, avec un retour à `index.html` pour les routes d'Angular.
+- Écoute sur le port 8080 (celui de l'image `nginx-unprivileged`). Sert le front, avec un retour à `index.html` pour les routes d'Angular.
 - `location /api/` transmet à `http://127.0.0.1:3000/` (le préfixe `/api` est retiré), avec `proxy_set_header Host $host` : l'API reçoit `Host: localhost`.
 - `client_max_body_size` au moins égal à `REFERENCE_DOCUMENT_MAX_BYTES` (20 Mo) : sans ça, nginx refuse les PDF au-delà de 1 Mo (sa valeur par défaut).
 - `proxy_read_timeout` au moins égal à la durée maximale d'une génération (4 appels × 2 × `LLM_CALL_TIMEOUT_MS`, soit 40 minutes) : nginx ne coupe jamais une requête avant l'API. Un commentaire nomme ces constantes.
@@ -224,6 +225,16 @@ Toute erreur arrête `init` avec un code non nul : `api` et `mcp-server` ne dém
 - `.claude/rules/docker.md` : « Fichier : `compose.yaml` à la racine » devient « `compose.yaml` (dev, ChromaDB seul) et `compose.demo.yaml` (démo, [ADR-0018](../../docs/adr/0018-conteneurisation-demo-locale.md)) » ; la règle « L'API et le serveur MCP ne sont conteneurisés que si un ADR le décide » renvoie vers l'ADR-0018.
 - `CLAUDE.md` : la stack indique « Docker Compose (ChromaDB seulement) » ; la structure et la table des commandes ne parlent pas de la démo. À compléter.
 - Recap, ligne « Conteneurs » des choix techniques : « ChromaDB en dev ; toute l'application pour la démo, lançable par le jury avec Docker seul ([ADR-0018](adr/0018-conteneurisation-demo-locale.md)) ».
+
+## Révision du 2026-12-16
+
+**Contexte.** L'essai du réseau partagé (incrément n° 1) a montré un conflit sur le port 4200. Sous Windows, `ng serve` écoute sur `[::1]:4200` (IPv6) et la démo sur `127.0.0.1:4200` (IPv4) : les deux démarrent sans erreur. Mais quand les deux tournent, `http://localhost:4200` tombe sur `ng serve`, sans aucun message, et la démo semble ne pas répondre. Le jury peut aussi avoir un autre outil sur le port 4200, le port par défaut d'Angular.
+
+**Décision.** **Le port par défaut de la démo est 8080, à l'extérieur comme à l'intérieur du conteneur `web` ; `DEMO_PORT` permet toujours d'en choisir un autre.**
+
+**Justification.** Le dev peut garder son environnement ouvert pendant la démo (justification 8). 8080 est aussi le port d'écoute de l'image `nginx-unprivileged` : un seul nombre à retenir. `WEB_ORIGIN` suit toujours `DEMO_PORT`, donc la garde d'origine (ADR-0009) n'est pas touchée.
+
+**Règles modifiées.** Celles qui citaient 4200 : `DEMO_PORT=8080` dans `.env.demo.example`, port publié `127.0.0.1:${DEMO_PORT:-8080}:8080`, `WEB_ORIGIN=http://localhost:${DEMO_PORT:-8080}`, nginx écoute sur 8080.
 
 ## Liens
 

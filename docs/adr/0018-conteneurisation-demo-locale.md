@@ -128,7 +128,7 @@ flowchart LR
 - **Pas d'isolation entre les conteneurs** de la démo : un conteneur compromis atteint les autres sur `127.0.0.1`. Le risque est le même qu'aujourd'hui sur la machine du dev ; tout reste fermé à l'extérieur.
 - **Tout dépend du conteneur `web`** : s'il redémarre, les autres perdent leur réseau et doivent redémarrer aussi.
 - **Forme peu courante**, et un point non documenté (où se publient les ports) : le premier incrément est un essai. S'il échoue, l'option A revient, avec une révision de cet ADR.
-- **Image Node d'environ 1 Go** : l'API et le serveur MCP sont lancés par `tsx`, sans compilation (ADR-0008), donc l'image contient tout le monorepo, dépendances de dev comprises.
+- **Image Node de 3,4 Go** (mesurée le 16/12/2026, incrément n° 3 ; l'estimation de départ était d'environ 1 Go) : l'API et le serveur MCP sont lancés par `tsx`, sans compilation (ADR-0008), donc l'image contient tout le monorepo, dépendances de dev comprises. Le `npm ci` complet installe aussi Angular et les outils de dev, et `onnxruntime-node` apporte ses binaires pour plusieurs plateformes. Une installation limitée aux workspaces utiles la réduirait, au prix d'un Dockerfile plus long à expliquer : écarté tant que la taille ne gêne pas le jury.
 - **Coût des appels au LLM** à la charge de chaque membre du jury. La page du jury le dit, avec le conseil de fixer un plafond de dépense.
 - **Rien n'est réutilisable pour un déploiement sur un serveur** (V3) : il faudra des hôtes configurables (option A), ce que l'ADR-0009 prévoyait déjà, et une vraie identité.
 - **Claude Desktop** : sur le portable du dev, il reste en mode dev (serveur MCP en stdio sur la machine, ChromaDB de `compose.yaml`, base de dev, contenu identique puisque tout vient de `data/`). Chez le jury, il demande le service facultatif `mcp-stdio` ; sans lui, le jury ne peut pas brancher Claude Desktop.
@@ -206,7 +206,7 @@ Toute erreur arrête `init` avec un code non nul : `api` et `mcp-server` ne dém
 
 **Documentation**
 
-- **`docs/lancer-la-demo.md`**, en français, pour le jury : prérequis (Docker Desktop, WSL2 sous Windows, environ 5 Go de disque, Internet au premier lancement), les trois étapes, la durée du premier lancement, le coût des appels au LLM et le conseil d'un plafond de dépense, l'arrêt (`down`) et la suppression complète (`down -v`, qui efface la base et l'index **de la démo** seulement).
+- **`docs/lancer-la-demo.md`**, en français, pour le jury : prérequis (Docker Desktop, WSL2 sous Windows, environ 10 Go de disque libre : images, cache de construction et volumes, Internet au premier lancement), les trois étapes, la durée du premier lancement, le coût des appels au LLM et le conseil d'un plafond de dépense, l'arrêt (`down`) et la suppression complète (`down -v`, qui efface la base et l'index **de la démo** seulement).
 - Le `README.md` (en anglais) renvoie vers cette page.
 
 **Ordre des incréments**

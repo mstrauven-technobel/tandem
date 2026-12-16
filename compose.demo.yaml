@@ -37,6 +37,57 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  mcp-server:
+    build: .
+    image: tandem-demo-node
+    network_mode: 'service:web'
+    # The secrets the init service generates (increment 4) enter the environment just before the
+    # server starts: never in this file nor in the image (ADR-0018).
+    command:
+      - sh
+      - -c
+      - set -a && . /secrets/demo.env && set +a && exec npm run start:http -w apps/mcp-server
+    environment:
+      DATABASE_URL: file:/data/tandem.db
+    volumes:
+      - demo-db:/data
+      - demo-models:/app/models:ro
+      - demo-secrets:/secrets:ro
+    depends_on:
+      chromadb:
+        condition: service_healthy
+    # tini as PID 1: `docker compose stop` reaches node through npm and sh at once.
+    init: true
+    restart: unless-stopped
+
+  api:
+    image: tandem-demo-node
+    network_mode: 'service:web'
+    command:
+      - sh
+      - -c
+      - set -a && . /secrets/demo.env && set +a && exec npm run start -w apps/api
+    # The trainer's own Anthropic key and model (ADR-0018).
+    env_file: .env.demo
+    environment:
+      DATABASE_URL: file:/data/tandem.db
+      # The origin of the front as the browser sees it: the port published by `web`.
+      WEB_ORIGIN: http://localhost:8080
+    volumes:
+      - demo-db:/data
+      - demo-models:/app/models:ro
+      - demo-secrets:/secrets:ro
+    depends_on:
+      chromadb:
+        condition: service_healthy
+      mcp-server:
+        condition: service_started
+    init: true
+    restart: unless-stopped
+
 volumes:
-  # The demo's own index: never the dev's `chroma-data`.
+  # The demo's own data: never the dev's `chroma-data` nor packages/db/dev.db.
   demo-chroma:
+  demo-db:
+  demo-models:
+  demo-secrets:

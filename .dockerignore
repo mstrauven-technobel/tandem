@@ -1,0 +1,29 @@
+# Kept out of the images (ADR-0018): installed or generated in the image, secrets, local data.
+
+# Installed for Linux by `npm ci` in the image
+**/node_modules/
+
+# Secrets: the demo gets its key from .env.demo at run time, never in an image
+**/.env
+**/.env.*
+!**/.env.example
+!.env.demo.example
+
+# Local data: the demo has its own volumes
+**/*.db
+**/*.db-journal
+**/*.db-wal
+**/*.db-shm
+models/
+
+# Generated
+packages/db/src/generated/
+**/dist/
+**/.angular/
+**/coverage/
+**/out-tsc/
+
+# Not needed to run
+.git/
+.claude/
+docs/

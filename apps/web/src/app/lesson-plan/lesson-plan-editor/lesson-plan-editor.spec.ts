@@ -10,7 +10,7 @@ import type { CreatedLessonPlan, LessonPlanProposal } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LessonPlanEditor } from './lesson-plan-editor';
 
-const API = 'http://localhost:3000';
+const API = '/api';
 const generationId = '0b6f2c1a-3d4e-4f5a-8b9c-1d2e3f4a5b6c';
 const source = { kind: 'MATERIAL' as const, materialId: 'dev-loops', version: 1, sectionId: 'for' };
 const plan: LessonPlanProposal = {

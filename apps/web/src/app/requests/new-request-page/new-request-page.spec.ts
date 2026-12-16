@@ -22,7 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
 import { provideDates } from '../../shared/dates';
 import { NewRequestPage } from './new-request-page';
 
-const API = 'http://localhost:3000';
+const API = '/api';
 const groupId = '3f1e2d4c-5b6a-4c7d-8e9f-0a1b2c3d4e5f';
 
 const trainer = {

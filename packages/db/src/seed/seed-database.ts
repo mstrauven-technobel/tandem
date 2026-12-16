@@ -1,6 +1,19 @@
 // Loads validated seed data into an empty database, in one transaction: all or nothing.
-import type { PrismaClient } from '../generated/prisma/client.js';
+import type { Prisma, PrismaClient } from '../generated/prisma/client.js';
 import type { SeedData } from './load-seed-data.js';
+
+/**
+ * Whether the database already has seeded data: a row in one of the tables without a parent, on
+ * which any other row depends. Lets the demo's init service skip the seed on a second start.
+ */
+export async function isSeeded(db: PrismaClient | Prisma.TransactionClient): Promise<boolean> {
+  const counts = [
+    await db.training.count(),
+    await db.teachingMethod.count(),
+    await db.trainer.count(),
+  ];
+  return counts.some((count) => count > 0);
+}
 
 /**
  * Refuses a database that already has data, rather than merging: material versions cannot be
@@ -8,13 +21,7 @@ import type { SeedData } from './load-seed-data.js';
  */
 export async function seedDatabase(prisma: PrismaClient, data: SeedData): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    // The tables without a parent: any other row depends on one of them.
-    const counts = [
-      await tx.training.count(),
-      await tx.teachingMethod.count(),
-      await tx.trainer.count(),
-    ];
-    if (counts.some((count) => count > 0)) {
+    if (await isSeeded(tx)) {
       throw new Error(
         'The database is not empty: reset it first (npm run migrate:reset -w packages/db)',
       );

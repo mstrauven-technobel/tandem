@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { requireSession } from '../session/require-session';
 import { TrainerSelectionPage } from './trainer-selection-page';
 
-const API = 'http://localhost:3000';
+const API = '/api';
 const trainers: TrainerIdentity[] = [
   { trainerId: '7a2d4c1e-3b5f-4a6d-8e9c-1f2a3b4c5d6e', displayName: 'Alice Formatrice' },
   { trainerId: '0b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e', displayName: 'Bruno Formateur' },

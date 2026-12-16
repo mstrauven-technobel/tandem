@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "tsx src/main.ts",
-    "start:http": "tsx --env-file=.env src/main-http.ts",
+    "start:http": "tsx --env-file-if-exists=.env src/main-http.ts",
     "pretest": "npm run generate -w @tandem/db",
     "test": "vitest run",
     "pretypecheck": "npm run generate -w @tandem/db",

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { provideDates } from '../../shared/dates';
 import { GroupListPage } from './group-list-page';
 
-const API = 'http://localhost:3000';
+const API = '/api';
 const groupId = '7f1c2a4e-0000-4000-8000-000000000001';
 
 describe('GroupListPage', () => {

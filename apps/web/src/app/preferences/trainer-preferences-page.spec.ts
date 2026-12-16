@@ -13,7 +13,7 @@ import type { Trainer } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TrainerPreferencesPage } from './trainer-preferences-page';
 
-const API = 'http://localhost:3000';
+const API = '/api';
 
 const trainer: Trainer = {
   trainerId: '7a2d4c1e-3b5f-4a6d-8e9c-1f2a3b4c5d6e',

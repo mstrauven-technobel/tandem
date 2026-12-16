@@ -7,7 +7,7 @@ import { createPrismaClient } from '../client.js';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { applyMigrations } from '../testing/apply-migrations.js';
 import { DATA_DIR, loadSeedData } from './load-seed-data.js';
-import { seedDatabase } from './seed-database.js';
+import { isSeeded, seedDatabase } from './seed-database.js';
 
 const dataDir = DATA_DIR;
 const tempDir = mkdtempSync(join(tmpdir(), 'tandem-seed-'));
@@ -151,5 +151,25 @@ describe('seedDatabase', () => {
 
     await expect(seedDatabase(prisma, loadSeedData(dataDir))).rejects.toThrow(/not empty/);
     expect(await prisma.trainer.count()).toBe(2);
+  });
+});
+
+describe('isSeeded', () => {
+  it('is false for an empty database', async () => {
+    await expect(isSeeded(emptyDatabase('not-seeded'))).resolves.toBe(false);
+  });
+
+  it('is true once the data is loaded', async () => {
+    const prisma = emptyDatabase('is-seeded');
+    await seedDatabase(prisma, loadSeedData(dataDir));
+
+    await expect(isSeeded(prisma)).resolves.toBe(true);
+  });
+
+  it('is true as soon as one table without a parent has a row', async () => {
+    const prisma = emptyDatabase('training-only');
+    await prisma.training.create({ data: loadSeedData(dataDir).trainings[0]! });
+
+    await expect(isSeeded(prisma)).resolves.toBe(true);
   });
 });

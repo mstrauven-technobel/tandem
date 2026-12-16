@@ -1,12 +1,11 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import type { TrainerIdentity } from '@tandem/schemas';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { credentialsInterceptor } from '../credentials.interceptor';
 import { TrainerSession } from './trainer-session';
 
-const API = 'http://localhost:3000';
+const API = '/api';
 const alice: TrainerIdentity = {
   trainerId: '7a2d4c1e-3b5f-4a6d-8e9c-1f2a3b4c5d6e',
   displayName: 'Alice Formatrice',
@@ -18,10 +17,7 @@ describe('TrainerSession', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(withInterceptors([credentialsInterceptor])),
-        provideHttpClientTesting(),
-      ],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     });
     session = TestBed.inject(TrainerSession);
     http = TestBed.inject(HttpTestingController);
@@ -29,12 +25,10 @@ describe('TrainerSession', () => {
 
   afterEach(() => http.verify());
 
-  it('restores the trainer the API knows, sending the session cookie', async () => {
+  it('restores the trainer the API knows', async () => {
     const restored = session.restore();
 
-    const request = http.expectOne(`${API}/session`);
-    expect(request.request.withCredentials).toBe(true);
-    request.flush(alice);
+    http.expectOne(`${API}/session`).flush(alice);
 
     await expect(restored).resolves.toEqual(alice);
     expect(session.trainer()).toEqual(alice);

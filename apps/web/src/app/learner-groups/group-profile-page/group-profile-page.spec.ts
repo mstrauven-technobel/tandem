@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { provideDates } from '../../shared/dates';
 import { GroupProfilePage } from './group-profile-page';
 
-const API = 'http://localhost:3000';
+const API = '/api';
 
 /** Where the page goes once the group is deleted. */
 @Component({ template: '' })

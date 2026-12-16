@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { provideDates } from '../../shared/dates';
 import { GenerationReview } from './generation-review';
 
-const API = 'http://localhost:3000';
+const API = '/api';
 const firstId = '0b6f2c1a-3d4e-4f5a-8b9c-1d2e3f4a5b6c';
 const secondId = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
 

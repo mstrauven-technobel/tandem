@@ -1267,7 +1267,7 @@ Config / CI           → secrets en variables d'environnement, npm audit, lockf
 | Canevas / validation | Zod | Un seul schéma pour valider les données, guider les sorties structurées du LLM et typer les outils MCP | 4.x |
 | Impression | Aucune en V1 ([ADR-0006, révision](adr/0006-parcours-generation.md#révision-du-2026-12-14)) : aperçu en onglets | Export en bonus, ou vers Drive, OneDrive ou PPTX en V2 par le port `DocumentExporter` | — |
 | Extraction des PDF | unpdf (PDF.js de Mozilla), derrière le port `DocumentExtractor` | Texte page par page, aucune dépendance native ([ADR-0005](adr/0005-ingestion-documents-pdf.md)) | 2.x |
-| Conteneurs | Docker / Docker Compose | Lancement reproductible de ChromaDB et des services | — |
+| Conteneurs | Docker / Docker Compose | ChromaDB en dev ; toute l'application pour la démo, lançable par le jury avec Docker seul ([ADR-0018](adr/0018-conteneurisation-demo-locale.md)) | — |
 | Authentification (V3) | OpenID Connect via un fournisseur d'identité (Keycloak ou Microsoft Entra ID) | Ne pas développer soi-même la gestion des mots de passe ; gère les formateurs externes et plusieurs organisations | À définir |
 | Client MCP de démo | Claude Desktop | Démontre la réutilisation du serveur MCP (et un comportement d'agent), couvert par l'abonnement Claude | — |
 | Outil de développement | Claude Code | Développement assisté par IA, cohérent avec la formation | — |

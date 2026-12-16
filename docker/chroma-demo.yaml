@@ -1,0 +1,6 @@
+# ChromaDB's configuration for the demo (ADR-0018), mounted over the image's /config.yaml.
+# Same data folder as the image's own file, but listening on 127.0.0.1 only: the API, the MCP
+# server and the init service reach it through the network they share, and nothing reaches it
+# through the container's address. ChromaDB has no authentication here.
+persist_path: '/data'
+listen_address: '127.0.0.1'

@@ -2,6 +2,7 @@
 // API that imports it. Nothing of the SDK leaves this file, errors included.
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { Logger } from '@nestjs/common';
 import type { z } from 'zod';
 import {
   LlmProviderError,
@@ -12,6 +13,27 @@ import {
 /** The models ADR-0001 allows (Opus 5.5 at most); the choice among them comes with its own ADR. */
 export const LLM_MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'] as const;
 export type LlmModel = (typeof LLM_MODELS)[number];
+
+/**
+ * Anthropic list prices in dollars per million tokens (2026-11), for an estimate in the logs only:
+ * the bill stays the reference. Thinking tokens are billed and counted as output. Haiku costs more
+ * above 100K input tokens ($0.50 / $2.50), far beyond our prompts.
+ */
+const PRICES_PER_MILLION_TOKENS: Record<LlmModel, { input: number; output: number }> = {
+  'claude-haiku-5-5': { input: 0.1, output: 0.5 },
+  'claude-sonnet-5-5': { input: 2, output: 10 },
+  'claude-opus-5-5': { input: 4, output: 20 },
+};
+
+/** Estimated cost of one call, in dollars. */
+export function estimateCostUsd(
+  model: LlmModel,
+  inputTokens: number,
+  outputTokens: number,
+): number {
+  const price = PRICES_PER_MILLION_TOKENS[model];
+  return (inputTokens * price.input + outputTokens * price.output) / 1_000_000;
+}
 
 export const LLM_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
 export type LlmEffort = (typeof LLM_EFFORTS)[number];
@@ -49,6 +71,8 @@ export function createAnthropicLlmProvider(
 }
 
 export class AnthropicLlmProvider implements LlmProvider {
+  private readonly logger = new Logger(AnthropicLlmProvider.name);
+
   constructor(
     private readonly client: Anthropic,
     private readonly settings: AnthropicSettings,
@@ -74,6 +98,15 @@ export class AnthropicLlmProvider implements LlmProvider {
       // Network, quota, key, server: the SDK has already retried what could be (2 times).
       throw new LlmProviderError('UNAVAILABLE', { cause: error });
     }
+
+    // Logged before the checks: a refused or truncated answer is billed too. Numbers only, never
+    // the prompt (llm.md).
+    const { input_tokens, output_tokens } = message.usage;
+    const cost = estimateCostUsd(this.settings.model, input_tokens, output_tokens);
+    this.logger.log(
+      `${this.settings.model} (${this.settings.effort}, ${message.stop_reason ?? 'no stop reason'}): ` +
+        `tokens in=${input_tokens} out=${output_tokens}, estimated cost=$${cost.toFixed(4)}`,
+    );
 
     if (message.stop_reason === 'refusal') {
       throw new LlmProviderError('REFUSED', { cause: message.stop_details });

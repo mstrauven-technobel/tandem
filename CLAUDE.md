@@ -68,13 +68,14 @@ Toujours passer par les scripts npm, jamais par un outil installé globalement.
 | `npm run generate -w packages/db` | Génère le client Prisma (`src/generated/`, non versionné ; lancé aussi avant `test` et `typecheck`) |
 | `npm run migrate:dev -w packages/db -- --name <nom>` | Crée et applique une migration (`DATABASE_URL`, par défaut `file:./dev.db`) |
 | `npm run migrate:reset -w packages/db` | Vide la base et réapplique les migrations : **lancé par le dev seulement** |
+| `npm run migrate:deploy -w packages/db` | Applique les migrations sans en créer (`prisma migrate deploy`) : lancé par le service `init` de la démo (ADR-0018) |
 | `npm run migrate:check -w packages/db` | Vérifie que les migrations correspondent à `schema.prisma` |
 | `npm run studio -w packages/db` | Ouvre Prisma Studio sur la même base que les autres scripts |
 | `docker compose up -d` | Démarre ChromaDB (127.0.0.1:8000, volume `chroma-data`). **Jamais `down -v`** sans accord du dev |
 | `docker compose -f compose.demo.yaml --env-file .env.demo up --build` | Démo complète ([ADR-0018](docs/adr/0018-conteneurisation-demo-locale.md)) sur `http://localhost:8080` (`DEMO_PORT`) : le service `init` génère les secrets internes, télécharge le modèle, migre, amorce et indexe au premier lancement ; volumes `demo-*`, séparés du dev. **Jamais `down -v`** sans accord du dev |
 | `npm run test:integration -w packages/vector-store` | Tests du vrai ChromaDB avec le vrai modèle (ChromaDB démarré et modèle téléchargé) ; hors de `npm test` |
-| `npm run models:download -w packages/embeddings` | Télécharge une fois le modèle d'embeddings (commit figé) dans `models/` ; ensuite tout fonctionne hors ligne, tests compris |
-| `npm run seed -w packages/db` | Valide les données de `data/` avec Zod puis les charge dans une base vide (refuse une base déjà remplie) ; **sans les supports** |
+| `npm run models:download -w packages/embeddings` | Télécharge une fois le modèle d'embeddings (commit figé) dans `models/`, en sautant les fichiers déjà là et vérifiés ; ensuite tout fonctionne hors ligne, tests compris |
+| `npm run seed -w packages/db` | Valide les données de `data/` avec Zod puis les charge dans une base vide (refuse une base déjà remplie, sauf avec `-- --skip-if-seeded`, qui la laisse telle quelle) ; **sans les supports** |
 | `npm run index -w tools/indexer` | Valide, enregistre (SQLite) et indexe (ChromaDB) les supports de `data/course-materials/`, puis indexe les fiches méthode de `data/teaching-methods.json` ; relançable sans risque (base amorcée, ChromaDB démarré, modèle téléchargé) |
 | `npm run eval -w tools/indexer` | Pose les questions de `data/rag-evaluation.json` au vrai index et affiche le rang de chaque section attendue, puis hit@1/3/5 et MRR ; lecture seule, sans LLM (supports indexés, ChromaDB démarré, modèle téléchargé) |
 | `npm run start -w apps/web` / `npm run build -w apps/web` | Front Angular : serveur de dev sur `http://localhost:4200` (l'API doit tourner sur le port 3000) / build de production dans `apps/web/dist/` |

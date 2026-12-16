@@ -6,9 +6,18 @@ set -eu
 
 # 1. Internal secrets, generated once for this installation, never written in the repository.
 #    Hex: only [0-9a-f], so the file is safe to load with `.` in a shell.
+#    Each secret goes into a variable first: a failed assignment stops the script (set -e), which a
+#    failed $(...) inside printf's arguments would not. Written to a temporary file, then renamed:
+#    an interrupted run never leaves a partial demo.env that the next start would keep.
 if [ ! -f /secrets/demo.env ]; then
-  umask 077 # the file is readable by its owner only (0600)
-  printf 'SESSION_SECRET=%s\nMCP_SERVER_TOKEN=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > /secrets/demo.env
+  session_secret=$(openssl rand -hex 32)
+  mcp_server_token=$(openssl rand -hex 32)
+  # umask in a subshell, so it applies to this file only: readable by its owner alone (0600).
+  (
+    umask 077
+    printf 'SESSION_SECRET=%s\nMCP_SERVER_TOKEN=%s\n' "$session_secret" "$mcp_server_token" > /secrets/demo.env.part
+  )
+  mv /secrets/demo.env.part /secrets/demo.env
   echo "Internal secrets generated"
 else
   echo "Internal secrets already there"

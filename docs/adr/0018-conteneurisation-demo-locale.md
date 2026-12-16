@@ -3,6 +3,7 @@
 - **Statut :** accepté
 - **Date :** 2026-12-16
 - **Révision :** 2026-12-16, après l'essai du réseau partagé (incrément n° 1) : port par défaut de la démo 8080 au lieu de 4200 (voir [Révision du 2026-12-16](#révision-du-2026-12-16))
+- **Écarts à l'implémentation :** 2026-12-16, après la relecture des incréments n° 1 à 6 (voir [Écarts à l'implémentation](#écarts-à-limplémentation-2026-12-16))
 
 ## Contexte
 
@@ -102,7 +103,7 @@ flowchart LR
 
 ## Justification
 
-1. **Aucune protection n'est assouplie.** Dans le réseau partagé, l'API joint le serveur MCP sur `127.0.0.1:3001` et ChromaDB sur `127.0.0.1:8000`, comme aujourd'hui. nginx transmet `Host: localhost` et l'`Origin` du navigateur : la garde d'hôte, la garde d'origine (ADR-0009) et les gardes du serveur MCP (ADR-0002) restent telles quelles.
+1. **Aucune protection n'est assouplie.** Dans le réseau partagé, l'API joint le serveur MCP sur `127.0.0.1:3001` et ChromaDB sur `127.0.0.1:8000`, comme aujourd'hui. nginx transmet le nom d'hôte demandé par le navigateur (`localhost`) et son `Origin` : la garde d'hôte, la garde d'origine (ADR-0009) et les gardes du serveur MCP (ADR-0002) restent telles quelles.
 2. **Le code de l'application ne change presque pas.** Seul le front passe à une adresse relative (`/api`). Le front et l'API ont alors la même origine, en démo comme en dev (grâce au proxy de `ng serve`).
 3. **L'isolation de A n'apporte rien ici.** Tout tourne sur une seule machine, derrière `127.0.0.1`. Son coût (trois protections à rouvrir, sept endroits du code) servirait un déploiement sur un serveur que la V1 n'a pas.
 4. **Le jury n'a rien à savoir de Tandem.** Il remplit sa clé et lance une commande. L'ordre des scripts (modèle, migrations, amorçage, indexation) et la génération des secrets sont dans le service `init`, qui se relance sans risque.
@@ -144,7 +145,7 @@ flowchart LR
 - **`docker/demo-init.sh`** : le script du service `init` (POSIX `sh`).
 - **`.dockerignore`** à la racine : au moins `node_modules/`, `**/.env`, `.env.demo`, `*.db*`, `models/`, `dist/`, `.angular/`, `.git/`, `coverage/`, `packages/db/src/generated/`.
 - **`.env.demo.example`** versionné (`ANTHROPIC_API_KEY=`, `LLM_MODEL=`, `DEMO_PORT=8080`, avec un commentaire par variable) ; **`.env.demo`** ajouté à `.gitignore`.
-- **`.gitattributes`** : `*.sh`, `Dockerfile` et `*.conf` en fins de ligne `LF`, pour qu'un clone sous Windows ne casse pas le script ni la configuration lus dans Linux.
+- **Fins de ligne `LF`** pour `*.sh`, `Dockerfile` et `*.conf`, pour qu'un clone sous Windows ne casse pas le script ni la configuration lus dans Linux. Déjà assuré par le `.gitattributes` existant (`* text=auto eol=lf`) : rien à ajouter (voir les écarts).
 
 **Commande de lancement** (la même pour le dev et le jury)
 
@@ -171,7 +172,7 @@ docker compose -f compose.demo.yaml --env-file .env.demo up --build
 
 **Le service `init`**, idempotent : chaque étape se saute si elle est déjà faite, et un deuxième `up` ne change rien.
 
-1. **Secrets internes** : si `/secrets/demo.env` n'existe pas, il y écrit `SESSION_SECRET` et `MCP_SERVER_TOKEN`, chacun de 32 octets aléatoires (`node:crypto`, en base64url), avec des droits `0600`.
+1. **Secrets internes** : si `/secrets/demo.env` n'existe pas, il y écrit `SESSION_SECRET` et `MCP_SERVER_TOKEN`, chacun de 32 octets aléatoires (`openssl rand -hex 32`, voir les écarts), avec des droits `0600`. Chaque secret passe d'abord par une variable, puis le fichier est écrit sous un nom temporaire et renommé : un échec ou une interruption ne laisse jamais un fichier vide ou partiel que le lancement suivant garderait.
 2. **Modèle** : si les fichiers de `MODEL_FILES` ne sont pas tous dans `/app/models`, lance `npm run models:download -w packages/embeddings` (qui vérifie le SHA-256).
 3. **Migrations** : `npm run migrate:deploy -w packages/db`, un nouveau script (`prisma migrate deploy`) qui applique les migrations sans en créer.
 4. **Amorçage** : seulement si la base est vide. `seed` reçoit une option `--skip-if-seeded` : base déjà remplie → message et sortie sans erreur ; sans l'option, le refus actuel ne change pas.
@@ -195,14 +196,14 @@ Toute erreur arrête `init` avec un code non nul : `api` et `mcp-server` ne dém
 **nginx**
 
 - Écoute sur le port 8080 (celui de l'image `nginx-unprivileged`). Sert le front, avec un retour à `index.html` pour les routes d'Angular.
-- `location /api/` transmet à `http://127.0.0.1:3000/` (le préfixe `/api` est retiré), avec `proxy_set_header Host $host` : l'API reçoit `Host: localhost`.
+- `location /api/` transmet à `http://127.0.0.1:3000/` (le préfixe `/api` est retiré), avec `proxy_set_header Host $host` : l'API reçoit le nom demandé par le navigateur, sans le port. `localhost` passe la garde d'hôte, un nom étranger (DNS rebinding) non. Jamais de `Host localhost` écrit en dur : il désactiverait cette garde.
 - `client_max_body_size` au moins égal à `REFERENCE_DOCUMENT_MAX_BYTES` (20 Mo) : sans ça, nginx refuse les PDF au-delà de 1 Mo (sa valeur par défaut).
 - `proxy_read_timeout` au moins égal à la durée maximale d'une génération (4 appels × 2 × `LLM_CALL_TIMEOUT_MS`, soit 40 minutes) : nginx ne coupe jamais une requête avant l'API. Un commentaire nomme ces constantes.
 
 **Front**
 
 - `API_URL` vaut `/api` (adresse relative) ; les tests du front suivent.
-- `ng serve` utilise un `proxy.conf.json` : `/api` est transmis à `http://localhost:3000`, préfixe retiré, sans changer l'en-tête `Host` (`changeOrigin: false`).
+- `ng serve` utilise un `proxy.conf.json` : `/api` est transmis à `http://127.0.0.1:3000` (voir les écarts), préfixe retiré, sans changer l'en-tête `Host` (`changeOrigin: false`).
 
 **Documentation**
 
@@ -235,6 +236,21 @@ Toute erreur arrête `init` avec un code non nul : `api` et `mcp-server` ne dém
 **Justification.** Le dev peut garder son environnement ouvert pendant la démo (justification 8). 8080 est aussi le port d'écoute de l'image `nginx-unprivileged` : un seul nombre à retenir. `WEB_ORIGIN` suit toujours `DEMO_PORT`, donc la garde d'origine (ADR-0009) n'est pas touchée.
 
 **Règles modifiées.** Celles qui citaient 4200 : `DEMO_PORT=8080` dans `.env.demo.example`, port publié `127.0.0.1:${DEMO_PORT:-8080}:8080`, `WEB_ORIGIN=http://localhost:${DEMO_PORT:-8080}`, nginx écoute sur 8080.
+
+## Écarts à l'implémentation (2026-12-16)
+
+Relevés par les relecteurs (`code-reviewer` et `security-auditor`) sur les incréments n° 1 à 6. La décision ne change pas ; les règles ci-dessus sont mises à jour.
+
+| Règle de départ | Ce qui est fait | Pourquoi |
+|---|---|---|
+| Secrets générés par `node:crypto`, en base64url | `openssl rand -hex 32`, écrit sous un nom temporaire puis renommé | `openssl` est déjà dans l'image (pour Prisma). L'hexadécimal ne contient que `[0-9a-f]` : le fichier se charge sans risque par `.` dans un shell. L'écriture en deux temps évite un fichier vide gardé pour toujours si `openssl` échoue |
+| `init` teste la présence des fichiers du modèle avant de lancer `models:download` | `models:download` saute lui-même un fichier déjà là **dont le SHA-256 est le bon** | Plus simple (une commande dans `init`), plus sûr (un fichier abîmé est retéléchargé), utile aussi en dev. La phrase du contexte « télécharge toujours » décrit l'état d'avant |
+| Proxy de `ng serve` vers `http://localhost:3000` | Vers `http://127.0.0.1:3000` | L'API n'écoute qu'en IPv4 ; sous Windows, Node peut résoudre `localhost` en `[::1]` et le proxy tomberait sur une connexion refusée |
+| Un `.gitattributes` pour `*.sh`, `Dockerfile`, `*.conf` | Rien d'ajouté | Le `.gitattributes` existant impose déjà `LF` partout (vérifié par `git ls-files --eol`) |
+| ChromaDB : même configuration que `compose.yaml` | Sa configuration (`docker/chroma-demo.yaml`) le fait écouter sur `127.0.0.1` seulement | Sans elle, il écoute sur toutes les interfaces du réseau partagé, sans authentification : sous Linux (Docker Engine), un autre compte de la machine pourrait le joindre par l'adresse du conteneur et y glisser des sections piégées. Vérifié par un essai : sur `127.0.0.1` il répond, par l'adresse du conteneur la connexion est refusée |
+| nginx : aucune règle sur les en-têtes | `server_tokens off` ; pour les fichiers du front seulement : `X-Frame-Options`, `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy` | Helmet ne couvre que les réponses de l'API. Pas sur `/api/`, où les deux enverraient des valeurs différentes |
+
+Points relevés et laissés tels quels, assumés en V1 : la clé Anthropic est visible par `docker inspect` pour qui a accès au démon Docker de la machine ; `mcp-server` reçoit aussi `SESSION_SECRET` (un seul fichier de secrets, plus simple) ; le cookie de session est partagé entre la démo et le dev (les cookies ne tiennent pas compte du port : passer de l'un à l'autre demande de rechoisir son formateur) ; CORS ne sert plus dans l'API, à retirer à part.
 
 ## Liens
 

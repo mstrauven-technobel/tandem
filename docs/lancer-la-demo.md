@@ -37,7 +37,7 @@ Le fichier contient aussi le modèle utilisé (`LLM_MODEL`, Sonnet par défaut) 
 docker compose -f compose.demo.yaml --env-file .env.demo up --build
 ```
 
-Le premier lancement prend **7 à 10 minutes** (7 min 10 s mesurées le 16/12/2026, images de base déjà téléchargées) : Docker construit les images, puis un service d'initialisation prépare tout (modèle d'embeddings, base de données, données fictives, index de recherche). Quand les journaux se calment et que l'API affiche `Nest application successfully started`, ouvrez **[http://localhost:8080](http://localhost:8080)**.
+Le premier lancement prend **7 à 10 minutes** (7 min 10 s mesurées le 16/12/2026, images de base déjà téléchargées) : Docker construit les images, puis un service d'initialisation prépare tout (modèle d'embeddings, base de données, données fictives, index de recherche). Quand les journaux se calment et que l'API affiche `Nest application successfully started`, ouvrez **[http://localhost:8080](http://localhost:8080)**, avec `localhost` et non `127.0.0.1` : l'API n'accepte que l'adresse exacte du front.
 
 Les lancements suivants prennent environ une minute : rien n'est reconstruit ni retéléchargé ; l'initialisation vérifie chaque étape et réindexe les supports.
 
@@ -71,6 +71,7 @@ Toutes les commandes se lancent depuis le dossier `tandem`.
 | `Bind for 127.0.0.1:8080 failed: port is already allocated` | Un autre programme utilise le port 8080 : mettez par exemple `DEMO_PORT=8090` dans `.env.demo`, relancez, puis ouvrez `http://localhost:8090` |
 | `couldn't find env file: …\.env.demo` | L'étape 2 n'est pas faite, ou la commande n'est pas lancée depuis le dossier `tandem` |
 | L'API et le serveur MCP ne démarrent pas | L'initialisation a échoué (souvent : pas d'Internet au premier lancement). Lisez `docker compose -f compose.demo.yaml logs init`, puis relancez : elle reprend là où elle s'est arrêtée |
+| Le front s'affiche, mais le choix du formateur échoue | La page est ouverte par `http://127.0.0.1:8080` : ouvrez `http://localhost:8080` (l'API refuse toute autre adresse, par sécurité) |
 | L'API s'arrête aussitôt avec une erreur de configuration | `ANTHROPIC_API_KEY` est vide ou `LLM_MODEL` n'est pas l'un des trois modèles proposés dans `.env.demo` |
 | Une génération échoue | Clé invalide ou plafond de dépense atteint : voir `docker compose -f compose.demo.yaml logs api` |
 | Sous Windows, Docker ne démarre pas | WSL 2 doit être activé : Docker Desktop le propose à l'installation |

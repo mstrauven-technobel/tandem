@@ -21,11 +21,12 @@ services:
   chromadb:
     # Same image, digest and healthcheck as compose.yaml.
     image: chromadb/chroma:1.5.9@sha256:1e0b73a187a28757c572acba508c46f48c9e8b0acaf5c20e6d95cdedce1acdf6
-    # Joins the network of `web`: reachable on 127.0.0.1:8000 from the other services, never from
-    # outside, since `web` does not publish port 8000.
+    # Joins the network of `web`: reachable on 127.0.0.1:8000 from the other services. Its own
+    # configuration makes it listen on 127.0.0.1 only, and `web` does not publish port 8000.
     network_mode: 'service:web'
     volumes:
       - demo-chroma:/data
+      - ./docker/chroma-demo.yaml:/config.yaml:ro
     healthcheck:
       test:
         - CMD

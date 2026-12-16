@@ -53,7 +53,7 @@ Un **workflow** plutôt qu'un agent : le chemin est connu d'avance, donc plus fi
 | **Sortie structurée** | Fiches et plans en JSON, validés par Zod puis par les règles métier |
 | **Sécurité LLM** | Contenus importés traités comme des données (caractères invisibles retirés, formules suspectes signalées, extraits encadrés), texte du LLM toujours échappé, quota de générations, jeu d'évaluation hostile |
 
-**Stack :** TypeScript 6.0 · Node 24 LTS · Angular 22 (Angular Material) · NestJS 12 · SDK Anthropic · SDK MCP v2 · ChromaDB · Transformers.js · SQLite (Prisma 7) · Zod 4 · Vitest · Docker Compose (ChromaDB seulement)
+**Stack :** TypeScript 6.0 · Node 24 LTS · Angular 22 (Angular Material) · NestJS 12 · SDK Anthropic · SDK MCP v2 · ChromaDB · Transformers.js · SQLite (Prisma 7) · Zod 4 · Vitest · Docker Compose (ChromaDB en dev, toute l'application pour la démo)
 
 ## Architecture de la V1
 
@@ -81,7 +81,9 @@ Monolithe modulaire NestJS, hexagonal là où un remplacement est prévu : le LL
 
 ## Démarrer
 
-Prérequis : Node 24, Docker. Toutes les commandes passent par les scripts npm, depuis la racine.
+**Pour essayer Tandem avec Docker seul** (sans Node) : [lancer la démo](docs/lancer-la-demo.md), en trois étapes.
+
+Pour développer — prérequis : Node 24, Docker. Toutes les commandes passent par les scripts npm, depuis la racine.
 
 ```powershell
 npm install
@@ -123,6 +125,7 @@ Le front répond sur `http://localhost:4200`. Les tests (`npm test`) ne touchent
 | [Récapitulatif du projet](docs/recap-copilote-pedagogique.md) | Besoin métier, existant, présentation technique, données et RGPD, cas d'application, flux, architecture, règles, technologies, hypothèses, versions |
 | [Décisions d'architecture (ADR)](docs/adr/README.md) | Chaque choix structurant, ses options écartées et ses révisions |
 | [Notions](docs/notions/README.md) | Une notion technique expliquée par document |
+| [Lancer la démo](docs/lancer-la-demo.md) | Tandem avec Docker seul, pour le jury : prérequis, commandes, dépannage |
 | [Découpage de la V1](docs/decoupage-v1.md) | Les incréments et leur état |
 | [Fiche conformité](docs/fiche-conformite.md) | Données personnelles, questions RGPD, services externes, niveau AI Act, rôles, questions au client |
 | [Entretiens](docs/entretiens/synthese.md) | Synthèse des entretiens avec des formateurs et des coachs ; guides d'entretien (Word) dans le même dossier |

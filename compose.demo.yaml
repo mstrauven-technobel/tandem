@@ -12,9 +12,10 @@ services:
       dockerfile: apps/web/Dockerfile
     image: tandem-demo-web
     ports:
-      # The only door into the demo, and only from this machine. Not 4200: on Windows, `ng serve`
-      # listens on [::1]:4200 and would answer http://localhost:4200 instead (ADR-0018 revision).
-      - '127.0.0.1:8080:8080'
+      # The only door into the demo, and only from this machine. DEMO_PORT (.env.demo) if 8080 is
+      # taken. Not 4200 by default: on Windows, `ng serve` listens on [::1]:4200 and would answer
+      # http://localhost:4200 instead (ADR-0018 revision).
+      - '127.0.0.1:${DEMO_PORT:-8080}:8080'
     restart: unless-stopped
 
   chromadb:
@@ -89,8 +90,9 @@ services:
     env_file: .env.demo
     environment:
       DATABASE_URL: file:/data/tandem.db
-      # The origin of the front as the browser sees it: the port published by `web`.
-      WEB_ORIGIN: http://localhost:8080
+      # The origin of the front as the browser sees it: always the port published by `web`, so the
+      # API's origin guard (ADR-0009) accepts the front's requests.
+      WEB_ORIGIN: http://localhost:${DEMO_PORT:-8080}
     volumes:
       - demo-db:/data
       - demo-models:/app/models:ro

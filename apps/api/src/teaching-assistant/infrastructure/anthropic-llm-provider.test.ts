@@ -1,6 +1,7 @@
 // The real SDK, with its HTTP replaced by a function that answers like the API: no network, no
 // cost (testing.md), but the request we build and the answer we read go through the SDK for real.
 import Anthropic from '@anthropic-ai/sdk';
+import { Logger } from '@nestjs/common';
 import { LessonPlanProposalSchema, teachingMethodProposalSchemaFor } from '@tandem/schemas';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -8,6 +9,7 @@ import { describeLlmProviderContract } from '../testing/llm-provider.contract.js
 import {
   AnthropicLlmProvider,
   createAnthropicLlmProvider,
+  estimateCostUsd,
   LLM_CALL_TIMEOUT_MS,
   toOutputFormat,
 } from './anthropic-llm-provider.js';
@@ -85,6 +87,29 @@ describe('AnthropicLlmProvider', () => {
     ]);
     // Never disabled: the allowed models refuse it (ADR-0001).
     expect(api.requests[0]).not.toHaveProperty('thinking');
+  });
+
+  it('logs the tokens and the estimated cost of each call, refused or cut ones included', async () => {
+    const logged = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    try {
+      await fakeApi(200, message('{"val', 'max_tokens'))
+        .provider.generateObject(request)
+        .catch(() => undefined);
+
+      expect(logged).toHaveBeenCalledWith(
+        'claude-haiku-5-5 (low, max_tokens): tokens in=10 out=10, estimated cost=$0.0000',
+      );
+      // Numbers only: never the prompt (llm.md).
+      expect(JSON.stringify(logged.mock.calls)).not.toContain(request.input);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it('estimates the cost from the price of the model, per million tokens', () => {
+    expect(estimateCostUsd('claude-opus-5-5', 1_000_000, 1_000_000)).toBe(24);
+    expect(estimateCostUsd('claude-sonnet-5-5', 20_000, 4_000)).toBeCloseTo(0.08);
+    expect(estimateCostUsd('claude-haiku-5-5', 1_000_000, 0)).toBeCloseTo(0.1);
   });
 
   it('still checks the bounds the API cannot enforce (minimum, lengths)', async () => {

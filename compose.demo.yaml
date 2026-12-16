@@ -6,15 +6,15 @@ name: tandem-demo
 
 services:
   web:
-    # Official nginx image that runs without root, stable 1.30 branch, pinned by digest
-    # (amd64 and arm64, checked on 2026-12-16). Replaced by the front's own image in increment 5.
-    image: nginxinc/nginx-unprivileged:1.30-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+    # The built front served by nginx (apps/web/Dockerfile and apps/web/nginx.conf).
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: tandem-demo-web
     ports:
       # The only door into the demo, and only from this machine. Not 4200: on Windows, `ng serve`
       # listens on [::1]:4200 and would answer http://localhost:4200 instead (ADR-0018 revision).
       - '127.0.0.1:8080:8080'
-    volumes:
-      - ./apps/web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     restart: unless-stopped
 
   chromadb:

@@ -14,7 +14,7 @@ import { PageTitle } from '../page-title';
 import { TrainerSession } from '../session/trainer-session';
 import { Shell } from './shell';
 
-const API = 'http://localhost:3000';
+const API = '/api';
 
 @Component({ template: '<p>page</p>' })
 class Page {}

@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { provideDates } from '../../shared/dates';
 import { ReferenceDocumentListPage } from './reference-document-list-page';
 
-const API = 'http://localhost:3000';
+const API = '/api';
 
 const document = (overrides: Partial<ReferenceDocumentSummary> = {}): ReferenceDocumentSummary => ({
   documentId: '7f1c2a4e-0000-4000-8000-000000000001',

@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { provideDates } from '../../shared/dates';
 import { NewGroupPage } from './new-group-page';
 
-const API = 'http://localhost:3000';
+const API = '/api';
 
 const persona: GroupPersona = {
   id: 'upskilling',

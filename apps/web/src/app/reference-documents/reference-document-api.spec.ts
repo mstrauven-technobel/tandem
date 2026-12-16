@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ReferenceDocumentApi } from './reference-document-api';
 
-const API = 'http://localhost:3000';
+const API = '/api';
 
 describe('ReferenceDocumentApi.import', () => {
   let http: HttpTestingController;

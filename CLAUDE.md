@@ -27,7 +27,7 @@ Référence fonctionnelle et technique : [docs/recap-copilote-pedagogique.md](do
 
 ## Stack (V1)
 
-TypeScript · Node 24 LTS · Angular 22 (Material) · NestJS 12 (ADR-0008) · SDK Anthropic (ADR-0001) · SDK MCP v2 (ADR-0002) · ChromaDB 1.x · embeddings locaux (Transformers.js, multilingual-e5-small) · SQLite + Prisma · Zod 4 · Docker Compose (ChromaDB seulement).
+TypeScript · Node 24 LTS · Angular 22 (Material) · NestJS 12 (ADR-0008) · SDK Anthropic (ADR-0001) · SDK MCP v2 (ADR-0002) · ChromaDB 1.x · embeddings locaux (Transformers.js, multilingual-e5-small) · SQLite + Prisma · Zod 4 · Docker Compose (ChromaDB en dev ; toute l'application pour la démo, ADR-0018).
 
 Aucune nouvelle dépendance sans l'accord du dev (et un ADR si elle est structurante).
 
@@ -47,7 +47,10 @@ models              Modèle d'embeddings téléchargé (non versionné)
 tools/indexer       Pipeline d'indexation des supports et des fiches méthode (validation, tokens, découpage, embeddings, versions) ; ses chargeurs servent aussi aux scripts d'évaluation de l'API
 docs/adr            Décisions d'architecture
 docs/notions        Une notion technique expliquée par document
-compose.yaml        ChromaDB
+compose.yaml        ChromaDB (dev)
+compose.demo.yaml   Toute l'application pour la démo, lançable par le jury avec Docker seul (ADR-0018)
+Dockerfile          Image Node du monorepo (API, serveur MCP, initialisation de la démo)
+docker              Script d'initialisation de la démo
 ```
 
 ## Commandes
@@ -68,6 +71,7 @@ Toujours passer par les scripts npm, jamais par un outil installé globalement.
 | `npm run migrate:check -w packages/db` | Vérifie que les migrations correspondent à `schema.prisma` |
 | `npm run studio -w packages/db` | Ouvre Prisma Studio sur la même base que les autres scripts |
 | `docker compose up -d` | Démarre ChromaDB (127.0.0.1:8000, volume `chroma-data`). **Jamais `down -v`** sans accord du dev |
+| `docker compose -f compose.demo.yaml --env-file .env.demo up --build` | Démo complète ([ADR-0018](docs/adr/0018-conteneurisation-demo-locale.md)) sur `http://localhost:4200` (`DEMO_PORT`) : le service `init` génère les secrets internes, télécharge le modèle, migre, amorce et indexe au premier lancement ; volumes `demo-*`, séparés du dev. **Jamais `down -v`** sans accord du dev |
 | `npm run test:integration -w packages/vector-store` | Tests du vrai ChromaDB avec le vrai modèle (ChromaDB démarré et modèle téléchargé) ; hors de `npm test` |
 | `npm run models:download -w packages/embeddings` | Télécharge une fois le modèle d'embeddings (commit figé) dans `models/` ; ensuite tout fonctionne hors ligne, tests compris |
 | `npm run seed -w packages/db` | Valide les données de `data/` avec Zod puis les charge dans une base vide (refuse une base déjà remplie) ; **sans les supports** |

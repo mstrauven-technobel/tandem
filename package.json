@@ -29,6 +29,9 @@
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
   },
+  "overrides": {
+    "effect": "3.22.6"
+  },
   "allowScripts": {
     "better-sqlite3@12.11.1": true,
     "prisma@7.10.1": true,
